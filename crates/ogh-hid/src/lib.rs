@@ -12,6 +12,8 @@
 //! * [`hidpp`] — report framing and request/response matching.
 //! * [`features`] — typed APIs for HID++ 2.0 features.
 //! * [`device`] — the high-level [`Device`] facade used by the agent.
+//! * [`notify`] — unsolicited notifications (0x8110 button events) read on
+//!   a second handle, without polling.
 
 pub mod crc;
 pub mod device;
@@ -19,9 +21,11 @@ pub mod error;
 pub mod features;
 pub mod hidpp;
 pub mod names;
+pub mod notify;
 pub mod sim;
 pub mod transport;
 
 pub use device::{Device, DeviceIdentity, DpiState, EffectSource, LightingZone, ReportRateState};
 pub use error::{Error, Result};
+pub use notify::{Notification, NotificationListener};
 pub use transport::{DeviceInfo, Transport};

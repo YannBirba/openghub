@@ -116,10 +116,24 @@ pub struct SimDevice {
     pub silent: bool,
     /// Number of requests received.
     pub request_count: u64,
+    /// 0x8110: button events are being sent.
+    pub spy_active: bool,
+    /// 0x8110: mapping code of each physical button (`0` = no HID report).
+    pub button_mapping: [u8; 16],
+    /// Physical buttons currently held (bit *n* = button *n*).
+    pub buttons: u16,
     write: Option<WriteSession>,
     /// Input reports waiting to be read by the host.
     outbox: VecDeque<Vec<u8>>,
+    /// Queues of the notification listeners (`None` = closed slot).
+    listeners: Vec<Option<VecDeque<Vec<u8>>>>,
+    /// The main transport was dropped (device "unplugged").
+    closed: bool,
 }
+
+/// Reports a listener can queue before the oldest are dropped (the kernel
+/// hidraw buffer holds 64).
+const LISTENER_QUEUE: usize = 64;
 
 /// "No action" special binding as stored by G HUB (`90 00 FF 00`).
 const NA: ButtonBinding = ButtonBinding::Special {
@@ -410,8 +424,13 @@ impl SimDevice {
             hidpp10_only: false,
             silent: false,
             request_count: 0,
+            spy_active: false,
+            button_mapping: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 0, 0, 0, 0],
+            buttons: 0,
             write: None,
             outbox: VecDeque::new(),
+            listeners: Vec::new(),
+            closed: false,
         };
         dev.apply_profile(1);
         dev
@@ -548,6 +567,7 @@ impl SimDevice {
             ids::COLOR_LED_EFFECTS => self.color_led(f, p),
             ids::ONBOARD_PROFILES => self.onboard_profiles(f, p),
             ids::REPROG_CONTROLS_V4 => self.reprog(f, p),
+            ids::MOUSE_BUTTON_SPY => self.button_spy(f, p),
             _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
         }
     }
@@ -850,6 +870,79 @@ impl SimDevice {
         }
     }
 
+    /// 0x8110 MouseButtonSpy (see [`crate::features::button_spy`]).
+    fn button_spy(&mut self, f: u8, p: &[u8]) -> HResult<Vec<u8>> {
+        use crate::features::button_spy::func;
+        match f {
+            func::GET_BUTTON_COUNT => Ok(vec![self.onboard.button_count]),
+            func::START_SPY => {
+                self.spy_active = true;
+                Ok(vec![])
+            }
+            func::STOP_SPY => {
+                self.spy_active = false;
+                Ok(vec![])
+            }
+            func::GET_MAPPING => Ok(self.button_mapping.to_vec()),
+            func::SET_MAPPING => {
+                if p[..16].iter().any(|c| *c > 16) {
+                    return Err(Hidpp20ErrorCode::InvalidArgument);
+                }
+                self.button_mapping.copy_from_slice(&p[..16]);
+                Ok(vec![])
+            }
+            _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
+        }
+    }
+
+    /// Physical buttons change (the user presses / releases): returns the
+    /// 0x8110 event to deliver when the spy is running.
+    pub fn set_buttons(&mut self, mask: u16) -> Vec<Vec<u8>> {
+        if mask == self.buttons {
+            return Vec::new();
+        }
+        self.buttons = mask;
+        match self.feature_index(ids::MOUSE_BUTTON_SPY) {
+            Some(idx) if self.spy_active => {
+                use crate::features::button_spy::{event_report, ButtonMask};
+                vec![event_report(self.device_index, idx, ButtonMask(mask)).encode()]
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// HID mouse buttons the OS sees for the held physical buttons (bit *n*
+    /// = HID button *n + 1*). The 0x8110 mapping only applies in host mode;
+    /// in onboard mode the identity is assumed (DPI / profile buttons do
+    /// not produce HID buttons in reality, which is not modelled).
+    pub fn native_buttons(&self) -> u16 {
+        let host = self.onboard_mode == 2;
+        (0..16u8)
+            .filter(|i| self.buttons & (1 << i) != 0)
+            .filter_map(|i| {
+                let code = if host {
+                    self.button_mapping[usize::from(i)]
+                } else {
+                    i + 1
+                };
+                (1..=16).contains(&code).then(|| 1u16 << (code - 1))
+            })
+            .fold(0, |acc, b| acc | b)
+    }
+
+    /// Queues input reports for the main handle and every listener.
+    fn deliver(&mut self, reports: Vec<Vec<u8>>) {
+        for q in self.listeners.iter_mut().flatten() {
+            for r in &reports {
+                if q.len() >= LISTENER_QUEUE {
+                    q.pop_front();
+                }
+                q.push_back(r.clone());
+            }
+        }
+        self.outbox.extend(reports);
+    }
+
     fn reprog(&mut self, f: u8, p: &[u8]) -> HResult<Vec<u8>> {
         match f {
             0 => Ok(vec![u8::try_from(self.controls.len()).unwrap_or(0)]),
@@ -907,8 +1000,33 @@ impl SimHandle {
     /// Queues an unsolicited input report (e.g. a notification) and wakes a
     /// reader blocked in [`Transport::read_timeout`]. Usable from any thread.
     pub fn push_input(&self, report: Vec<u8>) {
-        self.lock().outbox.push_back(report);
+        self.lock().deliver(vec![report]);
         self.0.ready.notify_all();
+    }
+
+    /// Sets the held physical buttons (bit *n* = button *n*); emits the
+    /// 0x8110 event when the spy runs.
+    pub fn set_buttons(&self, mask: u16) {
+        let mut d = self.lock();
+        let reports = d.set_buttons(mask);
+        if !reports.is_empty() {
+            d.deliver(reports);
+            drop(d);
+            self.0.ready.notify_all();
+        }
+    }
+
+    /// Presses physical button `index` (0-based: 0 = left … 5 = G6 DPI
+    /// shift … 10 = tilt left on the G502 HERO).
+    pub fn press_button(&self, index: u8) {
+        let mask = self.lock().buttons | (1u16 << (index & 0x0F));
+        self.set_buttons(mask);
+    }
+
+    /// Releases physical button `index`.
+    pub fn release_button(&self, index: u8) {
+        let mask = self.lock().buttons & !(1u16 << (index & 0x0F));
+        self.set_buttons(mask);
     }
 }
 
@@ -937,12 +1055,38 @@ impl SimTransport {
     }
 }
 
+impl Drop for SimTransport {
+    /// Dropping the main handle "unplugs" the device: listeners fail.
+    fn drop(&mut self) {
+        self.dev.lock().closed = true;
+        self.dev.0.ready.notify_all();
+    }
+}
+
 impl Transport for SimTransport {
+    fn open_listener(&self) -> Result<Box<dyn Transport + Send>> {
+        let mut d = self.dev.lock();
+        let slot = match d.listeners.iter().position(Option::is_none) {
+            Some(i) => {
+                d.listeners[i] = Some(VecDeque::new());
+                i
+            }
+            None => {
+                d.listeners.push(Some(VecDeque::new()));
+                d.listeners.len() - 1
+            }
+        };
+        Ok(Box::new(SimListener {
+            dev: self.dev.clone(),
+            slot,
+        }))
+    }
+
     fn write(&mut self, report: &[u8]) -> Result<()> {
         let mut d = self.dev.lock();
         let replies = d.handle(report);
         let any = !replies.is_empty();
-        d.outbox.extend(replies);
+        d.deliver(replies);
         drop(d);
         if any {
             self.dev.0.ready.notify_all();
@@ -958,6 +1102,64 @@ impl Transport for SimTransport {
                 let n = r.len().min(buf.len());
                 buf[..n].copy_from_slice(&r[..n]);
                 return Ok(n);
+            }
+            let now = Instant::now();
+            if now >= deadline {
+                return Ok(0);
+            }
+            d = self
+                .dev
+                .0
+                .ready
+                .wait_timeout(d, deadline - now)
+                .map(|(g, _)| g)
+                .unwrap_or_else(|e| e.into_inner().0);
+        }
+    }
+}
+
+/// Second handle on a simulated device ([`Transport::open_listener`]): it
+/// receives a copy of every input report, like a second OS handle.
+pub struct SimListener {
+    dev: SimHandle,
+    slot: usize,
+}
+
+impl Drop for SimListener {
+    fn drop(&mut self) {
+        if let Some(q) = self.dev.lock().listeners.get_mut(self.slot) {
+            *q = None;
+        }
+    }
+}
+
+impl Transport for SimListener {
+    /// Listeners only read; writes are refused.
+    fn write(&mut self, _report: &[u8]) -> Result<()> {
+        Err(crate::error::Error::Backend(
+            "notification listeners are read-only".into(),
+        ))
+    }
+
+    fn read_timeout(&mut self, buf: &mut [u8], timeout: Duration) -> Result<usize> {
+        let deadline = Instant::now() + timeout;
+        let mut d = self.dev.lock();
+        loop {
+            if let Some(r) = d
+                .listeners
+                .get_mut(self.slot)
+                .and_then(Option::as_mut)
+                .and_then(VecDeque::pop_front)
+            {
+                let n = r.len().min(buf.len());
+                buf[..n].copy_from_slice(&r[..n]);
+                return Ok(n);
+            }
+            if d.closed {
+                return Err(crate::error::Error::Io(std::io::Error::new(
+                    std::io::ErrorKind::BrokenPipe,
+                    "simulated device disconnected",
+                )));
             }
             let now = Instant::now();
             if now >= deadline {

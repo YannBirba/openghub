@@ -33,6 +33,7 @@
 mod agent;
 mod api;
 mod bus;
+pub mod buttons;
 pub mod config;
 mod db;
 pub mod devices;
@@ -46,7 +47,7 @@ mod ws;
 pub use agent::{Agent, AgentHandle};
 pub use api::{is_subscribable, routes};
 pub use bus::Subscription;
-pub use config::{AgentConfig, ForegroundConfig, StoreLocation, DEFAULT_PORT};
+pub use config::{AgentConfig, ForegroundConfig, InputBackend, StoreLocation, DEFAULT_PORT};
 pub use engine::Applied;
 pub use error::{AgentError, ApiError};
 pub use ws::SUBPROTOCOL;

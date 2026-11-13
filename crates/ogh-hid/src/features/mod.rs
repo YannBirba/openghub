@@ -8,11 +8,13 @@
 //! Feature ids and function numbers come from Logitech's public "HID++ 2.0
 //! draft specification" feature documents (x0000, x0001, x0003, x0005, x1b04,
 //! x2201, x8060, x8070, x8100) as mirrored and used by libratbag
-//! (`src/hidpp20.c`) and Solaar (`lib/logitech_receiver/hidpp20.py`).
+//! (`src/hidpp20.c`) and Solaar (`lib/logitech_receiver/hidpp20.py`). 0x8110
+//! is documented in [`button_spy`].
 
 use crate::error::{Error, Result};
 use crate::hidpp::{Channel, Report};
 
+pub mod button_spy;
 pub mod color_led;
 pub mod device_name;
 pub mod dpi;

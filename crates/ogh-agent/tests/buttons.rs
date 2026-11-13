@@ -1,0 +1,263 @@
+//! Host-mode buttons against the simulated G502 HERO: 0x8110 events →
+//! assignments executed by the agent (recorded, never injected).
+
+use std::time::{Duration, Instant};
+
+use ogh_agent::buttons::Handling;
+use ogh_agent::{Agent, AgentConfig, AgentHandle, InputBackend};
+use ogh_input::{InputEvent, RecordingSynth, WheelAxis};
+use ogh_protocol::{ResultCode, Verb};
+use serde_json::{json, Value};
+
+const DEV: &str = "dev00000000";
+/// Built-in keystroke cards (`01 VV MM`): A and B.
+const KEY_A: &str = "0f82f693-5b78-4cf5-867e-010400000000";
+const KEY_B: &str = "0f82f693-5b78-4cf5-867e-010500000000";
+const G_SHIFT: &str = "0f82f693-5b78-4cf5-867e-090500000000";
+const NO_ACTION: &str = "ffffffff-ffff-ffff-ffff-ffffffffffff";
+
+async fn agent() -> (AgentHandle, RecordingSynth) {
+    let rec = RecordingSynth::new();
+    let cfg = AgentConfig {
+        input: InputBackend::Recording(rec.clone()),
+        ..AgentConfig::simulated()
+    };
+    (Agent::start(cfg).await.unwrap(), rec)
+}
+
+async fn set(a: &AgentHandle, path: &str, payload: Value) -> Value {
+    let r = a.send(Verb::Set, path, &payload).await;
+    assert_eq!(r.code(), ResultCode::Success, "{path}: {:?}", r.result);
+    r.payload.map(|p| p.to_value()).unwrap_or(Value::Null)
+}
+
+async fn assign(a: &AgentHandle, slot: &str, card: &str) {
+    set(a, "/assignment", json!({"slotId": slot, "cardId": card})).await;
+}
+
+/// Waits (without blocking the runtime) until `f` holds.
+async fn until(what: &str, mut f: impl FnMut() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while !f() {
+        assert!(Instant::now() < deadline, "timed out waiting for {what}");
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+}
+
+fn mapping(a: &AgentHandle) -> [u8; 16] {
+    a.sim_handle(DEV).unwrap().lock().button_mapping
+}
+
+fn dpi(a: &AgentHandle) -> u16 {
+    a.sim_handle(DEV).unwrap().lock().dpi
+}
+
+#[tokio::test]
+async fn defaults_divert_only_the_non_click_buttons() {
+    let (a, _) = agent().await;
+    // G1–G5 are clicks; G6–G11 (DPI, profile cycle, tilt) run in the agent.
+    assert_eq!(mapping(&a)[..11], [1, 2, 3, 4, 5, 0, 0, 0, 0, 0, 0]);
+    assert!(a.sim_handle(DEV).unwrap().lock().spy_active);
+    a.shutdown().await;
+    assert_eq!(mapping(&a)[..11], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    assert!(!a.sim_handle(DEV).unwrap().lock().spy_active);
+}
+
+#[tokio::test]
+async fn keystroke_assignment_is_typed() {
+    let (a, rec) = agent().await;
+    assign(&a, "g502hero_g4_m1", KEY_A).await;
+    assert_eq!(mapping(&a)[3], 0, "back button diverted");
+    let sim = a.sim_handle(DEV).unwrap();
+    sim.press_button(3);
+    until("key down", || rec.events() == [InputEvent::key(0x04, true)]).await;
+    assert_eq!(sim.lock().native_buttons(), 0, "no native back click");
+    sim.release_button(3);
+    until("key up", || rec.events().len() == 2).await;
+    assert_eq!(rec.events()[1], InputEvent::key(0x04, false));
+    // Native buttons are left to the OS.
+    sim.press_button(0);
+    sim.release_button(0);
+    until("events", || {
+        a.button_events()
+            .events
+            .iter()
+            .filter(|e| e.handling == Handling::Native)
+            .count()
+            == 2
+    })
+    .await;
+    assert_eq!(rec.events().len(), 2);
+    let ev = &a.button_events().events[0];
+    assert_eq!(
+        (ev.slot_id.as_str(), ev.card_id.as_str(), ev.pressed),
+        ("g502hero_g4_m1", KEY_A, true)
+    );
+    // Back to default: native again.
+    set(
+        &a,
+        "/assignment",
+        json!({"slotId": "g502hero_g4_m1", "cardId": ""}),
+    )
+    .await;
+    assert_eq!(mapping(&a)[3], 4);
+    a.shutdown().await;
+}
+
+#[tokio::test]
+async fn dpi_buttons_drive_the_sensor() {
+    let (a, _) = agent().await;
+    // Default card: levels 1200/2400/3200/6400, default 2400, shift 1200.
+    assert_eq!(dpi(&a), 2400);
+    let sim = a.sim_handle(DEV).unwrap();
+    sim.press_button(5); // G6 DPI shift
+    until("shift", || dpi(&a) == 1200).await;
+    sim.release_button(5);
+    until("unshift", || dpi(&a) == 2400).await;
+    sim.press_button(7); // G8 DPI up
+    sim.release_button(7);
+    until("up", || dpi(&a) == 3200).await;
+    for _ in 0..3 {
+        sim.press_button(7);
+        sim.release_button(7);
+    }
+    until("top", || dpi(&a) == 6400).await;
+    sim.press_button(6); // G7 DPI down
+    sim.release_button(6);
+    until("down", || dpi(&a) == 3200).await;
+    a.shutdown().await;
+}
+
+#[tokio::test]
+async fn g_shift_layer_and_wheel_tilt() {
+    let (a, rec) = agent().await;
+    assign(&a, "g502hero_g4_m1", G_SHIFT).await;
+    assign(&a, "g502hero_g5_m1_shifted", KEY_B).await;
+    // G5 differs between layers: diverted.
+    assert_eq!(mapping(&a)[3..5], [0, 0]);
+    let sim = a.sim_handle(DEV).unwrap();
+    sim.press_button(3);
+    sim.press_button(4);
+    until("shifted B", || {
+        rec.events() == [InputEvent::key(0x05, true)]
+    })
+    .await;
+    sim.release_button(4);
+    sim.release_button(3);
+    until("B up", || rec.events().len() == 2).await;
+    // Without G-Shift, G5 is "forward" (mouse button 5), synthesised.
+    sim.press_button(4);
+    sim.release_button(4);
+    until("forward", || rec.events().len() == 4).await;
+    // Tilt right (G10) is a horizontal wheel notch by default.
+    sim.press_button(9);
+    sim.release_button(9);
+    until("tilt", || {
+        rec.events().last()
+            == Some(&InputEvent::Wheel {
+                axis: WheelAxis::Horizontal,
+                clicks: 1,
+            })
+    })
+    .await;
+    a.shutdown().await;
+}
+
+#[tokio::test]
+async fn no_action_disables_and_profile_cycle_switches() {
+    let (a, rec) = agent().await;
+    assign(&a, "g502hero_g2_m1", NO_ACTION).await;
+    assert_eq!(mapping(&a)[1], 0);
+    let sim = a.sim_handle(DEV).unwrap();
+    sim.press_button(1);
+    sim.release_button(1);
+    until("event", || a.button_events().events.len() == 2).await;
+    assert_eq!(a.button_events().events[0].handling, Handling::None);
+    assert!(rec.events().is_empty());
+
+    // A second desktop profile, then G9 (profile cycle).
+    let active = a.get("/profile/active").await.payload.unwrap().to_value()["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let app = a.get("/applications").await.payload.unwrap().to_value()["applications"][0]
+        ["applicationId"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let p2 = set(
+        &a,
+        "/profile",
+        json!({"name": "Second", "applicationId": app}),
+    )
+    .await;
+    sim.press_button(8);
+    sim.release_button(8);
+    let p2 = p2["id"].as_str().unwrap().to_owned();
+    let mut now = String::new();
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while now != p2 && Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+        now = a.get("/profile/active").await.payload.unwrap().to_value()["id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+    }
+    assert_eq!(now, p2, "cycled from {active}");
+    a.shutdown().await;
+}
+
+#[tokio::test]
+async fn onboard_mode_restores_native_buttons() {
+    let (a, _) = agent().await;
+    set(
+        &a,
+        &format!("/onboard_profiles/{DEV}/onboard_mode"),
+        json!({"onboardMode": true}),
+    )
+    .await;
+    until("identity", || {
+        mapping(&a)[..11] == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    })
+    .await;
+    assert!(!a.sim_handle(DEV).unwrap().lock().spy_active);
+    set(
+        &a,
+        &format!("/onboard_profiles/{DEV}/onboard_mode"),
+        json!({"onboardMode": false}),
+    )
+    .await;
+    until("diverted", || mapping(&a)[5] == 0).await;
+    a.shutdown().await;
+}
+
+#[tokio::test]
+async fn remapping_can_be_disabled() {
+    let cfg = AgentConfig {
+        remap_buttons: false,
+        ..AgentConfig::simulated()
+    };
+    let a = Agent::start(cfg).await.unwrap();
+    assert_eq!(mapping(&a)[..11], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    assert!(!a.sim_handle(DEV).unwrap().lock().spy_active);
+    a.shutdown().await;
+}
+
+#[tokio::test]
+async fn events_are_broadcast_and_listed() {
+    let (a, _) = agent().await;
+    let mut sub = a.subscribe("/input_tracker/events").unwrap();
+    a.sim_handle(DEV).unwrap().press_button(4);
+    let b = tokio::time::timeout(Duration::from_secs(3), sub.recv())
+        .await
+        .unwrap()
+        .unwrap();
+    let v = b.payload.unwrap().to_value();
+    assert_eq!(v["slotId"], "g502hero_g5_m1");
+    assert_eq!(v["pressed"], true);
+    assert_eq!(v["handling"], "NATIVE");
+    let r = a.get("/input_tracker/events").await;
+    assert_eq!(r.code(), ResultCode::Success);
+    assert_eq!(r.payload.unwrap().to_value()["events"][0]["deviceId"], DEV);
+    a.shutdown().await;
+}

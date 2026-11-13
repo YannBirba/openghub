@@ -1,6 +1,7 @@
 //! Profile engine: which profile is active, and pushing its settings to
 //! the devices.
 
+use ogh_model::card_id::{self, BuiltinCardId};
 use ogh_model::profile::ProfileId;
 use ogh_model::resolution::{effective_card_for_slot, resolve_profile};
 use ogh_model::slot::SlotId;
@@ -45,7 +46,12 @@ pub(crate) fn persistent_features(c: &Cache) -> PersistentFeatures {
 
 /// The card (stored, bundled default or synthesized) effective for `slot`
 /// of `dev` under `profile_id`.
-fn card_for_slot(c: &Cache, profile_id: &str, dev: &Connected, slot: &str) -> Option<Card> {
+pub(crate) fn card_for_slot(
+    c: &Cache,
+    profile_id: &str,
+    dev: &Connected,
+    slot: &str,
+) -> Option<Card> {
     let profile = c.profile(profile_id);
     let pf = persistent_features(c);
     let card_id = effective_card_for_slot(profile, Some(&pf), slot)
@@ -59,12 +65,21 @@ fn card_for_slot(c: &Cache, profile_id: &str, dev: &Connected, slot: &str) -> Op
     c.card(&card_id)
         .cloned()
         .or_else(|| catalog::default_card(&card_id))
+        .or_else(|| builtin_card(&card_id))
         .or_else(|| {
             dev.info
                 .slots
                 .get(slot)
                 .and_then(|s| catalog::synthesized_default(s, &dev.probe))
         })
+}
+
+/// Built-in card (`0f82f693-…` ids and the `INVALID` "no action" card).
+fn builtin_card(id: &str) -> Option<Card> {
+    if id == card_id::INVALID_CARD_ID {
+        return Some(card_id::invalid_card());
+    }
+    BuiltinCardId::decode(id).and_then(|b| card_id::builtin_card(&b))
 }
 
 impl Inner {
@@ -139,6 +154,7 @@ impl Inner {
         let mut applied = Applied::default();
         if dev.probe.onboard_mode {
             tracing::debug!(device = %dev.info.id, "onboard mode: profile not applied");
+            self.configure_buttons(dev, None).await;
             return Ok(applied);
         }
         let active = self.active_profile();
@@ -212,6 +228,7 @@ impl Inner {
                     .await??;
             }
         }
+        self.configure_buttons(dev, applied.dpi).await;
         tracing::debug!(device = %dev.info.id, ?applied, "profile applied");
         Ok(applied)
     }

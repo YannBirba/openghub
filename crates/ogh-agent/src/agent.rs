@@ -17,6 +17,7 @@ use tokio::net::TcpListener;
 use tokio::sync::{mpsc, oneshot, watch};
 
 use crate::bus::{Bus, Subscription};
+use crate::buttons::Buttons;
 use crate::config::{AgentConfig, ForegroundConfig, StoreLocation, WRITE_DEBOUNCE};
 use crate::db::{lock, Db};
 use crate::devices::{DeviceManager, Opened};
@@ -37,6 +38,7 @@ pub(crate) struct Inner {
     pub devices: DeviceManager,
     pub bus: Bus,
     pub engine: Mutex<EngineState>,
+    pub buttons: Buttons,
     shutdown: watch::Sender<bool>,
     foreground_monitor: Mutex<Option<ForegroundMonitor>>,
 }
@@ -54,15 +56,22 @@ impl Agent {
         let db = Arc::new(db);
         first_run(&db);
         let (shutdown, _) = watch::channel(false);
+        let (buttons, spy_rx) = Buttons::new(config.remap_buttons, config.input.clone());
         let inner = Arc::new(Inner {
             db: db.clone(),
             devices: DeviceManager::default(),
             bus: Bus::new(),
             engine: Mutex::new(EngineState::default()),
+            buttons,
             shutdown,
             foreground_monitor: Mutex::new(None),
         });
         tokio::spawn(flusher(db, dirty_rx, inner.shutdown.subscribe()));
+        tokio::spawn(crate::buttons::event_task(
+            inner.clone(),
+            spy_rx,
+            inner.shutdown.subscribe(),
+        ));
         inner.refresh_active().await;
 
         if config.simulate_g502 {
@@ -339,6 +348,7 @@ impl Inner {
 
     pub(crate) fn detach(&self, id: &str) -> Option<DeviceInfo> {
         let info = self.devices.detach(id)?;
+        self.buttons.forget(id);
         tracing::info!(%id, "device detached");
         self.publish_device(&info);
         Some(info)
@@ -540,6 +550,11 @@ impl AgentHandle {
         self.inner.detach(id)
     }
 
+    /// Recent host-mode button events (`GET /input_tracker/events`).
+    pub fn button_events(&self) -> crate::buttons::ButtonEventList {
+        self.inner.buttons.recent()
+    }
+
     /// Simulator state of a simulated device (tests, demo UI).
     pub fn sim_handle(&self, id: &str) -> Option<SimHandle> {
         self.inner.devices.sim_handle(id)
@@ -574,6 +589,13 @@ impl AgentHandle {
     /// Stops background tasks and the WebSocket server, after flushing the
     /// settings. Idempotent.
     pub async fn shutdown(&self) {
+        let inner = self.inner.clone();
+        let (tx, rx) = oneshot::channel();
+        self.rt.spawn(async move {
+            inner.restore_buttons().await;
+            let _ = tx.send(());
+        });
+        let _ = rx.await;
         self.flush().await;
         lock(&self.inner.foreground_monitor).take();
         let _ = self.inner.shutdown.send(true);

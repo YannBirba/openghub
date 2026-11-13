@@ -61,6 +61,7 @@ enum Route {
     LightingSleep,
     UpdatesStatus,
     FeatureFlags,
+    InputEvents,
 }
 
 /// Verbs accepted by a route.
@@ -161,6 +162,11 @@ const ROUTES: &[(&str, Spec)] = &[
     ),
     ("/updates/status", spec(Route::UpdatesStatus, "GU")),
     ("/feature_flags", spec(Route::FeatureFlags, "G")),
+    // Open G HUB extension: host-mode button events (UI feedback).
+    (
+        crate::buttons::PATH_INPUT_EVENTS,
+        spec(Route::InputEvents, "GU"),
+    ),
 ];
 
 fn router() -> &'static Router<Spec> {
@@ -407,6 +413,7 @@ impl Inner {
             Route::Palette(name) => self.palette(req, name),
             Route::LightingSleep => self.lighting_sleep(req),
             Route::UpdatesStatus => pack(urls::updates_status(), &UpdatesStatus::default()),
+            Route::InputEvents => pack(crate::buttons::event_list_url(), &self.buttons.recent()),
             Route::FeatureFlags => {
                 let mut features = Map::new();
                 // Open G HUB has no separate process to restart the agent.

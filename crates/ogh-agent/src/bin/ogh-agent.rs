@@ -3,6 +3,7 @@
 //! ```text
 //! ogh-agent [--port N] [--db PATH | --memory] [--sim] [--no-hardware]
 //!           [--import-ghub PATH] [--no-foreground] [--no-ws]
+//!           [--no-button-remap]
 //! ```
 //! The port can also be set with `OGH_AGENT_PORT`; the log level with
 //! `OGH_LOG` (`error`, `warn`, `info`, `debug`, `trace`).
@@ -15,7 +16,8 @@ use ogh_agent::{Agent, AgentConfig, ForegroundConfig, StoreLocation};
 use tracing::level_filters::LevelFilter;
 
 const USAGE: &str = "usage: ogh-agent [--port N] [--db PATH | --memory] [--sim] [--no-hardware]
-                 [--import-ghub PATH] [--no-foreground] [--no-ws]";
+                 [--import-ghub PATH] [--no-foreground] [--no-ws]
+                 [--no-button-remap]";
 
 fn parse_args() -> Result<AgentConfig, String> {
     let mut cfg = AgentConfig::default();
@@ -36,6 +38,7 @@ fn parse_args() -> Result<AgentConfig, String> {
             "--import-ghub" => cfg.import_ghub = Some(PathBuf::from(value("--import-ghub")?)),
             "--no-foreground" => cfg.foreground = ForegroundConfig::Disabled,
             "--no-ws" => cfg.listen = None,
+            "--no-button-remap" => cfg.remap_buttons = false,
             "-h" | "--help" => return Err(USAGE.into()),
             other => return Err(format!("unknown argument {other}\n{USAGE}")),
         }

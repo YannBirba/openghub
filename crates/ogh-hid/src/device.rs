@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use crate::error::{Error, Hidpp20ErrorCode, Result};
+use crate::features::button_spy::{self, ButtonMapping};
 use crate::features::color_led::{self, EffectInfo, LedEffect, LedInfo, ZoneLocation};
 use crate::features::device_name::{self, DeviceKind};
 use crate::features::dpi::{self, DpiList};
@@ -19,6 +20,7 @@ use crate::features::reprog::{self, ControlInfo};
 use crate::features::{feature_set, ids, report_rate, root, FeatureEntry};
 use crate::hidpp::report::DEVICE_INDEX_WIRED;
 use crate::hidpp::{Channel, ProtocolVersion};
+use crate::notify::NotificationListener;
 use crate::sim::{self, SimHandle, SimTransport};
 use crate::transport::{self, DeviceInfo, Transport};
 
@@ -531,6 +533,46 @@ impl Device {
         let i = self.require(ids::ONBOARD_PROFILES)?;
         let desc = onboard::description(&mut self.ch, i)?;
         onboard::macros::read_macro(&mut self.ch, i, desc.sector_size, sector, offset)
+    }
+
+    // ---- Button spy (0x8110) -----------------------------------------------
+
+    /// Number of buttons reported by 0x8110.
+    pub fn spy_button_count(&mut self) -> Result<u8> {
+        let i = self.require(ids::MOUSE_BUTTON_SPY)?;
+        button_spy::button_count(&mut self.ch, i)
+    }
+
+    /// Starts (`true`) or stops the 0x8110 button events.
+    pub fn set_button_spy(&mut self, on: bool) -> Result<()> {
+        let i = self.require(ids::MOUSE_BUTTON_SPY)?;
+        if on {
+            button_spy::start(&mut self.ch, i)
+        } else {
+            button_spy::stop(&mut self.ch, i)
+        }
+    }
+
+    /// Current 0x8110 button mapping.
+    pub fn button_mapping(&mut self) -> Result<ButtonMapping> {
+        let i = self.require(ids::MOUSE_BUTTON_SPY)?;
+        button_spy::get_mapping(&mut self.ch, i)
+    }
+
+    /// Writes the 0x8110 button mapping (volatile; effective in host mode).
+    pub fn set_button_mapping(&mut self, mapping: &ButtonMapping) -> Result<()> {
+        let i = self.require(ids::MOUSE_BUTTON_SPY)?;
+        button_spy::set_mapping(&mut self.ch, i, mapping)
+    }
+
+    /// Opens a [`NotificationListener`] on a second handle of the device,
+    /// to be moved to the thread that waits for events.
+    pub fn notification_listener(&self) -> Result<NotificationListener> {
+        Ok(NotificationListener::new(
+            self.ch.open_listener()?,
+            self.ch.device_index(),
+            self.feature_index(ids::MOUSE_BUTTON_SPY),
+        ))
     }
 
     // ---- Controls (0x1B04) -------------------------------------------------

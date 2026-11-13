@@ -124,6 +124,7 @@ pub fn enumerate() -> Result<Vec<DeviceInfo>> {
 pub struct HidrawTransport {
     file: File,
     long_only: bool,
+    path: String,
 }
 
 impl HidrawTransport {
@@ -147,6 +148,7 @@ impl HidrawTransport {
         Ok(Self {
             file,
             long_only: !cols.is_empty() && !has_short,
+            path: path.to_owned(),
         })
     }
 }
@@ -193,6 +195,13 @@ impl super::Transport for HidrawTransport {
 
     fn long_reports_only(&self) -> bool {
         self.long_only
+    }
+
+    /// Every open `/dev/hidrawN` file gets its own copy of each input
+    /// report (kernel `hidraw_report_event`), so a second open is a
+    /// notification listener.
+    fn open_listener(&self) -> Result<Box<dyn super::Transport + Send>> {
+        Ok(Box::new(Self::open(&self.path)?))
     }
 }
 

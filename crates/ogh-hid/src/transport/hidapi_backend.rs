@@ -48,6 +48,7 @@ pub fn enumerate() -> Result<Vec<DeviceInfo>> {
 /// A hidapi device handle.
 pub struct HidapiTransport {
     dev: HidDevice,
+    path: String,
 }
 
 impl HidapiTransport {
@@ -56,7 +57,10 @@ impl HidapiTransport {
         let api = HidApi::new().map_err(backend)?;
         let c = CString::new(path).map_err(|e| Error::InvalidArgument(e.to_string()))?;
         let dev = api.open_path(&c).map_err(backend)?;
-        Ok(Self { dev })
+        Ok(Self {
+            dev,
+            path: path.to_owned(),
+        })
     }
 }
 
@@ -73,5 +77,12 @@ impl super::Transport for HidapiTransport {
 
     fn long_reports_only(&self) -> bool {
         true
+    }
+
+    /// A second handle on the collection: Windows opens HID collections
+    /// shared and queues every input report on each handle; macOS hidapi
+    /// opens non-exclusively with one input queue per handle.
+    fn open_listener(&self) -> Result<Box<dyn super::Transport + Send>> {
+        Ok(Box::new(Self::open(&self.path)?))
     }
 }

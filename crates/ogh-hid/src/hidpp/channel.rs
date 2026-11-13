@@ -90,6 +90,12 @@ impl Channel {
         self.timeout
     }
 
+    /// Opens a second, read-only handle on the device for notifications
+    /// (see [`Transport::open_listener`]).
+    pub fn open_listener(&self) -> Result<Box<dyn Transport + Send>> {
+        self.transport.open_listener()
+    }
+
     /// Forces every request to be sent as a long report.
     pub fn set_long_reports_only(&mut self, v: bool) {
         self.long_only = v;

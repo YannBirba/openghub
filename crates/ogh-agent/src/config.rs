@@ -45,6 +45,19 @@ pub enum ForegroundConfig {
     Disabled,
 }
 
+/// Where synthetic input (assignments and macros run by the agent) goes.
+#[derive(Debug, Clone, Default)]
+pub enum InputBackend {
+    /// The OS injector of `ogh-input` (`SendInput`, uinput, `CGEventPost`),
+    /// opened on first use.
+    #[default]
+    Platform,
+    /// Recorded instead of injected (tests).
+    Recording(ogh_input::RecordingSynth),
+    /// Dropped.
+    Disabled,
+}
+
 /// Agent start-up options.
 #[derive(Debug, Clone)]
 pub struct AgentConfig {
@@ -60,6 +73,13 @@ pub struct AgentConfig {
     pub listen: Option<SocketAddr>,
     /// Foreground watching.
     pub foreground: ForegroundConfig,
+    /// Host-mode button handling: divert the buttons whose assignment is
+    /// not their native click through 0x8110 and run the assignment in the
+    /// agent (see `docs/hidpp-buttons.md`). `false` leaves every button to
+    /// the firmware.
+    pub remap_buttons: bool,
+    /// Destination of synthetic input.
+    pub input: InputBackend,
 }
 
 impl Default for AgentConfig {
@@ -74,6 +94,8 @@ impl Default for AgentConfig {
                 port_from_env().unwrap_or(DEFAULT_PORT),
             )),
             foreground: ForegroundConfig::Platform,
+            remap_buttons: true,
+            input: InputBackend::Platform,
         }
     }
 }
@@ -89,6 +111,8 @@ impl AgentConfig {
             scan_hardware: false,
             listen: None,
             foreground: ForegroundConfig::Disabled,
+            remap_buttons: true,
+            input: InputBackend::Disabled,
         }
     }
 

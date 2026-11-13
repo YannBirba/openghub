@@ -46,6 +46,18 @@ pub trait Transport {
     fn long_reports_only(&self) -> bool {
         false
     }
+
+    /// Opens a second handle on the same device, used only to *read*
+    /// notifications while requests keep going through `self`.
+    ///
+    /// The OS HID stacks (hidraw, hid.dll, IOHIDDevice) deliver every input
+    /// report to every open handle, so the listener sees notifications,
+    /// and also the replies to requests sent on `self` (which it ignores).
+    fn open_listener(&self) -> Result<Box<dyn Transport + Send>> {
+        Err(crate::error::Error::Backend(
+            "this transport cannot open a notification listener".into(),
+        ))
+    }
 }
 
 impl<T: Transport + ?Sized> Transport for Box<T> {
@@ -57,6 +69,9 @@ impl<T: Transport + ?Sized> Transport for Box<T> {
     }
     fn long_reports_only(&self) -> bool {
         (**self).long_reports_only()
+    }
+    fn open_listener(&self) -> Result<Box<dyn Transport + Send>> {
+        (**self).open_listener()
     }
 }
 
