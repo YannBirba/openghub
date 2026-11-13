@@ -8,6 +8,24 @@ use gpui_kit::*;
 
 use crate::theme::{color, radius, space, text_size};
 
+/// Keyboard focus ring: makes an element a tab stop and draws an accent
+/// ring only when it is focused from the keyboard (`:focus-visible`).
+pub trait FocusRing: InteractiveElement + Sized {
+    fn focus_ring(self) -> Self {
+        self.tab_index(0).focus_visible(|s| {
+            s.shadow(vec![BoxShadow {
+                color: color::accent().opacity(0.9),
+                offset: point(px(0.), px(0.)),
+                blur_radius: px(0.),
+                spread_radius: px(2.),
+                inset: false,
+            }])
+        })
+    }
+}
+
+impl<T: InteractiveElement> FocusRing for T {}
+
 /// A click handler usable from any element.
 pub type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
 
@@ -73,6 +91,7 @@ pub fn segmented(id: impl Into<SharedString>, segments: Vec<Segment>) -> Div {
                 .py(px(6.))
                 .rounded(radius::SM)
                 .cursor_pointer()
+                .focus_ring()
                 .text_size(text_size::SMALL)
                 .font_weight(FontWeight::SEMIBOLD)
                 .when(selected, |d| {
@@ -156,6 +175,7 @@ pub fn icon_button(
         .size(px(36.))
         .rounded(radius::MD)
         .cursor_pointer()
+        .focus_ring()
         .text_color(if active { color::accent() } else { color::text_secondary() })
         .when(active, |d| d.bg(color::accent_soft()))
         .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
@@ -184,6 +204,7 @@ pub fn ghost_button(
         .py(px(7.))
         .rounded(radius::MD)
         .cursor_pointer()
+        .focus_ring()
         .border_1()
         .border_color(color::border_strong())
         .text_color(color::text_secondary())

@@ -17,6 +17,7 @@ use crate::i18n::{t, t_args};
 use crate::macros::{self, DEMO_RECORDING, Issue, Lane, MacroDef, MediaKey, MouseBtn, RepeatMode, Step, TEXT_MAX};
 use crate::theme::{color, glow, layout, motion, radius, space, text_size};
 use crate::widgets::{ButtonKind, Segment, button, caption, icon, icon_button, pill, segmented, text_field};
+use crate::widgets::FocusRing;
 
 /// Action of a step-palette chip.
 type StepAdder = Box<dyn Fn(&mut OpenGHubApp, &mut Window, &mut Context<OpenGHubApp>)>;
@@ -545,6 +546,7 @@ impl OpenGHubApp {
                 .py(space::SM)
                 .rounded(radius::MD)
                 .cursor_pointer()
+                .focus_ring()
                 .border_1()
                 .border_color(if selected { color::accent().opacity(0.5) } else { color::border() })
                 .bg(if selected { color::accent_soft() } else { color::surface() })
@@ -700,6 +702,7 @@ impl OpenGHubApp {
             .py(px(8.))
             .rounded(radius::PILL)
             .cursor_pointer()
+            .focus_ring()
             .border_1()
             .border_color(color::danger().opacity(if recording { 0.8 } else { 0.4 }))
             .bg(color::danger().opacity(if recording { 0.18 } else { 0.06 }))
@@ -722,6 +725,7 @@ impl OpenGHubApp {
                 .py(px(7.))
                 .rounded(radius::PILL)
                 .cursor_pointer()
+                .focus_ring()
                 .border_1()
                 .border_color(color::border_strong())
                 .text_size(text_size::CAPTION)

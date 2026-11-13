@@ -14,6 +14,7 @@ use crate::widgets::{
     Segment, SliderId, TrackStyle, bounds_probe, caption, ghost_button, icon, section, segmented,
     value_slider,
 };
+use crate::widgets::FocusRing;
 
 impl OpenGHubApp {
     pub fn render_dpi_panel(
@@ -165,6 +166,7 @@ impl OpenGHubApp {
                 .py(px(6.))
                 .rounded(radius::MD)
                 .cursor_pointer()
+                .focus_ring()
                 .border_1()
                 .border_color(if is_sel { color::accent().opacity(0.45) } else { color::border() })
                 .bg(if is_sel { color::accent_soft() } else { color::bg_raised() })
@@ -178,6 +180,7 @@ impl OpenGHubApp {
                     div()
                         .id(ElementId::NamedInteger("dpi-default".into(), i as u64))
                         .cursor_pointer()
+                        .focus_ring()
                         .on_click(cx.listener(move |this, _, _, cx| {
                             cx.stop_propagation();
                             if let Some(m) = this.store.config_mut(&id_def).and_then(|c| c.mouse.as_mut()) {
@@ -378,6 +381,7 @@ fn stepper_button(
         .size(px(24.))
         .rounded(radius::SM)
         .cursor_pointer()
+        .focus_ring()
         .hover(|s| s.bg(color::surface_3()))
         .on_click(on_click)
         .child(icon(name, px(14.), color::text_secondary()))

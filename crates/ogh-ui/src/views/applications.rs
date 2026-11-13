@@ -16,6 +16,7 @@ use crate::mock::{Application, DESKTOP_APP};
 use crate::theme::{color, glow, layout, motion, radius, space, text_size};
 use crate::validate::{self, PROFILE_NAME_MAX};
 use crate::widgets::{ButtonKind, button, caption, dialog_title, icon, icon_button, modal, pill, text_field};
+use crate::widgets::FocusRing;
 
 const CARD_W: f32 = 140.0;
 const POSTER_H: f32 = 168.0;
@@ -44,6 +45,7 @@ pub struct AppsUi {
     pub add_errors: validate::NewApplicationErrors,
     pub scroll: UniformListScrollHandle,
     pub inputs: Option<AppsInputs>,
+    pub scanning: bool,
 }
 
 impl Default for AppsUi {
@@ -60,6 +62,7 @@ impl Default for AppsUi {
             add_errors: Default::default(),
             scroll: UniformListScrollHandle::new(),
             inputs: None,
+            scanning: false,
         }
     }
 }
@@ -156,6 +159,25 @@ impl OpenGHubApp {
         }
         self.profile_menu_open = false;
         self.notifications_open = false;
+        cx.notify();
+    }
+
+    /// "SCAN NOW": the agent scans Steam/Epic/GOG manifests (UF-09). The
+    /// simulated agent finds nothing new after a short scan.
+    pub fn scan_applications(&mut self, cx: &mut Context<Self>) {
+        if self.apps.scanning {
+            return;
+        }
+        self.apps.scanning = true;
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(std::time::Duration::from_millis(1800)).await;
+            let _ = this.update(cx, |this, cx| {
+                this.apps.scanning = false;
+                this.push_toast(t("OGH_SCAN_NOTHING_NEW"), NoticeKind::Info, cx);
+                cx.notify();
+            });
+        })
+        .detach();
         cx.notify();
     }
 
@@ -388,7 +410,7 @@ impl OpenGHubApp {
         let grid_w = f32::from(viewport.width) - DETAIL_W - 2.0 * f32::from(space::XXL) - 32.0;
         let cols = (((grid_w + GRID_GAP) / (CARD_W + GRID_GAP)).floor() as usize).max(1);
 
-        let header = self.apps_header(cx);
+        let header = self.apps_header(window, cx);
         let grid = self.apps_grid(cols, cx);
         let detail = self.apps_detail(window, cx);
         let add_dialog = self.add_application_dialog(window, cx);
@@ -429,8 +451,21 @@ impl OpenGHubApp {
         )
     }
 
-    fn apps_header(&mut self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn apps_header(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let total = self.store.applications.len();
+        let scanning = self.apps.scanning;
+        let scan_icon = icon(IconName::RefreshCw, px(14.), color::text_secondary());
+        let scan_icon = if scanning && crate::app::ambient_motion(window, cx) {
+            scan_icon
+                .with_animation(
+                    "scan-spin",
+                    Animation::new(std::time::Duration::from_millis(900)).repeat(),
+                    |svg, delta| svg.with_transformation(Transformation::rotate(percentage(delta))),
+                )
+                .into_any_element()
+        } else {
+            scan_icon.into_any_element()
+        };
         let search = self.apps.inputs.as_ref().map(|i| i.search.clone());
         let locked = self.store.persistent_profile.is_some();
         div()
@@ -460,6 +495,20 @@ impl OpenGHubApp {
                                 .cleanable(true),
                         )
                     }))
+                    .child(
+                        button(
+                            "apps-scan",
+                            if scanning {
+                                t("APPLICATION_OVERLAY_APPLICATIONS_RESCAN_IN_PROGRESS")
+                            } else {
+                                t("APPLICATION_OVERLAY_APPLICATIONS_RESCAN_IDLE")
+                            },
+                            ButtonKind::Ghost,
+                            cx.listener(|this, _, _, cx| this.scan_applications(cx)),
+                        )
+                        .when(scanning, |b| b.opacity(0.8))
+                        .child(scan_icon),
+                    )
                     .child(
                         button(
                             "apps-add",
@@ -603,6 +652,7 @@ impl OpenGHubApp {
             .pt(px(10.0 - 4.0 * hover + (1.0 - enter) * 14.0))
             .opacity(enter)
             .cursor_pointer()
+            .focus_ring()
             .on_hover(cx.listener(move |this, h: &bool, _, cx| {
                 if *h {
                     this.apps.hovered = Some(index);
@@ -732,6 +782,7 @@ impl OpenGHubApp {
                 .py(px(6.))
                 .rounded(radius::MD)
                 .cursor_pointer()
+                .focus_ring()
                 .border_1()
                 .border_color(if is_active { color::accent().opacity(0.45) } else { color::border() })
                 .bg(if is_active { color::accent_soft() } else { color::surface() })
@@ -870,6 +921,7 @@ impl OpenGHubApp {
                             .items_center()
                             .gap(px(6.))
                             .cursor_pointer()
+                            .focus_ring()
                             .text_size(text_size::CAPTION)
                             .font_weight(FontWeight::BOLD)
                             .text_color(color::accent())

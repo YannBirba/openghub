@@ -14,6 +14,7 @@ use crate::i18n::{t, t_args};
 use crate::mock::{Device, DeviceConfig, Effect, Side, ZoneLighting};
 use crate::theme::{color, glow, layout, motion, radius, space, text_size};
 use crate::widgets::{device_art, device_art_aspect, fit_art, icon, pill};
+use crate::widgets::FocusRing;
 
 const LABEL_COL: f32 = 190.0;
 const LABEL_GAP: f32 = 30.0;
@@ -193,6 +194,7 @@ impl OpenGHubApp {
                     .justify_center()
                     .gap(px(4.))
                     .cursor_pointer()
+                    .focus_ring()
                     .text_color(tint)
                     .hover(|s| s.bg(color::surface()))
                     .on_click(cx.listener(move |this, _, _, cx| this.select_tool(&id, tool, cx)))
@@ -437,6 +439,7 @@ impl OpenGHubApp {
                     .px(space::SM)
                     .rounded(radius::SM)
                     .cursor_pointer()
+                    .focus_ring()
                     .border_1()
                     .border_color(if is_selected { color::accent().opacity(0.6) } else { color::border() })
                     .bg(if is_selected { color::accent_soft() } else { color::surface().opacity(0.85) })
@@ -479,6 +482,7 @@ impl OpenGHubApp {
                 .size(px(size))
                 .rounded(radius::PILL)
                 .cursor_pointer()
+                .focus_ring()
                 .bg(if is_selected { color::accent() } else { color::bg() })
                 .border_2()
                 .border_color(tint)

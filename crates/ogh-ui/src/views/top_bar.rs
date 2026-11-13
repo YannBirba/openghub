@@ -11,6 +11,7 @@ use crate::app::{NoticeKind, OpenGHubApp, Route};
 use crate::i18n::t;
 use crate::theme::{color, elevation, layout, motion, radius, space, text_size};
 use crate::widgets::{caption, icon, icon_button};
+use crate::widgets::FocusRing;
 
 fn kind_tint(kind: NoticeKind) -> Hsla {
     match kind {
@@ -63,6 +64,7 @@ impl OpenGHubApp {
                             .items_center()
                             .gap(space::SM)
                             .cursor_pointer()
+                            .focus_ring()
                             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                             .on_click(cx.listener(|this, _, _, cx| this.navigate(Route::Home, cx)))
                             .child(img("art/logo.svg").size(px(26.)))
@@ -93,6 +95,7 @@ impl OpenGHubApp {
                     .py(px(6.))
                     .rounded(radius::LG)
                     .cursor_pointer()
+                    .focus_ring()
                     .border_1()
                     .border_color(if menu_open { color::accent().opacity(0.5) } else { color::border() })
                     .bg(if menu_open { color::surface_2() } else { color::surface() })
@@ -301,6 +304,7 @@ impl OpenGHubApp {
                             .py(px(6.))
                             .rounded(radius::MD)
                             .cursor_pointer()
+                            .focus_ring()
                             .text_size(text_size::BODY)
                             .when(is_active, |d| d.bg(color::accent_soft()).text_color(color::accent()))
                             .when(!is_active, |d| d.hover(|s| s.bg(color::surface_2())))
@@ -327,6 +331,7 @@ impl OpenGHubApp {
                             .py(px(8.))
                             .rounded(radius::MD)
                             .cursor_pointer()
+                            .focus_ring()
                             .bg(color::accent_soft())
                             .text_size(text_size::SMALL)
                             .font_weight(FontWeight::SEMIBOLD)
@@ -345,6 +350,7 @@ impl OpenGHubApp {
                             .px(space::MD)
                             .rounded(radius::MD)
                             .cursor_pointer()
+                            .focus_ring()
                             .border_1()
                             .border_dashed()
                             .border_color(color::border_strong())
@@ -385,6 +391,7 @@ impl OpenGHubApp {
                             div()
                                 .id("clear-notices")
                                 .cursor_pointer()
+                                .focus_ring()
                                 .text_size(text_size::CAPTION)
                                 .text_color(color::text_muted())
                                 .hover(|s| s.text_color(color::accent()))
@@ -457,6 +464,7 @@ impl OpenGHubApp {
                     .border_color(kind_tint(toast.kind).opacity(0.35))
                     .shadow(elevation())
                     .cursor_pointer()
+                    .focus_ring()
                     .on_click(cx.listener(move |this, _, _, cx| {
                         if let Some(t) = this.toasts.iter_mut().find(|t| t.id == id) {
                             t.visible = false;

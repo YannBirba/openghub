@@ -10,6 +10,7 @@ use crate::i18n::t;
 use crate::mock::{Device, HomeLayout};
 use crate::theme::{color, glow, motion, radius, space, text_size};
 use crate::widgets::{device_art, device_art_aspect, fit_art, ghost_button, icon, icon_button, pill};
+use crate::widgets::FocusRing;
 
 fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
@@ -215,6 +216,7 @@ impl OpenGHubApp {
                 .w(px(w))
                 .rounded(radius::PILL)
                 .cursor_pointer()
+                .focus_ring()
                 .bg(if i == focus { color::accent() } else { color::surface_3() })
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.home_focus = i;
@@ -315,6 +317,7 @@ impl OpenGHubApp {
                 .border_dashed()
                 .border_color(color::border_strong().blend(color::accent().opacity(0.5 * hover)))
                 .cursor_pointer()
+                .focus_ring()
                 .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
                     this.hovered_card = if *hovered { Some(i) } else { None };
                     cx.notify();
@@ -364,6 +367,7 @@ impl OpenGHubApp {
             .mt(px((1.0 - look.entrance) * 28.0))
             .opacity(look.entrance * look.dim)
             .cursor_pointer()
+            .focus_ring()
             .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
                 if *hovered {
                     this.hovered_card = Some(i);

@@ -13,6 +13,7 @@ use crate::lighting::{self, Hsl, PREFABS, PaletteKind};
 use crate::mock::{Device, DeviceConfig, Effect, ZoneLighting};
 use crate::theme::{color, glow, radius, space, text_size};
 use crate::widgets::{Segment, SliderId, TrackStyle, icon, section, segmented, value_slider};
+use crate::widgets::FocusRing;
 
 fn hsl_color(c: Hsl) -> Hsla {
     hsla(c.h / 360.0, c.s, c.l, 1.0)
@@ -202,6 +203,7 @@ impl OpenGHubApp {
                     .py(px(9.))
                     .rounded(radius::MD)
                     .cursor_pointer()
+                    .focus_ring()
                     .border_1()
                     .border_color(if is_sel { color::accent().opacity(0.5) } else { color::border() })
                     .bg(if is_sel { color::accent_soft() } else { color::surface() })
@@ -299,6 +301,7 @@ impl OpenGHubApp {
                     .py(px(3.))
                     .rounded(radius::PILL)
                     .cursor_pointer()
+                    .focus_ring()
                     .text_size(text_size::CAPTION)
                     .font_weight(FontWeight::SEMIBOLD)
                     .border_1()
@@ -322,6 +325,7 @@ impl OpenGHubApp {
                     .size(px(28.))
                     .rounded(radius::PILL)
                     .cursor_pointer()
+                    .focus_ring()
                     .bg(fill)
                     .border_2()
                     .border_color(if selected { color::text() } else { color::surface() })
@@ -346,6 +350,7 @@ impl OpenGHubApp {
                         .justify_center()
                         .rounded(radius::PILL)
                         .cursor_pointer()
+                        .focus_ring()
                         .border_1()
                         .border_dashed()
                         .border_color(color::border_strong())

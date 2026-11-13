@@ -10,6 +10,7 @@ use crate::i18n::{t, t_args};
 use crate::mock::{CardCategory, Device, Layer};
 use crate::theme::{color, elevation, radius, space, text_size};
 use crate::widgets::{ButtonKind, Segment, button, icon, segmented};
+use crate::widgets::FocusRing;
 
 /// Payload of a card being dragged onto a slot marker.
 #[derive(Clone)]
@@ -118,6 +119,7 @@ impl OpenGHubApp {
                         .py(px(4.))
                         .rounded(radius::MD)
                         .cursor_pointer()
+                        .focus_ring()
                         .text_size(text_size::SMALL)
                         .font_weight(FontWeight::BOLD)
                         .border_1()
@@ -184,6 +186,7 @@ impl OpenGHubApp {
                                         .py(px(4.))
                                         .rounded(radius::SM)
                                         .cursor_pointer()
+                                        .focus_ring()
                                         .text_size(text_size::CAPTION)
                                         .font_weight(FontWeight::BOLD)
                                         .text_color(color::text_secondary())
@@ -234,6 +237,7 @@ impl OpenGHubApp {
                     .gap(px(4.))
                     .pb(px(8.))
                     .cursor_pointer()
+                    .focus_ring()
                     .border_b_2()
                     .border_color(if sel { color::accent() } else { transparent_black() })
                     .text_size(px(10.))
@@ -303,6 +307,7 @@ impl OpenGHubApp {
                 .rounded(radius::MD)
                 .text_size(text_size::BODY)
                 .cursor_grab()
+                .focus_ring()
                 .hover(|s| s.bg(color::surface_2()))
                 .when(is_current, |d| d.bg(color::accent_soft()).text_color(color::accent()))
                 .on_drag(dragged, |card, _, _, cx| cx.new(|_| card.clone()))

@@ -8,6 +8,7 @@ use gpui_kit::*;
 
 use crate::theme::{color, elevation, radius, space, text_size};
 use crate::widgets::icon;
+use crate::widgets::FocusRing;
 
 /// Visual weight of a button.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -34,6 +35,7 @@ pub fn button(
         .py(px(8.))
         .rounded(radius::MD)
         .cursor_pointer()
+        .focus_ring()
         .text_size(text_size::SMALL)
         .font_weight(FontWeight::BOLD)
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())

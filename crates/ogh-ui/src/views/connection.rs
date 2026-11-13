@@ -1,0 +1,190 @@
+//! Agent link state and the "agent disconnected" banner (UF-02 / UF-16):
+//! a veil over the content (reading allowed, editing paused), exponential
+//! reconnection back-off (1, 2, 4, 8 then 16 s), a countdown and "retry now".
+//! Driven by a simulated link until `ogh-agent` is wired
+//! (`OGH_DEMO_DISCONNECTED=1` starts disconnected).
+
+use std::time::Duration;
+
+use gpui_kit::assets::IconName;
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use crate::app::{NoticeKind, OpenGHubApp};
+use crate::i18n::{t, t_args};
+use crate::theme::{color, radius, space, text_size};
+use crate::widgets::{ButtonKind, button, icon};
+
+/// Reconnection back-off in seconds, by attempt (last value repeats).
+pub const BACKOFF_S: [u64; 5] = [1, 2, 4, 8, 16];
+
+pub fn backoff(attempt: u32) -> u64 {
+    BACKOFF_S[(attempt as usize).min(BACKOFF_S.len() - 1)]
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct AgentLink {
+    pub connected: bool,
+    pub attempt: u32,
+    /// Seconds until the next automatic attempt.
+    pub countdown: u64,
+    pub reconnecting: bool,
+    /// Bumped on every state change so stale timers stop.
+    pub generation: u64,
+}
+
+impl OpenGHubApp {
+    pub fn agent_disconnected(&mut self, cx: &mut Context<Self>) {
+        self.link.connected = false;
+        self.link.attempt = 0;
+        self.link.reconnecting = false;
+        self.link.countdown = backoff(0);
+        self.link.generation += 1;
+        self.schedule_reconnect(cx);
+        cx.notify();
+    }
+
+    /// Ticks once per second while disconnected (no timer otherwise).
+    fn schedule_reconnect(&mut self, cx: &mut Context<Self>) {
+        let generation = self.link.generation;
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(Duration::from_secs(1)).await;
+                let keep = this.update(cx, |this, cx| {
+                    if this.link.connected || this.link.generation != generation {
+                        return false;
+                    }
+                    if this.link.reconnecting {
+                        return true;
+                    }
+                    this.link.countdown = this.link.countdown.saturating_sub(1);
+                    if this.link.countdown == 0 {
+                        this.try_reconnect(false, cx);
+                    }
+                    cx.notify();
+                    true
+                });
+                if !matches!(keep, Ok(true)) {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    /// One reconnection attempt. The simulated agent only answers manual
+    /// retries, so the automatic back-off stays visible in the demo.
+    pub fn try_reconnect(&mut self, manual: bool, cx: &mut Context<Self>) {
+        if self.link.connected || self.link.reconnecting {
+            return;
+        }
+        self.link.reconnecting = true;
+        let generation = self.link.generation;
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(Duration::from_millis(1200)).await;
+            let _ = this.update(cx, |this, cx| {
+                if this.link.generation != generation {
+                    return;
+                }
+                this.link.reconnecting = false;
+                if manual {
+                    this.link.connected = true;
+                    this.link.generation += 1;
+                    this.push_toast(t("OGH_AGENT_RECONNECTED"), NoticeKind::Success, cx);
+                } else {
+                    this.link.attempt += 1;
+                    this.link.countdown = backoff(this.link.attempt);
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    pub fn render_connection_banner(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if self.link.connected {
+            return None;
+        }
+        let spinning = self.link.reconnecting;
+        let spinner = icon(IconName::LoaderCircle, px(16.), color::warning());
+        let spinner = if spinning && crate::app::ambient_motion(window, cx) {
+            spinner
+                .with_animation(
+                    "reconnect-spin",
+                    Animation::new(Duration::from_millis(900)).repeat(),
+                    |svg, delta| svg.with_transformation(Transformation::rotate(percentage(delta))),
+                )
+                .into_any_element()
+        } else {
+            spinner.into_any_element()
+        };
+        Some(
+            div()
+                .id("agent-banner")
+                .flex()
+                .items_center()
+                .gap(space::MD)
+                .px(space::XL)
+                .py(space::SM)
+                .bg(color::warning().opacity(0.10))
+                .border_b_1()
+                .border_color(color::warning().opacity(0.4))
+                .child(icon(IconName::Unplug, px(18.), color::warning()))
+                .child(
+                    div()
+                        .flex_1()
+                        .flex()
+                        .flex_col()
+                        .child(
+                            div()
+                                .text_size(text_size::SMALL)
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(color::warning())
+                                .child(t("OGH_AGENT_DISCONNECTED")),
+                        )
+                        .child(
+                            div()
+                                .text_size(text_size::CAPTION)
+                                .text_color(color::text_secondary())
+                                .child(t("OGH_AGENT_READ_ONLY")),
+                        ),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(space::SM)
+                        .text_size(text_size::SMALL)
+                        .font_features(crate::fonts::tabular())
+                        .text_color(color::text_secondary())
+                        .child(spinner)
+                        .child(if spinning {
+                            t("OGH_AGENT_RECONNECTING")
+                        } else {
+                            t_args("OGH_AGENT_RETRY_IN", &[("N", &self.link.countdown.to_string())])
+                        }),
+                )
+                .child(
+                    div().rounded(radius::MD).child(button(
+                        "agent-retry",
+                        t("OGH_AGENT_RETRY_NOW"),
+                        ButtonKind::Ghost,
+                        cx.listener(|this, _, _, cx| this.try_reconnect(true, cx)),
+                    )),
+                )
+                .into_any_element(),
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::backoff;
+
+    #[test]
+    fn backoff_caps_at_sixteen_seconds() {
+        let seq: Vec<u64> = (0..7).map(backoff).collect();
+        assert_eq!(seq, vec![1, 2, 4, 8, 16, 16, 16]);
+    }
+}

@@ -4482,6 +4482,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "glob",
+ "ogh-agent",
  "ogh-protocol",
  "pico-args",
  "serde",

@@ -11,6 +11,7 @@ use crate::i18n::{LANGUAGES, t, t_args};
 use crate::mock::HomeLayout;
 use crate::theme::{color, motion, radius, space, text_size};
 use crate::widgets::{Segment, caption, icon, section, segmented, toggle_row};
+use crate::widgets::FocusRing;
 
 fn tab_icon(tab: SettingsTab) -> IconName {
     match tab {
@@ -70,6 +71,7 @@ impl OpenGHubApp {
                             .py(px(10.))
                             .rounded(radius::MD)
                             .cursor_pointer()
+                            .focus_ring()
                             .text_size(text_size::BODY)
                             .text_color(tint)
                             .when(active, |d| d.bg(color::accent_soft()))
@@ -135,6 +137,7 @@ impl OpenGHubApp {
                 .py(px(7.))
                 .rounded(radius::MD)
                 .cursor_pointer()
+                .focus_ring()
                 .text_size(text_size::SMALL)
                 .border_1()
                 .border_color(if active { color::accent().opacity(0.5) } else { color::border() })

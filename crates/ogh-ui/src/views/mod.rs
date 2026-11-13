@@ -2,6 +2,7 @@
 
 pub mod applications;
 pub mod assignments;
+pub mod connection;
 pub mod device;
 pub mod device_settings;
 pub mod dialogs;

@@ -14,6 +14,20 @@ use crate::mock::{CardCategory, MockStore, ZoneLighting, frac_to_dpi};
 use crate::theme::{color, motion};
 use crate::widgets::{BoundsRegistry, SliderId, frac_at};
 
+gpui_kit::actions!(ogh, [Dismiss, FocusNext, FocusPrev]);
+
+/// Key context of the root view.
+pub const KEY_CONTEXT: &str = "OpenGHub";
+
+/// Keyboard bindings: Escape closes the topmost layer, Tab moves focus.
+pub fn bind_keys(cx: &mut App) {
+    cx.bind_keys([
+        KeyBinding::new("escape", Dismiss, Some(KEY_CONTEXT)),
+        KeyBinding::new("tab", FocusNext, Some(KEY_CONTEXT)),
+        KeyBinding::new("shift-tab", FocusPrev, Some(KEY_CONTEXT)),
+    ]);
+}
+
 /// Top-level screens. Overlays (menus, toasts) are separate state.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Route {
@@ -177,6 +191,8 @@ pub struct OpenGHubApp {
     pub macro_open: bool,
     pub macro_inputs: Option<crate::views::macro_editor::MacroInputs>,
     pub confirm: Option<Confirm>,
+    pub link: crate::views::connection::AgentLink,
+    pub focus: FocusHandle,
     pub subscriptions: Vec<Subscription>,
 }
 
@@ -215,8 +231,14 @@ impl OpenGHubApp {
             macro_open: false,
             macro_inputs: None,
             confirm: None,
+            link: crate::views::connection::AgentLink { connected: true, ..Default::default() },
+            focus: cx.focus_handle(),
             subscriptions,
         };
+        window.focus(&app.focus, cx);
+        if std::env::var("OGH_DEMO_DISCONNECTED").is_ok_and(|v| v != "0") {
+            app.agent_disconnected(cx);
+        }
         let greetings: Vec<(SharedString, NoticeKind)> = app
             .store
             .devices
@@ -665,6 +687,34 @@ impl OpenGHubApp {
         }
     }
 
+    /// Escape: closes the topmost layer (dialog → editor → overlay → menu →
+    /// device panel).
+    fn dismiss(&mut self, cx: &mut Context<Self>) {
+        if self.confirm.is_some() {
+            self.confirm = None;
+        } else if self.apps.adding {
+            self.apps.adding = false;
+        } else if self.apps.renaming.is_some() {
+            self.cancel_rename(cx);
+        } else if self.macro_open {
+            if let Some(ed) = self.macro_editor.as_mut().filter(|e| e.composer.is_some()) {
+                ed.composer = None;
+            } else {
+                self.cancel_macro(cx);
+            }
+        } else if self.apps.open {
+            self.close_apps_overlay(cx);
+        } else if self.profile_menu_open || self.notifications_open {
+            self.profile_menu_open = false;
+            self.notifications_open = false;
+        } else if let Some(id) = self.current_device_id() {
+            if let Some(ui) = self.device_ui_mut(&id) {
+                ui.tool = None;
+            }
+        }
+        cx.notify();
+    }
+
     pub fn set_animations(&mut self, enabled: bool, cx: &mut Context<Self>) {
         self.store.configuration.animations_enabled = enabled;
         cx.set_reduce_motion(!enabled);
@@ -757,6 +807,8 @@ impl Render for OpenGHubApp {
         };
 
         let top_bar = self.render_top_bar(window, cx);
+        let banner = self.render_connection_banner(window, cx);
+        let read_only = !self.link.connected;
         let apps_overlay = self.render_apps_overlay(window, cx);
         let macro_overlay = self.render_macro_editor(window, cx);
         let confirm = self.render_confirm(window, cx);
@@ -766,6 +818,11 @@ impl Render for OpenGHubApp {
         window_border().shadow_size(px(0.)).child(
             div()
                 .id("ogh-root")
+                .key_context(KEY_CONTEXT)
+                .track_focus(&self.focus)
+                .on_action(cx.listener(|this, _: &Dismiss, _, cx| this.dismiss(cx)))
+                .on_action(cx.listener(|_, _: &FocusNext, window, cx| window.focus_next(cx)))
+                .on_action(cx.listener(|_, _: &FocusPrev, window, cx| window.focus_prev(cx)))
                 .relative()
                 .size_full()
                 .flex()
@@ -777,6 +834,7 @@ impl Render for OpenGHubApp {
                 .on_mouse_up(MouseButton::Left, cx.listener(|this, _, _, cx| this.end_drag(cx)))
                 .on_mouse_up_out(MouseButton::Left, cx.listener(|this, _, _, cx| this.end_drag(cx)))
                 .child(top_bar)
+                .children(banner)
                 .child(
                     div()
                         .relative()
@@ -785,7 +843,21 @@ impl Render for OpenGHubApp {
                         .overflow_hidden()
                         .bg(color::bg_raised())
                         .children(leaving)
-                        .children(current),
+                        .children(current)
+                        .when(read_only, |d| {
+                            // Read-only veil: pointer input stops here while
+                            // the agent is away; content stays legible.
+                            d.child(
+                                div()
+                                    .id("read-only-veil")
+                                    .absolute()
+                                    .top_0()
+                                    .left_0()
+                                    .size_full()
+                                    .bg(color::bg().opacity(0.35))
+                                    .occlude(),
+                            )
+                        }),
                 )
                 .children(apps_overlay)
                 .children(macro_overlay)

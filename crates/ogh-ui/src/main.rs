@@ -39,6 +39,7 @@ fn main() {
     application().with_assets(assets::AppAssets).run(move |cx| {
         init(cx);
         fonts::register(cx);
+        app::bind_keys(cx);
         theme::apply(cx);
         tracing::debug!(elapsed_ms = started.elapsed().as_millis() as u64, "platform + fonts ready");
         // Closing the window ends the UI process; the agent keeps running.
