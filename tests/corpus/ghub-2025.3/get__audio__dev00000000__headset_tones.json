@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/audio/dev00000000/headset_tones",
+  "wire": "{\"msg_id\":\"24\",\"verb\":\"GET\",\"path\":\"/audio/dev00000000/headset_tones\"}",
   "msgId": "24"
  },
  "response": {

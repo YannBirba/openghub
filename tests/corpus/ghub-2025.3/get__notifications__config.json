@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/notifications/config",
+  "wire": "{\"msg_id\":\"166\",\"verb\":\"GET\",\"path\":\"/notifications/config\"}",
   "msgId": "166"
  },
  "response": {

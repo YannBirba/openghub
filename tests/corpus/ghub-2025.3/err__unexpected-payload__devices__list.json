@@ -11,6 +11,7 @@
   "payload": {
    "id": "dev00000000"
   },
+  "wire": "{\"msg_id\":\"314\",\"verb\":\"GET\",\"path\":\"/devices/list\",\"payload\":{\"id\":\"dev00000000\"}}",
   "msgId": "314"
  },
  "response": {

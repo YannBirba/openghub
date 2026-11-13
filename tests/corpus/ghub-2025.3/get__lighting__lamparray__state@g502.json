@@ -11,6 +11,7 @@
   "payload": {
    "deviceId": "dev00000000"
   },
+  "wire": "{\"msg_id\":\"133\",\"verb\":\"GET\",\"path\":\"/lighting/lamparray/state\",\"payload\":{\"deviceId\":\"dev00000000\"}}",
   "msgId": "133"
  },
  "response": {

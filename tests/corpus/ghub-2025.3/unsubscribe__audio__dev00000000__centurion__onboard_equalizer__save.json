@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/audio/dev00000000/centurion/onboard_equalizer/save",
+  "wire": "{\"msg_id\":\"338\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/audio/dev00000000/centurion/onboard_equalizer/save\"}",
   "msgId": "338"
  },
  "response": null,

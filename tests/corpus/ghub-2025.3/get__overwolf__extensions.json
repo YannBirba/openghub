@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/overwolf/extensions",
+  "wire": "{\"msg_id\":\"176\",\"verb\":\"GET\",\"path\":\"/overwolf/extensions\"}",
   "msgId": "176"
  },
  "response": {

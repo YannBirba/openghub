@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/hosts_info/dev00000000/bluetooth",
+  "wire": "{\"msg_id\":\"88\",\"verb\":\"GET\",\"path\":\"/hosts_info/dev00000000/bluetooth\"}",
   "msgId": "88"
  },
  "response": {

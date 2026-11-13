@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/lighting/palette/gsignature",
+  "wire": "{\"msg_id\":\"253\",\"verb\":\"SUBSCRIBE\",\"path\":\"/lighting/palette/gsignature\"}",
   "msgId": "253"
  },
  "response": null,

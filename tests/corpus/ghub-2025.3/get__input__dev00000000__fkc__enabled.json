@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/input/dev00000000/fkc/enabled",
+  "wire": "{\"msg_id\":\"94\",\"verb\":\"GET\",\"path\":\"/input/dev00000000/fkc/enabled\"}",
   "msgId": "94"
  },
  "response": {

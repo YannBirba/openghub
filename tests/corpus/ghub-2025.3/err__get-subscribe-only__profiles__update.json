@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/profiles/update",
+  "wire": "{\"msg_id\":\"323\",\"verb\":\"GET\",\"path\":\"/profiles/update\"}",
   "msgId": "323"
  },
  "response": {

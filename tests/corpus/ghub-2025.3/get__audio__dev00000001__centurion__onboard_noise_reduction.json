@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/audio/dev00000001/centurion/onboard_noise_reduction",
+  "wire": "{\"msg_id\":\"13\",\"verb\":\"GET\",\"path\":\"/audio/dev00000001/centurion/onboard_noise_reduction\"}",
   "msgId": "13"
  },
  "response": {

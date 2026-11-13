@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/lighting/dev00000000/firmware/brightness",
+  "wire": "{\"msg_id\":\"374\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/lighting/dev00000000/firmware/brightness\"}",
   "msgId": "374"
  },
  "response": null,

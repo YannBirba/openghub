@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/microphone/dev00000001/polar_pattern",
+  "wire": "{\"msg_id\":\"148\",\"verb\":\"GET\",\"path\":\"/microphone/dev00000001/polar_pattern\"}",
   "msgId": "148"
  },
  "response": {

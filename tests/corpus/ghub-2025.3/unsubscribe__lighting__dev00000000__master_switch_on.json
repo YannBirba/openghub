@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/lighting/dev00000000/master_switch_on",
+  "wire": "{\"msg_id\":\"375\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/lighting/dev00000000/master_switch_on\"}",
   "msgId": "375"
  },
  "response": null,

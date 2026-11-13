@@ -12,6 +12,7 @@
    "deviceModel": "g502_hero",
    "deviceType": "MOUSE"
   },
+  "wire": "{\"msg_id\":\"310\",\"verb\":\"GET\",\"path\":\"/devices/resources\",\"payload\":{\"deviceModel\":\"g502_hero\",\"deviceType\":\"MOUSE\"}}",
   "msgId": "310"
  },
  "response": {

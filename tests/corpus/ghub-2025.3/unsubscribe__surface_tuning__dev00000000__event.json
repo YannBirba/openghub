@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/surface_tuning/dev00000000/event",
+  "wire": "{\"msg_id\":\"409\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/surface_tuning/dev00000000/event\"}",
   "msgId": "409"
  },
  "response": null,

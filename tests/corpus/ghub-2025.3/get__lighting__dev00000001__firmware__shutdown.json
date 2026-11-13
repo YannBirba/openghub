@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/lighting/dev00000001/firmware/shutdown",
+  "wire": "{\"msg_id\":\"116\",\"verb\":\"GET\",\"path\":\"/lighting/dev00000001/firmware/shutdown\"}",
   "msgId": "116"
  },
  "response": {

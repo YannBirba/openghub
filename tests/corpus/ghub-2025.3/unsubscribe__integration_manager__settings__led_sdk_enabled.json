@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/integration_manager/settings/led_sdk_enabled",
+  "wire": "{\"msg_id\":\"370\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/integration_manager/settings/led_sdk_enabled\"}",
   "msgId": "370"
  },
  "response": null,

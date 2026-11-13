@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/wireless/dev00000000/report_rate",
+  "wire": "{\"msg_id\":\"418\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/wireless/dev00000000/report_rate\"}",
   "msgId": "418"
  },
  "response": null,

@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/audio/dev00000000/onboard",
+  "wire": "{\"msg_id\":\"32\",\"verb\":\"GET\",\"path\":\"/audio/dev00000000/onboard\"}",
   "msgId": "32"
  },
  "response": {

@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/lighting/palette/mono",
+  "wire": "{\"msg_id\":\"382\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/lighting/palette/mono\"}",
   "msgId": "382"
  },
  "response": null,

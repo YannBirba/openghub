@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/lighting/dev00000000/power_saving",
+  "wire": "{\"msg_id\":\"123\",\"verb\":\"GET\",\"path\":\"/lighting/dev00000000/power_saving\"}",
   "msgId": "123"
  },
  "response": {

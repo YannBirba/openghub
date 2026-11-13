@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/audio/dev00000000/bass_level",
+  "wire": "{\"msg_id\":\"8\",\"verb\":\"GET\",\"path\":\"/audio/dev00000000/bass_level\"}",
   "msgId": "8"
  },
  "response": {

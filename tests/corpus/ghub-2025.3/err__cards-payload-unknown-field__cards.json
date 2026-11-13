@@ -11,6 +11,7 @@
   "payload": {
    "unknownField": 1
   },
+  "wire": "{\"msg_id\":\"307\",\"verb\":\"GET\",\"path\":\"/cards\",\"payload\":{\"unknownField\":1}}",
   "msgId": "307"
  },
  "response": {

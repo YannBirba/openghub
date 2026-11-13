@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/microphone/polar_pattern/changed",
+  "wire": "{\"msg_id\":\"260\",\"verb\":\"SUBSCRIBE\",\"path\":\"/microphone/polar_pattern/changed\"}",
   "msgId": "260"
  },
  "response": null,

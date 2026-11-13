@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/audio/dev00000000/centurion_mix",
+  "wire": "{\"msg_id\":\"341\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/audio/dev00000000/centurion_mix\"}",
   "msgId": "341"
  },
  "response": null,

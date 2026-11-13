@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/mouse/dev00000001/hybrid_engine",
+  "wire": "{\"msg_id\":\"160\",\"verb\":\"GET\",\"path\":\"/mouse/dev00000001/hybrid_engine\"}",
   "msgId": "160"
  },
  "response": {

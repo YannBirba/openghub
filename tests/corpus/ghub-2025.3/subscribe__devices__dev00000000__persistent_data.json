@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/devices/dev00000000/persistent_data",
+  "wire": "{\"msg_id\":\"229\",\"verb\":\"SUBSCRIBE\",\"path\":\"/devices/dev00000000/persistent_data\"}",
   "msgId": "229"
  },
  "response": null,

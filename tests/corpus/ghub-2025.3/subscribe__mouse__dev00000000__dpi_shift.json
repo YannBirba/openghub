@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/mouse/dev00000000/dpi_shift",
+  "wire": "{\"msg_id\":\"261\",\"verb\":\"SUBSCRIBE\",\"path\":\"/mouse/dev00000000/dpi_shift\"}",
   "msgId": "261"
  },
  "response": null,

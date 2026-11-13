@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/scarif/status",
+  "wire": "{\"msg_id\":\"406\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/scarif/status\"}",
   "msgId": "406"
  },
  "response": null,

@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/charge_pad/dev00000000/charge_control",
+  "wire": "{\"msg_id\":\"51\",\"verb\":\"GET\",\"path\":\"/charge_pad/dev00000000/charge_control\"}",
   "msgId": "51"
  },
  "response": {

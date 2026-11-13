@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/keyboard/dev00000001/game_mode",
+  "wire": "{\"msg_id\":\"104\",\"verb\":\"GET\",\"path\":\"/keyboard/dev00000001/game_mode\"}",
   "msgId": "104"
  },
  "response": {

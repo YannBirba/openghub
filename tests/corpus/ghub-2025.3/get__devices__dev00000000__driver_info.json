@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/devices/dev00000000/driver_info",
+  "wire": "{\"msg_id\":\"64\",\"verb\":\"GET\",\"path\":\"/devices/dev00000000/driver_info\"}",
   "msgId": "64"
  },
  "response": {

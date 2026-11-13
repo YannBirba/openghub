@@ -13,6 +13,7 @@
    "id": 2,
    "deviceType": 3
   },
+  "wire": "{\"msg_id\":\"313\",\"verb\":\"GET\",\"path\":\"/devices/resources\",\"payload\":{\"deviceModel\":1,\"id\":2,\"deviceType\":3}}",
   "msgId": "313"
  },
  "response": {

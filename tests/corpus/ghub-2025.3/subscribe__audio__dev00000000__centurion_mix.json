@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/audio/dev00000000/centurion_mix",
+  "wire": "{\"msg_id\":\"213\",\"verb\":\"SUBSCRIBE\",\"path\":\"/audio/dev00000000/centurion_mix\"}",
   "msgId": "213"
  },
  "response": null,

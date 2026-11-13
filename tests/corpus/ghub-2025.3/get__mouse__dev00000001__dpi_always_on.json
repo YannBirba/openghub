@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/mouse/dev00000001/dpi_always_on",
+  "wire": "{\"msg_id\":\"154\",\"verb\":\"GET\",\"path\":\"/mouse/dev00000001/dpi_always_on\"}",
   "msgId": "154"
  },
  "response": {

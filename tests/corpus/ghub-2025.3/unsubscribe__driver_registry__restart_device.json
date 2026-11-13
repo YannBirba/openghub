@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/driver_registry/restart_device",
+  "wire": "{\"msg_id\":\"362\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/driver_registry/restart_device\"}",
   "msgId": "362"
  },
  "response": null,

@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/api/v1/integrations",
+  "wire": "{\"msg_id\":\"206\",\"verb\":\"SUBSCRIBE\",\"path\":\"/api/v1/integrations\"}",
   "msgId": "206"
  },
  "response": null,

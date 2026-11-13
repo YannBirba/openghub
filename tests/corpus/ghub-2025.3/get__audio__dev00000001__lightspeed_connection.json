@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/audio/dev00000001/lightspeed_connection",
+  "wire": "{\"msg_id\":\"27\",\"verb\":\"GET\",\"path\":\"/audio/dev00000001/lightspeed_connection\"}",
   "msgId": "27"
  },
  "response": {

@@ -11,6 +11,7 @@
   "payload": {
    "deviceModel": "streamcam_ext1"
   },
+  "wire": "{\"msg_id\":\"169\",\"verb\":\"GET\",\"path\":\"/notifications/devices/config\",\"payload\":{\"deviceModel\":\"streamcam_ext1\"}}",
   "msgId": "169"
  },
  "response": {

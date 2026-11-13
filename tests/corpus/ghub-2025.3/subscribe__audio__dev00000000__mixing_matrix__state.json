@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/audio/dev00000000/mixing_matrix/state",
+  "wire": "{\"msg_id\":\"216\",\"verb\":\"SUBSCRIBE\",\"path\":\"/audio/dev00000000/mixing_matrix/state\"}",
   "msgId": "216"
  },
  "response": null,

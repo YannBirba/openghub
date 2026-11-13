@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/ogh/does/not/exist",
+  "wire": "{\"msg_id\":\"318\",\"verb\":\"SUBSCRIBE\",\"path\":\"/ogh/does/not/exist\"}",
   "msgId": "318"
  },
  "response": null,

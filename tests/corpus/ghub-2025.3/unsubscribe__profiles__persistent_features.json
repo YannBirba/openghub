@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/profiles/persistent_features",
+  "wire": "{\"msg_id\":\"402\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/profiles/persistent_features\"}",
   "msgId": "402"
  },
  "response": null,

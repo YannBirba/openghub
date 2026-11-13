@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/mouse/dev00000001/angle_snapping",
+  "wire": "{\"msg_id\":\"152\",\"verb\":\"GET\",\"path\":\"/mouse/dev00000001/angle_snapping\"}",
   "msgId": "152"
  },
  "response": {

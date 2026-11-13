@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/driver_registry/restart_device",
+  "wire": "{\"msg_id\":\"234\",\"verb\":\"SUBSCRIBE\",\"path\":\"/driver_registry/restart_device\"}",
   "msgId": "234"
  },
  "response": null,

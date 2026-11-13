@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/audio/dev00000000/equalizer_manager/default_card",
+  "wire": "{\"msg_id\":\"20\",\"verb\":\"GET\",\"path\":\"/audio/dev00000000/equalizer_manager/default_card\"}",
   "msgId": "20"
  },
  "response": {

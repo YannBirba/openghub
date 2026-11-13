@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/onboard_profiles/dev00000000/onboard_mode",
+  "wire": "{\"msg_id\":\"269\",\"verb\":\"SUBSCRIBE\",\"path\":\"/onboard_profiles/dev00000000/onboard_mode\"}",
   "msgId": "269"
  },
  "response": null,

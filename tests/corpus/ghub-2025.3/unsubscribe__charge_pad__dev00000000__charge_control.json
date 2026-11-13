@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/charge_pad/dev00000000/charge_control",
+  "wire": "{\"msg_id\":\"352\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/charge_pad/dev00000000/charge_control\"}",
   "msgId": "352"
  },
  "response": null,

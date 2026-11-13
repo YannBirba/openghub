@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/applications/all",
+  "wire": "{\"msg_id\":\"6\",\"verb\":\"GET\",\"path\":\"/applications/all\"}",
   "msgId": "6"
  },
  "response": {

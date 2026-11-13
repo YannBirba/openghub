@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/mac_cam_permission_status",
+  "wire": "{\"msg_id\":\"142\",\"verb\":\"GET\",\"path\":\"/mac_cam_permission_status\"}",
   "msgId": "142"
  },
  "response": {

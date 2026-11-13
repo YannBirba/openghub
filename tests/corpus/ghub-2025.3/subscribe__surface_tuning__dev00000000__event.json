@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/surface_tuning/dev00000000/event",
+  "wire": "{\"msg_id\":\"281\",\"verb\":\"SUBSCRIBE\",\"path\":\"/surface_tuning/dev00000000/event\"}",
   "msgId": "281"
  },
  "response": null,

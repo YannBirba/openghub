@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/feature_flags",
+  "wire": "{\"msg_id\":\"84\",\"verb\":\"GET\",\"path\":\"/feature_flags\"}",
   "msgId": "84"
  },
  "response": {

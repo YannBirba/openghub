@@ -9,6 +9,7 @@
   "verb": "GET",
   "path": "/feature_flags",
   "msgIdStyle": "extra",
+  "wire": "{\"msg_id\":\"330\",\"verb\":\"GET\",\"path\":\"/feature_flags\",\"ogh_extra\":true}",
   "msgId": "330"
  },
  "response": {

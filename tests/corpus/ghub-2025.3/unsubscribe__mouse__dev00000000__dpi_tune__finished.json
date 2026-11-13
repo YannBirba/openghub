@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/mouse/dev00000000/dpi_tune/finished",
+  "wire": "{\"msg_id\":\"390\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/mouse/dev00000000/dpi_tune/finished\"}",
   "msgId": "390"
  },
  "response": null,

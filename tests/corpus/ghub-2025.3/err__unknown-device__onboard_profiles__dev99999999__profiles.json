@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/onboard_profiles/dev99999999/profiles",
+  "wire": "{\"msg_id\":\"300\",\"verb\":\"GET\",\"path\":\"/onboard_profiles/dev99999999/profiles\"}",
   "msgId": "300"
  },
  "response": {

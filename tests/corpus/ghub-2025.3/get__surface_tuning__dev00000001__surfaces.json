@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/surface_tuning/dev00000001/surfaces",
+  "wire": "{\"msg_id\":\"189\",\"verb\":\"GET\",\"path\":\"/surface_tuning/dev00000001/surfaces\"}",
   "msgId": "189"
  },
  "response": {

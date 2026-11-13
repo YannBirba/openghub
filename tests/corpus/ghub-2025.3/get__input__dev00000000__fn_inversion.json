@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/input/dev00000000/fn_inversion",
+  "wire": "{\"msg_id\":\"98\",\"verb\":\"GET\",\"path\":\"/input/dev00000000/fn_inversion\"}",
   "msgId": "98"
  },
  "response": {

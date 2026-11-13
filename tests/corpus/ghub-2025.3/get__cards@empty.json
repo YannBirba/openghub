@@ -9,6 +9,7 @@
   "verb": "GET",
   "path": "/cards",
   "payload": {},
+  "wire": "{\"msg_id\":\"50\",\"verb\":\"GET\",\"path\":\"/cards\",\"payload\":{}}",
   "msgId": "50"
  },
  "response": {

@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/uvc/dev00000000/global/settings",
+  "wire": "{\"msg_id\":\"288\",\"verb\":\"SUBSCRIBE\",\"path\":\"/uvc/dev00000000/global/settings\"}",
   "msgId": "288"
  },
  "response": null,

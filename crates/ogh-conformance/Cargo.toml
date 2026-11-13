@@ -7,3 +7,22 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+ogh-protocol.workspace = true
+ogh-agent = { workspace = true, optional = true }
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+toml = "0.8"
+tungstenite = "0.30"
+glob = "0.3"
+pico-args = "0.5"
+
+[features]
+default = ["agent"]
+# In-process runs against Open G HUB's agent (`--in-process`, `cargo test`).
+agent = ["dep:ogh-agent"]
+
+[[bin]]
+name = "ogh-conformance"
+path = "src/main.rs"

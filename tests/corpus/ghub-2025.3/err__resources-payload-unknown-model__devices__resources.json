@@ -13,6 +13,7 @@
    "id": "dev00000000",
    "deviceType": "MOUSE"
   },
+  "wire": "{\"msg_id\":\"312\",\"verb\":\"GET\",\"path\":\"/devices/resources\",\"payload\":{\"deviceModel\":\"nope\",\"id\":\"dev00000000\",\"deviceType\":\"MOUSE\"}}",
   "msgId": "312"
  },
  "response": {

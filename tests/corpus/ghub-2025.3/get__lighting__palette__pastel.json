@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/lighting/palette/pastel",
+  "wire": "{\"msg_id\":\"137\",\"verb\":\"GET\",\"path\":\"/lighting/palette/pastel\"}",
   "msgId": "137"
  },
  "response": {

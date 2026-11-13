@@ -329,7 +329,9 @@ def wire_text(c: dict, msg_id: str) -> str:
     text = json.dumps(env, separators=(",", ":"), ensure_ascii=True)
     if style == "truncated":
         text = text[:-1]
-        req["raw"] = text
+    # The exact text sent: G HUB echoes rejected texts verbatim in
+    # `result.what`, so replays must reproduce it byte for byte.
+    req["wire"] = text
     if style != "missing":
         req["msgId"] = msg_id
     return text

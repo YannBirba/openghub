@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/audio/dev00000001/centurion_mix_info",
+  "wire": "{\"msg_id\":\"19\",\"verb\":\"GET\",\"path\":\"/audio/dev00000001/centurion_mix_info\"}",
   "msgId": "19"
  },
  "response": {

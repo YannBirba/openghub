@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/input/dev00000000/fn_inversion/changed",
+  "wire": "{\"msg_id\":\"240\",\"verb\":\"SUBSCRIBE\",\"path\":\"/input/dev00000000/fn_inversion/changed\"}",
   "msgId": "240"
  },
  "response": null,

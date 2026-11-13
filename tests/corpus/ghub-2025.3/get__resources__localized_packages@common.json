@@ -13,6 +13,7 @@
     "core/data/strings/common"
    ]
   },
+  "wire": "{\"msg_id\":\"185\",\"verb\":\"GET\",\"path\":\"/resources/localized_packages\",\"payload\":{\"packages\":[\"core/data/strings/common\"]}}",
   "msgId": "185"
  },
  "response": {

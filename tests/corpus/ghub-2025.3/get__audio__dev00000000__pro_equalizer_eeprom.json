@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/audio/dev00000000/pro_equalizer_eeprom",
+  "wire": "{\"msg_id\":\"34\",\"verb\":\"GET\",\"path\":\"/audio/dev00000000/pro_equalizer_eeprom\"}",
   "msgId": "34"
  },
  "response": {

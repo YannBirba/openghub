@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/unified_profiles/statuses",
+  "wire": "{\"msg_id\":\"193\",\"verb\":\"GET\",\"path\":\"/unified_profiles/statuses\"}",
   "msgId": "193"
  },
  "response": {

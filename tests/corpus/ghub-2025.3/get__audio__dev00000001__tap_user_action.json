@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/audio/dev00000001/tap_user_action",
+  "wire": "{\"msg_id\":\"41\",\"verb\":\"GET\",\"path\":\"/audio/dev00000001/tap_user_action\"}",
   "msgId": "41"
  },
  "response": {

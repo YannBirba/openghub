@@ -1,0 +1,124 @@
+# Expectations of the conformance suite (crates/ogh-conformance).
+#
+# Each [[rule]] applies to the cases whose id matches one of its `cases`
+# globs (file names in tests/corpus/ghub-2025.3/ without `.json`). Rules apply
+# in order: scalar settings of later rules win, lists accumulate.
+#
+#   status     pass (default) | expected-diff | skip
+#   accept     with expected-diff: lowest level at which differences are
+#              accepted (code | type | schema | value; default code)
+#   level      caps the strictness for these cases
+#   values     JSON pointers (`*` = any index/key) compared exactly at level `value`
+#   ignore     JSON pointers removed before comparing
+#   maps       JSON pointers of objects keyed by ids (compared by value schema)
+#   targets    ["ours"] / ["diff"]: restrict the rule to `run` / `diff`
+#   reason     mandatory for expected-diff and skip
+#   difference entry of docs/differences.md
+#
+# Every accepted difference must point to an entry of docs/differences.md.
+
+[defaults]
+level = "schema"
+# Error wording is part of the contract (the UI logs it, tests compare it).
+values = ["/result/what"]
+
+# ---------------------------------------------------------------------------
+# Static device data that must be identical (checked with --level value)
+# ---------------------------------------------------------------------------
+
+[[rule]]
+cases = ["get__mouse__dev00000000__info"]
+values = ["/payload/reportRates", "/payload/dpiInfo", "/payload/isBunnyHoppingSupported"]
+
+[[rule]]
+cases = ["get__devices__list"]
+values = [
+    "/payload/deviceInfos/0/id",
+    "/payload/deviceInfos/0/pid",
+    "/payload/deviceInfos/0/deviceType",
+    "/payload/deviceInfos/0/deviceModel",
+    "/payload/deviceInfos/0/deviceBaseModel",
+    "/payload/deviceInfos/0/displayName",
+    "/payload/deviceInfos/0/extendedDisplayName",
+    "/payload/deviceInfos/0/slotPrefix",
+    "/payload/deviceInfos/0/connectionType",
+    "/payload/deviceInfos/0/capabilities",
+]
+
+[[rule]]
+cases = ["get__feature_flags", "get__updates__status"]
+values = ["/payload"]
+
+# ---------------------------------------------------------------------------
+# Accepted differences (docs/differences.md)
+# ---------------------------------------------------------------------------
+
+[[rule]]
+cases = ["get__accounts__*", "subscribe__accounts__*", "unsubscribe__accounts__*"]
+status = "expected-diff"
+reason = "No Logitech account: the /accounts routes do not exist"
+difference = "D-001"
+
+[[rule]]
+cases = ["get__community__*", "subscribe__community__*", "unsubscribe__community__*"]
+status = "expected-diff"
+reason = "No cloud community: the /community routes do not exist"
+difference = "D-002"
+
+[[rule]]
+cases = [
+    "get__updates__channel", "get__updates__pipeline__info", "get__updates__periodic_check",
+    "subscribe__updates__channel", "unsubscribe__updates__channel",
+    "subscribe__updates__periodic_check", "unsubscribe__updates__periodic_check",
+]
+status = "expected-diff"
+reason = "No G HUB update pipeline: releases come from the project"
+difference = "D-003"
+
+[[rule]]
+cases = ["get__dfu__*", "subscribe__dfu__*", "unsubscribe__dfu__*"]
+status = "expected-diff"
+reason = "No firmware update (DFU)"
+difference = "D-004"
+
+[[rule]]
+cases = [
+    "get__crash_reporting__*", "subscribe__crash_reporting__*", "unsubscribe__crash_reporting__*",
+    "get__scarif__*", "subscribe__scarif__*", "unsubscribe__scarif__*",
+]
+status = "expected-diff"
+reason = "No telemetry, crash reporting or usage analytics"
+difference = "D-005"
+
+[[rule]]
+cases = ["get__recommendation_timestamp"]
+status = "expected-diff"
+reason = "No cloud device recommendations"
+difference = "D-006"
+
+[[rule]]
+cases = [
+    "get__api__v1__*", "subscribe__api__v1__*", "unsubscribe__api__v1__*",
+    "get__overwolf__*", "subscribe__overwolf__*", "unsubscribe__overwolf__*",
+]
+status = "expected-diff"
+reason = "No cloud applets / Overwolf integrations"
+difference = "D-007"
+
+[[rule]]
+cases = [
+    "get__lighting__palette__gsignature", "get__lighting__palette__mono",
+    "get__lighting__palette__pastel", "get__lighting__palette__vibrant",
+]
+status = "expected-diff"
+accept = "value"
+values = ["/payload/colors"]
+reason = "Built-in palettes are original Open G HUB content (same schema, other colours)"
+difference = "D-008"
+
+[[rule]]
+cases = ["*dev00000001*", "get__devices__resources@streamcam", "get__notifications__devices__config@streamcam"]
+targets = ["ours"]
+status = "skip"
+reason = "StreamCam: webcam support (UVC) does not exist yet"
+difference = "D-009"

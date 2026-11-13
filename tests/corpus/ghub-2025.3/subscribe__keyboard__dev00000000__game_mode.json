@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/keyboard/dev00000000/game_mode",
+  "wire": "{\"msg_id\":\"243\",\"verb\":\"SUBSCRIBE\",\"path\":\"/keyboard/dev00000000/game_mode\"}",
   "msgId": "243"
  },
  "response": null,

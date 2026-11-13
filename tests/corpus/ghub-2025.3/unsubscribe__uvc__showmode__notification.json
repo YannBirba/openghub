@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/uvc/showmode/notification",
+  "wire": "{\"msg_id\":\"417\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/uvc/showmode/notification\"}",
   "msgId": "417"
  },
  "response": null,

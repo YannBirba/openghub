@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/notifications/audio_prompt/languages",
+  "wire": "{\"msg_id\":\"266\",\"verb\":\"SUBSCRIBE\",\"path\":\"/notifications/audio_prompt/languages\"}",
   "msgId": "266"
  },
  "response": null,

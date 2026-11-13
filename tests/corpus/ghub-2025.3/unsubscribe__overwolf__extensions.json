@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/overwolf/extensions",
+  "wire": "{\"msg_id\":\"399\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/overwolf/extensions\"}",
   "msgId": "399"
  },
  "response": null,

@@ -13,6 +13,7 @@
     "dev00000000"
    ]
   },
+  "wire": "{\"msg_id\":\"141\",\"verb\":\"GET\",\"path\":\"/lighting/viewer/state\",\"payload\":{\"devices\":[\"dev00000000\"]}}",
   "msgId": "141"
  },
  "response": {

@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/audio/dev00000001/hardware_noise_reduction",
+  "wire": "{\"msg_id\":\"23\",\"verb\":\"GET\",\"path\":\"/audio/dev00000001/hardware_noise_reduction\"}",
   "msgId": "23"
  },
  "response": {

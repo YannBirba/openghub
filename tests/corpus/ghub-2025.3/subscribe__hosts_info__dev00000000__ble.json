@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/hosts_info/dev00000000/ble",
+  "wire": "{\"msg_id\":\"236\",\"verb\":\"SUBSCRIBE\",\"path\":\"/hosts_info/dev00000000/ble\"}",
   "msgId": "236"
  },
  "response": null,

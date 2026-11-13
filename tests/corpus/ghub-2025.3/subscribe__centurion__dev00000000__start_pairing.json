@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/centurion/dev00000000/start_pairing",
+  "wire": "{\"msg_id\":\"223\",\"verb\":\"SUBSCRIBE\",\"path\":\"/centurion/dev00000000/start_pairing\"}",
   "msgId": "223"
  },
  "response": null,

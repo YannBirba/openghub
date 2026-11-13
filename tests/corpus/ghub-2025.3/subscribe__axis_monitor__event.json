@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/axis_monitor/event",
+  "wire": "{\"msg_id\":\"219\",\"verb\":\"SUBSCRIBE\",\"path\":\"/axis_monitor/event\"}",
   "msgId": "219"
  },
  "response": null,

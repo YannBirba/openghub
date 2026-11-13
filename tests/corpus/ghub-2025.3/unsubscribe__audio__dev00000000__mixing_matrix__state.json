@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/audio/dev00000000/mixing_matrix/state",
+  "wire": "{\"msg_id\":\"344\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/audio/dev00000000/mixing_matrix/state\"}",
   "msgId": "344"
  },
  "response": null,

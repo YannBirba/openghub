@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/microphone/dev00000000/test/event/state_changed",
+  "wire": "{\"msg_id\":\"258\",\"verb\":\"SUBSCRIBE\",\"path\":\"/microphone/dev00000000/test/event/state_changed\"}",
   "msgId": "258"
  },
  "response": null,

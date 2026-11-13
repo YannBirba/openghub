@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/macros/validate",
+  "wire": "{\"msg_id\":\"144\",\"verb\":\"GET\",\"path\":\"/macros/validate\"}",
   "msgId": "144"
  },
  "response": {

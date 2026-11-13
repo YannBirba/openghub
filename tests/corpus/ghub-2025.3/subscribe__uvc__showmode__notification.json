@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/uvc/showmode/notification",
+  "wire": "{\"msg_id\":\"289\",\"verb\":\"SUBSCRIBE\",\"path\":\"/uvc/showmode/notification\"}",
   "msgId": "289"
  },
  "response": null,

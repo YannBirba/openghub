@@ -11,6 +11,7 @@
   "payload": {
    "includeReleaseNotes": true
   },
+  "wire": "{\"msg_id\":\"81\",\"verb\":\"GET\",\"path\":\"/dfu/info\",\"payload\":{\"includeReleaseNotes\":true}}",
   "msgId": "81"
  },
  "response": {

@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/uvc/dev99999999/deep/settings",
+  "wire": "{\"msg_id\":\"301\",\"verb\":\"GET\",\"path\":\"/uvc/dev99999999/deep/settings\"}",
   "msgId": "301"
  },
  "response": {

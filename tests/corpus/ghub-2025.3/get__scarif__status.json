@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/scarif/status",
+  "wire": "{\"msg_id\":\"186\",\"verb\":\"GET\",\"path\":\"/scarif/status\"}",
   "msgId": "186"
  },
  "response": {

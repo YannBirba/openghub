@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/hosts_info/dev00000000/bluetooth",
+  "wire": "{\"msg_id\":\"365\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/hosts_info/dev00000000/bluetooth\"}",
   "msgId": "365"
  },
  "response": null,

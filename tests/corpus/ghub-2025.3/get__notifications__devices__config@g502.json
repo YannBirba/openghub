@@ -11,6 +11,7 @@
   "payload": {
    "deviceModel": "g502_hero"
   },
+  "wire": "{\"msg_id\":\"168\",\"verb\":\"GET\",\"path\":\"/notifications/devices/config\",\"payload\":{\"deviceModel\":\"g502_hero\"}}",
   "msgId": "168"
  },
  "response": {

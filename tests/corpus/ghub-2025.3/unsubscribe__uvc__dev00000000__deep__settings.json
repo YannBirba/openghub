@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/uvc/dev00000000/deep/settings",
+  "wire": "{\"msg_id\":\"415\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/uvc/dev00000000/deep/settings\"}",
   "msgId": "415"
  },
  "response": null,

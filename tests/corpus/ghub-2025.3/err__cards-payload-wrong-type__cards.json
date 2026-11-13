@@ -11,6 +11,7 @@
   "payload": {
    "filter": 12
   },
+  "wire": "{\"msg_id\":\"308\",\"verb\":\"GET\",\"path\":\"/cards\",\"payload\":{\"filter\":12}}",
   "msgId": "308"
  },
  "response": {

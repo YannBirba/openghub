@@ -8,7 +8,8 @@
  "request": {
   "verb": "GET",
   "path": "/feature_flags",
-  "msgIdStyle": "missing"
+  "msgIdStyle": "missing",
+  "wire": "{\"verb\":\"GET\",\"path\":\"/feature_flags\"}"
  },
  "response": null,
  "recorded": {

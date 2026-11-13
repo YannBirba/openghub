@@ -8,6 +8,7 @@
  "request": {
   "verb": "SUBSCRIBE",
   "path": "/scarif/status",
+  "wire": "{\"msg_id\":\"278\",\"verb\":\"SUBSCRIBE\",\"path\":\"/scarif/status\"}",
   "msgId": "278"
  },
  "response": null,

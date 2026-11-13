@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/audio/dev00000000/mute_notification",
+  "wire": "{\"msg_id\":\"345\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/audio/dev00000000/mute_notification\"}",
   "msgId": "345"
  },
  "response": null,

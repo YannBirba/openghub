@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/audio/dev00000000/mixing_matrix/state",
+  "wire": "{\"msg_id\":\"28\",\"verb\":\"GET\",\"path\":\"/audio/dev00000000/mixing_matrix/state\"}",
   "msgId": "28"
  },
  "response": {

@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/audio/dev00000000/centurion/onboard_noise_reduction",
+  "wire": "{\"msg_id\":\"339\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/audio/dev00000000/centurion/onboard_noise_reduction\"}",
   "msgId": "339"
  },
  "response": null,

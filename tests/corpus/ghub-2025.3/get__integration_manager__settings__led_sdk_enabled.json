@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/integration_manager/settings/led_sdk_enabled",
+  "wire": "{\"msg_id\":\"102\",\"verb\":\"GET\",\"path\":\"/integration_manager/settings/led_sdk_enabled\"}",
   "msgId": "102"
  },
  "response": {

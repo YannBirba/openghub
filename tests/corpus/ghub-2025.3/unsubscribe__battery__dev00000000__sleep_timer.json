@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/battery/dev00000000/sleep_timer",
+  "wire": "{\"msg_id\":\"348\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/battery/dev00000000/sleep_timer\"}",
   "msgId": "348"
  },
  "response": null,

@@ -13,6 +13,7 @@
    "id": "dev00000001",
    "deviceType": "CAMERA"
   },
+  "wire": "{\"msg_id\":\"76\",\"verb\":\"GET\",\"path\":\"/devices/resources\",\"payload\":{\"deviceModel\":\"streamcam_ext1\",\"id\":\"dev00000001\",\"deviceType\":\"CAMERA\"}}",
   "msgId": "76"
  },
  "response": {

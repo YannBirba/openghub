@@ -8,6 +8,7 @@
  "request": {
   "verb": "UNSUBSCRIBE",
   "path": "/updates/status",
+  "wire": "{\"msg_id\":\"414\",\"verb\":\"UNSUBSCRIBE\",\"path\":\"/updates/status\"}",
   "msgId": "414"
  },
  "response": null,

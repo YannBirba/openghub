@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/battery/dev00000000/sleep_timer",
+  "wire": "{\"msg_id\":\"45\",\"verb\":\"GET\",\"path\":\"/battery/dev00000000/sleep_timer\"}",
   "msgId": "45"
  },
  "response": {

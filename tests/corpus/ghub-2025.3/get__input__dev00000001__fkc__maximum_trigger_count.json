@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/input/dev00000001/fkc/maximum_trigger_count",
+  "wire": "{\"msg_id\":\"97\",\"verb\":\"GET\",\"path\":\"/input/dev00000001/fkc/maximum_trigger_count\"}",
   "msgId": "97"
  },
  "response": {

@@ -8,6 +8,7 @@
  "request": {
   "verb": "GET",
   "path": "/recommendation_timestamp",
+  "wire": "{\"msg_id\":\"183\",\"verb\":\"GET\",\"path\":\"/recommendation_timestamp\"}",
   "msgId": "183"
  },
  "response": {
