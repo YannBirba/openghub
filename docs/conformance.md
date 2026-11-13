@@ -1,0 +1,154 @@
+# Suite de conformance
+
+G HUB ne livre aucune suite de tests : les tests Jest sont retirés du build. La conformance
+d'Open G HUB se mesure donc sur le **comportement observé** de l'agent G HUB. Notre agent doit
+répondre comme le sien. La crate `crates/ogh-conformance` rejoue un corpus de requêtes
+enregistrées sur G HUB 2025.3 et compare les réponses de notre agent à celles de G HUB.
+
+## 1. Le corpus (`tests/corpus/ghub-2025.3/`)
+
+Un fichier JSON par cas : `{id, category, kind, description, template, device, request, response}`.
+`request.wire` contient le texte exact envoyé (G HUB renvoie tel quel, dans `result.what`, les
+messages qu'il rejette). `response` est la réponse de G HUB anonymisée, ou `null` quand il n'a pas
+répondu. `manifest.json` résume l'enregistrement et liste les routes exclues.
+
+| Type (`kind`) | Cas | Contenu |
+|---|---:|---|
+| `read` | 191 | `GET` sur chaque route lisible de `docs/api-reference.md`, `%(id)s` développé pour la G502 HERO (`dev00000000`) et la StreamCam (`dev00000001`) |
+| `read-variant` | 12 | Les mêmes routes avec le payload que l'UI envoie vraiment (`/cards {}`, `/devices/resources {deviceModel,id,deviceType}`, `/dfu/info {includeReleaseNotes}`…) |
+| `error-probe` | 41 | Chemin inconnu, appareil inconnu, payload invalide ou absent, mauvais verbe, enveloppes malformées |
+| `subscribe` / `unsubscribe` | 87 + 87 | `SUBSCRIBE` puis `UNSUBSCRIBE` sur chaque route abonnable (un seul appareil) |
+
+Total : **418 cas**. Résultats G HUB : 55 `SUCCESS`, 121 `NO_SUCH_PATH` et 15 `INVALID_ARG` sur les
+lectures simples.
+
+Faits établis par le corpus (et contraignants pour notre agent) :
+- G HUB **ne répond jamais** à `SUBSCRIBE` ni à `UNSUBSCRIBE`, même sur une route inconnue ou en
+  lecture seule.
+- Une fonctionnalité absente de l'appareil donne `NO_SUCH_PATH`, avec le libellé
+  `message path '<path>' not found.`. Un identifiant d'appareil inconnu donne la même réponse.
+- Une route existante appelée avec un verbe non géré donne `INVALID_ARG` et
+  `no handler for 'GET <path>'.`. Ce n'est pas `NO_SUCH_PATH`.
+- Payload attendu mais absent : `INVALID_ARG` et `Wrong payload format!`. Les champs inconnus ou
+  mal typés d'un payload objet sont ignorés (`SUCCESS`).
+- Un message que G HUB ne sait pas lire (JSON tronqué, `msg_id` numérique, `payload` qui n'est pas
+  un objet, y compris `null`) reçoit `{"msgId":"","verb":"OPTIONS","path":"INVALID_MESSAGE_RECEIVED","origin":"",
+  "result":{"code":"INVALID_ARG","what":"<texte reçu>"}}`. Sans `msg_id`, il n'y a aucune réponse.
+
+### Réenregistrer le corpus
+
+Prérequis : G HUB lancé sous Windows ; commandes lancées depuis WSL (l'agent `ws://localhost:9010`
+n'est joignable que par `powershell.exe`).
+
+```sh
+python3 -I tools/record_ghub_corpus.py plan     # liste des requêtes (aucun envoi)
+python3 -I tools/record_ghub_corpus.py record   # enregistre, anonymise, écrit le corpus (~3 min)
+python3 -I tools/record_ghub_corpus.py check    # recherche de fuites dans le corpus
+python3 -I tools/record_ghub_corpus.py import RAW.txt   # reconstruit depuis une capture brute
+```
+
+**Sécurité.** Seuls `GET`, `SUBSCRIBE` et `UNSUBSCRIBE` sont envoyés. La règle est vérifiée deux
+fois : par le script Python, puis par `crates/ogh-conformance/assets/ghub_sender.ps1`, qui refuse le
+lot entier avant même de se connecter. Les `GET` ayant un effet de bord (appairage, rapport de
+plantage, appels cloud, création de script, réparation de configuration…) sont exclus
+(`UNSAFE_GET`, recopié dans `manifest.json`).
+
+**Anonymisation.** Les numéros de série sont remplacés par les valeurs des fixtures d'`ogh-model`
+(`100000001`, `ABCD0001`). Les chemins `C:\Users\<nom>` deviennent `C:\Users\user`, le nom de la
+machine est masqué, les identifiants d'instance USB/HID sont mis à zéro et les adresses e-mail
+remplacées. Les clés `hostId`, `*token*`, `*secret*`… sont supprimées. Le script échoue si une
+valeur interdite subsiste, et le test `corpus_is_sanitised` refait la vérification.
+
+Le corpus dépend de l'état de la machine (appareils branchés, profils, jeux installés). Les
+comparaisons portent donc sur la structure. Les valeurs ne sont comparées qu'aux endroits
+explicitement listés.
+
+## 2. Le moteur
+
+### Niveaux de comparaison (cumulatifs)
+
+| Niveau | Vérifie |
+|---|---|
+| `code` | Présence d'une réponse ; `msgId`, `verb`, `path`, `origin` ; `result.code` |
+| `type` | `payload["@type"]` (ou l'absence de payload) |
+| `schema` | Compatibilité structurelle du payload : chaque champ envoyé par G HUB doit exister avec le même type JSON ; nos champs en plus sont tolérés ; un tableau est comparé par le schéma de ses éléments (union des éléments enregistrés ; un champ absent d'un élément devient optionnel) ; un objet indexé par des identifiants (`devNNNNNNNN`, UUID, nombres, signatures `MOUSE.g502_hero.0.…`, ou pointeurs listés dans `maps`) est comparé par le schéma de ses valeurs ; `null` et les tableaux vides acceptent tout |
+| `value` | Égalité exacte aux pointeurs JSON listés (`values`, avec `*` comme joker) ; `1` = `1.0` |
+
+Niveau par défaut : `schema`. Les valeurs « statiques » de la G502 (plage DPI 100–25600 au pas
+de 50, taux de rapport 1000/500/250/125, identité et capacités dans `/devices/list`) sont
+contrôlées au niveau `value`. `result.what` aussi : le libellé des erreurs fait partie du contrat.
+
+### Attentes (`tests/corpus/expectations.toml`)
+
+Les règles `[[rule]]` portent sur des motifs glob d'identifiants de cas. Champs disponibles :
+`status` (`pass`, `expected-diff`, `skip`), `accept` (niveau à partir duquel un écart est
+accepté ; par exemple `value` pour une palette originale de même schéma), `level` (plafond),
+`values`, `ignore`, `maps`, `targets` (`ours` / `diff`), `reason` (obligatoire hors `pass`) et
+`difference` (lien vers `docs/differences.md`, obligatoire hors `pass`). Les tests vérifient que
+chaque règle s'applique à au moins un cas et que chaque `D-NNN` existe.
+
+Verdicts : `pass` ; `FAIL` (écart inattendu) ; `expected-diff` (écart accepté) ; `fixed` (déclaré
+différent mais désormais conforme : l'attente est périmée et doit être retirée) ; `skip`.
+
+### Appareils
+
+Avant de rejouer le corpus, le moteur envoie `GET /devices/list` à la cible et associe chaque
+appareil enregistré à un appareil de la cible de même modèle (`--map-device A=B` force
+l'association). Avec `ogh-agent --sim`, la G502 enregistrée correspond à la G502 simulée
+`dev00000000`. Les cas visant un appareil absent de la cible sont ignorés : c'est le cas de la
+StreamCam tant que les webcams ne sont pas prises en charge (D-009).
+
+## 3. Utilisation
+
+```sh
+# Notre agent (WebSocket ; port 9110 par défaut ou $OGH_AGENT_PORT)
+ogh-agent --sim --memory --no-hardware &
+ogh-conformance run --target ws://127.0.0.1:9110 --junit junit.xml --json report.json
+
+# Agent embarqué (G502 simulée), sans rien lancer
+ogh-conformance run --in-process [--level value] [--filter 'get__mouse__*']
+
+# Différentiel en direct : mêmes requêtes envoyées à G HUB (via powershell.exe, depuis WSL) et à notre agent
+ogh-conformance diff --ghub-via-powershell --ours ws://127.0.0.1:9110
+# Sous Windows, en natif : ogh-conformance diff --ghub ws://localhost:9010 --ours ws://127.0.0.1:9110
+
+ogh-conformance list    # taille du corpus par catégorie
+```
+
+Sorties : tableau par catégorie, rapport JUnit XML (une suite par catégorie) et rapport JSON
+(détail des écarts de chaque cas). Code de sortie : 0 sans échec inattendu, 1 en cas d'échec
+inattendu, 2 en cas d'erreur d'usage ou de connexion.
+
+Avec `cargo test -p ogh-conformance` :
+- tests unitaires du moteur (comparaison, attentes, verdicts, rapports, protections lecture seule) ;
+- `tests/corpus.rs` : le corpus se charge, est anonymisé et couvre toutes les routes `GET` de la
+  référence API ; il est conforme à lui-même à tous les niveaux ; les attentes sont valides et
+  documentées ;
+- `tests/agent.rs` : exécution complète contre l'agent embarqué (`AgentHandle`, G502 simulée,
+  à travers son serveur WebSocket). Le test affiche le score (`CONFORMANCE: …`) et écrit
+  `$CARGO_TARGET_DIR/conformance/{report.json,junit.xml}`. Il n'échoue pas sur les écarts,
+  sauf si `OGH_CONFORMANCE_MIN_SCORE=<pourcentage>` est défini. En revanche, les données
+  statiques de la G502 (`GET /mouse/dev00000000/info` au niveau `value`) **doivent** correspondre.
+
+## 4. Score actuel (2026-11-13, `ogh-agent` 7468737, G502 simulée)
+
+| Mesure | Valeur |
+|---|---|
+| Cas exécutés / ignorés | 348 / 70 (StreamCam) |
+| Conformance stricte (niveau `schema`) | **26,1 %** (91 cas) |
+| Avec écarts acceptés | 36,5 % (+36 `expected-diff`) |
+| Par niveau | code 28,2 %, type 28,2 %, schéma 26,1 %, valeur 25,0 % |
+| Données statiques G502 (DPI, taux de rapport, capacités) | conformes |
+
+Échecs inattendus (221), par cause :
+
+| Cas | Cause | Correction dans `ogh-agent` |
+|---:|---|---|
+| 159 | Notre agent répond à `SUBSCRIBE`/`UNSUBSCRIBE` (`SUCCESS` ou `NO_SUCH_PATH`) ; G HUB ne répond jamais | Ne rien envoyer en réponse aux (dés)abonnements, quel que soit le chemin (+45 points à elle seule) |
+| 24 | Routes lues par l'UI mais absentes (`NO_SUCH_PATH` au lieu de `SUCCESS`) | `/devices/%(id)s/{persistent_data,blockers,driver_info}`, `/devices/{resources,model/info,pairable,subdevices/list}`, `/lighting/%(id)s/{mode,brightness,power_saving,firmware/startup}`, `/lighting/effect/prefabs`, `/mouse/%(id)s/{dpi_shift,dpi_always_on}`, `/gshift`, `/notifications/config`, `/receivers/list`, `/scripts`, `/resources/localized_packages`… |
+| 24 | `NO_SUCH_PATH` au lieu d'`INVALID_ARG` | Mauvais verbe sur une route existante : `INVALID_ARG "no handler for 'GET <path>'."` (contredit la `HYPOTHESIS` d'`api.rs`) ; routes à payload requis appelées sans payload : `INVALID_ARG "Wrong payload format!"` |
+| 8 | Même code, schéma différent | `/configuration` (7 booléens et tableaux manquants), `/devices/list` (`path`, `parentPath`, `activeInterfaces[].{containerId,firmwareName,hashedSerialNumber,hashedUnitId}`), `/updates/status` (`errorCode`, `errorMessage`, `retryCountdown`), couleurs `rgba` dans `/lighting/%(id)s/state`, la palette `mono` et `onboard_profiles/.../profiles` |
+| 6 | Enveloppes illisibles | Répondre `OPTIONS INVALID_MESSAGE_RECEIVED` (`INVALID_ARG`, `msgId` et `origin` vides, `what` = texte reçu) ; refuser un `msg_id` numérique et un `payload` non objet (`null` compris) ; accepter les champs de payload inconnus ou mal typés |
+
+Catégories les plus en échec : `subscribe` (152), `errors` (27), `lighting` (13), `devices` (10),
+`notifications` (4).
