@@ -58,6 +58,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_ADD_LEVEL", "Add level", "Ajouter un niveau"),
     ("OGH_SET_DEFAULT", "Set as default", "Définir par défaut"),
     ("OGH_HUE", "Hue", "Teinte"),
+    ("OGH_LIGHTING_ZONE", "Zone", "Zone"),
     ("OGH_DEVICE_CONNECTED", "{DEVICE} connected", "{DEVICE} connecté"),
     ("OGH_BATTERY_LEVEL", "{DEVICE} battery at {LEVEL}%", "Batterie de {DEVICE} à {LEVEL} %"),
     ("OGH_ONBOARD_SLOT", "Profile {N}", "Profil {N}"),

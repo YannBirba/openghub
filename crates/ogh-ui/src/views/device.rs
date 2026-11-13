@@ -210,7 +210,7 @@ impl OpenGHubApp {
                             .w_full()
                             .px(px(4.))
                             .text_center()
-                            .text_size(px(9.5))
+                            .text_size(px(9.))
                             .line_height(px(11.))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(tint)
@@ -290,15 +290,19 @@ impl OpenGHubApp {
             let h = spot.size.1 * art_h;
             let x = col + spot.center.0 * art_w - w / 2.0;
             let y = spot.center.1 * art_h - h / 2.0;
+            // Small zones are LEDs (solid core); large ones are backlights
+            // (a translucent wash), so the illustration stays readable.
+            let backlight = spot.size.0 * spot.size.1 > 0.08;
+            let fill = if backlight { 0.22 } else { 0.8 };
             let blob = div()
                 .absolute()
                 .left(px(x))
                 .top(px(y))
                 .w(px(w))
                 .h(px(h))
-                .rounded(radius::PILL)
-                .bg(base.opacity(0.8))
-                .shadow(glow(base, 1.3));
+                .rounded(if backlight { radius::LG } else { radius::PILL })
+                .bg(base.opacity(fill))
+                .shadow(glow(base, if backlight { 0.6 } else { 1.3 }));
             let animated = matches!(z.effect, Effect::Cycle | Effect::Breathing) && !reduce;
             if animated {
                 let key = format!("zone-{}-{zi}-{:?}-{}-{}", device.id, z.effect, z.period_ms, z.hue as u32);
@@ -308,7 +312,7 @@ impl OpenGHubApp {
                         SharedString::from(key),
                         Animation::new(Duration::from_millis(z.period_ms as u64)).repeat(),
                         move |el, phase| match zone_color(&z2, phase) {
-                            Some(c) => el.bg(c.opacity(0.8)).shadow(glow(c, 1.3)),
+                            Some(c) => el.bg(c.opacity(fill)).shadow(glow(c, if backlight { 0.6 } else { 1.3 })),
                             None => el,
                         },
                     ),

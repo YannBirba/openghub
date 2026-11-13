@@ -80,7 +80,7 @@ impl OpenGHubApp {
 
         let mut body = div().flex().flex_col().gap(space::XL);
         if config.lighting.len() > 1 {
-            body = body.child(section(t("DEVICE_LIGHTING_ZONE_NAME_ALL")).child(segmented("zones", zone_segments)));
+            body = body.child(section(t("OGH_LIGHTING_ZONE")).child(segmented("zones", zone_segments)));
         }
         body = body.child(section(t("DEVICE_LIGHTING_EFFECT_DROPDOWN_HEADER")).child(segmented("effects", effect_segments)));
 

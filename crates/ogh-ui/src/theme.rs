@@ -126,7 +126,7 @@ pub mod text_size {
 pub mod layout {
     use gpui_kit::{Pixels, px};
     pub const TOP_BAR_HEIGHT: Pixels = px(56.);
-    pub const TOOL_RAIL_WIDTH: Pixels = px(72.);
+    pub const TOOL_RAIL_WIDTH: Pixels = px(84.);
     pub const PANEL_WIDTH: Pixels = px(380.);
 }
 
