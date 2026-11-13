@@ -6,6 +6,7 @@ mod fonts;
 mod i18n;
 mod mock;
 mod theme;
+mod validate;
 mod views;
 mod widgets;
 

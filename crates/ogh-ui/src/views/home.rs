@@ -73,7 +73,7 @@ impl OpenGHubApp {
                     .child(ghost_button(
                         "home-add-app",
                         t("APPLICATION_OVERLAY_APPLICATIONS_ADD_NEW_APPLICATION"),
-                        cx.listener(|this, _, _, cx| this.add_application(cx)),
+                        cx.listener(|this, _, window, cx| this.open_add_application(window, cx)),
                     ))
                     .child(div().w(px(1.)).h(px(24.)).mx(space::SM).bg(color::border()))
                     .child(icon_button(
@@ -319,7 +319,7 @@ impl OpenGHubApp {
                     this.hovered_card = if *hovered { Some(i) } else { None };
                     cx.notify();
                 }))
-                .on_click(cx.listener(|this, _, _, cx| this.add_application(cx)))
+                .on_click(cx.listener(|this, _, window, cx| this.open_add_application(window, cx)))
                 .child(icon(IconName::CirclePlus, px(36. + hover * 4.), color::accent().opacity(0.6 + 0.4 * hover)))
                 .child(
                     div()

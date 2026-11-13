@@ -1,0 +1,976 @@
+//! Games & Applications overlay (G HUB's `APPLICATIONS_OVERLAY`): the
+//! application catalogue as a virtualised poster grid, and the profiles of
+//! the selected application (create, duplicate, rename, delete, activate),
+//! plus the persistent-profile lock and the "add application" dialog.
+
+use gpui_kit::assets::IconName;
+use gpui_kit::base::{Presence, Stagger, StaggerOrigin, Transition, spring};
+use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::switch::Switch;
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use crate::app::{ConfirmAction, NoticeKind, OpenGHubApp};
+use crate::i18n::{t, t_args};
+use crate::mock::{Application, DESKTOP_APP};
+use crate::theme::{color, glow, layout, motion, radius, space, text_size};
+use crate::validate::{self, PROFILE_NAME_MAX};
+use crate::widgets::{ButtonKind, button, caption, dialog_title, icon, icon_button, modal, pill, text_field};
+
+const CARD_W: f32 = 140.0;
+const POSTER_H: f32 = 168.0;
+const ROW_H: f32 = POSTER_H + 64.0;
+const GRID_GAP: f32 = 16.0;
+const DETAIL_W: f32 = 400.0;
+
+/// Text inputs owned by the overlay (created lazily, they need a window).
+pub struct AppsInputs {
+    pub search: Entity<InputState>,
+    pub rename: Entity<InputState>,
+    pub app_name: Entity<InputState>,
+    pub app_path: Entity<InputState>,
+}
+
+/// UI state of the overlay.
+pub struct AppsUi {
+    pub open: bool,
+    pub seq: u64,
+    pub selected: String,
+    pub query: String,
+    pub hovered: Option<usize>,
+    pub renaming: Option<String>,
+    pub rename_error: Option<SharedString>,
+    pub adding: bool,
+    pub add_errors: validate::NewApplicationErrors,
+    pub scroll: UniformListScrollHandle,
+    pub inputs: Option<AppsInputs>,
+}
+
+impl Default for AppsUi {
+    fn default() -> Self {
+        Self {
+            open: false,
+            seq: 0,
+            selected: DESKTOP_APP.into(),
+            query: String::new(),
+            hovered: None,
+            renaming: None,
+            rename_error: None,
+            adding: false,
+            add_errors: Default::default(),
+            scroll: UniformListScrollHandle::new(),
+            inputs: None,
+        }
+    }
+}
+
+/// A deterministic hue pair for a poster, so a title always gets the same art.
+fn poster_hues(name: &str) -> (f32, f32) {
+    let mut h: u32 = 2166136261;
+    for b in name.bytes() {
+        h = (h ^ b as u32).wrapping_mul(16777619);
+    }
+    let a = (h % 360) as f32;
+    (a, (a + 38.0 + ((h >> 9) % 50) as f32) % 360.0)
+}
+
+/// Up to two initials (`Star Courier` → `SC`).
+fn initials(name: &str) -> String {
+    let mut out: String = name
+        .split_whitespace()
+        .filter_map(|w| w.chars().find(|c| c.is_alphanumeric()))
+        .take(2)
+        .collect();
+    if out.is_empty() {
+        out.push('?');
+    }
+    out.to_uppercase()
+}
+
+/// Original generated poster: diagonal gradient, soft orb and initials.
+pub fn poster(app: &Application, display: &str, w: f32, h: f32, emphasis: f32) -> Div {
+    let desktop = app.id == DESKTOP_APP;
+    let (h1, h2) = if desktop { (196.0, 222.0) } else { poster_hues(display) };
+    let c1 = hsla(h1 / 360.0, 0.55, 0.30, 1.0);
+    let c2 = hsla(h2 / 360.0, 0.65, 0.14, 1.0);
+    let orb = hsla(h1 / 360.0, 0.9, 0.62, 0.22 + 0.12 * emphasis);
+    div()
+        .relative()
+        .w(px(w))
+        .h(px(h))
+        .flex_none()
+        .rounded(radius::LG)
+        .overflow_hidden()
+        .bg(linear_gradient(150., linear_color_stop(c1, 0.), linear_color_stop(c2, 1.)))
+        .child(
+            div()
+                .absolute()
+                .top(px(-h * 0.25))
+                .right(px(-w * 0.35))
+                .size(px(w * 1.1))
+                .rounded(radius::PILL)
+                .bg(orb),
+        )
+        .child(
+            div()
+                .absolute()
+                .bottom(px(-w * 0.45))
+                .left(px(-w * 0.3))
+                .size(px(w * 0.9))
+                .rounded(radius::PILL)
+                .bg(hsla(h2 / 360.0, 0.8, 0.5, 0.10)),
+        )
+        .child(
+            div()
+                .absolute()
+                .size_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .map(|d| {
+                    if desktop {
+                        d.child(icon(IconName::Monitor, px(w * 0.34), color::text().opacity(0.92)))
+                    } else {
+                        d.child(
+                            div()
+                                .text_size(px((w * 0.3).min(44.0)))
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(color::text().opacity(0.92))
+                                .child(initials(display)),
+                        )
+                    }
+                }),
+        )
+}
+
+impl OpenGHubApp {
+    // ── state transitions ────────────────────────────────────────────────
+
+    pub fn open_apps_overlay(&mut self, cx: &mut Context<Self>) {
+        if !self.apps.open {
+            self.apps.open = true;
+            self.apps.seq += 1;
+            if let Some(app) = self.store.active_profile().map(|p| p.application_id.clone()) {
+                self.apps.selected = app;
+            }
+        }
+        self.profile_menu_open = false;
+        self.notifications_open = false;
+        cx.notify();
+    }
+
+    pub fn close_apps_overlay(&mut self, cx: &mut Context<Self>) {
+        self.apps.open = false;
+        self.apps.renaming = None;
+        self.apps.adding = false;
+        cx.notify();
+    }
+
+    /// Creates the overlay's inputs on first use and wires their events.
+    pub fn ensure_apps_inputs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.apps.inputs.is_some() {
+            return;
+        }
+        let search = cx.new(|cx| InputState::new(window, cx).placeholder(t("APPLICATION_OVERLAY_TAB_SEARCH")));
+        let rename = cx.new(|cx| InputState::new(window, cx).placeholder(t("APPLICATION_OVERLAY_PROFILE_NAME_PLACEHOLDER")));
+        let app_name = cx.new(|cx| InputState::new(window, cx).placeholder(t("OGH_APP_NAME_PLACEHOLDER")));
+        let app_path = cx.new(|cx| InputState::new(window, cx).placeholder(t("OGH_APP_PATH_PLACEHOLDER")));
+        self.subscriptions.push(cx.subscribe_in(&search, window, |this, state, ev: &InputEvent, _, cx| {
+            if matches!(ev, InputEvent::Change) {
+                this.apps.query = state.read(cx).value().to_string();
+                this.apps.scroll.scroll_to_item(0, ScrollStrategy::Top);
+                cx.notify();
+            }
+        }));
+        self.subscriptions.push(cx.subscribe_in(&rename, window, |this, _, ev: &InputEvent, window, cx| match ev {
+            InputEvent::Change => {
+                this.validate_rename(cx);
+                cx.notify();
+            }
+            InputEvent::PressEnter { .. } => this.commit_rename(window, cx),
+            _ => {}
+        }));
+        for field in [&app_name, &app_path] {
+            self.subscriptions.push(cx.subscribe_in(field, window, |this, _, ev: &InputEvent, window, cx| match ev {
+                InputEvent::Change if !this.apps.add_errors.is_empty() => {
+                    this.apps.add_errors = this.check_new_application(cx).err().unwrap_or_default();
+                    cx.notify();
+                }
+                InputEvent::PressEnter { .. } => this.submit_new_application(window, cx),
+                _ => {}
+            }));
+        }
+        self.apps.inputs = Some(AppsInputs { search, rename, app_name, app_path });
+    }
+
+    fn display_name(&self, profile_id: &str) -> String {
+        self.store
+            .profiles
+            .iter()
+            .find(|p| p.id == profile_id)
+            .map(|p| t(&p.name).to_string())
+            .unwrap_or_default()
+    }
+
+    fn sibling_names(&self, profile_id: &str) -> Vec<String> {
+        let Some(app) = self.store.profiles.iter().find(|p| p.id == profile_id).map(|p| p.application_id.clone()) else {
+            return vec![];
+        };
+        self.store
+            .profiles_of(&app)
+            .filter(|p| p.id != profile_id)
+            .map(|p| t(&p.name).to_string())
+            .collect()
+    }
+
+    pub fn start_rename(&mut self, profile_id: String, window: &mut Window, cx: &mut Context<Self>) {
+        let name = self.display_name(&profile_id);
+        self.apps.renaming = Some(profile_id);
+        self.apps.rename_error = None;
+        if let Some(inputs) = &self.apps.inputs {
+            inputs.rename.update(cx, |s, cx| {
+                s.set_value(name, window, cx);
+                s.focus(window, cx);
+            });
+        }
+        cx.notify();
+    }
+
+    fn rename_value(&self, cx: &App) -> String {
+        self.apps
+            .inputs
+            .as_ref()
+            .map(|i| i.rename.read(cx).value().to_string())
+            .unwrap_or_default()
+    }
+
+    fn validate_rename(&mut self, cx: &mut Context<Self>) -> Option<String> {
+        let id = self.apps.renaming.clone()?;
+        let value = self.rename_value(cx);
+        let siblings = self.sibling_names(&id);
+        match validate::profile_name(&value, siblings.iter().map(String::as_str), None) {
+            Ok(name) => {
+                self.apps.rename_error = None;
+                Some(name)
+            }
+            Err(e) => {
+                self.apps.rename_error = Some(e.message());
+                None
+            }
+        }
+    }
+
+    pub fn commit_rename(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = self.apps.renaming.clone() else {
+            return;
+        };
+        if let Some(name) = self.validate_rename(cx) {
+            if name != self.display_name(&id) {
+                self.store.rename_profile(&id, name);
+            }
+            self.apps.renaming = None;
+        }
+        cx.notify();
+    }
+
+    pub fn cancel_rename(&mut self, cx: &mut Context<Self>) {
+        self.apps.renaming = None;
+        self.apps.rename_error = None;
+        cx.notify();
+    }
+
+    pub fn create_profile(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let app = self.apps.selected.clone();
+        let taken: Vec<String> = self.store.profiles_of(&app).map(|p| t(&p.name).to_string()).collect();
+        let name = validate::unique_name(&t("PROFILE_NAME_NEW"), taken.iter().map(String::as_str), PROFILE_NAME_MAX);
+        if let Some(id) = self.store.create_profile(&app, name) {
+            self.start_rename(id, window, cx);
+        }
+    }
+
+    pub fn duplicate_profile(&mut self, profile_id: String, cx: &mut Context<Self>) {
+        let source = self.display_name(&profile_id);
+        let Some(app) = self.store.profiles.iter().find(|p| p.id == profile_id).map(|p| p.application_id.clone()) else {
+            return;
+        };
+        let taken: Vec<String> = self.store.profiles_of(&app).map(|p| t(&p.name).to_string()).collect();
+        let base = t_args("APPLICATION_OVERLAY_PROFILE_DUPLICATE_COPY_NAME", &[("PROFILE", &source)]);
+        let name = validate::unique_name(&base, taken.iter().map(String::as_str), PROFILE_NAME_MAX);
+        self.store.duplicate_profile(&profile_id, name);
+        cx.notify();
+    }
+
+    pub fn toggle_persistent(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.store.persistent_profile = on.then(|| self.store.active_profile.clone());
+        if let Some(name) = self.store.active_profile().map(|p| t(&p.name)) {
+            let key = if on { "OGH_PROFILE_LOCKED" } else { "OGH_PROFILE_UNLOCKED" };
+            self.push_toast(t_args(key, &[("PROFILE", &name)]), NoticeKind::Info, cx);
+        }
+        cx.notify();
+    }
+
+    pub fn open_add_application(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_apps_overlay(cx);
+        self.ensure_apps_inputs(window, cx);
+        self.apps.adding = true;
+        self.apps.add_errors = Default::default();
+        if let Some(inputs) = &self.apps.inputs {
+            inputs.app_name.update(cx, |s, cx| s.set_value("", window, cx));
+            inputs.app_path.update(cx, |s, cx| {
+                s.set_value("", window, cx);
+                s.focus(window, cx);
+            });
+        }
+        cx.notify();
+    }
+
+    fn check_new_application(&self, cx: &App) -> Result<validate::NewApplication, validate::NewApplicationErrors> {
+        let Some(inputs) = &self.apps.inputs else {
+            return Err(Default::default());
+        };
+        let name = inputs.app_name.read(cx).value().to_string();
+        let path = inputs.app_path.read(cx).value().to_string();
+        let existing: Vec<(String, Option<String>)> = self
+            .store
+            .applications
+            .iter()
+            .map(|a| (t(&a.name).to_string(), a.exe_path.clone()))
+            .collect();
+        validate::new_application(&name, &path, existing.iter().map(|(n, p)| (n.as_str(), p.as_deref())))
+    }
+
+    pub fn submit_new_application(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+        if !self.apps.adding {
+            return;
+        }
+        match self.check_new_application(cx) {
+            Ok(app) => {
+                let id = self.store.add_application(app.name.clone(), Some(app.path));
+                self.apps.adding = false;
+                self.apps.add_errors = Default::default();
+                self.apps.selected = id;
+                self.push_toast(t_args("OGH_APPLICATION_ADDED", &[("NAME", &app.name)]), NoticeKind::Success, cx);
+            }
+            Err(errors) => self.apps.add_errors = errors,
+        }
+        cx.notify();
+    }
+
+    /// Indices into `store.applications`, Desktop first then by name,
+    /// filtered by the search query.
+    pub fn filtered_apps(&self) -> Vec<usize> {
+        let query = self.apps.query.trim().to_lowercase();
+        let mut items: Vec<(bool, String, usize)> = self
+            .store
+            .applications
+            .iter()
+            .enumerate()
+            .map(|(i, a)| (a.id != DESKTOP_APP, t(&a.name).to_lowercase(), i))
+            .filter(|(_, name, _)| query.is_empty() || name.contains(&query))
+            .collect();
+        items.sort();
+        items.into_iter().map(|(_, _, i)| i).collect()
+    }
+
+    // ── rendering ────────────────────────────────────────────────────────
+
+    pub fn render_apps_overlay(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let sample = Presence::new("apps-overlay", self.apps.open)
+            .transition(Transition::new(motion::PAGE_ENTER).easing(crate::app::easing_enter(cx)))
+            .sample(window, cx);
+        if !sample.should_render() {
+            return None;
+        }
+        self.ensure_apps_inputs(window, cx);
+        let p = sample.progress;
+        let viewport = window.viewport_size();
+        // Window frame + scrollbar gutter are not part of the usable width.
+        let grid_w = f32::from(viewport.width) - DETAIL_W - 2.0 * f32::from(space::XXL) - 32.0;
+        let cols = (((grid_w + GRID_GAP) / (CARD_W + GRID_GAP)).floor() as usize).max(1);
+
+        let header = self.apps_header(cx);
+        let grid = self.apps_grid(cols, cx);
+        let detail = self.apps_detail(window, cx);
+        let add_dialog = self.add_application_dialog(window, cx);
+
+        Some(
+            div()
+                .id("apps-overlay")
+                .absolute()
+                .top(layout::TOP_BAR_HEIGHT)
+                .left_0()
+                .right_0()
+                .bottom_0()
+                .flex()
+                .flex_col()
+                .opacity(p)
+                .bg(color::bg_raised())
+                .border_t_1()
+                .border_color(color::border())
+                .occlude()
+                .child(
+                    div()
+                        .flex_1()
+                        .flex()
+                        .flex_col()
+                        .mt(px((1.0 - p) * 36.0))
+                        .child(header)
+                        .child(
+                            div()
+                                .flex_1()
+                                .flex()
+                                .min_h_0()
+                                .child(grid)
+                                .child(detail),
+                        ),
+                )
+                .children(add_dialog)
+                .into_any_element(),
+        )
+    }
+
+    fn apps_header(&mut self, cx: &mut Context<Self>) -> impl IntoElement {
+        let total = self.store.applications.len();
+        let search = self.apps.inputs.as_ref().map(|i| i.search.clone());
+        let locked = self.store.persistent_profile.is_some();
+        div()
+            .flex()
+            .flex_col()
+            .gap(space::LG)
+            .px(space::XXL)
+            .pt(space::XL)
+            .pb(space::LG)
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(space::MD)
+                    .child(
+                        div()
+                            .text_size(text_size::DISPLAY)
+                            .font_weight(FontWeight::BOLD)
+                            .child(t("APPLICATION_OVERLAY_APPLICATIONS_TITLE")),
+                    )
+                    .child(pill(total.to_string(), color::text_secondary()))
+                    .child(div().flex_1())
+                    .children(search.map(|s| {
+                        div().w(px(280.)).child(
+                            Input::new(&s)
+                                .prefix(icon(IconName::Search, px(16.), color::text_muted()))
+                                .cleanable(true),
+                        )
+                    }))
+                    .child(
+                        button(
+                            "apps-add",
+                            t("APPLICATION_OVERLAY_APPLICATIONS_ADD_NEW_APPLICATION"),
+                            ButtonKind::Primary,
+                            cx.listener(|this, _, window, cx| this.open_add_application(window, cx)),
+                        )
+                        .child(icon(IconName::Plus, px(14.), color::on_accent())),
+                    )
+                    .child(icon_button(
+                        "apps-close",
+                        IconName::X,
+                        false,
+                        cx.listener(|this, _, _, cx| this.close_apps_overlay(cx)),
+                    )),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(space::MD)
+                    .px(space::LG)
+                    .py(space::MD)
+                    .rounded(radius::LG)
+                    .bg(if locked { color::warning().opacity(0.08) } else { color::surface() })
+                    .border_1()
+                    .border_color(if locked { color::warning().opacity(0.4) } else { color::border() })
+                    .child(icon(
+                        if locked { IconName::Lock } else { IconName::LockOpen },
+                        px(18.),
+                        if locked { color::warning() } else { color::text_secondary() },
+                    ))
+                    .child(
+                        div()
+                            .flex_1()
+                            .flex()
+                            .flex_col()
+                            .gap(px(2.))
+                            .child(
+                                div()
+                                    .text_size(text_size::SMALL)
+                                    .font_weight(FontWeight::BOLD)
+                                    .child(t("APPLICATION_SETTINGS_PERSISTENT_PROFILE_HEADER")),
+                            )
+                            .child(
+                                div()
+                                    .text_size(text_size::SMALL)
+                                    .text_color(color::text_muted())
+                                    .child(t("APPLICATION_SETTINGS_PERSISTENT_PROFILE_HELP")),
+                            ),
+                    )
+                    .child(
+                        Switch::new("persistent-lock")
+                            .checked(locked)
+                            .color(color::warning())
+                            .on_change(cx.listener(|this, on: &bool, _, cx| this.toggle_persistent(*on, cx))),
+                    ),
+            )
+    }
+
+    fn apps_grid(&mut self, cols: usize, cx: &mut Context<Self>) -> AnyElement {
+        let items = self.filtered_apps();
+        if items.is_empty() {
+            return div()
+                .flex_1()
+                .flex()
+                .flex_col()
+                .items_center()
+                .justify_center()
+                .gap(space::MD)
+                .child(icon(IconName::Search, px(36.), color::text_muted()))
+                .child(
+                    div()
+                        .text_color(color::text_secondary())
+                        .child(t_args("OGH_NO_APPS_MATCH", &[("QUERY", self.apps.query.trim())])),
+                )
+                .into_any_element();
+        }
+        let rows = items.len().div_ceil(cols);
+        let seq = self.apps.seq;
+        uniform_list(
+            "apps-grid",
+            rows,
+            cx.processor(move |this, range: std::ops::Range<usize>, window, cx| {
+                let items = this.filtered_apps();
+                let first = range.start;
+                range
+                    .map(|row| {
+                        let cells: Vec<AnyElement> = (0..cols)
+                            .filter_map(|c| {
+                                let pos = row * cols + c;
+                                let index = *items.get(pos)?;
+                                let order = (row - first) * cols + c;
+                                Some(this.app_card(seq, index, order, window, cx).into_any_element())
+                            })
+                            .collect();
+                        div()
+                            .h(px(ROW_H))
+                            .flex()
+                            .gap(px(GRID_GAP))
+                            .px(space::XXL)
+                            .children(cells)
+                    })
+                    .collect()
+            }),
+        )
+        .track_scroll(&self.apps.scroll)
+        .flex_1()
+        .h_full()
+        .into_any_element()
+    }
+
+    fn app_card(&mut self, seq: u64, index: usize, order: usize, window: &mut Window, cx: &mut Context<Self>) -> Stateful<Div> {
+        let app = self.store.applications[index].clone();
+        let name = t(&app.name);
+        let selected = self.apps.selected == app.id;
+        let has_active = self.store.active_profile().is_some_and(|p| p.application_id == app.id);
+        let profiles = self.store.profiles_of(&app.id).count();
+        let delay = Stagger::new(motion::STAGGER_STEP / 2, StaggerOrigin::First).delay(order.min(24), 25);
+        let enter = Presence::new(
+            ElementId::NamedInteger(SharedString::from(format!("app-in-{seq}")), index as u64),
+            true,
+        )
+        .transition(Transition::new(motion::PAGE_ENTER).delay(delay))
+        .sample(window, cx)
+        .progress;
+        let hover = spring(
+            ElementId::NamedInteger("app-hover".into(), index as u64),
+            if self.apps.hovered == Some(index) || selected { 1.0 } else { 0.0 },
+            motion::spring_card(),
+            window,
+            cx,
+        );
+        let id = app.id.clone();
+        div()
+            .id(ElementId::NamedInteger("app-card".into(), index as u64))
+            .w(px(CARD_W))
+            .flex()
+            .flex_col()
+            .gap(px(8.))
+            .pt(px(10.0 - 4.0 * hover + (1.0 - enter) * 14.0))
+            .opacity(enter)
+            .cursor_pointer()
+            .on_hover(cx.listener(move |this, h: &bool, _, cx| {
+                if *h {
+                    this.apps.hovered = Some(index);
+                } else if this.apps.hovered == Some(index) {
+                    this.apps.hovered = None;
+                }
+                cx.notify();
+            }))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.apps.selected = id.clone();
+                this.apps.renaming = None;
+                cx.notify();
+            }))
+            .child(
+                div()
+                    .rounded(radius::LG)
+                    .border_2()
+                    .border_color(if selected { color::accent() } else { transparent_black() })
+                    .when(selected, |d| d.shadow(glow(color::accent(), 0.5)))
+                    .child(poster(&app, &name, CARD_W - 4.0, POSTER_H, hover)),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .when(has_active, |d| {
+                        d.child(div().size(px(7.)).flex_none().rounded(radius::PILL).bg(color::accent()))
+                    })
+                    .child(
+                        div()
+                            .truncate()
+                            .text_size(text_size::BODY)
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(if selected { color::accent() } else { color::text() })
+                            .child(name),
+                    ),
+            )
+            .child(
+                div()
+                    .text_size(text_size::CAPTION)
+                    .text_color(color::text_muted())
+                    .child(t_args(if profiles == 1 { "OGH_PROFILE_COUNT_ONE" } else { "OGH_PROFILE_COUNT" }, &[("N", &profiles.to_string())])),
+            )
+    }
+
+    fn apps_detail(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let app = self
+            .store
+            .application(&self.apps.selected)
+            .or_else(|| self.store.applications.first())
+            .cloned();
+        let Some(app) = app else {
+            return div().w(px(DETAIL_W)).into_any_element();
+        };
+        let name = t(&app.name);
+        let active = self.store.active_profile.clone();
+        let persistent = self.store.persistent_profile.clone();
+        let profiles: Vec<(String, String)> = self
+            .store
+            .profiles_of(&app.id)
+            .map(|p| (p.id.clone(), t(&p.name).to_string()))
+            .collect();
+        let renaming = self.apps.renaming.clone();
+        let rename_input = self.apps.inputs.as_ref().map(|i| i.rename.clone());
+        let rename_error = self.apps.rename_error.clone();
+        let rename_len = self.rename_value(cx).trim().chars().count();
+        let app_id = app.id.clone();
+        let deletable = app.id != DESKTOP_APP;
+        let _ = window;
+
+        let rows = profiles.into_iter().enumerate().map(|(i, (pid, pname))| {
+            let is_active = pid == active;
+            let is_persistent = persistent.as_deref() == Some(pid.as_str());
+            let is_default = pid == app.id;
+            if renaming.as_deref() == Some(pid.as_str()) {
+                if let Some(input) = rename_input.clone() {
+                    return div()
+                        .flex()
+                        .flex_col()
+                        .gap(space::SM)
+                        .p(space::MD)
+                        .rounded(radius::MD)
+                        .bg(color::surface_2())
+                        .border_1()
+                        .border_color(color::accent().opacity(0.4))
+                        .child(text_field(
+                            t("USER_PROFILE_CONTEXT_MENU_RENAME"),
+                            &input,
+                            rename_error.clone(),
+                            Some((rename_len, PROFILE_NAME_MAX)),
+                        ))
+                        .child(
+                            div()
+                                .flex()
+                                .justify_end()
+                                .gap(space::SM)
+                                .child(button(
+                                    "rename-cancel",
+                                    t("BUTTON_CANCEL"),
+                                    ButtonKind::Ghost,
+                                    cx.listener(|this, _, _, cx| this.cancel_rename(cx)),
+                                ))
+                                .child(button(
+                                    "rename-save",
+                                    t("BUTTON_SAVE"),
+                                    ButtonKind::Primary,
+                                    cx.listener(|this, _, window, cx| this.commit_rename(window, cx)),
+                                )),
+                        )
+                        .into_any_element();
+                }
+            }
+            let activate_id = pid.clone();
+            let rename_id = pid.clone();
+            let dup_id = pid.clone();
+            let del_id = pid.clone();
+            let del_name = pname.clone();
+            div()
+                .id(ElementId::NamedInteger("profile-row".into(), i as u64))
+                .group("profile-row")
+                .flex()
+                .items_center()
+                .gap(space::SM)
+                .pl(space::MD)
+                .pr(space::XS)
+                .py(px(6.))
+                .rounded(radius::MD)
+                .cursor_pointer()
+                .border_1()
+                .border_color(if is_active { color::accent().opacity(0.45) } else { color::border() })
+                .bg(if is_active { color::accent_soft() } else { color::surface() })
+                .hover(|s| s.bg(color::surface_2()))
+                .on_click(cx.listener(move |this, _, _, cx| this.activate_profile(activate_id.clone(), cx)))
+                .child(
+                    div()
+                        .size(px(10.))
+                        .flex_none()
+                        .rounded(radius::PILL)
+                        .border_2()
+                        .border_color(if is_active { color::accent() } else { color::text_muted() })
+                        .when(is_active, |d| d.bg(color::accent())),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .truncate()
+                        .text_size(text_size::BODY)
+                        .font_weight(if is_active { FontWeight::SEMIBOLD } else { FontWeight::NORMAL })
+                        .text_color(if is_active { color::accent() } else { color::text() })
+                        .child(pname),
+                )
+                .when(is_persistent, |d| d.child(icon(IconName::Lock, px(14.), color::warning())))
+                .child(icon_button(
+                    ElementId::NamedInteger("profile-rename".into(), i as u64),
+                    IconName::Pencil,
+                    false,
+                    cx.listener(move |this, _, window, cx| {
+                        cx.stop_propagation();
+                        this.start_rename(rename_id.clone(), window, cx)
+                    }),
+                ))
+                .child(icon_button(
+                    ElementId::NamedInteger("profile-dup".into(), i as u64),
+                    IconName::Copy,
+                    false,
+                    cx.listener(move |this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.duplicate_profile(dup_id.clone(), cx)
+                    }),
+                ))
+                .when(!is_default, |d| {
+                    d.child(icon_button(
+                        ElementId::NamedInteger("profile-del".into(), i as u64),
+                        IconName::Trash,
+                        false,
+                        cx.listener(move |this, _, _, cx| {
+                            cx.stop_propagation();
+                            this.ask_confirm(
+                                t_args("APPLICATION_OVERLAY_DELETE_NOTIFICATION_TITLE", &[("NAME", &del_name)]),
+                                t("APPLICATION_OVERLAY_DELETE_PROFILE_NOTIFICATION_WARNING_TEXT"),
+                                ConfirmAction::DeleteProfile(del_id.clone()),
+                                cx,
+                            )
+                        }),
+                    ))
+                })
+                .into_any_element()
+        });
+
+        div()
+            .id("apps-detail")
+            .w(px(DETAIL_W))
+            .h_full()
+            .flex_none()
+            .flex()
+            .flex_col()
+            .gap(space::LG)
+            .px(space::XL)
+            .py(space::LG)
+            .overflow_y_scroll()
+            .bg(color::surface())
+            .border_l_1()
+            .border_color(color::border())
+            .child(
+                div()
+                    .flex()
+                    .gap(space::LG)
+                    .child(poster(&app, &name, 92.0, 116.0, 0.0))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .flex()
+                            .flex_col()
+                            .gap(space::XS)
+                            .child(
+                                div()
+                                    .text_size(text_size::TITLE)
+                                    .font_weight(FontWeight::BOLD)
+                                    .child(name.clone()),
+                            )
+                            .child(
+                                div()
+                                    .text_size(text_size::SMALL)
+                                    .text_color(color::text_muted())
+                                    .child(if app.id == DESKTOP_APP {
+                                        t("APPLICATION_OVERLAY_SETTINGS_STATUS_DEFUALT")
+                                    } else if app.is_custom {
+                                        t("APPLICATION_OVERLAY_SETTINGS_STATUS_CUSTOM")
+                                    } else {
+                                        t("APPLICATION_OVERLAY_SETTINGS_STATUS_INSTALLED")
+                                    }),
+                            )
+                            .when_some(app.exe_path.clone(), |d, path| {
+                                d.child(
+                                    div()
+                                        .mt(space::XS)
+                                        .flex()
+                                        .items_center()
+                                        .gap(px(6.))
+                                        .text_size(text_size::CAPTION)
+                                        .text_color(color::text_secondary())
+                                        .child(icon(IconName::FolderOpen, px(13.), color::text_muted()))
+                                        .child(
+                                            div()
+                                                .truncate()
+                                                .font_family(crate::fonts::mono_family())
+                                                .child(path),
+                                        ),
+                                )
+                            }),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(caption(t("APPLICATION_OVERLAY_PROFILES_TITLE")))
+                    .child(
+                        div()
+                            .id("profile-add")
+                            .flex()
+                            .items_center()
+                            .gap(px(6.))
+                            .cursor_pointer()
+                            .text_size(text_size::CAPTION)
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(color::accent())
+                            .hover(|s| s.text_color(color::text()))
+                            .on_click(cx.listener(|this, _, window, cx| this.create_profile(window, cx)))
+                            .child(icon(IconName::CirclePlus, px(14.), color::accent()))
+                            .child(t("APPLICATION_OVERLAY_ADD_PROFILES")),
+                    ),
+            )
+            .child(div().flex().flex_col().gap(px(6.)).children(rows))
+            .child(
+                div()
+                    .text_size(text_size::SMALL)
+                    .text_color(color::text_muted())
+                    .child(t("APPLICATION_OVERLAY_PROFILES_DESCRIPTION")),
+            )
+            .when(deletable, |d| {
+                d.child(div().flex_1()).child(
+                    button(
+                        "app-forget",
+                        t("APPLICATION_OVERLAY_DELETE_APPLICATION_BUTTON"),
+                        ButtonKind::Danger,
+                        cx.listener(move |this, _, _, cx| {
+                            let name = this.store.application(&app_id).map(|a| t(&a.name)).unwrap_or_default();
+                            this.ask_confirm(
+                                t_args("APPLICATION_OVERLAY_DELETE_NOTIFICATION_TITLE", &[("NAME", &name)]),
+                                t("APPLICATION_OVERLAY_DELETE_CONFIRM_NOTIFICATION"),
+                                ConfirmAction::DeleteApplication(app_id.clone()),
+                                cx,
+                            )
+                        }),
+                    )
+                    .child(icon(IconName::Trash, px(14.), color::danger())),
+                )
+            })
+            .into_any_element()
+    }
+
+    fn add_application_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let sample = Presence::new("add-app-dialog", self.apps.adding)
+            .transition(Transition::new(motion::OVERLAY))
+            .sample(window, cx);
+        if !sample.should_render() {
+            return None;
+        }
+        let inputs = self.apps.inputs.as_ref()?;
+        let errors = self.apps.add_errors.clone();
+        let (scrim, card) = modal(
+            "add-app-scrim",
+            sample.progress,
+            px(460.),
+            cx.listener(|this, _, _, cx| {
+                this.apps.adding = false;
+                cx.notify();
+            }),
+        );
+        Some(
+            scrim
+                .child(
+                    card.child(dialog_title(t("APPLICATION_OVERLAY_ADD_APPS_TITLE")))
+                        .child(
+                            div()
+                                .text_size(text_size::SMALL)
+                                .text_color(color::text_muted())
+                                .child(t("APPLICATION_OVERLAY_SETTINGS_DESCRIPTION")),
+                        )
+                        .child(text_field(
+                            t("APPLICATION_OVERLAY_SETTINGS_PATH"),
+                            &inputs.app_path,
+                            errors.path.map(|e| e.message()),
+                            None,
+                        ))
+                        .child(text_field(
+                            t("APPLICATION_OVERLAY_COPY_NAME"),
+                            &inputs.app_name,
+                            errors.name.map(|e| e.message()),
+                            None,
+                        ))
+                        .child(
+                            div()
+                                .flex()
+                                .justify_end()
+                                .gap(space::SM)
+                                .child(button(
+                                    "add-app-cancel",
+                                    t("BUTTON_CANCEL"),
+                                    ButtonKind::Ghost,
+                                    cx.listener(|this, _, _, cx| {
+                                        this.apps.adding = false;
+                                        cx.notify();
+                                    }),
+                                ))
+                                .child(button(
+                                    "add-app-submit",
+                                    t("BUTTON_ADD"),
+                                    ButtonKind::Primary,
+                                    cx.listener(|this, _, window, cx| this.submit_new_application(window, cx)),
+                                )),
+                        ),
+                )
+                .into_any_element(),
+        )
+    }
+}

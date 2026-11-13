@@ -64,6 +64,19 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_ONBOARD_SLOT", "Profile {N}", "Profil {N}"),
     ("OGH_DPI_RANGE", "{MIN}–{MAX} DPI, step {STEP}", "{MIN}–{MAX} PPP, pas de {STEP}"),
     ("OGH_MINUTES", "{N} min", "{N} min"),
+    ("OGH_NAME_TOO_LONG", "Names are limited to {MAX} characters ({LEN} entered).", "Les noms sont limités à {MAX} caractères ({LEN} saisis)."),
+    ("OGH_NAME_TAKEN", "This name is already in use.", "Ce nom est déjà utilisé."),
+    ("OGH_PATH_REQUIRED", "Enter the path of the game's executable.", "Indiquez le chemin de l'exécutable du jeu."),
+    ("OGH_PATH_NOT_ABSOLUTE", "Use a full path, e.g. C:\\Games\\game.exe or /usr/bin/game.", "Indiquez un chemin complet, par ex. C:\\Jeux\\jeu.exe ou /usr/bin/jeu."),
+    ("OGH_APP_NAME_PLACEHOLDER", "Optional: taken from the executable", "Facultatif : tiré de l'exécutable"),
+    ("OGH_APP_PATH_PLACEHOLDER", "C:\\Games\\MyGame\\game.exe", "C:\\Jeux\\MonJeu\\jeu.exe"),
+    ("OGH_PROFILE_COUNT", "{N} profiles", "{N} profils"),
+    ("OGH_PROFILE_COUNT_ONE", "1 profile", "1 profil"),
+    ("OGH_NO_APPS_MATCH", "No game or application matches “{QUERY}”.", "Aucun jeu ni application ne correspond à « {QUERY} »."),
+    ("OGH_PROFILE_LOCKED", "{PROFILE} is now persistent: automatic switching is paused.", "{PROFILE} est désormais persistant : la bascule automatique est suspendue."),
+    ("OGH_PROFILE_UNLOCKED", "Persistent profile released: automatic switching resumes.", "Profil persistant libéré : la bascule automatique reprend."),
+    ("OGH_PROFILE_DELETED", "{NAME} deleted", "{NAME} supprimé"),
+    ("OGH_APPLICATION_REMOVED", "{NAME} removed from Games & Applications", "{NAME} retiré des jeux et applications"),
 ];
 
 type Table = HashMap<String, String>;

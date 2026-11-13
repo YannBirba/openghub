@@ -95,6 +95,19 @@ pub struct Toast {
     pub visible: bool,
 }
 
+/// What a confirmation dialog does when accepted.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ConfirmAction {
+    DeleteProfile(String),
+    DeleteApplication(String),
+}
+
+pub struct Confirm {
+    pub title: SharedString,
+    pub message: SharedString,
+    pub action: ConfirmAction,
+}
+
 pub struct Notice {
     pub text: SharedString,
     pub kind: NoticeKind,
@@ -119,7 +132,9 @@ pub struct OpenGHubApp {
     next_toast: u64,
     pub drag: Option<DragTarget>,
     pub bounds: BoundsRegistry,
-    _subscriptions: Vec<Subscription>,
+    pub apps: crate::views::applications::AppsUi,
+    pub confirm: Option<Confirm>,
+    pub subscriptions: Vec<Subscription>,
 }
 
 impl OpenGHubApp {
@@ -152,7 +167,9 @@ impl OpenGHubApp {
             next_toast: 0,
             drag: None,
             bounds: Rc::default(),
-            _subscriptions: subscriptions,
+            apps: Default::default(),
+            confirm: None,
+            subscriptions,
         };
         let greetings: Vec<(SharedString, NoticeKind)> = app
             .store
@@ -194,6 +211,17 @@ impl OpenGHubApp {
         let mut parts = start.split('/');
         match parts.next() {
             Some("settings") => self.route = Route::Settings,
+            Some("apps") => {
+                self.apps.open = true;
+                self.apps.seq = 1;
+                if let Some(sel) = parts.next() {
+                    if sel == "add" {
+                        self.apps.adding = true;
+                    } else if let Some(a) = self.store.applications.iter().find(|a| a.name == sel || a.id == sel) {
+                        self.apps.selected = a.id.clone();
+                    }
+                }
+            }
             Some("grid") => self.store.configuration.home_layout = crate::mock::HomeLayout::Grid,
             Some("device") => {
                 let Some(id) = parts.next().map(str::to_string) else {
@@ -339,16 +367,38 @@ impl OpenGHubApp {
         cx.notify();
     }
 
-    pub fn add_application(&mut self, cx: &mut Context<Self>) {
-        let n = self.store.applications.len();
-        let name = t_args("OGH_NEW_APPLICATION", &[("N", &n.to_string())]).to_string();
-        let name = self.store.add_application(name);
-        self.push_toast(
-            t_args("OGH_APPLICATION_ADDED", &[("NAME", &name)]),
-            NoticeKind::Success,
-            cx,
-        );
-        self.profile_menu_open = true;
+    // ── confirmations ──────────────────────────────────────────────────────
+
+    pub fn ask_confirm(&mut self, title: SharedString, message: SharedString, action: ConfirmAction, cx: &mut Context<Self>) {
+        self.confirm = Some(Confirm { title, message, action });
+        cx.notify();
+    }
+
+    pub fn accept_confirm(&mut self, cx: &mut Context<Self>) {
+        let Some(confirm) = self.confirm.take() else {
+            return;
+        };
+        match confirm.action {
+            ConfirmAction::DeleteProfile(id) => {
+                let name = self
+                    .store
+                    .profiles
+                    .iter()
+                    .find(|p| p.id == id)
+                    .map(|p| t(&p.name))
+                    .unwrap_or_default();
+                if self.store.delete_profile(&id) {
+                    self.push_toast(t_args("OGH_PROFILE_DELETED", &[("NAME", &name)]), NoticeKind::Info, cx);
+                }
+            }
+            ConfirmAction::DeleteApplication(id) => {
+                let name = self.store.application(&id).map(|a| t(&a.name)).unwrap_or_default();
+                if self.store.delete_application(&id) {
+                    self.apps.selected = crate::mock::DESKTOP_APP.into();
+                    self.push_toast(t_args("OGH_APPLICATION_REMOVED", &[("NAME", &name)]), NoticeKind::Info, cx);
+                }
+            }
+        }
         cx.notify();
     }
 
@@ -541,6 +591,10 @@ pub fn ambient_motion(window: &Window, cx: &App) -> bool {
     !cx.reduce_motion() && window.is_window_active()
 }
 
+pub fn easing_enter(cx: &App) -> gpui_kit::base::Easing {
+    cx_easing_enter(cx)
+}
+
 fn cx_easing_enter(cx: &App) -> gpui_kit::base::Easing {
     use gpui_kit::component::ActiveTheme;
     cx.theme().motion_tokens().easing_enter.clone()
@@ -564,6 +618,8 @@ impl Render for OpenGHubApp {
         };
 
         let top_bar = self.render_top_bar(window, cx);
+        let apps_overlay = self.render_apps_overlay(window, cx);
+        let confirm = self.render_confirm(window, cx);
         let overlays = self.render_overlays(window, cx);
         let toasts = self.render_toasts(window, cx);
 
@@ -591,7 +647,9 @@ impl Render for OpenGHubApp {
                         .children(leaving)
                         .children(current),
                 )
+                .children(apps_overlay)
                 .children(overlays)
+                .children(confirm)
                 .child(toasts),
         )
     }

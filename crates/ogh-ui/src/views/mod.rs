@@ -1,8 +1,10 @@
 //! Screens and panels, each implemented as an `impl OpenGHubApp` block.
 
+pub mod applications;
 pub mod assignments;
 pub mod device;
 pub mod device_settings;
+pub mod dialogs;
 pub mod dpi;
 pub mod home;
 pub mod lighting;

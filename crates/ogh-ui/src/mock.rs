@@ -158,6 +158,8 @@ pub struct Application {
     /// Name or localisation key (`APPLICATION_NAME_DESKTOP`).
     pub name: String,
     pub is_custom: bool,
+    /// `userPaths[0]` / detected executable; `None` for Desktop.
+    pub exe_path: Option<String>,
 }
 
 /// `Assignment { slotId, cardId }`.
@@ -280,13 +282,53 @@ pub struct MockStore {
     pub devices: Vec<Device>,
     pub configs: HashMap<(String, String), DeviceConfig>,
     pub active_profile: String,
+    /// `/profile/persistent`: overrides automatic switching when set.
+    pub persistent_profile: Option<String>,
     pub configuration: Configuration,
     next_id: u32,
 }
 
-const DESKTOP_APP: &str = "6a1c3b52-0d6c-4c8e-9b2a-1f7d2e4c9a01";
+pub const DESKTOP_APP: &str = "6a1c3b52-0d6c-4c8e-9b2a-1f7d2e4c9a01";
 const GAME_APP: &str = "c2b7e9f4-61a2-4f1d-8e3c-5b9a0d7e2f12";
 const EDITOR_APP: &str = "9e4d2a17-3b8c-4f60-a1d5-7c2e8b9f0a23";
+
+/// Titles of the demo catalogue (original names, no real products).
+const DEMO_TITLES: &[&str] = &[
+    "Star Courier", "Racing Line", "Dungeon Forge", "Pixel Farm", "Orbit Tactics",
+    "Midnight Drift", "Code Studio", "Frontier Kings", "Neon Rally", "Deep Salvage",
+    "Glass Cannon", "Harbor Tycoon",
+];
+
+/// Demo applications (each with its default profile). Beyond the named
+/// titles, synthetic entries exercise list virtualisation (`OGH_DEMO_CATALOG=700`).
+fn demo_catalog(n: usize) -> (Vec<Application>, Vec<Profile>) {
+    const A: &[&str] = &["Iron", "Silent", "Crimson", "Hollow", "Lunar", "Rogue", "Echo", "Velvet", "Static", "Amber"];
+    const B: &[&str] = &["Harbor", "Circuit", "Garden", "Protocol", "Summit", "Odyssey", "Arcade", "Frontier", "Signal", "Kingdom"];
+    let mut apps = Vec::with_capacity(n);
+    let mut profiles = Vec::with_capacity(n);
+    for i in 0..n {
+        let name = match DEMO_TITLES.get(i) {
+            Some(t) => (*t).to_string(),
+            None => format!("{} {} {}", A[i % A.len()], B[(i / A.len()) % B.len()], i / (A.len() * B.len()) + 1),
+        };
+        let id = format!("d3m00000-0000-4000-8000-{i:012x}");
+        let file = name.to_lowercase().replace(' ', "_");
+        apps.push(Application {
+            id: id.clone(),
+            name,
+            is_custom: false,
+            exe_path: Some(format!("C:\\Games\\{file}\\{file}.exe")),
+        });
+        profiles.push(Profile {
+            id: id.clone(),
+            name: "PROFILE_NAME_DEFAULT".into(),
+            application_id: id,
+            active_for_application: true,
+            assignments: vec![],
+        });
+    }
+    (apps, profiles)
+}
 
 fn mouse_hotspots() -> Vec<Hotspot> {
     vec![
@@ -351,10 +393,27 @@ impl MockStore {
         ];
 
         let applications = vec![
-            Application { id: DESKTOP_APP.into(), name: "APPLICATION_NAME_DESKTOP".into(), is_custom: false },
-            Application { id: GAME_APP.into(), name: "Arena Shooter".into(), is_custom: true },
-            Application { id: EDITOR_APP.into(), name: "Photo Editor".into(), is_custom: true },
+            Application { id: DESKTOP_APP.into(), name: "APPLICATION_NAME_DESKTOP".into(), is_custom: false, exe_path: None },
+            Application {
+                id: GAME_APP.into(),
+                name: "Arena Shooter".into(),
+                is_custom: false,
+                exe_path: Some("C:\\Games\\Arena Shooter\\arena.exe".into()),
+            },
+            Application {
+                id: EDITOR_APP.into(),
+                name: "Photo Editor".into(),
+                is_custom: true,
+                exe_path: Some("C:\\Program Files\\Photo Editor\\editor.exe".into()),
+            },
         ];
+        let demo_count = std::env::var("OGH_DEMO_CATALOG")
+            .ok()
+            .and_then(|v| v.parse::<usize>().ok())
+            .unwrap_or(DEMO_TITLES.len());
+        let (demo_apps, demo_profiles) = demo_catalog(demo_count);
+        let mut applications = applications;
+        applications.extend(demo_apps);
 
         let profiles = vec![
             Profile {
@@ -389,6 +448,9 @@ impl MockStore {
                 assignments: vec![],
             },
         ];
+
+        let mut profiles = profiles;
+        profiles.extend(demo_profiles);
 
         let devices = vec![
             Device {
@@ -528,6 +590,7 @@ impl MockStore {
             devices,
             configs: HashMap::new(),
             active_profile: DESKTOP_APP.into(),
+            persistent_profile: None,
             configuration: Configuration {
                 autolaunch: true,
                 language,
@@ -585,19 +648,114 @@ impl MockStore {
         self.active_profile = profile_id.to_string();
     }
 
-    /// Adds a custom application with its default profile; returns its name.
-    pub fn add_application(&mut self, name: String) -> String {
-        self.next_id += 1;
-        let id = format!("00000000-0000-4000-8000-{:012x}", self.next_id);
-        self.applications.push(Application { id: id.clone(), name: name.clone(), is_custom: true });
+    /// Adds a custom application with its default profile; returns its id.
+    pub fn add_application(&mut self, name: String, exe_path: Option<String>) -> String {
+        let id = self.new_id();
+        self.applications.push(Application { id: id.clone(), name, is_custom: true, exe_path });
         self.profiles.push(Profile {
             id: id.clone(),
             name: "PROFILE_NAME_DEFAULT".into(),
-            application_id: id,
+            application_id: id.clone(),
             active_for_application: true,
             assignments: vec![],
         });
-        name
+        id
+    }
+
+    fn new_id(&mut self) -> String {
+        self.next_id += 1;
+        format!("00000000-0000-4000-8000-{:012x}", self.next_id)
+    }
+
+    /// Creates a profile named `name` for an application; returns its id.
+    pub fn create_profile(&mut self, application_id: &str, name: String) -> Option<String> {
+        self.application(application_id)?;
+        let id = self.new_id();
+        self.profiles.push(Profile {
+            id: id.clone(),
+            name,
+            application_id: application_id.to_string(),
+            active_for_application: false,
+            assignments: vec![],
+        });
+        Some(id)
+    }
+
+    /// Copies a profile (assignments and per-device configuration).
+    pub fn duplicate_profile(&mut self, profile_id: &str, name: String) -> Option<String> {
+        let source = self.profiles.iter().find(|p| p.id == profile_id)?.clone();
+        let id = self.new_id();
+        let configs: Vec<_> = self
+            .configs
+            .iter()
+            .filter(|((p, _), _)| p == profile_id)
+            .map(|((_, d), c)| ((id.clone(), d.clone()), c.clone()))
+            .collect();
+        self.configs.extend(configs);
+        self.profiles.push(Profile {
+            id: id.clone(),
+            name,
+            application_id: source.application_id,
+            active_for_application: false,
+            assignments: source.assignments,
+        });
+        Some(id)
+    }
+
+    pub fn rename_profile(&mut self, profile_id: &str, name: String) {
+        if let Some(p) = self.profiles.iter_mut().find(|p| p.id == profile_id) {
+            p.name = name;
+        }
+    }
+
+    /// Whether a profile is its application's default (same id, undeletable).
+    pub fn is_default_profile(&self, profile_id: &str) -> bool {
+        self.profiles
+            .iter()
+            .any(|p| p.id == profile_id && p.application_id == profile_id)
+    }
+
+    /// Deletes a non-default profile. If it was active the application's
+    /// default profile takes over; a persistent lock on it is released.
+    pub fn delete_profile(&mut self, profile_id: &str) -> bool {
+        if self.is_default_profile(profile_id) {
+            return false;
+        }
+        let Some(pos) = self.profiles.iter().position(|p| p.id == profile_id) else {
+            return false;
+        };
+        let removed = self.profiles.remove(pos);
+        self.configs.retain(|(p, _), _| p != profile_id);
+        if self.persistent_profile.as_deref() == Some(profile_id) {
+            self.persistent_profile = None;
+        }
+        if removed.active_for_application || self.active_profile == profile_id {
+            let fallback = removed.application_id.clone();
+            if self.active_profile == profile_id {
+                self.set_active_profile(&fallback);
+            } else if let Some(p) = self.profiles.iter_mut().find(|p| p.id == fallback) {
+                p.active_for_application = true;
+            }
+        }
+        true
+    }
+
+    /// Forgets a custom application and its profiles (Desktop is permanent).
+    pub fn delete_application(&mut self, application_id: &str) -> bool {
+        if application_id == DESKTOP_APP || self.application(application_id).is_none() {
+            return false;
+        }
+        let ids: Vec<String> = self.profiles_of(application_id).map(|p| p.id.clone()).collect();
+        self.profiles.retain(|p| p.application_id != application_id);
+        self.configs.retain(|(p, _), _| !ids.contains(p));
+        self.applications.retain(|a| a.id != application_id);
+        if ids.contains(&self.active_profile) {
+            self.set_active_profile(DESKTOP_APP);
+        }
+        if self.persistent_profile.as_ref().is_some_and(|p| ids.contains(p)) {
+            self.persistent_profile = None;
+        }
+        true
     }
 
     /// Card assigned to `slot` (hotspot) on `device` for the active profile.
@@ -727,6 +885,34 @@ mod tests {
         assert!((dpi_to_frac(1600, &caps) - 0.5).abs() < 1e-4);
         assert_eq!(frac_to_dpi(0.5, &caps), 1600);
         assert_eq!(frac_to_dpi(dpi_to_frac(2400, &caps), &caps), 2400);
+    }
+
+    #[test]
+    fn profile_lifecycle() {
+        let mut store = MockStore::new("en-US".into());
+        let app = GAME_APP;
+        let id = store.create_profile(app, "Raid".into()).unwrap();
+        let copy = store.duplicate_profile(&id, "Raid copy".into()).unwrap();
+        assert_eq!(store.profiles_of(app).count(), 4);
+        store.set_active_profile(&copy);
+        store.persistent_profile = Some(copy.clone());
+        assert!(store.delete_profile(&copy));
+        assert_eq!(store.active_profile, app, "default profile takes over");
+        assert_eq!(store.persistent_profile, None);
+        assert!(!store.delete_profile(app), "default profile is permanent");
+        store.rename_profile(&id, "Boss".into());
+        assert!(store.profiles_of(app).any(|p| p.name == "Boss"));
+    }
+
+    #[test]
+    fn application_lifecycle() {
+        let mut store = MockStore::new("en-US".into());
+        let id = store.add_application("Tool".into(), Some("C:\\tool.exe".into()));
+        assert_eq!(store.profiles_of(&id).count(), 1);
+        store.set_active_profile(&id);
+        assert!(store.delete_application(&id));
+        assert_eq!(store.active_profile, DESKTOP_APP);
+        assert!(!store.delete_application(DESKTOP_APP));
     }
 
     #[test]

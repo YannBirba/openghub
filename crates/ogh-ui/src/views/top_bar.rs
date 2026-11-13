@@ -44,6 +44,7 @@ impl OpenGHubApp {
             .unwrap_or_default();
         let on_home = self.route == Route::Home;
         let menu_open = self.profile_menu_open;
+        let locked = self.store.persistent_profile.is_some();
         let unread = self.unread;
 
         TitleBar::new()
@@ -124,8 +125,12 @@ impl OpenGHubApp {
                             .child(
                                 div()
                                     .text_size(text_size::CAPTION)
-                                    .text_color(color::text_muted())
-                                    .child(app_name.to_uppercase()),
+                                    .text_color(if locked { color::warning() } else { color::text_muted() })
+                                    .child(if locked {
+                                        t("PROFILE_SELECTOR_PERSISTENT_PROFILE_HEADER")
+                                    } else {
+                                        app_name.to_uppercase().into()
+                                    }),
                             )
                             .child(
                                 div()
@@ -134,6 +139,7 @@ impl OpenGHubApp {
                                     .child(profile_name),
                             ),
                     )
+                    .when(locked, |d| d.child(icon(IconName::Lock, px(14.), color::warning())))
                     .child(icon(
                         if menu_open { IconName::ChevronUp } else { IconName::ChevronDown },
                         px(16.),
@@ -307,25 +313,45 @@ impl OpenGHubApp {
             }))
             .child(
                 div()
-                    .id("add-application")
                     .flex()
-                    .items_center()
                     .gap(space::SM)
                     .mt(space::XS)
-                    .px(space::SM)
-                    .py(px(8.))
-                    .rounded(radius::MD)
-                    .cursor_pointer()
-                    .border_1()
-                    .border_dashed()
-                    .border_color(color::border_strong())
-                    .text_size(text_size::SMALL)
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(color::text_secondary())
-                    .hover(|s| s.text_color(color::accent()).border_color(color::accent().opacity(0.5)))
-                    .on_click(cx.listener(|this, _, _, cx| this.add_application(cx)))
-                    .child(icon(IconName::CirclePlus, px(16.), color::accent()))
-                    .child(t("APPLICATION_OVERLAY_APPLICATIONS_ADD_NEW_APPLICATION")),
+                    .child(
+                        div()
+                            .id("manage-profiles")
+                            .flex_1()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .gap(space::SM)
+                            .py(px(8.))
+                            .rounded(radius::MD)
+                            .cursor_pointer()
+                            .bg(color::accent_soft())
+                            .text_size(text_size::SMALL)
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(color::accent())
+                            .hover(|s| s.bg(color::accent().opacity(0.22)))
+                            .on_click(cx.listener(|this, _, _, cx| this.open_apps_overlay(cx)))
+                            .child(icon(IconName::LayoutGrid, px(16.), color::accent()))
+                            .child(t("HOME_MANAGE_PROFILES")),
+                    )
+                    .child(
+                        div()
+                            .id("add-application")
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .px(space::MD)
+                            .rounded(radius::MD)
+                            .cursor_pointer()
+                            .border_1()
+                            .border_dashed()
+                            .border_color(color::border_strong())
+                            .hover(|s| s.border_color(color::accent().opacity(0.5)))
+                            .on_click(cx.listener(|this, _, window, cx| this.open_add_application(window, cx)))
+                            .child(icon(IconName::Plus, px(16.), color::accent())),
+                    ),
             )
     }
 
