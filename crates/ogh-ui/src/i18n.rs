@@ -76,6 +76,16 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_PROFILE_LOCKED", "{PROFILE} is now persistent: automatic switching is paused.", "{PROFILE} est désormais persistant : la bascule automatique est suspendue."),
     ("OGH_PROFILE_UNLOCKED", "Persistent profile released: automatic switching resumes.", "Profil persistant libéré : la bascule automatique reprend."),
     ("OGH_PROFILE_DELETED", "{NAME} deleted", "{NAME} supprimé"),
+    ("OGH_DISCARD", "DISCARD", "ABANDONNER"),
+    ("OGH_MACRO_NAME_REQUIRED", "Name this macro before saving.", "Nommez cette macro avant de l'enregistrer."),
+    ("OGH_MACRO_EMPTY", "Add at least one action: record keystrokes or pick a step below.", "Ajoutez au moins une action : enregistrez des frappes ou choisissez une étape."),
+    ("OGH_MACRO_SAVED", "Macro {NAME} saved", "Macro {NAME} enregistrée"),
+    ("OGH_MACRO_ASSIGNED", "Macro {NAME} assigned to {SLOT}", "Macro {NAME} assignée à {SLOT}"),
+    ("OGH_KEY_PLACEHOLDER", "Key name, e.g. F5, Ctrl, A", "Nom de la touche, par ex. F5, Ctrl, A"),
+    ("OGH_STEP_KEYSTROKE", "KEYSTROKE", "FRAPPE"),
+    ("OGH_STEP_COUNT", "{N} actions", "{N} actions"),
+    ("OGH_STEP_COUNT_ONE", "1 action", "1 action"),
+    ("OGH_NO_MACROS", "No macro for this application yet.", "Aucune macro pour cette application."),
     ("OGH_APPLICATION_REMOVED", "{NAME} removed from Games & Applications", "{NAME} retiré des jeux et applications"),
 ];
 

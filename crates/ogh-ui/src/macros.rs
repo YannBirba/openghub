@@ -1,0 +1,403 @@
+//! Macro view-model, mirroring G HUB's macro card (`MACRO_PLAYBACK`): a
+//! repeat mode, step lanes (`pressActions` / `holdActions` /
+//! `releaseActions`, or `simpleActions`), standard delays, plus the local
+//! validation that `GET /macros/validate` performs (same result codes).
+
+use gpui_kit::SharedString;
+
+use crate::i18n::{t, t_args};
+use crate::validate::{self, NameError};
+
+/// Standard delay between actions (`defaultDelay:50`).
+pub const DEFAULT_DELAY_MS: u32 = 50;
+/// Upper bound accepted for a delay step (1 hour).
+pub const MAX_DELAY_MS: u32 = 3_600_000;
+/// Text-entry action limit (`maxChars:150`).
+pub const TEXT_MAX: usize = 150;
+pub const MACRO_NAME_MAX: usize = 64;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RepeatMode {
+    NoRepeat,
+    RepeatWhileHolding,
+    Toggle,
+    Sequence,
+}
+
+impl RepeatMode {
+    pub const ALL: [RepeatMode; 4] = [Self::NoRepeat, Self::RepeatWhileHolding, Self::Toggle, Self::Sequence];
+
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::NoRepeat => "MACRO_EDITOR_MACRO_TYPE_NO_REPEAT",
+            Self::RepeatWhileHolding => "MACRO_EDITOR_MACRO_TYPE_REPEAT",
+            Self::Toggle => "MACRO_EDITOR_MACRO_TYPE_TOGGLE",
+            Self::Sequence => "MACRO_EDITOR_MACRO_TYPE_SEQUENCE",
+        }
+    }
+
+    pub fn help_key(self) -> &'static str {
+        match self {
+            Self::NoRepeat => "MACRO_EDITOR_MACRO_TYPE_HELP_NO_REPEAT",
+            Self::RepeatWhileHolding => "MACRO_EDITOR_MACRO_TYPE_HELP_REPEAT",
+            Self::Toggle => "MACRO_EDITOR_MACRO_TYPE_HELP_TOGGLE",
+            Self::Sequence => "MACRO_EDITOR_MACRO_TYPE_HELP_SEQUENCE",
+        }
+    }
+}
+
+/// Sequence lanes; other modes only use [`Lane::Press`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Lane {
+    Press,
+    Hold,
+    Release,
+}
+
+impl Lane {
+    pub const ALL: [Lane; 3] = [Self::Press, Self::Hold, Self::Release];
+
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::Press => "MACRO_EDITOR_HEADER_ON_PRESS",
+            Self::Hold => "MACRO_EDITOR_HEADER_ON_HOLD",
+            Self::Release => "MACRO_EDITOR_HEADER_ON_RELEASE",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MouseBtn {
+    Left,
+    Right,
+    Middle,
+    Back,
+    Forward,
+}
+
+impl MouseBtn {
+    pub const ALL: [MouseBtn; 5] = [Self::Left, Self::Right, Self::Middle, Self::Back, Self::Forward];
+
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::Left => "ASSIGNMENT_NAME_PRIMARY_CLICK",
+            Self::Right => "ASSIGNMENT_NAME_SECONDARY_CLICK",
+            Self::Middle => "ASSIGNMENT_NAME_MIDDLE_CLICK",
+            Self::Back => "ASSIGNMENT_NAME_BACK",
+            Self::Forward => "ASSIGNMENT_NAME_FORWARD",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MediaKey {
+    PlayPause,
+    Next,
+    Previous,
+    Stop,
+    Mute,
+}
+
+impl MediaKey {
+    pub const ALL: [MediaKey; 5] = [Self::PlayPause, Self::Next, Self::Previous, Self::Stop, Self::Mute];
+
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::PlayPause => "ASSIGNMENT_NAME_MEDIA_PLAY_PAUSE",
+            Self::Next => "ASSIGNMENT_NAME_NEXT_TRACK",
+            Self::Previous => "ASSIGNMENT_NAME_PREVIOUS_TRACK",
+            Self::Stop => "ASSIGNMENT_NAME_MEDIA_STOP",
+            Self::Mute => "ASSIGNMENT_NAME_MUTE_SPEAKERS",
+        }
+    }
+}
+
+/// One action of a macro.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Step {
+    KeyDown(String),
+    KeyUp(String),
+    MouseDown(MouseBtn),
+    MouseUp(MouseBtn),
+    Delay(u32),
+    Text(String),
+    Media(MediaKey),
+    Launch(String),
+}
+
+/// A macro (draft or saved). Steps carry their lane.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MacroDef {
+    pub id: String,
+    pub name: String,
+    pub application_id: String,
+    pub mode: RepeatMode,
+    pub steps: Vec<(Lane, Step)>,
+    pub use_default_delay: bool,
+    pub default_delay: u32,
+}
+
+impl MacroDef {
+    pub fn new(id: String, application_id: String) -> Self {
+        Self {
+            id,
+            name: String::new(),
+            application_id,
+            mode: RepeatMode::NoRepeat,
+            steps: Vec::new(),
+            use_default_delay: true,
+            default_delay: DEFAULT_DELAY_MS,
+        }
+    }
+
+    /// Indices of the steps in `lane` (all steps when not a sequence).
+    pub fn lane_indices(&self, lane: Lane) -> Vec<usize> {
+        self.steps
+            .iter()
+            .enumerate()
+            .filter(|(_, (l, _))| self.mode != RepeatMode::Sequence || *l == lane)
+            .map(|(i, _)| i)
+            .collect()
+    }
+}
+
+/// A validation finding. Blocking issues prevent saving; the others are the
+/// agent's warnings, which ask for confirmation (as G HUB does).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Issue {
+    Name(NameError),
+    Empty,
+    TextTooLong { step: usize, len: usize },
+    TextEmpty { step: usize },
+    LaunchPath { step: usize },
+    KeyUpBeforeDown { step: usize },
+    KeyDownNoUp { step: usize },
+    MouseUpBeforeDown { step: usize },
+    MouseDownNoUp { step: usize },
+}
+
+impl Issue {
+    pub fn blocking(&self) -> bool {
+        !matches!(
+            self,
+            Self::KeyUpBeforeDown { .. } | Self::KeyDownNoUp { .. } | Self::MouseUpBeforeDown { .. } | Self::MouseDownNoUp { .. }
+        )
+    }
+
+    pub fn step(&self) -> Option<usize> {
+        match *self {
+            Self::Name(_) | Self::Empty => None,
+            Self::TextTooLong { step, .. }
+            | Self::TextEmpty { step }
+            | Self::LaunchPath { step }
+            | Self::KeyUpBeforeDown { step }
+            | Self::KeyDownNoUp { step }
+            | Self::MouseUpBeforeDown { step }
+            | Self::MouseDownNoUp { step } => Some(step),
+        }
+    }
+
+    pub fn message(&self) -> SharedString {
+        match self {
+            Self::Name(NameError::Empty) => t("OGH_MACRO_NAME_REQUIRED"),
+            Self::Name(e) => e.message(),
+            Self::Empty => t("OGH_MACRO_EMPTY"),
+            Self::TextTooLong { len, .. } => t_args(
+                "OGH_NAME_TOO_LONG",
+                &[("LEN", &len.to_string()), ("MAX", &TEXT_MAX.to_string())],
+            ),
+            Self::TextEmpty { .. } => t("MACRO_EDITOR_TEXT_PLACEHOLDER"),
+            Self::LaunchPath { .. } => t("OGH_PATH_NOT_ABSOLUTE"),
+            Self::KeyUpBeforeDown { .. } => t("MACRO_EDITOR_ERROR_KEY_UP_BEFORE_DOWN"),
+            Self::KeyDownNoUp { .. } => t("MACRO_EDITOR_ERROR_KEY_DOWN_NO_UP"),
+            Self::MouseUpBeforeDown { .. } => t("MACRO_EDITOR_ERROR_MOUSE_BUTTON_UP_BEFORE_DOWN"),
+            Self::MouseDownNoUp { .. } => t("MACRO_EDITOR_ERROR_MOUSE_BUTTON_DOWN_NO_UP"),
+        }
+    }
+}
+
+/// Validates a macro. `siblings` are the names of the other macros of the
+/// same application.
+pub fn validate<'a>(m: &MacroDef, siblings: impl IntoIterator<Item = &'a str>) -> Vec<Issue> {
+    let mut issues = Vec::new();
+    let name = m.name.trim();
+    let len = name.chars().count();
+    if name.is_empty() {
+        issues.push(Issue::Name(NameError::Empty));
+    } else if len > MACRO_NAME_MAX {
+        issues.push(Issue::Name(NameError::TooLong { len, max: MACRO_NAME_MAX }));
+    } else if siblings.into_iter().any(|s| s.trim().eq_ignore_ascii_case(name)) {
+        issues.push(Issue::Name(NameError::Duplicate));
+    }
+    if m.steps.is_empty() {
+        issues.push(Issue::Empty);
+    }
+    for (step, (_, s)) in m.steps.iter().enumerate() {
+        match s {
+            Step::Text(text) if text.trim().is_empty() => issues.push(Issue::TextEmpty { step }),
+            Step::Text(text) if text.chars().count() > TEXT_MAX => {
+                issues.push(Issue::TextTooLong { step, len: text.chars().count() })
+            }
+            Step::Launch(path) if !validate::is_absolute_path(path.trim()) => issues.push(Issue::LaunchPath { step }),
+            _ => {}
+        }
+    }
+    let lanes: &[Lane] = if m.mode == RepeatMode::Sequence { &Lane::ALL } else { &[Lane::Press] };
+    for lane in lanes {
+        let idx = m.lane_indices(*lane);
+        pairing(m, &idx, &mut issues);
+    }
+    issues
+}
+
+/// Key / mouse down-up pairing within one lane.
+fn pairing(m: &MacroDef, idx: &[usize], issues: &mut Vec<Issue>) {
+    let mut keys: Vec<(String, usize)> = Vec::new();
+    let mut buttons: Vec<(MouseBtn, usize)> = Vec::new();
+    for &i in idx {
+        match &m.steps[i].1 {
+            Step::KeyDown(k) => keys.push((k.clone(), i)),
+            Step::KeyUp(k) => match keys.iter().rposition(|(d, _)| d == k) {
+                Some(pos) => {
+                    keys.remove(pos);
+                }
+                None => issues.push(Issue::KeyUpBeforeDown { step: i }),
+            },
+            Step::MouseDown(b) => buttons.push((*b, i)),
+            Step::MouseUp(b) => match buttons.iter().rposition(|(d, _)| d == b) {
+                Some(pos) => {
+                    buttons.remove(pos);
+                }
+                None => issues.push(Issue::MouseUpBeforeDown { step: i }),
+            },
+            _ => {}
+        }
+    }
+    issues.extend(keys.into_iter().map(|(_, step)| Issue::KeyDownNoUp { step }));
+    issues.extend(buttons.into_iter().map(|(_, step)| Issue::MouseDownNoUp { step }));
+}
+
+/// G HUB's `abbreviateNumber` for delays: ms, then s ≥ 1000, min ≥ 60 000 and
+/// hours ≥ 3 600 000, with one decimal place (trailing `.0` dropped).
+pub fn format_delay(ms: u32) -> String {
+    let (value, unit) = if ms >= 3_600_000 {
+        (ms as f64 / 3_600_000.0, t("MACRO_EDITOR_DELAY_UNITS_HOURS"))
+    } else if ms >= 60_000 {
+        (ms as f64 / 60_000.0, t("MACRO_EDITOR_DELAY_UNITS_MINUTE"))
+    } else if ms >= 1000 {
+        (ms as f64 / 1000.0, t("MACRO_EDITOR_DELAY_UNITS_SECOND"))
+    } else {
+        return format!("{ms} {}", t("MACRO_EDITOR_DELAY_UNITS"));
+    };
+    let rounded = (value * 10.0).round() / 10.0;
+    if rounded.fract() == 0.0 {
+        format!("{} {unit}", rounded as u64)
+    } else {
+        format!("{rounded:.1} {unit}")
+    }
+}
+
+/// A displayed row: either one step, or a collapsed key/click press
+/// (down immediately followed by its up) when key down/up are hidden.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Row {
+    pub steps: Vec<usize>,
+}
+
+pub fn rows(m: &MacroDef, lane: Lane, show_up_down: bool) -> Vec<Row> {
+    let idx = m.lane_indices(lane);
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < idx.len() {
+        let a = idx[i];
+        if !show_up_down {
+            if let Some(&b) = idx.get(i + 1) {
+                let pair = match (&m.steps[a].1, &m.steps[b].1) {
+                    (Step::KeyDown(x), Step::KeyUp(y)) => x == y,
+                    (Step::MouseDown(x), Step::MouseUp(y)) => x == y,
+                    _ => false,
+                };
+                if pair {
+                    out.push(Row { steps: vec![a, b] });
+                    i += 2;
+                    continue;
+                }
+            }
+        }
+        out.push(Row { steps: vec![a] });
+        i += 1;
+    }
+    out
+}
+
+/// Keystrokes produced by the simulated recorder (stands in for
+/// `ogh-input`'s hook until it is wired): types "gg" then Enter.
+pub const DEMO_RECORDING: &[(&str, u32)] = &[("G", 92), ("G", 71), ("Enter", 134), ("Space", 58), ("W", 210)];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mk(steps: Vec<Step>) -> MacroDef {
+        let mut m = MacroDef::new("m".into(), "a".into());
+        m.name = "Combo".into();
+        m.steps = steps.into_iter().map(|s| (Lane::Press, s)).collect();
+        m
+    }
+
+    #[test]
+    fn pairing_rules() {
+        let ok = mk(vec![Step::KeyDown("A".into()), Step::Delay(50), Step::KeyUp("A".into())]);
+        assert!(validate(&ok, []).is_empty());
+        let m = mk(vec![Step::KeyUp("A".into()), Step::KeyDown("B".into())]);
+        let issues = validate(&m, []);
+        assert!(issues.contains(&Issue::KeyUpBeforeDown { step: 0 }));
+        assert!(issues.contains(&Issue::KeyDownNoUp { step: 1 }));
+        assert!(issues.iter().all(|i| !i.blocking()));
+        let m = mk(vec![Step::MouseUp(MouseBtn::Left), Step::MouseDown(MouseBtn::Right)]);
+        let issues = validate(&m, []);
+        assert!(issues.contains(&Issue::MouseUpBeforeDown { step: 0 }));
+        assert!(issues.contains(&Issue::MouseDownNoUp { step: 1 }));
+    }
+
+    #[test]
+    fn blocking_rules() {
+        let mut m = mk(vec![]);
+        m.name = "  ".into();
+        let issues = validate(&m, []);
+        assert!(issues.contains(&Issue::Name(NameError::Empty)));
+        assert!(issues.contains(&Issue::Empty));
+        let m = mk(vec![Step::Text("x".repeat(151)), Step::Launch("notepad.exe".into())]);
+        let issues = validate(&m, ["combo"]);
+        assert!(issues.contains(&Issue::Name(NameError::Duplicate)));
+        assert!(issues.contains(&Issue::TextTooLong { step: 0, len: 151 }));
+        assert!(issues.contains(&Issue::LaunchPath { step: 1 }));
+        assert!(issues.iter().all(Issue::blocking));
+    }
+
+    #[test]
+    fn sequence_lanes_validate_independently() {
+        let mut m = mk(vec![]);
+        m.mode = RepeatMode::Sequence;
+        m.steps = vec![(Lane::Press, Step::KeyDown("A".into())), (Lane::Release, Step::KeyUp("A".into()))];
+        let issues = validate(&m, []);
+        assert!(issues.contains(&Issue::KeyDownNoUp { step: 0 }));
+        assert!(issues.contains(&Issue::KeyUpBeforeDown { step: 1 }));
+    }
+
+    #[test]
+    fn delays_and_rows() {
+        assert_eq!(format_delay(50), "50 ms");
+        assert_eq!(format_delay(1500), "1.5 s");
+        assert_eq!(format_delay(60_000), "1 min");
+        assert_eq!(format_delay(5_400_000), "1.5 hours");
+        let m = mk(vec![
+            Step::KeyDown("A".into()),
+            Step::KeyUp("A".into()),
+            Step::Delay(50),
+            Step::KeyDown("B".into()),
+        ]);
+        assert_eq!(rows(&m, Lane::Press, false).len(), 3);
+        assert_eq!(rows(&m, Lane::Press, true).len(), 4);
+    }
+}

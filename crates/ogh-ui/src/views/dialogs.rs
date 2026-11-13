@@ -19,10 +19,18 @@ impl OpenGHubApp {
             return None;
         }
         // While fading out the content is gone; keep the last frame empty.
-        let (title, message) = self
+        let (title, message, label, danger, alternative) = self
             .confirm
             .as_ref()
-            .map(|c| (c.title.clone(), c.message.clone()))
+            .map(|c| {
+                (
+                    c.title.clone(),
+                    c.message.clone(),
+                    c.confirm_label.clone(),
+                    c.danger,
+                    c.alternative.as_ref().map(|a| a.0.clone()),
+                )
+            })
             .unwrap_or_default();
         let (scrim, card) = modal(
             "confirm-scrim",
@@ -57,11 +65,19 @@ impl OpenGHubApp {
                                         cx.notify();
                                     }),
                                 ))
+                                .children(alternative.map(|label| {
+                                    button(
+                                        "confirm-alternative",
+                                        label,
+                                        ButtonKind::Ghost,
+                                        cx.listener(|this, _, window, cx| this.accept_confirm(true, window, cx)),
+                                    )
+                                }))
                                 .child(button(
                                     "confirm-accept",
-                                    t("APPLICATION_OVERLAY_DELETE_NOTIFICATION_CONFIRM_BUTTON_TEXT"),
-                                    ButtonKind::Danger,
-                                    cx.listener(|this, _, _, cx| this.accept_confirm(cx)),
+                                    label,
+                                    if danger { ButtonKind::Danger } else { ButtonKind::Primary },
+                                    cx.listener(|this, _, window, cx| this.accept_confirm(false, window, cx)),
                                 )),
                         ),
                 )

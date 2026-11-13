@@ -1,0 +1,1067 @@
+//! Macro editor overlay (G HUB's `MACRO_EDITOR`): name, repeat mode, step
+//! lanes, recording (simulated until `ogh-input` is wired), standard delays,
+//! validation with the agent's result codes, and assignment to the button
+//! selected in the Assignments panel.
+
+use std::time::Duration;
+
+use gpui_kit::assets::IconName;
+use gpui_kit::base::{Presence, Transition};
+use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::switch::Switch;
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use crate::app::{Confirm, ConfirmAction, NoticeKind, OpenGHubApp};
+use crate::i18n::{t, t_args};
+use crate::macros::{self, DEMO_RECORDING, Issue, Lane, MacroDef, MediaKey, MouseBtn, RepeatMode, Step, TEXT_MAX};
+use crate::theme::{color, glow, layout, motion, radius, space, text_size};
+use crate::widgets::{ButtonKind, Segment, button, caption, icon, icon_button, pill, segmented, text_field};
+
+/// Action of a step-palette chip.
+type StepAdder = Box<dyn Fn(&mut OpenGHubApp, &mut Window, &mut Context<OpenGHubApp>)>;
+
+/// What the inline composer adds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Composer {
+    Keystroke,
+    Text,
+    Launch,
+}
+
+pub struct MacroInputs {
+    pub name: Entity<InputState>,
+    pub composer: Entity<InputState>,
+}
+
+/// Editor session state. The draft is only written to the store on save.
+pub struct MacroEditor {
+    pub draft: MacroDef,
+    pub original: Option<MacroDef>,
+    pub lane: Lane,
+    pub recording: bool,
+    pub rec_gen: u64,
+    pub show_up_down: bool,
+    pub composer: Option<Composer>,
+    pub composer_error: Option<SharedString>,
+    pub attempted: bool,
+    /// Slot id to assign the macro to once saved.
+    pub target_slot: Option<String>,
+}
+
+fn step_icon(step: &Step) -> IconName {
+    match step {
+        Step::KeyDown(_) | Step::KeyUp(_) => IconName::Keyboard,
+        Step::MouseDown(_) | Step::MouseUp(_) => IconName::MousePointer2,
+        Step::Delay(_) => IconName::Timer,
+        Step::Text(_) => IconName::Type,
+        Step::Media(_) => IconName::Music,
+        Step::Launch(_) => IconName::Rocket,
+    }
+}
+
+/// Human label of a displayed row (one step, or a collapsed down+up pair).
+fn row_label(steps: &[&Step]) -> SharedString {
+    match steps {
+        [Step::KeyDown(k), Step::KeyUp(_)] => k.clone().into(),
+        [Step::MouseDown(b), Step::MouseUp(_)] => t(b.label_key()),
+        [Step::KeyDown(k)] => format!("{k}  ↓").into(),
+        [Step::KeyUp(k)] => format!("{k}  ↑").into(),
+        [Step::MouseDown(b)] => format!("{}  ↓", t(b.label_key())).into(),
+        [Step::MouseUp(b)] => format!("{}  ↑", t(b.label_key())).into(),
+        [Step::Delay(ms)] => format!("{} · {}", t("MACRO_EDITOR_DELAY"), macros::format_delay(*ms)).into(),
+        [Step::Text(s)] => format!("“{s}”").into(),
+        [Step::Media(m)] => t(m.label_key()),
+        [Step::Launch(p)] => t_args("MACRO_EDITOR_LAUNCH_APPLICATION_NAME", &[("APP_NAME", p)]),
+        _ => SharedString::default(),
+    }
+}
+
+fn next_mouse(b: MouseBtn) -> MouseBtn {
+    let i = MouseBtn::ALL.iter().position(|x| *x == b).unwrap_or(0);
+    MouseBtn::ALL[(i + 1) % MouseBtn::ALL.len()]
+}
+
+fn next_media(m: MediaKey) -> MediaKey {
+    let i = MediaKey::ALL.iter().position(|x| *x == m).unwrap_or(0);
+    MediaKey::ALL[(i + 1) % MediaKey::ALL.len()]
+}
+
+impl OpenGHubApp {
+    // ── lifecycle ────────────────────────────────────────────────────────
+
+    fn ensure_macro_inputs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.macro_inputs.is_some() {
+            return;
+        }
+        let name = cx.new(|cx| InputState::new(window, cx).placeholder(t("MACRO_EDITOR_NAME_PLACEHOLDER")));
+        let composer = cx.new(|cx| InputState::new(window, cx));
+        self.subscriptions.push(cx.subscribe_in(&name, window, |this, state, ev: &InputEvent, _, cx| {
+            if matches!(ev, InputEvent::Change) {
+                let value = state.read(cx).value().to_string();
+                if let Some(ed) = this.macro_editor.as_mut() {
+                    ed.draft.name = value;
+                }
+                cx.notify();
+            }
+        }));
+        self.subscriptions.push(cx.subscribe_in(&composer, window, |this, _, ev: &InputEvent, window, cx| match ev {
+            InputEvent::PressEnter { .. } => this.submit_composer(window, cx),
+            InputEvent::Change => {
+                if let Some(ed) = this.macro_editor.as_mut() {
+                    ed.composer_error = None;
+                }
+                cx.notify();
+            }
+            _ => {}
+        }));
+        self.macro_inputs = Some(MacroInputs { name, composer });
+    }
+
+    /// Opens the editor on an existing macro, or a new one for the active
+    /// profile's application. `target_slot` is assigned on save.
+    pub fn open_macro_editor(&mut self, macro_id: Option<String>, target_slot: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
+        self.ensure_macro_inputs(window, cx);
+        let app_id = self
+            .store
+            .active_profile()
+            .map(|p| p.application_id.clone())
+            .unwrap_or_else(|| crate::mock::DESKTOP_APP.into());
+        let original = macro_id.and_then(|id| self.store.macros.iter().find(|m| m.id == id).cloned());
+        let draft = original.clone().unwrap_or_else(|| MacroDef::new(String::new(), app_id));
+        if let Some(inputs) = &self.macro_inputs {
+            let name = draft.name.clone();
+            inputs.name.update(cx, |s, cx| {
+                s.set_value(name, window, cx);
+                s.focus(window, cx);
+            });
+        }
+        self.macro_editor = Some(MacroEditor {
+            draft,
+            original,
+            lane: Lane::Press,
+            recording: false,
+            rec_gen: 0,
+            show_up_down: false,
+            composer: None,
+            composer_error: None,
+            attempted: false,
+            target_slot,
+        });
+        self.macro_open = true;
+        self.profile_menu_open = false;
+        cx.notify();
+    }
+
+    pub fn close_macro_editor(&mut self, cx: &mut Context<Self>) {
+        if let Some(ed) = self.macro_editor.as_mut() {
+            ed.recording = false;
+        }
+        self.macro_open = false;
+        cx.notify();
+    }
+
+    fn macro_dirty(&self) -> bool {
+        self.macro_editor.as_ref().is_some_and(|ed| match &ed.original {
+            Some(o) => *o != ed.draft,
+            None => !ed.draft.steps.is_empty() || !ed.draft.name.trim().is_empty(),
+        })
+    }
+
+    pub fn cancel_macro(&mut self, cx: &mut Context<Self>) {
+        if !self.macro_dirty() {
+            self.close_macro_editor(cx);
+            return;
+        }
+        self.confirm = Some(Confirm {
+            title: t("MACRO_EDITOR_CANCEL"),
+            message: t("MACRO_EDITOR_ERROR_USER_CANCELED"),
+            action: ConfirmAction::SaveMacro,
+            confirm_label: t("MACRO_EDITOR_SAVE_BUTTON"),
+            danger: false,
+            alternative: Some((t("OGH_DISCARD"), ConfirmAction::DiscardMacro)),
+        });
+        cx.notify();
+    }
+
+    fn macro_issues(&self) -> Vec<Issue> {
+        let Some(ed) = &self.macro_editor else {
+            return vec![];
+        };
+        let siblings: Vec<&str> = self
+            .store
+            .macros_of(&ed.draft.application_id)
+            .filter(|m| m.id != ed.draft.id)
+            .map(|m| m.name.as_str())
+            .collect();
+        macros::validate(&ed.draft, siblings)
+    }
+
+    pub fn save_macro(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let issues = self.macro_issues();
+        if let Some(ed) = self.macro_editor.as_mut() {
+            ed.attempted = true;
+            ed.recording = false;
+        }
+        if issues.iter().any(Issue::blocking) {
+            cx.notify();
+            return;
+        }
+        if let Some(first) = issues.first() {
+            self.confirm = Some(Confirm {
+                title: t("MACRO_EDITOR_SAVE_BUTTON"),
+                message: first.message(),
+                action: ConfirmAction::SaveMacro,
+                confirm_label: t("MACRO_EDITOR_SAVE_BUTTON"),
+                danger: false,
+                alternative: None,
+            });
+            cx.notify();
+            return;
+        }
+        self.commit_macro(window, cx);
+    }
+
+    /// Writes the draft (validation already accepted) and assigns it.
+    pub fn commit_macro(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+        let Some(ed) = self.macro_editor.as_mut() else {
+            return;
+        };
+        if ed.draft.name.trim().is_empty() || ed.draft.steps.is_empty() {
+            ed.attempted = true;
+            cx.notify();
+            return;
+        }
+        ed.recording = false;
+        let draft = ed.draft.clone();
+        let target = ed.target_slot.clone();
+        let name = draft.name.trim().to_string();
+        let id = self.store.save_macro(draft);
+        if let Some(ed) = self.macro_editor.as_mut() {
+            ed.draft.id = id.clone();
+            ed.original = Some(ed.draft.clone());
+        }
+        match target {
+            Some(slot) => {
+                self.store.assign(slot.clone(), id);
+                let short = slot.split('_').nth(1).unwrap_or(&slot).to_uppercase();
+                self.push_toast(
+                    t_args("OGH_MACRO_ASSIGNED", &[("NAME", &name), ("SLOT", &short)]),
+                    NoticeKind::Success,
+                    cx,
+                );
+            }
+            None => self.push_toast(t_args("OGH_MACRO_SAVED", &[("NAME", &name)]), NoticeKind::Success, cx),
+        }
+        self.close_macro_editor(cx);
+    }
+
+    // ── editing ──────────────────────────────────────────────────────────
+
+    fn edit_draft(&mut self, cx: &mut Context<Self>, f: impl FnOnce(&mut MacroEditor)) {
+        if let Some(ed) = self.macro_editor.as_mut() {
+            f(ed);
+        }
+        cx.notify();
+    }
+
+    fn push_step(ed: &mut MacroEditor, step: Step) {
+        let lane = if ed.draft.mode == RepeatMode::Sequence { ed.lane } else { Lane::Press };
+        ed.draft.steps.push((lane, step));
+    }
+
+    pub fn toggle_recording(&mut self, cx: &mut Context<Self>) {
+        let Some(ed) = self.macro_editor.as_mut() else {
+            return;
+        };
+        ed.recording = !ed.recording;
+        ed.rec_gen += 1;
+        if !ed.recording {
+            cx.notify();
+            return;
+        }
+        let generation = ed.rec_gen;
+        // Simulated input tracker: replays a short keystroke script at human
+        // pace. Only runs while recording, so it costs nothing otherwise.
+        cx.spawn(async move |this, cx| {
+            for (key, delay) in DEMO_RECORDING {
+                cx.background_executor().timer(Duration::from_millis((*delay as u64).max(220))).await;
+                let alive = this.update(cx, |this, cx| {
+                    let Some(ed) = this.macro_editor.as_mut().filter(|e| e.recording && e.rec_gen == generation) else {
+                        return false;
+                    };
+                    if !ed.draft.use_default_delay {
+                        Self::push_step(ed, Step::Delay(*delay));
+                    }
+                    Self::push_step(ed, Step::KeyDown((*key).into()));
+                    Self::push_step(ed, Step::KeyUp((*key).into()));
+                    cx.notify();
+                    true
+                });
+                if !matches!(alive, Ok(true)) {
+                    break;
+                }
+            }
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn open_composer(&mut self, kind: Composer, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(ed) = self.macro_editor.as_mut() {
+            ed.composer = Some(kind);
+            ed.composer_error = None;
+        }
+        let placeholder = match kind {
+            Composer::Keystroke => t("OGH_KEY_PLACEHOLDER"),
+            Composer::Text => t("MACRO_EDITOR_TEXT_PLACEHOLDER"),
+            Composer::Launch => t("OGH_APP_PATH_PLACEHOLDER"),
+        };
+        if let Some(inputs) = &self.macro_inputs {
+            inputs.composer.update(cx, |s, cx| {
+                s.set_placeholder(placeholder, window, cx);
+                s.set_value("", window, cx);
+                s.focus(window, cx);
+            });
+        }
+        cx.notify();
+    }
+
+    fn submit_composer(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+        let value = self
+            .macro_inputs
+            .as_ref()
+            .map(|i| i.composer.read(cx).value().to_string())
+            .unwrap_or_default();
+        let Some(ed) = self.macro_editor.as_mut() else {
+            return;
+        };
+        let Some(kind) = ed.composer else {
+            return;
+        };
+        let trimmed = value.trim();
+        let result: Result<Vec<Step>, SharedString> = match kind {
+            Composer::Keystroke if trimmed.is_empty() => Err(t("OGH_KEY_PLACEHOLDER")),
+            Composer::Keystroke => {
+                let key = trimmed.to_string();
+                Ok(vec![Step::KeyDown(key.clone()), Step::KeyUp(key)])
+            }
+            Composer::Text if trimmed.is_empty() => Err(t("MACRO_EDITOR_TEXT_PLACEHOLDER")),
+            Composer::Text if value.chars().count() > TEXT_MAX => Err(t_args(
+                "OGH_NAME_TOO_LONG",
+                &[("LEN", &value.chars().count().to_string()), ("MAX", &TEXT_MAX.to_string())],
+            )),
+            Composer::Text => Ok(vec![Step::Text(value.clone())]),
+            Composer::Launch if !crate::validate::is_absolute_path(trimmed) => Err(t("OGH_PATH_NOT_ABSOLUTE")),
+            Composer::Launch => Ok(vec![Step::Launch(trimmed.to_string())]),
+        };
+        match result {
+            Ok(steps) => {
+                for s in steps {
+                    Self::push_step(ed, s);
+                }
+                ed.composer = None;
+                ed.composer_error = None;
+            }
+            Err(e) => ed.composer_error = Some(e),
+        }
+        cx.notify();
+    }
+
+    // ── rendering ────────────────────────────────────────────────────────
+
+    pub fn render_macro_editor(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let sample = Presence::new("macro-editor", self.macro_open)
+            .transition(Transition::new(motion::PAGE_ENTER).easing(crate::app::easing_enter(cx)))
+            .sample(window, cx);
+        if !sample.should_render() || self.macro_editor.is_none() {
+            return None;
+        }
+        let p = sample.progress;
+        let issues = self.macro_issues();
+        let header = self.macro_header(cx);
+        let sidebar = self.macro_sidebar(cx);
+        let steps = self.macro_steps(&issues, window, cx);
+        Some(
+            div()
+                .id("macro-editor")
+                .absolute()
+                .top(layout::TOP_BAR_HEIGHT)
+                .left_0()
+                .right_0()
+                .bottom_0()
+                .flex()
+                .flex_col()
+                .opacity(p)
+                .bg(color::bg_raised())
+                .border_t_1()
+                .border_color(color::border())
+                .occlude()
+                .child(
+                    div()
+                        .flex_1()
+                        .flex()
+                        .flex_col()
+                        .min_h_0()
+                        .mt(px((1.0 - p) * 36.0))
+                        .child(header)
+                        .child(div().flex_1().flex().min_h_0().child(sidebar).child(steps)),
+                )
+                .into_any_element(),
+        )
+    }
+
+    fn macro_header(&mut self, cx: &mut Context<Self>) -> impl IntoElement {
+        let ed = self.macro_editor.as_ref().expect("editor open");
+        let name_input = self.macro_inputs.as_ref().map(|i| i.name.clone());
+        let attempted = ed.attempted;
+        let name_issue = if attempted {
+            self.macro_issues().into_iter().find(|i| matches!(i, Issue::Name(_))).map(|i| i.message())
+        } else {
+            None
+        };
+        let app_name = self
+            .store
+            .application(&ed.draft.application_id)
+            .map(|a| t(&a.name))
+            .unwrap_or_default();
+        let target = ed.target_slot.clone();
+        let editing = ed.original.is_some();
+        let macro_id = ed.draft.id.clone();
+        let macro_name = ed.draft.name.clone();
+        div()
+            .flex()
+            .items_start()
+            .gap(space::LG)
+            .px(space::XXL)
+            .pt(space::XL)
+            .pb(space::LG)
+            .border_b_1()
+            .border_color(color::border())
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .size(px(44.))
+                    .flex_none()
+                    .rounded(radius::LG)
+                    .bg(color::accent_soft())
+                    .child(icon(IconName::ListOrdered, px(22.), color::accent())),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .flex()
+                    .flex_col()
+                    .gap(space::SM)
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(space::SM)
+                            .child(caption(t("DEVICE_ASSIGNMENTS_TAB_LABEL_MACROS")))
+                            .child(pill(app_name, color::text_secondary()))
+                            .when_some(target, |d, slot| {
+                                let short = slot.split('_').nth(1).unwrap_or(&slot).to_uppercase();
+                                d.child(pill(t_args("OGH_ASSIGNED_TO", &[("SLOT", &short)]), color::accent()))
+                            }),
+                    )
+                    .children(name_input.map(|input| {
+                        div()
+                            .max_w(px(520.))
+                            .rounded(radius::MD)
+                            .border_1()
+                            .border_color(if name_issue.is_some() { color::danger().opacity(0.7) } else { transparent_black() })
+                            .child(Input::new(&input))
+                    }))
+                    .when_some(name_issue, |d, msg| {
+                        d.child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(6.))
+                                .text_size(text_size::SMALL)
+                                .text_color(color::danger())
+                                .child(icon(IconName::CircleAlert, px(14.), color::danger()))
+                                .child(msg),
+                        )
+                    }),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(space::SM)
+                    .pt(px(22.))
+                    .when(editing, |d| {
+                        d.child(
+                            button(
+                                "macro-delete",
+                                t("MACRO_EDITOR_DELETE_BUTTON"),
+                                ButtonKind::Danger,
+                                cx.listener(move |this, _, _, cx| {
+                                    this.ask_confirm(
+                                        t_args("APPLICATION_OVERLAY_DELETE_NOTIFICATION_TITLE", &[("NAME", &macro_name)]),
+                                        t("MACRO_EDITOR_ERROR_USER_DELETED"),
+                                        ConfirmAction::DeleteMacro(macro_id.clone()),
+                                        cx,
+                                    )
+                                }),
+                            )
+                            .child(icon(IconName::Trash, px(14.), color::danger())),
+                        )
+                    })
+                    .child(button(
+                        "macro-cancel",
+                        t("MACRO_EDITOR_CANCEL"),
+                        ButtonKind::Ghost,
+                        cx.listener(|this, _, _, cx| this.cancel_macro(cx)),
+                    ))
+                    .child(button(
+                        "macro-save",
+                        t("MACRO_EDITOR_SAVE_BUTTON"),
+                        ButtonKind::Primary,
+                        cx.listener(|this, _, window, cx| this.save_macro(window, cx)),
+                    )),
+            )
+    }
+
+    fn macro_sidebar(&mut self, cx: &mut Context<Self>) -> impl IntoElement {
+        let ed = self.macro_editor.as_ref().expect("editor open");
+        let mode = ed.draft.mode;
+        let use_default = ed.draft.use_default_delay;
+        let delay = ed.draft.default_delay;
+        let show_up_down = ed.show_up_down;
+        let types = RepeatMode::ALL.iter().enumerate().map(|(i, m)| {
+            let m = *m;
+            let selected = m == mode;
+            div()
+                .id(ElementId::NamedInteger("macro-type".into(), i as u64))
+                .flex()
+                .flex_col()
+                .gap(px(3.))
+                .px(space::MD)
+                .py(space::SM)
+                .rounded(radius::MD)
+                .cursor_pointer()
+                .border_1()
+                .border_color(if selected { color::accent().opacity(0.5) } else { color::border() })
+                .bg(if selected { color::accent_soft() } else { color::surface() })
+                .hover(|s| s.bg(color::surface_2()))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.edit_draft(cx, |ed| {
+                        ed.draft.mode = m;
+                        ed.lane = Lane::Press;
+                    })
+                }))
+                .child(
+                    div()
+                        .text_size(text_size::SMALL)
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(if selected { color::accent() } else { color::text() })
+                        .child(t(m.label_key())),
+                )
+                .child(
+                    div()
+                        .text_size(text_size::CAPTION)
+                        .text_color(color::text_muted())
+                        .child(t(m.help_key())),
+                )
+        });
+        div()
+            .id("macro-sidebar")
+            .w(px(300.))
+            .h_full()
+            .flex_none()
+            .flex()
+            .flex_col()
+            .gap(space::LG)
+            .px(space::XL)
+            .py(space::LG)
+            .overflow_y_scroll()
+            .border_r_1()
+            .border_color(color::border())
+            .child(caption(t("MACRO_EDITOR_MACRO_TYPES")))
+            .child(div().flex().flex_col().gap(space::SM).children(types))
+            .child(caption(t("MACRO_EDITOR_MACRO_OPTIONS")))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(space::SM)
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .child(div().text_size(text_size::SMALL).child(t("MACRO_EDITOR_DEFAULT_DELAY_TEXT")))
+                            .child(
+                                Switch::new("macro-default-delay")
+                                    .checked(use_default)
+                                    .color(color::accent())
+                                    .on_change(cx.listener(|this, on: &bool, _, cx| {
+                                        let on = *on;
+                                        this.edit_draft(cx, |ed| ed.draft.use_default_delay = on)
+                                    })),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .text_size(text_size::CAPTION)
+                            .text_color(color::text_muted())
+                            .child(if use_default {
+                                t("MACRO_EDITOR_DEFAULT_DELAY_HELP_TEXT")
+                            } else {
+                                t("MACRO_EDITOR_CUSTOM_DELAYS_HELP_TEXT")
+                            }),
+                    )
+                    .when(use_default, |d| {
+                        d.child(delay_stepper("default-delay", delay, cx.listener(|this, delta: &i32, _, cx| {
+                            let delta = *delta;
+                            this.edit_draft(cx, |ed| {
+                                ed.draft.default_delay =
+                                    (ed.draft.default_delay as i64 + delta as i64).clamp(0, 10_000) as u32
+                            })
+                        })))
+                    }),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(div().text_size(text_size::SMALL).child(t("MACRO_EDITOR_MACRO_OPTIONS_SHOW_UP_DOWN_KEYPRESS")))
+                    .child(
+                        Switch::new("macro-show-updown")
+                            .checked(show_up_down)
+                            .color(color::accent())
+                            .on_change(cx.listener(|this, on: &bool, _, cx| {
+                                let on = *on;
+                                this.edit_draft(cx, |ed| ed.show_up_down = on)
+                            })),
+                    ),
+            )
+    }
+
+    fn macro_steps(&mut self, issues: &[Issue], window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let ed = self.macro_editor.as_ref().expect("editor open");
+        let mode = ed.draft.mode;
+        let lane = ed.lane;
+        let recording = ed.recording;
+        let use_default = ed.draft.use_default_delay;
+        let default_delay = ed.draft.default_delay;
+        let attempted = ed.attempted;
+        let composer = ed.composer;
+        let composer_error = ed.composer_error.clone();
+        let rows = macros::rows(&ed.draft, lane, ed.show_up_down);
+        let steps: Vec<Step> = ed.draft.steps.iter().map(|(_, s)| s.clone()).collect();
+        let composer_input = self.macro_inputs.as_ref().map(|i| i.composer.clone());
+        let composer_len = composer_input
+            .as_ref()
+            .map(|i| i.read(cx).value().chars().count())
+            .unwrap_or(0);
+        let ambient = crate::app::ambient_motion(window, cx);
+
+        let lane_tabs = (mode == RepeatMode::Sequence).then(|| {
+            let segs: Vec<Segment> = Lane::ALL
+                .iter()
+                .map(|l| {
+                    let l = *l;
+                    Segment {
+                        label: t(l.label_key()),
+                        selected: l == lane,
+                        on_click: Box::new(cx.listener(move |this, _, _, cx| this.edit_draft(cx, |ed| ed.lane = l))),
+                    }
+                })
+                .collect();
+            segmented("macro-lanes", segs)
+        });
+
+        // Toolbar: record + step palette.
+        let rec_dot = div().size(px(10.)).rounded(radius::PILL).bg(color::danger());
+        let rec_dot = if recording && ambient {
+            rec_dot
+                .with_animation(
+                    "rec-blink",
+                    Animation::new(Duration::from_millis(1000)).repeat(),
+                    |el, phase| el.opacity(0.35 + 0.65 * (0.5 + 0.5 * (phase * std::f32::consts::TAU).cos())),
+                )
+                .into_any_element()
+        } else {
+            rec_dot.into_any_element()
+        };
+        let record = div()
+            .id("macro-record")
+            .flex()
+            .items_center()
+            .gap(space::SM)
+            .px(space::LG)
+            .py(px(8.))
+            .rounded(radius::PILL)
+            .cursor_pointer()
+            .border_1()
+            .border_color(color::danger().opacity(if recording { 0.8 } else { 0.4 }))
+            .bg(color::danger().opacity(if recording { 0.18 } else { 0.06 }))
+            .when(recording, |d| d.shadow(glow(color::danger(), 0.5)))
+            .hover(|s| s.bg(color::danger().opacity(0.22)))
+            .text_size(text_size::SMALL)
+            .font_weight(FontWeight::BOLD)
+            .text_color(color::danger())
+            .on_click(cx.listener(|this, _, _, cx| this.toggle_recording(cx)))
+            .child(rec_dot)
+            .child(if recording { t("MACRO_EDITOR_STOP_RECORDING") } else { t("MACRO_EDITOR_RECORD") });
+
+        let chip = |id: &'static str, ic: IconName, label: SharedString, f: StepAdder, cx: &mut Context<Self>| {
+            div()
+                .id(id)
+                .flex()
+                .items_center()
+                .gap(px(6.))
+                .px(space::MD)
+                .py(px(7.))
+                .rounded(radius::PILL)
+                .cursor_pointer()
+                .border_1()
+                .border_color(color::border_strong())
+                .text_size(text_size::CAPTION)
+                .font_weight(FontWeight::BOLD)
+                .text_color(color::text_secondary())
+                .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
+                .on_click(cx.listener(move |this, _, window, cx| f(this, window, cx)))
+                .child(icon(ic, px(14.), color::text_secondary()))
+                .child(label)
+        };
+        let palette = div()
+            .flex()
+            .flex_wrap()
+            .gap(space::SM)
+            .child(chip("add-key", IconName::Keyboard, t("OGH_STEP_KEYSTROKE"), Box::new(|this, w, cx| this.open_composer(Composer::Keystroke, w, cx)), cx))
+            .child(chip("add-text", IconName::Type, t("MACRO_EDITOR_ADD_NEW_TEXT"), Box::new(|this, w, cx| this.open_composer(Composer::Text, w, cx)), cx))
+            .child(chip("add-delay", IconName::Timer, t("MACRO_EDITOR_DELAY"), Box::new(|this, _, cx| {
+                this.edit_draft(cx, |ed| {
+                    let d = ed.draft.default_delay.max(1);
+                    Self::push_step(ed, Step::Delay(d))
+                })
+            }), cx))
+            .child(chip("add-mouse", IconName::MousePointer2, t("DEVICE_ASSIGNMENTS_TAB_LABEL_SYSTEM_SUBMENU_MOUSE").to_uppercase().into(), Box::new(|this, _, cx| {
+                this.edit_draft(cx, |ed| {
+                    Self::push_step(ed, Step::MouseDown(MouseBtn::Left));
+                    Self::push_step(ed, Step::MouseUp(MouseBtn::Left));
+                })
+            }), cx))
+            .child(chip("add-media", IconName::Music, t("DEVICE_ASSIGNMENTS_TAB_LABEL_SYSTEM_SUBMENU_MEDIA").to_uppercase().into(), Box::new(|this, _, cx| {
+                this.edit_draft(cx, |ed| Self::push_step(ed, Step::Media(MediaKey::PlayPause)))
+            }), cx))
+            .child(chip("add-launch", IconName::Rocket, t("MACRO_EDITOR_LAUNCH_APPLICATION"), Box::new(|this, w, cx| this.open_composer(Composer::Launch, w, cx)), cx));
+
+        let composer_el = composer.zip(composer_input).map(|(kind, input)| {
+            let label = match kind {
+                Composer::Keystroke => t("OGH_STEP_KEYSTROKE"),
+                Composer::Text => t("MACRO_EDITOR_ADD_NEW_TEXT"),
+                Composer::Launch => t("MACRO_EDITOR_LAUNCH_APPLICATION"),
+            };
+            div()
+                .flex()
+                .flex_col()
+                .gap(space::SM)
+                .p(space::MD)
+                .rounded(radius::LG)
+                .bg(color::surface())
+                .border_1()
+                .border_color(color::accent().opacity(0.35))
+                .child(text_field(
+                    label,
+                    &input,
+                    composer_error,
+                    (kind == Composer::Text).then_some((composer_len, TEXT_MAX)),
+                ))
+                .child(
+                    div()
+                        .flex()
+                        .justify_end()
+                        .gap(space::SM)
+                        .child(button("composer-cancel", t("BUTTON_CANCEL"), ButtonKind::Ghost, cx.listener(|this, _, _, cx| {
+                            this.edit_draft(cx, |ed| ed.composer = None)
+                        })))
+                        .child(button("composer-add", t("BUTTON_ADD"), ButtonKind::Primary, cx.listener(|this, _, window, cx| {
+                            this.submit_composer(window, cx)
+                        }))),
+                )
+        });
+
+        // Step list.
+        let mut list = div().flex().flex_col();
+        if rows.is_empty() {
+            list = list.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .gap(space::SM)
+                    .py(px(48.))
+                    .rounded(radius::LG)
+                    .border_1()
+                    .border_dashed()
+                    .border_color(color::border_strong())
+                    .child(icon(IconName::CirclePlay, px(32.), color::text_muted()))
+                    .child(
+                        div()
+                            .text_size(text_size::SMALL)
+                            .text_color(color::text_muted())
+                            .child(t_args("MACRO_EDITOR_RECORDING_HELP_TEXT", &[("RECORD_BUTTON", "●")])),
+                    ),
+            );
+        }
+        let count = rows.len();
+        for (ri, row) in rows.into_iter().enumerate() {
+            let first = row.steps[0];
+            let refs: Vec<&Step> = row.steps.iter().map(|i| &steps[*i]).collect();
+            let label = row_label(&refs);
+            let ic = step_icon(refs[0]);
+            let row_issue = if attempted || issues.iter().any(|i| !i.blocking()) {
+                issues.iter().find(|i| i.step().is_some_and(|s| row.steps.contains(&s))).cloned()
+            } else {
+                None
+            };
+            let is_delay = matches!(refs[0], Step::Delay(_));
+            let delay_value = if let Step::Delay(ms) = refs[0] { *ms } else { 0 };
+            let cyclable = matches!(refs[0], Step::MouseDown(_) | Step::MouseUp(_) | Step::Media(_));
+            let indices = row.steps.clone();
+            let del = indices.clone();
+            let cyc = indices.clone();
+            let issue_tint = row_issue.as_ref().map(|i| if i.blocking() { color::danger() } else { color::warning() });
+
+            if ri > 0 && use_default && !is_delay {
+                list = list.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(space::SM)
+                        .pl(px(30.))
+                        .h(px(18.))
+                        .child(div().w(px(1.)).h_full().bg(color::border_strong()))
+                        .child(
+                            div()
+                                .text_size(px(10.))
+                                .font_family(crate::fonts::mono_family())
+                                .text_color(color::text_disabled())
+                                .child(macros::format_delay(default_delay)),
+                        ),
+                );
+            } else if ri > 0 {
+                list = list.child(div().h(px(6.)));
+            }
+            list = list.child(
+                div()
+                    .id(ElementId::NamedInteger("macro-row".into(), ri as u64))
+                    .flex()
+                    .flex_col()
+                    .gap(px(4.))
+                    .px(space::MD)
+                    .py(px(8.))
+                    .rounded(radius::MD)
+                    .bg(color::surface())
+                    .border_1()
+                    .border_color(issue_tint.map(|c| c.opacity(0.6)).unwrap_or(color::border()))
+                    .hover(|s| s.bg(color::surface_2()))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(space::SM)
+                            .child(icon(IconName::GripVertical, px(14.), color::text_disabled()))
+                            .child(
+                                div()
+                                    .w(px(22.))
+                                    .text_size(text_size::CAPTION)
+                                    .font_features(crate::fonts::tabular())
+                                    .text_color(color::text_muted())
+                                    .child(format!("{}", ri + 1)),
+                            )
+                            .child(icon(ic, px(16.), if is_delay { color::text_muted() } else { color::accent() }))
+                            .child(
+                                div()
+                                    .id(ElementId::NamedInteger("macro-row-label".into(), ri as u64))
+                                    .flex_1()
+                                    .truncate()
+                                    .text_size(text_size::BODY)
+                                    .when(is_delay, |d| d.font_family(crate::fonts::mono_family()).text_color(color::text_secondary()))
+                                    .when(cyclable, |d| d.cursor_pointer().hover(|s| s.text_color(color::accent())))
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        if !cyclable {
+                                            return;
+                                        }
+                                        let cyc = cyc.clone();
+                                        this.edit_draft(cx, |ed| {
+                                            for i in &cyc {
+                                                if let Some((_, s)) = ed.draft.steps.get_mut(*i) {
+                                                    let next = match &*s {
+                                                        Step::MouseDown(b) => Step::MouseDown(next_mouse(*b)),
+                                                        Step::MouseUp(b) => Step::MouseUp(next_mouse(*b)),
+                                                        Step::Media(m) => Step::Media(next_media(*m)),
+                                                        other => other.clone(),
+                                                    };
+                                                    *s = next;
+                                                }
+                                            }
+                                        })
+                                    }))
+                                    .child(label),
+                            )
+                            .when(is_delay, |d| {
+                                d.child(delay_stepper(
+                                    ElementId::NamedInteger("delay-step".into(), first as u64),
+                                    delay_value,
+                                    cx.listener(move |this, delta: &i32, _, cx| {
+                                        let delta = *delta;
+                                        this.edit_draft(cx, |ed| {
+                                            if let Some((_, Step::Delay(ms))) = ed.draft.steps.get_mut(first) {
+                                                *ms = (*ms as i64 + delta as i64).clamp(1, macros::MAX_DELAY_MS as i64) as u32;
+                                            }
+                                        })
+                                    }),
+                                ))
+                            })
+                            .child(icon_button(
+                                ElementId::NamedInteger("macro-up".into(), ri as u64),
+                                IconName::ArrowUp,
+                                false,
+                                cx.listener(move |this, _, _, cx| {
+                                    this.edit_draft(cx, |ed| {
+                                        if first > 0 {
+                                            let len = indices.len();
+                                            let block: Vec<_> = ed.draft.steps.drain(first..first + len).collect();
+                                            let at = first - 1;
+                                            for (k, s) in block.into_iter().enumerate() {
+                                                ed.draft.steps.insert(at + k, s);
+                                            }
+                                        }
+                                    })
+                                }),
+                            ))
+                            .child(icon_button(
+                                ElementId::NamedInteger("macro-del".into(), ri as u64),
+                                IconName::Trash,
+                                false,
+                                cx.listener(move |this, _, _, cx| {
+                                    let mut del = del.clone();
+                                    del.sort_unstable();
+                                    this.edit_draft(cx, |ed| {
+                                        for i in del.iter().rev() {
+                                            if *i < ed.draft.steps.len() {
+                                                ed.draft.steps.remove(*i);
+                                            }
+                                        }
+                                    })
+                                }),
+                            )),
+                    )
+                    .when_some(row_issue.zip(issue_tint), |d, (issue, tint)| {
+                        d.child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(6.))
+                                .pl(px(54.))
+                                .text_size(text_size::CAPTION)
+                                .text_color(tint)
+                                .child(icon(IconName::CircleAlert, px(12.), tint))
+                                .child(issue.message()),
+                        )
+                    }),
+            );
+        }
+
+        let global_issues: Vec<SharedString> = if attempted {
+            issues.iter().filter(|i| matches!(i, Issue::Empty)).map(|i| i.message()).collect()
+        } else {
+            vec![]
+        };
+
+        div()
+            .id("macro-steps")
+            .flex_1()
+            .h_full()
+            .flex()
+            .flex_col()
+            .gap(space::LG)
+            .px(space::XXL)
+            .py(space::LG)
+            .overflow_y_scroll()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(space::MD)
+                    .child(record)
+                    .when(recording, |d| {
+                        d.child(
+                            div()
+                                .text_size(text_size::SMALL)
+                                .text_color(color::danger())
+                                .child(t("MACRO_EDITOR_CURRENTLY_RECORDING_HELP_TEXT")),
+                        )
+                    })
+                    .child(div().flex_1())
+                    .child(pill(
+                        t_args(if count == 1 { "OGH_STEP_COUNT_ONE" } else { "OGH_STEP_COUNT" }, &[("N", &count.to_string())]),
+                        color::text_secondary(),
+                    )),
+            )
+            .child(palette)
+            .children(lane_tabs)
+            .children(composer_el)
+            .children(global_issues.into_iter().map(|m| {
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .text_size(text_size::SMALL)
+                    .text_color(color::danger())
+                    .child(icon(IconName::CircleAlert, px(14.), color::danger()))
+                    .child(m)
+            }))
+            .child(list)
+    }
+}
+
+/// `− value +` control for delays (10 ms steps).
+fn delay_stepper(
+    id: impl Into<ElementId>,
+    value: u32,
+    on_change: impl Fn(&i32, &mut Window, &mut App) + 'static,
+) -> impl IntoElement {
+    let on_change = std::rc::Rc::new(on_change);
+    let minus = on_change.clone();
+    let id: ElementId = id.into();
+    div()
+        .flex()
+        .items_center()
+        .gap(px(2.))
+        .p(px(2.))
+        .rounded(radius::MD)
+        .bg(color::bg())
+        .border_1()
+        .border_color(color::border())
+        .child(icon_button(
+            ElementId::Name(format!("{id:?}-minus").into()),
+            IconName::Minus,
+            false,
+            move |_, w, cx| minus(&-10, w, cx),
+        ).size(px(26.)))
+        .child(
+            div()
+                .min_w(px(64.))
+                .text_center()
+                .text_size(text_size::SMALL)
+                .font_family(crate::fonts::mono_family())
+                .child(macros::format_delay(value)),
+        )
+        .child(icon_button(
+            ElementId::Name(format!("{id:?}-plus").into()),
+            IconName::Plus,
+            false,
+            move |_, w, cx| on_change(&10, w, cx),
+        ).size(px(26.)))
+}

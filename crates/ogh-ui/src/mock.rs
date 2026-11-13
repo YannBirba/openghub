@@ -7,6 +7,8 @@
 
 use std::collections::HashMap;
 
+use crate::macros::{Lane, MacroDef, RepeatMode, Step};
+
 /// Device family, as `deviceType` in `/devices/list`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DeviceType {
@@ -185,16 +187,18 @@ pub struct Profile {
 pub enum CardCategory {
     Commands,
     Keys,
+    Macros,
     System,
 }
 
 impl CardCategory {
-    pub const ALL: [CardCategory; 3] = [Self::Commands, Self::Keys, Self::System];
+    pub const ALL: [CardCategory; 4] = [Self::Commands, Self::Keys, Self::Macros, Self::System];
 
     pub fn label_key(self) -> &'static str {
         match self {
             Self::Commands => "DEVICE_ASSIGNMENTS_TAB_LABEL_COMMANDS",
             Self::Keys => "DEVICE_ASSIGNMENTS_TAB_LABEL_KEYS",
+            Self::Macros => "DEVICE_ASSIGNMENTS_TAB_LABEL_MACROS",
             Self::System => "DEVICE_ASSIGNMENTS_TAB_LABEL_SYSTEM",
         }
     }
@@ -279,6 +283,8 @@ pub struct MockStore {
     pub applications: Vec<Application>,
     pub profiles: Vec<Profile>,
     pub cards: Vec<Card>,
+    /// Macros (each also exposed as a `Macros` card under the same id).
+    pub macros: Vec<MacroDef>,
     pub devices: Vec<Device>,
     pub configs: HashMap<(String, String), DeviceConfig>,
     pub active_profile: String,
@@ -583,10 +589,30 @@ impl MockStore {
             }
         }
 
+        let demo_macro = MacroDef {
+            id: "6d61630a-0000-4000-8000-000000000001".into(),
+            name: "Quick paste".into(),
+            application_id: DESKTOP_APP.into(),
+            mode: RepeatMode::NoRepeat,
+            steps: vec![
+                (Lane::Press, Step::KeyDown("Ctrl".into())),
+                (Lane::Press, Step::KeyDown("V".into())),
+                (Lane::Press, Step::KeyUp("V".into())),
+                (Lane::Press, Step::KeyUp("Ctrl".into())),
+                (Lane::Press, Step::Delay(120)),
+                (Lane::Press, Step::KeyDown("Enter".into())),
+                (Lane::Press, Step::KeyUp("Enter".into())),
+            ],
+            use_default_delay: true,
+            default_delay: crate::macros::DEFAULT_DELAY_MS,
+        };
+        cards.push(Card { id: demo_macro.id.clone(), name: demo_macro.name.clone(), category: CardCategory::Macros });
+
         Self {
             applications,
             profiles,
             cards,
+            macros: vec![demo_macro],
             devices,
             configs: HashMap::new(),
             active_profile: DESKTOP_APP.into(),
@@ -758,6 +784,39 @@ impl MockStore {
         true
     }
 
+    /// Macros of an application.
+    pub fn macros_of(&self, application_id: &str) -> impl Iterator<Item = &MacroDef> {
+        let application_id = application_id.to_string();
+        self.macros.iter().filter(move |m| m.application_id == application_id)
+    }
+
+    /// Creates or updates a macro and its card; returns its id.
+    pub fn save_macro(&mut self, mut def: MacroDef) -> String {
+        if def.id.is_empty() {
+            def.id = self.new_id();
+        }
+        def.name = def.name.trim().to_string();
+        let id = def.id.clone();
+        match self.cards.iter_mut().find(|c| c.id == id) {
+            Some(card) => card.name = def.name.clone(),
+            None => self.cards.push(Card { id: id.clone(), name: def.name.clone(), category: CardCategory::Macros }),
+        }
+        match self.macros.iter_mut().find(|m| m.id == id) {
+            Some(m) => *m = def,
+            None => self.macros.push(def),
+        }
+        id
+    }
+
+    /// Deletes a macro, its card and every assignment using it.
+    pub fn delete_macro(&mut self, id: &str) {
+        self.macros.retain(|m| m.id != id);
+        self.cards.retain(|c| c.id != id);
+        for p in &mut self.profiles {
+            p.assignments.retain(|a| a.card_id != id);
+        }
+    }
+
     /// Card assigned to `slot` (hotspot) on `device` for the active profile.
     pub fn assigned_card(&self, device: &Device, hotspot: &Hotspot) -> Option<&Card> {
         let slot_id = device.slot_id(hotspot.slot);
@@ -902,6 +961,19 @@ mod tests {
         assert!(!store.delete_profile(app), "default profile is permanent");
         store.rename_profile(&id, "Boss".into());
         assert!(store.profiles_of(app).any(|p| p.name == "Boss"));
+    }
+
+    #[test]
+    fn macro_card_lifecycle() {
+        let mut store = MockStore::new("en-US".into());
+        let mut m = MacroDef::new(String::new(), DESKTOP_APP.into());
+        m.name = " Burst ".into();
+        let id = store.save_macro(m);
+        assert_eq!(store.card(&id).map(|c| (c.name.as_str(), c.category)), Some(("Burst", CardCategory::Macros)));
+        store.assign("g502hero_g4_m1".into(), id.clone());
+        store.delete_macro(&id);
+        assert!(store.card(&id).is_none());
+        assert!(store.active_profile().unwrap().assignments.iter().all(|a| a.card_id != id));
     }
 
     #[test]

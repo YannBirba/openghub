@@ -100,12 +100,35 @@ pub struct Toast {
 pub enum ConfirmAction {
     DeleteProfile(String),
     DeleteApplication(String),
+    DeleteMacro(String),
+    /// Save the macro despite validation warnings.
+    SaveMacro,
+    /// Leave the macro editor without saving.
+    DiscardMacro,
 }
 
 pub struct Confirm {
     pub title: SharedString,
     pub message: SharedString,
     pub action: ConfirmAction,
+    pub confirm_label: SharedString,
+    pub danger: bool,
+    /// Optional third button (e.g. "discard" next to "save").
+    pub alternative: Option<(SharedString, ConfirmAction)>,
+}
+
+impl Confirm {
+    /// A destructive confirmation ("DELETE").
+    pub fn delete(title: SharedString, message: SharedString, action: ConfirmAction) -> Self {
+        Self {
+            title,
+            message,
+            action,
+            confirm_label: t("APPLICATION_OVERLAY_DELETE_NOTIFICATION_CONFIRM_BUTTON_TEXT"),
+            danger: true,
+            alternative: None,
+        }
+    }
 }
 
 pub struct Notice {
@@ -133,6 +156,9 @@ pub struct OpenGHubApp {
     pub drag: Option<DragTarget>,
     pub bounds: BoundsRegistry,
     pub apps: crate::views::applications::AppsUi,
+    pub macro_editor: Option<crate::views::macro_editor::MacroEditor>,
+    pub macro_open: bool,
+    pub macro_inputs: Option<crate::views::macro_editor::MacroInputs>,
     pub confirm: Option<Confirm>,
     pub subscriptions: Vec<Subscription>,
 }
@@ -168,6 +194,9 @@ impl OpenGHubApp {
             drag: None,
             bounds: Rc::default(),
             apps: Default::default(),
+            macro_editor: None,
+            macro_open: false,
+            macro_inputs: None,
             confirm: None,
             subscriptions,
         };
@@ -197,20 +226,31 @@ impl OpenGHubApp {
             app.notices.push(Notice { text, kind });
             app.unread += 1;
         }
-        app.apply_start_route();
+        app.apply_start_route(window, cx);
         app
     }
 
     /// Developer convenience: `OGH_START=settings`, `OGH_START=device/dev00000000/lighting`
     /// (tools: assignments, lighting, dpi, onboard, camera, settings) or
     /// `OGH_START=grid` opens the app directly on that screen.
-    fn apply_start_route(&mut self) {
+    fn apply_start_route(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Ok(start) = std::env::var("OGH_START") else {
             return;
         };
         let mut parts = start.split('/');
         match parts.next() {
             Some("settings") => self.route = Route::Settings,
+            Some("macro") => match parts.next() {
+                Some("edit") => {
+                    let id = self.store.macros.first().map(|m| m.id.clone());
+                    self.open_macro_editor(id, None, window, cx);
+                }
+                Some("record") => {
+                    self.open_macro_editor(None, Some("g502hero_g4_m1".into()), window, cx);
+                    self.toggle_recording(cx);
+                }
+                _ => self.open_macro_editor(None, None, window, cx),
+            },
             Some("apps") => {
                 self.apps.open = true;
                 self.apps.seq = 1;
@@ -244,6 +284,12 @@ impl OpenGHubApp {
                         .device(&id)
                         .and_then(|d| d.hotspots.iter().find(|h| h.slot == s).map(|h| h.slot))
                 });
+                let assign_tab = match parts.next() {
+                    Some("commands") => CardCategory::Commands,
+                    Some("keys") => CardCategory::Keys,
+                    Some("macros") => CardCategory::Macros,
+                    _ => CardCategory::System,
+                };
                 self.device_ui.insert(
                     model,
                     DeviceUi {
@@ -252,7 +298,7 @@ impl OpenGHubApp {
                         selected_slot: slot,
                         zone: 0,
                         dpi_selected: 0,
-                        assign_tab: CardCategory::System,
+                        assign_tab,
                     },
                 );
                 self.route = Route::Device(id);
@@ -370,15 +416,29 @@ impl OpenGHubApp {
     // ── confirmations ──────────────────────────────────────────────────────
 
     pub fn ask_confirm(&mut self, title: SharedString, message: SharedString, action: ConfirmAction, cx: &mut Context<Self>) {
-        self.confirm = Some(Confirm { title, message, action });
+        self.confirm = Some(Confirm::delete(title, message, action));
         cx.notify();
     }
 
-    pub fn accept_confirm(&mut self, cx: &mut Context<Self>) {
+    pub fn accept_confirm(&mut self, alternative: bool, window: &mut Window, cx: &mut Context<Self>) {
         let Some(confirm) = self.confirm.take() else {
             return;
         };
-        match confirm.action {
+        let action = if alternative {
+            match confirm.alternative {
+                Some((_, a)) => a,
+                None => return,
+            }
+        } else {
+            confirm.action
+        };
+        match action {
+            ConfirmAction::DeleteMacro(id) => {
+                self.store.delete_macro(&id);
+                self.macro_open = false;
+            }
+            ConfirmAction::SaveMacro => self.commit_macro(window, cx),
+            ConfirmAction::DiscardMacro => self.close_macro_editor(cx),
             ConfirmAction::DeleteProfile(id) => {
                 let name = self
                     .store
@@ -619,6 +679,7 @@ impl Render for OpenGHubApp {
 
         let top_bar = self.render_top_bar(window, cx);
         let apps_overlay = self.render_apps_overlay(window, cx);
+        let macro_overlay = self.render_macro_editor(window, cx);
         let confirm = self.render_confirm(window, cx);
         let overlays = self.render_overlays(window, cx);
         let toasts = self.render_toasts(window, cx);
@@ -648,6 +709,7 @@ impl Render for OpenGHubApp {
                         .children(current),
                 )
                 .children(apps_overlay)
+                .children(macro_overlay)
                 .children(overlays)
                 .children(confirm)
                 .child(toasts),
