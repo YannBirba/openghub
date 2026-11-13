@@ -13,13 +13,13 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 ## Phase 2 — Socle
 - ☑ Workspace Cargo (7 crates)
 - ☑ ogh-protocol : enveloppe, verbes, codes résultat, routeur de chemins templatés
-- ◐ ogh-model : types serde (forme JSON G HUB), règles métier, validation
-- ☐ ogh-store : SQLite + import settings.db
+- ☑ ogh-model : types serde (forme JSON G HUB, aller-retour exact), règles métier (DPI, report rate, résolution de profil, G-Shift/M-state, persistants) — 35 tests
+- ☑ ogh-store : SQLite + import/export settings.db (vérifié sur le vrai fichier : export identique) — 7 tests
 - ☑ ogh-hid : transport HID++ (hidraw Linux / hidapi Windows), features 0x0000/0001/0003/0005/1B04/2201/8060/8070/8100, G502 simulé — 47 tests
 - ⚠ ogh-hid : validation sur la vraie G502 (probe lecture seule) — nécessite un build Windows
 - ◐ ogh-ui : shell GPUI + gpui-kit, design system, animations spring
-- ☐ ogh-agent : routeur API, abonnements, moteur de profils
-- ☐ ogh-input : macros (SendInput / uinput), bascule auto par processus
+- ◐ ogh-agent : routeur API, abonnements, moteur de profils, serveur WebSocket (port 9110)
+- ◐ ogh-input : macros (SendInput), bascule auto par processus au premier plan
 
 ## Phase 3 — Fonctionnalités (une par une, testées)
 - ☐ Accueil : liste/carrousel des appareils, état de connexion
