@@ -1,1 +1,224 @@
-//! Work in progress.
+//! On-board memory, webcam image and per-device settings panels.
+
+use gpui_kit::assets::IconName;
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use crate::app::{DragTarget, OpenGHubApp};
+use crate::i18n::{t, t_args};
+use crate::mock::{Device, DeviceConfig, default_config};
+use crate::theme::{color, radius, space, text_size};
+use crate::views::lighting::value_row;
+use crate::widgets::{
+    Segment, SliderId, TrackStyle, ghost_button, icon, section, segmented, toggle_row, value_slider,
+};
+
+impl OpenGHubApp {
+    pub fn render_onboard_panel(&mut self, device: &Device, cx: &mut Context<Self>) -> AnyElement {
+        let count = device.capabilities.onboard_profiles.unwrap_or(0);
+        let id_toggle = device.id.clone();
+        let enabled = device.onboard_mode;
+        let active = device.onboard_active;
+        let slots = div().flex().flex_col().gap(space::XS).children((0..count).map(|i| {
+            let id = device.id.clone();
+            let is_active = i == active;
+            div()
+                .id(ElementId::NamedInteger("onboard-slot".into(), i as u64))
+                .flex()
+                .items_center()
+                .gap(space::MD)
+                .px(space::MD)
+                .py(px(10.))
+                .rounded(radius::MD)
+                .border_1()
+                .border_color(if is_active && enabled { color::accent().opacity(0.45) } else { color::border() })
+                .bg(if is_active && enabled { color::accent_soft() } else { color::bg_raised() })
+                .when(enabled, |d| d.cursor_pointer().hover(|s| s.bg(color::surface_2())))
+                .when(!enabled, |d| d.opacity(0.5))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if let Some(d) = this.store.device_mut(&id) {
+                        if d.onboard_mode {
+                            d.onboard_active = i;
+                        }
+                    }
+                    cx.notify();
+                }))
+                .child(icon(
+                    IconName::MemoryStick,
+                    px(16.),
+                    if is_active && enabled { color::accent() } else { color::text_muted() },
+                ))
+                .child(
+                    div()
+                        .flex_1()
+                        .text_size(text_size::BODY)
+                        .child(t_args("OGH_ONBOARD_SLOT", &[("N", &(i + 1).to_string())])),
+                )
+                .when(is_active, |d| {
+                    d.child(
+                        div()
+                            .text_size(text_size::CAPTION)
+                            .text_color(color::text_muted())
+                            .child(t("APPLICATION_BAR_ACTIVE_PROFILE")),
+                    )
+                })
+        }));
+        div()
+            .flex()
+            .flex_col()
+            .gap(space::LG)
+            .child(toggle_row(
+                "onboard-toggle",
+                t("DEVICE_SETTINGS_ONBOARD_MEMORY_HEADER"),
+                Some(t("DEVICE_ONBOARDING_ONBOARD_MODE_HELPER_TEXT")),
+                enabled,
+                cx.listener(move |this, checked: &bool, _, cx| {
+                    if let Some(d) = this.store.device_mut(&id_toggle) {
+                        d.onboard_mode = *checked;
+                    }
+                    cx.notify();
+                }),
+            ))
+            .child(section(t("APPLICATION_OVERLAY_PROFILES_TITLE")).child(slots))
+            .into_any_element()
+    }
+
+    pub fn render_camera_panel(&mut self, config: &DeviceConfig, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let Some(cam) = config.camera.clone() else {
+            return div().into_any_element();
+        };
+        let device_id = self.current_device_id().unwrap_or_default();
+        let drag = self.drag;
+        let mut sliders = div().flex().flex_col().gap(space::LG);
+        for (id, label, value) in [
+            (SliderId::CamZoom, "WEBCAM_CAMERA_ZOOM", cam.zoom),
+            (SliderId::CamBrightness, "WEBCAM_VIDEO_BRIGHTNESS", cam.brightness),
+            (SliderId::CamContrast, "WEBCAM_VIDEO_CONTRAST", cam.contrast),
+            (SliderId::CamSaturation, "WEBCAM_COLOR_SATURATION", cam.saturation),
+        ] {
+            let slider = value_slider(
+                id,
+                value,
+                drag == Some(DragTarget::Slider(id)),
+                TrackStyle::Fill,
+                color::text(),
+                &self.bounds,
+                cx.listener(move |this, ev: &MouseDownEvent, _, cx| {
+                    this.begin_drag(DragTarget::Slider(id), ev.position, cx)
+                }),
+                window,
+                cx,
+            );
+            sliders = sliders.child(
+                section(t(label)).child(value_row(slider, format!("{}%", (value * 100.0).round() as u32))),
+            );
+        }
+        let id_af = device_id.clone();
+        let id_ae = device_id.clone();
+        div()
+            .flex()
+            .flex_col()
+            .gap(space::XL)
+            .child(sliders)
+            .child(
+                section(t("WEBCAM_CAMERA"))
+                    .child(toggle_row(
+                        "cam-af",
+                        t("WEBCAM_CAMERA_AUTO_FOCUS"),
+                        None,
+                        cam.auto_focus,
+                        cx.listener(move |this, checked: &bool, _, cx| {
+                            if let Some(c) = this.store.config_mut(&id_af).and_then(|c| c.camera.as_mut()) {
+                                c.auto_focus = *checked;
+                            }
+                            cx.notify();
+                        }),
+                    ))
+                    .child(toggle_row(
+                        "cam-ae",
+                        t("WEBCAM_AUTO_EXPOSURE"),
+                        None,
+                        cam.auto_exposure,
+                        cx.listener(move |this, checked: &bool, _, cx| {
+                            if let Some(c) = this.store.config_mut(&id_ae).and_then(|c| c.camera.as_mut()) {
+                                c.auto_exposure = *checked;
+                            }
+                            cx.notify();
+                        }),
+                    )),
+            )
+            .into_any_element()
+    }
+
+    pub fn render_device_settings_panel(&mut self, device: &Device, cx: &mut Context<Self>) -> AnyElement {
+        let caps = &device.capabilities;
+        let mut body = div().flex().flex_col().gap(space::XL);
+
+        let info = |label: SharedString, value: String| {
+            div()
+                .flex()
+                .justify_between()
+                .py(px(6.))
+                .text_size(text_size::SMALL)
+                .child(div().text_color(color::text_muted()).child(label))
+                .child(div().text_color(color::text()).child(value))
+        };
+        body = body.child(
+            section(t("DEVICE_SETTINGS_FIRMWARE_HEADER"))
+                .child(info(t("HOME_TOOLTIP_DEVICE_SETTINGS"), device.display_name.clone()))
+                .child(info(t("CONNECTION_TYPE_USB").replace("USB", "PID").into(), format!("0x{:04X}", device.pid)))
+                .child(info(t_args("DEVICE_SETTINGS_FIRMWARE_VERSION", &[("VERSION", "")]), device.firmware.to_string()))
+                .child(info(t(device.connection.label_key()), device.signature.clone())),
+        );
+
+        if caps.angle_snapping {
+            let id = device.id.clone();
+            body = body.child(toggle_row(
+                "angle-snapping",
+                t("DEVICE_SETTINGS_ANGLE_SNAPPING"),
+                None,
+                device.angle_snapping,
+                cx.listener(move |this, checked: &bool, _, cx| {
+                    if let Some(d) = this.store.device_mut(&id) {
+                        d.angle_snapping = *checked;
+                    }
+                    cx.notify();
+                }),
+            ));
+        }
+
+        if caps.sleep_timer {
+            let segments = [1u32, 5, 10, 30]
+                .into_iter()
+                .map(|m| {
+                    let id = device.id.clone();
+                    Segment {
+                        label: t_args("OGH_MINUTES", &[("N", &m.to_string())]),
+                        selected: device.sleep_minutes == m,
+                        on_click: Box::new(cx.listener(move |this, _, _, cx| {
+                            if let Some(d) = this.store.device_mut(&id) {
+                                d.sleep_minutes = m;
+                            }
+                            cx.notify();
+                        })),
+                    }
+                })
+                .collect();
+            body = body.child(section(t("DEVICE_SETTINGS_SLEEP_AFTER")).child(segmented("sleep", segments)));
+        }
+
+        let id = device.id.clone();
+        body = body.child(div().flex().child(ghost_button(
+            "device-restore",
+            t("DEVICE_DPI_PANEL_RESTORE_DEFAULT_BUTTON"),
+            cx.listener(move |this, _, _, cx| {
+                let defaults = this.store.device(&id).map(default_config);
+                if let (Some(d), Some(c)) = (defaults, this.store.config_mut(&id)) {
+                    *c = d;
+                }
+                cx.notify();
+            }),
+        )));
+        body.into_any_element()
+    }
+}

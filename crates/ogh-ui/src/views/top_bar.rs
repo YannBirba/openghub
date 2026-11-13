@@ -236,7 +236,7 @@ impl OpenGHubApp {
                     .profiles_of(&a.id)
                     .map(|p| (p.id.clone(), p.name.clone()))
                     .collect();
-                (a.name.clone(), profiles)
+                (a.name.clone(), a.is_custom, profiles)
             })
             .collect();
         div()
@@ -256,7 +256,7 @@ impl OpenGHubApp {
             .border_color(color::border_strong())
             .shadow(elevation())
             .child(div().px(space::SM).py(space::SM).child(caption(t("APPLICATION_OVERLAY_APPLICATIONS_TITLE"))))
-            .children(apps.into_iter().enumerate().map(|(ai, (app_name, profiles))| {
+            .children(apps.into_iter().map(|(app_name, is_custom, profiles)| {
                 div()
                     .flex()
                     .flex_col()
@@ -272,7 +272,7 @@ impl OpenGHubApp {
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(color::text_secondary())
                             .child(icon(
-                                if ai == 0 { IconName::Monitor } else { IconName::Gamepad2 },
+                                if is_custom { IconName::Gamepad2 } else { IconName::Monitor },
                                 px(14.),
                                 color::text_muted(),
                             ))

@@ -1,7 +1,5 @@
 //! Device illustrations (original vector art) and their geometry.
 
-use gpui_kit::assets::IconName;
-
 use crate::mock::DeviceType;
 
 /// Asset path of the illustration for a device family.
@@ -20,16 +18,6 @@ pub fn device_art_aspect(kind: DeviceType) -> f32 {
         DeviceType::Mouse | DeviceType::Camera => 300.0 / 420.0,
         DeviceType::Keyboard => 640.0 / 260.0,
         DeviceType::Headset => 360.0 / 380.0,
-    }
-}
-
-/// Small glyph for a device family.
-pub fn device_icon(kind: DeviceType) -> IconName {
-    match kind {
-        DeviceType::Mouse => IconName::Mouse,
-        DeviceType::Keyboard => IconName::Keyboard,
-        DeviceType::Headset => IconName::Headphones,
-        DeviceType::Camera => IconName::Webcam,
     }
 }
 

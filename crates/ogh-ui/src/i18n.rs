@@ -145,14 +145,6 @@ pub fn set_language(code: &str) {
     }
 }
 
-/// The active language code.
-pub fn language() -> String {
-    CATALOG
-        .read()
-        .map(|cat| cat.code.clone())
-        .unwrap_or_else(|_| "en-US".into())
-}
-
 /// Translates `key`.
 pub fn t(key: &str) -> SharedString {
     let Ok(cat) = CATALOG.read() else {

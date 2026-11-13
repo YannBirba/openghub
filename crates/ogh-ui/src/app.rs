@@ -10,7 +10,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use crate::i18n::{self, t, t_args};
-use crate::mock::{CardCategory, DeviceType, MockStore, snap_dpi};
+use crate::mock::{CardCategory, MockStore, snap_dpi};
 use crate::theme::{color, motion};
 use crate::widgets::{BoundsRegistry, SliderId, frac_at};
 
@@ -20,6 +20,14 @@ pub enum Route {
     Home,
     Device(String),
     Settings,
+}
+
+/// Sections of the application settings screen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SettingsTab {
+    General,
+    Notifications,
+    About,
 }
 
 /// Tools of the device page's left rail.
@@ -101,6 +109,7 @@ pub struct OpenGHubApp {
     pub history: Vec<Route>,
     pub device_ui: HashMap<&'static str, DeviceUi>,
     pub home_focus: usize,
+    pub settings_tab: SettingsTab,
     pub hovered_card: Option<usize>,
     pub hovered_hotspot: Option<&'static str>,
     pub profile_menu_open: bool,
@@ -127,6 +136,7 @@ impl OpenGHubApp {
             history: Vec::new(),
             device_ui: HashMap::new(),
             home_focus: 0,
+            settings_tab: SettingsTab::General,
             hovered_card: None,
             hovered_hotspot: None,
             profile_menu_open: false,
@@ -515,9 +525,4 @@ impl Render for OpenGHubApp {
                 .child(toasts),
         )
     }
-}
-
-/// Convenience used by views: `true` when the device is a mouse.
-pub fn is_mouse(kind: DeviceType) -> bool {
-    kind == DeviceType::Mouse
 }

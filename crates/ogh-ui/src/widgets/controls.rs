@@ -168,31 +168,6 @@ pub fn icon_button(
         ))
 }
 
-/// Primary call-to-action button.
-pub fn primary_button(
-    id: impl Into<ElementId>,
-    label: impl Into<SharedString>,
-    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-) -> Stateful<Div> {
-    div()
-        .id(id)
-        .flex()
-        .items_center()
-        .justify_center()
-        .gap(space::SM)
-        .px(space::LG)
-        .py(px(8.))
-        .rounded(radius::MD)
-        .cursor_pointer()
-        .bg(color::accent())
-        .text_color(color::on_accent())
-        .text_size(text_size::SMALL)
-        .font_weight(FontWeight::BOLD)
-        .hover(|s| s.bg(color::accent().opacity(0.88)))
-        .on_click(on_click)
-        .child(label.into())
-}
-
 /// Outline / ghost button.
 pub fn ghost_button(
     id: impl Into<ElementId>,

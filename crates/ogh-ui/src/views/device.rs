@@ -1,11 +1,560 @@
-//! Device page (work in progress).
+//! Device page: tool rail, illustration with button hotspots and live
+//! lighting preview, and the spring-driven side panel.
+
+use std::time::Duration;
+
+use gpui_kit::assets::IconName;
+use gpui_kit::base::spring;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use crate::app::OpenGHubApp;
+use crate::app::{OpenGHubApp, Tool};
+use crate::i18n::t;
+use crate::mock::{Device, DeviceConfig, Effect, Side, ZoneLighting};
+use crate::theme::{color, glow, layout, motion, radius, space, text_size};
+use crate::widgets::{device_art, device_art_aspect, fit_art, icon, pill};
+
+const LABEL_COL: f32 = 190.0;
+const LABEL_GAP: f32 = 30.0;
+
+fn tool_icon(tool: Tool) -> IconName {
+    match tool {
+        Tool::Assignments => IconName::MousePointerClick,
+        Tool::Lighting => IconName::Lightbulb,
+        Tool::Sensitivity => IconName::Gauge,
+        Tool::Onboard => IconName::MemoryStick,
+        Tool::Camera => IconName::Aperture,
+        Tool::Settings => IconName::Settings,
+    }
+}
+
+/// The color a zone shows for a static frame (`phase` animates cycle and
+/// breathing effects).
+pub fn zone_color(z: &ZoneLighting, phase: f32) -> Option<Hsla> {
+    let level = z.brightness as f32 / 100.0;
+    match z.effect {
+        Effect::Off => None,
+        Effect::Fixed => Some(hsla(z.hue / 360.0, 0.85, 0.55, level)),
+        Effect::Breathing => {
+            let b = 0.15 + 0.85 * (0.5 - 0.5 * (phase * std::f32::consts::TAU).cos());
+            Some(hsla(z.hue / 360.0, 0.85, 0.55, level * b))
+        }
+        Effect::Cycle => Some(hsla(((z.hue / 360.0) + phase).fract(), 0.85, 0.55, level)),
+    }
+}
+
+/// A hotspot label positioned next to the illustration.
+struct PlacedLabel {
+    index: usize,
+    marker: (f32, f32),
+    label_y: f32,
+    side: Side,
+}
+
+/// Spreads labels on each side so they never overlap.
+fn place_labels(device: &Device, art_w: f32, art_h: f32) -> Vec<PlacedLabel> {
+    let mut placed = Vec::new();
+    for side in [Side::Left, Side::Right] {
+        let mut items: Vec<(usize, (f32, f32))> = device
+            .hotspots
+            .iter()
+            .enumerate()
+            .filter(|(_, h)| h.side == side)
+            .map(|(i, h)| (i, (LABEL_COL + h.marker.0 * art_w, h.marker.1 * art_h)))
+            .collect();
+        items.sort_by(|a, b| a.1.1.total_cmp(&b.1.1));
+        let mut last = f32::MIN;
+        for (index, marker) in items {
+            let y = marker.1.max(last + LABEL_GAP);
+            last = y;
+            placed.push(PlacedLabel { index, marker, label_y: y, side });
+        }
+    }
+    placed
+}
 
 impl OpenGHubApp {
-    pub fn render_device(&mut self, device_id: String, _seq: u64, _window: &mut Window, _cx: &mut Context<Self>) -> AnyElement {
-        div().size_full().p_8().child(device_id).into_any_element()
+    pub fn render_device(&mut self, device_id: String, seq: u64, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let Some(device) = self.store.device(&device_id).cloned() else {
+            return div()
+                .size_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_color(color::text_muted())
+                .child(t("HOME_DEVICE_NOT_CONNECTED"))
+                .into_any_element();
+        };
+        let Some(config) = self.store.config(&device_id) else {
+            return div().into_any_element();
+        };
+        let tools = self.tools_for(&device_id);
+        let (tool, last_tool) = self
+            .device_ui(&device_id)
+            .map(|u| (u.tool, u.last_tool))
+            .unwrap_or((None, Tool::Settings));
+
+        // Panel slide: one spring drives the panel offset and the stage inset.
+        let open = spring(
+            ElementId::NamedInteger("panel-open".into(), seq),
+            if tool.is_some() { 1.0 } else { 0.0 },
+            motion::spring_panel(),
+            window,
+            cx,
+        );
+        let panel_w = f32::from(layout::PANEL_WIDTH);
+
+        let rail = self.render_tool_rail(&device_id, &tools, tool, seq, window, cx);
+        let stage = self.render_stage(&device, &config, tool, open * panel_w, window, cx);
+        let panel = if open > 0.002 {
+            let content_tool = tool.unwrap_or(last_tool);
+            Some(self.render_panel(&device, &config, content_tool, open, window, cx))
+        } else {
+            None
+        };
+
+        div()
+            .size_full()
+            .flex()
+            .child(rail)
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .h_full()
+                    .overflow_hidden()
+                    .child(stage)
+                    .children(panel),
+            )
+            .into_any_element()
+    }
+
+    fn render_tool_rail(
+        &mut self,
+        device_id: &str,
+        tools: &[Tool],
+        selected: Option<Tool>,
+        seq: u64,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        const SLOT: f32 = 68.0;
+        let selected_index = selected.and_then(|s| tools.iter().position(|t| *t == s));
+        let indicator_y = spring(
+            ElementId::NamedInteger("rail-indicator".into(), seq),
+            selected_index.unwrap_or(0) as f32 * SLOT,
+            motion::spring_card().with_epsilon(0.2),
+            window,
+            cx,
+        );
+        let indicator_alpha = spring(
+            ElementId::NamedInteger("rail-indicator-alpha".into(), seq),
+            if selected_index.is_some() { 1.0 } else { 0.0 },
+            motion::spring_control(),
+            window,
+            cx,
+        );
+        div()
+            .relative()
+            .w(layout::TOOL_RAIL_WIDTH)
+            .h_full()
+            .flex_none()
+            .flex()
+            .flex_col()
+            .items_center()
+            .pt(space::LG)
+            .bg(color::bg())
+            .border_r_1()
+            .border_color(color::border())
+            .child(
+                div()
+                    .absolute()
+                    .left(px(0.))
+                    .top(px(f32::from(space::LG) + indicator_y + 14.0))
+                    .w(px(3.))
+                    .h(px(40.))
+                    .rounded(radius::PILL)
+                    .bg(color::accent().opacity(indicator_alpha.clamp(0.0, 1.0)))
+                    .shadow(glow(color::accent(), 0.6 * indicator_alpha)),
+            )
+            .children(tools.iter().enumerate().map(|(i, tool)| {
+                let tool = *tool;
+                let active = selected == Some(tool);
+                let id = device_id.to_string();
+                let tint = if active { color::accent() } else { color::text_secondary() };
+                div()
+                    .id(ElementId::NamedInteger("tool".into(), i as u64))
+                    .w_full()
+                    .h(px(SLOT))
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .justify_center()
+                    .gap(px(4.))
+                    .cursor_pointer()
+                    .text_color(tint)
+                    .hover(|s| s.bg(color::surface()))
+                    .on_click(cx.listener(move |this, _, _, cx| this.select_tool(&id, tool, cx)))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .size(px(34.))
+                            .rounded(radius::MD)
+                            .when(active, |d| d.bg(color::accent_soft()))
+                            .child(icon(tool_icon(tool), px(19.), tint)),
+                    )
+                    .child(
+                        div()
+                            .w_full()
+                            .px(px(4.))
+                            .text_center()
+                            .text_size(px(9.5))
+                            .line_height(px(11.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(tint)
+                            .child(t(tool.label_key()).to_uppercase()),
+                    )
+            }))
+    }
+
+    fn render_stage(
+        &mut self,
+        device: &Device,
+        config: &DeviceConfig,
+        tool: Option<Tool>,
+        inset_right: f32,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let viewport = window.viewport_size();
+        let stage_w = f32::from(viewport.width) - f32::from(layout::TOOL_RAIL_WIDTH) - inset_right;
+        let stage_h = f32::from(viewport.height) - f32::from(layout::TOP_BAR_HEIGHT) - 120.0;
+        let show_labels = !device.hotspots.is_empty()
+            && matches!(tool, None | Some(Tool::Assignments));
+        let side_cols = if show_labels { 2.0 * LABEL_COL } else { 0.0 };
+        let (art_w, art_h) = fit_art(
+            device_art_aspect(device.device_type),
+            (stage_w - side_cols - 48.0).max(160.0),
+            stage_h.clamp(200.0, 560.0),
+        );
+        let col = if show_labels { LABEL_COL } else { 0.0 };
+
+        let header = div()
+            .flex()
+            .items_center()
+            .gap(space::MD)
+            .child(
+                div()
+                    .text_size(text_size::DISPLAY)
+                    .font_weight(FontWeight::BOLD)
+                    .child(device.display_name.clone()),
+            )
+            .child(pill(t(device.connection.label_key()), color::accent()))
+            .when_some(device.battery, |d, b| {
+                d.child(pill(
+                    format!("{b}%"),
+                    if b < 20 && !device.charging { color::warning() } else { color::text_secondary() },
+                ))
+            })
+            .when(device.onboard_mode, |d| {
+                d.child(pill(t("CONFIGURATION_SETTINGS_ONBOARD_MODE"), color::warning()))
+            });
+
+        let mut art = div()
+            .relative()
+            .w(px(art_w + 2.0 * col))
+            .h(px(art_h))
+            .flex_none();
+
+        // Live lighting preview under the illustration.
+        let reduce = cx.reduce_motion();
+        for (zi, spot) in device.capabilities.lighting_zones.iter().enumerate() {
+            let Some(z) = config.lighting.iter().find(|l| l.zone == spot.zone).cloned() else {
+                continue;
+            };
+            let Some(base) = zone_color(&z, 0.0) else {
+                continue;
+            };
+            let w = spot.size.0 * art_w;
+            let h = spot.size.1 * art_h;
+            let x = col + spot.center.0 * art_w - w / 2.0;
+            let y = spot.center.1 * art_h - h / 2.0;
+            let blob = div()
+                .absolute()
+                .left(px(x))
+                .top(px(y))
+                .w(px(w))
+                .h(px(h))
+                .rounded(radius::PILL)
+                .bg(base.opacity(0.55))
+                .shadow(glow(base, 1.3));
+            let animated = matches!(z.effect, Effect::Cycle | Effect::Breathing) && !reduce;
+            if animated {
+                let key = format!("zone-{}-{zi}-{:?}-{}-{}", device.id, z.effect, z.period_ms, z.hue as u32);
+                let z2 = z.clone();
+                art = art.child(
+                    blob.with_animation(
+                        SharedString::from(key),
+                        Animation::new(Duration::from_millis(z.period_ms as u64)).repeat(),
+                        move |el, phase| match zone_color(&z2, phase) {
+                            Some(c) => el.bg(c.opacity(0.55)).shadow(glow(c, 1.3)),
+                            None => el,
+                        },
+                    ),
+                );
+            } else {
+                art = art.child(blob);
+            }
+        }
+
+        art = art.child(
+            img(device_art(device.device_type))
+                .absolute()
+                .left(px(col))
+                .top_0()
+                .w(px(art_w))
+                .h(px(art_h)),
+        );
+
+        if !device.hotspots.is_empty() && matches!(tool, None | Some(Tool::Assignments)) {
+            art = self.render_hotspots(device, art, art_w, art_h, col, show_labels, window, cx);
+        }
+
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .h_full()
+            .w(px(stage_w.max(200.0)))
+            .flex()
+            .flex_col()
+            .px(space::XXL)
+            .pt(space::XL)
+            .gap(space::LG)
+            .child(header)
+            .child(div().flex_1().flex().items_center().justify_center().child(art))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn render_hotspots(
+        &mut self,
+        device: &Device,
+        mut art: Div,
+        art_w: f32,
+        art_h: f32,
+        col: f32,
+        show_labels: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let selected = self.device_ui(&device.id).and_then(|u| u.selected_slot);
+        let reduce = cx.reduce_motion();
+        let placed = place_labels(device, art_w, art_h);
+        for pl in placed {
+            let Some(h) = device.hotspots.get(pl.index).cloned() else {
+                continue;
+            };
+            let slot = h.slot;
+            let is_selected = selected == Some(slot);
+            let hovered = self.hovered_hotspot == Some(slot);
+            let grow = spring(
+                SharedString::from(format!("hotspot-{}-{slot}", device.id)),
+                if hovered || is_selected { 1.0 } else { 0.0 },
+                motion::spring_control(),
+                window,
+                cx,
+            );
+            let (mx, my) = pl.marker;
+            let tint = if is_selected { color::accent() } else { color::text_secondary().blend(color::accent().opacity(grow * 0.8)) };
+
+            if show_labels {
+                let card_name = self
+                    .store
+                    .assigned_card(device, &h)
+                    .map(|c| t(&c.name))
+                    .unwrap_or_default();
+                let ly = pl.label_y;
+                let (lx0, lx1) = match pl.side {
+                    Side::Left => (col - 12.0, mx),
+                    Side::Right => (mx, col + art_w + 12.0),
+                };
+                let line_tint = tint.opacity(0.35 + 0.45 * grow.min(1.0));
+                // Leader line: horizontal at label height, then vertical to the marker.
+                art = art.child(
+                    div()
+                        .absolute()
+                        .left(px(lx0.min(lx1)))
+                        .top(px(ly))
+                        .w(px((lx1 - lx0).abs()))
+                        .h(px(1.))
+                        .bg(line_tint),
+                );
+                if (ly - my).abs() > 1.0 {
+                    art = art.child(
+                        div()
+                            .absolute()
+                            .left(px(mx))
+                            .top(px(my.min(ly)))
+                            .w(px(1.))
+                            .h(px((ly - my).abs()))
+                            .bg(line_tint),
+                    );
+                }
+                let device_id = device.id.clone();
+                let label = div()
+                    .id(SharedString::from(format!("hotspot-label-{slot}")))
+                    .absolute()
+                    .top(px(ly - 13.0))
+                    .w(px(col - 16.0))
+                    .h(px(26.))
+                    .flex()
+                    .items_center()
+                    .px(space::SM)
+                    .rounded(radius::SM)
+                    .cursor_pointer()
+                    .border_1()
+                    .border_color(if is_selected { color::accent().opacity(0.6) } else { color::border() })
+                    .bg(if is_selected { color::accent_soft() } else { color::surface().opacity(0.85) })
+                    .text_size(text_size::SMALL)
+                    .text_color(if is_selected { color::accent() } else { color::text() })
+                    .overflow_hidden()
+                    .map(|d| match pl.side {
+                        Side::Left => d.left(px(0.)).justify_end(),
+                        Side::Right => d.left(px(col + art_w + 16.0)),
+                    })
+                    .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
+                        this.hovered_hotspot = if *hovered { Some(slot) } else { None };
+                        cx.notify();
+                    }))
+                    .on_click(cx.listener(move |this, _, _, cx| this.select_hotspot(&device_id, slot, cx)))
+                    .child(div().truncate().child(card_name));
+                art = art.child(label);
+            }
+
+            // Marker with a breathing halo when selected.
+            let size = 12.0 + 6.0 * grow;
+            let device_id = device.id.clone();
+            let mut marker = div()
+                .id(SharedString::from(format!("hotspot-{slot}")))
+                .absolute()
+                .left(px(mx - size / 2.0))
+                .top(px(my - size / 2.0))
+                .size(px(size))
+                .rounded(radius::PILL)
+                .cursor_pointer()
+                .bg(if is_selected { color::accent() } else { color::bg() })
+                .border_2()
+                .border_color(tint)
+                .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
+                    this.hovered_hotspot = if *hovered { Some(slot) } else { None };
+                    cx.notify();
+                }))
+                .on_click(cx.listener(move |this, _, _, cx| this.select_hotspot(&device_id, slot, cx)));
+            if !is_selected {
+                marker = marker.shadow(glow(color::accent(), 0.5 * grow));
+            }
+            if is_selected && !reduce {
+                art = art.child(marker.with_animation(
+                    SharedString::from(format!("breathe-{slot}")),
+                    Animation::new(motion::BREATHE).repeat(),
+                    |el, phase| {
+                        let s = 0.5 - 0.5 * (phase * std::f32::consts::TAU).cos();
+                        el.shadow(glow(color::accent(), 0.4 + 0.8 * s))
+                    },
+                ));
+            } else {
+                art = art.child(marker.when(is_selected, |m| m.shadow(glow(color::accent(), 0.8))));
+            }
+        }
+        art
+    }
+
+    pub fn select_hotspot(&mut self, device_id: &str, slot: &'static str, cx: &mut Context<Self>) {
+        if let Some(ui) = self.device_ui_mut(device_id) {
+            ui.selected_slot = Some(slot);
+            ui.tool = Some(Tool::Assignments);
+            ui.last_tool = Tool::Assignments;
+        }
+        cx.notify();
+    }
+
+    fn render_panel(
+        &mut self,
+        device: &Device,
+        config: &DeviceConfig,
+        tool: Tool,
+        open: f32,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let panel_w = f32::from(layout::PANEL_WIDTH);
+        let body: AnyElement = match tool {
+            Tool::Assignments => self.render_assignments_panel(device, window, cx),
+            Tool::Lighting => self.render_lighting_panel(device, config, window, cx),
+            Tool::Sensitivity => self.render_dpi_panel(device, config, window, cx),
+            Tool::Onboard => self.render_onboard_panel(device, cx),
+            Tool::Camera => self.render_camera_panel(config, window, cx),
+            Tool::Settings => self.render_device_settings_panel(device, cx),
+        };
+        let device_id = device.id.clone();
+        div()
+            .id("tool-panel")
+            .absolute()
+            .top_0()
+            .bottom_0()
+            .right(px(-(1.0 - open) * (panel_w + 24.0)))
+            .w(px(panel_w))
+            .flex()
+            .flex_col()
+            .bg(color::surface())
+            .border_l_1()
+            .border_color(color::border())
+            .shadow(crate::theme::elevation())
+            .opacity(open.clamp(0.0, 1.0))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .px(space::XL)
+                    .py(space::LG)
+                    .border_b_1()
+                    .border_color(color::border())
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(space::SM)
+                            .child(icon(tool_icon(tool), px(18.), color::accent()))
+                            .child(
+                                div()
+                                    .text_size(text_size::LARGE)
+                                    .font_weight(FontWeight::BOLD)
+                                    .child(t(tool.label_key())),
+                            ),
+                    )
+                    .child(crate::widgets::icon_button(
+                        "panel-close",
+                        IconName::X,
+                        false,
+                        cx.listener(move |this, _, _, cx| {
+                            if let Some(ui) = this.device_ui_mut(&device_id) {
+                                ui.tool = None;
+                            }
+                            cx.notify();
+                        }),
+                    )),
+            )
+            .child(
+                div()
+                    .id("tool-panel-body")
+                    .flex_1()
+                    .overflow_y_scroll()
+                    .px(space::XL)
+                    .py(space::LG)
+                    .child(body),
+            )
     }
 }

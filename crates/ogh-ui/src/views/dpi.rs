@@ -1,1 +1,364 @@
-//! Work in progress.
+//! Sensitivity (DPI) panel: up to five levels on one draggable track,
+//! default level, DPI shift and report rate.
+
+use gpui_kit::assets::IconName;
+use gpui_kit::base::spring;
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use crate::app::{DragTarget, OpenGHubApp};
+use crate::i18n::{t, t_args};
+use crate::mock::{Device, DeviceConfig, default_config, snap_dpi};
+use crate::theme::{color, glow, motion, radius, space, text_size};
+use crate::widgets::{
+    Segment, SliderId, TrackStyle, bounds_probe, caption, ghost_button, icon, section, segmented,
+    value_slider,
+};
+
+impl OpenGHubApp {
+    pub fn render_dpi_panel(
+        &mut self,
+        device: &Device,
+        config: &DeviceConfig,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let (Some(caps), Some(mouse)) = (device.capabilities.dpi.clone(), config.mouse.clone()) else {
+            return div().into_any_element();
+        };
+        let device_id = device.id.clone();
+        let selected = self
+            .device_ui(&device_id)
+            .map(|u| u.dpi_selected)
+            .unwrap_or(0)
+            .min(mouse.dpi_levels.len().saturating_sub(1));
+        let range = (caps.max - caps.min) as f32;
+        let frac = |v: u32| (v.saturating_sub(caps.min)) as f32 / range;
+        let drag = self.drag;
+
+        // ── the shared track with one marker per level ──
+        let mut track = div()
+            .relative()
+            .w_full()
+            .h(px(64.))
+            .cursor(CursorStyle::PointingHand)
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |this, ev: &MouseDownEvent, _, cx| {
+                    this.begin_drag(DragTarget::DpiLevel(selected), ev.position, cx)
+                }),
+            )
+            .child(bounds_probe(SliderId::DpiTrack, &self.bounds))
+            .child(
+                div()
+                    .absolute()
+                    .left_0()
+                    .right_0()
+                    .top(px(38.))
+                    .h(px(4.))
+                    .rounded(radius::PILL)
+                    .bg(color::surface_3()),
+            );
+        for (i, value) in mouse.dpi_levels.iter().enumerate() {
+            let dragging = drag == Some(DragTarget::DpiLevel(i));
+            let f = spring(
+                ElementId::NamedInteger("dpi-marker".into(), i as u64),
+                frac(*value),
+                motion::spring_value().with_travel(!dragging),
+                window,
+                cx,
+            )
+            .clamp(0.0, 1.0);
+            let is_sel = i == selected;
+            let is_default = i == mouse.default_index;
+            let tint = if is_sel { color::accent() } else { color::text_secondary() };
+            track = track.child(
+                div()
+                    .id(ElementId::NamedInteger("dpi-marker-hit".into(), i as u64))
+                    .absolute()
+                    .left(relative(f))
+                    .ml(px(-14.))
+                    .top(px(4.))
+                    .w(px(28.))
+                    .h(px(46.))
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .gap(px(4.))
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |this, ev: &MouseDownEvent, _, cx| {
+                            cx.stop_propagation();
+                            this.begin_drag(DragTarget::DpiLevel(i), ev.position, cx)
+                        }),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .size(px(20.))
+                            .rounded(radius::PILL)
+                            .text_size(px(10.))
+                            .font_weight(FontWeight::BOLD)
+                            .when(is_sel, |d| d.bg(color::accent()).text_color(color::on_accent()))
+                            .when(!is_sel, |d| {
+                                d.bg(color::surface_3()).text_color(color::text_secondary())
+                            })
+                            .shadow(glow(color::accent(), if dragging { 1.0 } else if is_sel { 0.5 } else { 0.0 }))
+                            .child((i + 1).to_string()),
+                    )
+                    .child(div().w(px(2.)).h(px(14.)).rounded(radius::PILL).bg(tint))
+                    .when(is_default, |d| {
+                        d.child(div().size(px(6.)).rounded(radius::PILL).bg(color::accent()))
+                    }),
+            );
+        }
+        let scale = div()
+            .flex()
+            .justify_between()
+            .text_size(text_size::CAPTION)
+            .text_color(color::text_muted())
+            .children(
+                [caps.min, 6400, 12800, 19200, caps.max]
+                    .into_iter()
+                    .map(|v| div().child(v.to_string())),
+            );
+
+        // ── level list ──
+        let levels = mouse.dpi_levels.clone();
+        let can_remove = levels.len() > 1;
+        let list = div().flex().flex_col().gap(space::XS).children(levels.iter().enumerate().map(|(i, v)| {
+            let is_sel = i == selected;
+            let is_default = i == mouse.default_index;
+            let id_sel = device_id.clone();
+            let id_def = device_id.clone();
+            let id_minus = device_id.clone();
+            let id_plus = device_id.clone();
+            let id_del = device_id.clone();
+            let caps_m = caps.clone();
+            let caps_p = caps.clone();
+            div()
+                .id(ElementId::NamedInteger("dpi-row".into(), i as u64))
+                .flex()
+                .items_center()
+                .gap(space::SM)
+                .px(space::SM)
+                .py(px(6.))
+                .rounded(radius::MD)
+                .cursor_pointer()
+                .border_1()
+                .border_color(if is_sel { color::accent().opacity(0.45) } else { color::border() })
+                .bg(if is_sel { color::accent_soft() } else { color::bg_raised() })
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if let Some(ui) = this.device_ui_mut(&id_sel) {
+                        ui.dpi_selected = i;
+                    }
+                    cx.notify();
+                }))
+                .child(
+                    div()
+                        .id(ElementId::NamedInteger("dpi-default".into(), i as u64))
+                        .cursor_pointer()
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            cx.stop_propagation();
+                            if let Some(m) = this.store.config_mut(&id_def).and_then(|c| c.mouse.as_mut()) {
+                                m.default_index = i;
+                            }
+                            cx.notify();
+                        }))
+                        .child(icon(
+                            IconName::Star,
+                            px(14.),
+                            if is_default { color::accent() } else { color::text_disabled() },
+                        )),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .text_size(text_size::SMALL)
+                        .text_color(color::text_secondary())
+                        .child(t_args("OGH_DPI_LEVEL", &[("N", &(i + 1).to_string())])),
+                )
+                .child(stepper_button(("dpi-minus", i), IconName::Minus, cx.listener(move |this, _, _, cx| {
+                    cx.stop_propagation();
+                    if let Some(m) = this.store.config_mut(&id_minus).and_then(|c| c.mouse.as_mut()) {
+                        if let Some(l) = m.dpi_levels.get_mut(i) {
+                            *l = snap_dpi(*l as f32 - caps_m.step as f32, &caps_m);
+                        }
+                    }
+                    cx.notify();
+                })))
+                .child(
+                    div()
+                        .w(px(64.))
+                        .text_center()
+                        .text_size(text_size::BODY)
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(if is_sel { color::accent() } else { color::text() })
+                        .child(v.to_string()),
+                )
+                .child(stepper_button(("dpi-plus", i), IconName::Plus, cx.listener(move |this, _, _, cx| {
+                    cx.stop_propagation();
+                    if let Some(m) = this.store.config_mut(&id_plus).and_then(|c| c.mouse.as_mut()) {
+                        if let Some(l) = m.dpi_levels.get_mut(i) {
+                            *l = snap_dpi(*l as f32 + caps_p.step as f32, &caps_p);
+                        }
+                    }
+                    cx.notify();
+                })))
+                .when(can_remove, |d| {
+                    d.child(stepper_button(("dpi-del", i), IconName::X, cx.listener(move |this, _, _, cx| {
+                        cx.stop_propagation();
+                        if let Some(m) = this.store.config_mut(&id_del).and_then(|c| c.mouse.as_mut()) {
+                            if m.dpi_levels.len() > 1 && i < m.dpi_levels.len() {
+                                m.dpi_levels.remove(i);
+                                if m.default_index >= m.dpi_levels.len() || m.default_index > i {
+                                    m.default_index = m.default_index.saturating_sub(1).min(m.dpi_levels.len() - 1);
+                                }
+                            }
+                        }
+                        if let Some(ui) = this.device_ui_mut(&id_del) {
+                            ui.dpi_selected = ui.dpi_selected.saturating_sub(1);
+                        }
+                        cx.notify();
+                    })))
+                })
+        }));
+        let id_add = device_id.clone();
+        let caps_add = caps.clone();
+        let add = (levels.len() < caps.max_levels).then(|| {
+            ghost_button("dpi-add", t("OGH_ADD_LEVEL"), cx.listener(move |this, _, _, cx| {
+                let mut new_index = None;
+                if let Some(m) = this.store.config_mut(&id_add).and_then(|c| c.mouse.as_mut()) {
+                    let last = m.dpi_levels.iter().copied().max().unwrap_or(caps_add.default_dpi);
+                    m.dpi_levels.push(snap_dpi(last as f32 + 800.0, &caps_add));
+                    new_index = Some(m.dpi_levels.len() - 1);
+                }
+                if let (Some(n), Some(ui)) = (new_index, this.device_ui_mut(&id_add)) {
+                    ui.dpi_selected = n;
+                }
+                cx.notify();
+            }))
+        });
+
+        // ── DPI shift ──
+        let shift_frac = frac(mouse.shift_dpi);
+        let shift = value_slider(
+            SliderId::ShiftDpi,
+            shift_frac,
+            drag == Some(DragTarget::Slider(SliderId::ShiftDpi)),
+            TrackStyle::Fill,
+            color::text(),
+            &self.bounds,
+            cx.listener(|this, ev: &MouseDownEvent, _, cx| {
+                this.begin_drag(DragTarget::Slider(SliderId::ShiftDpi), ev.position, cx)
+            }),
+            window,
+            cx,
+        );
+
+        // ── report rate ──
+        let rates = caps.report_rates.clone();
+        let rate_segments = rates
+            .iter()
+            .map(|r| {
+                let r = *r;
+                let id = device_id.clone();
+                Segment {
+                    label: format!("{r} Hz").into(),
+                    selected: mouse.report_rate == r,
+                    on_click: Box::new(cx.listener(move |this, _, _, cx| {
+                        if let Some(m) = this.store.config_mut(&id).and_then(|c| c.mouse.as_mut()) {
+                            m.report_rate = r;
+                        }
+                        cx.notify();
+                    })),
+                }
+            })
+            .collect();
+
+        let id_reset = device_id.clone();
+        div()
+            .flex()
+            .flex_col()
+            .gap(space::XL)
+            .child(
+                div()
+                    .text_size(text_size::SMALL)
+                    .text_color(color::text_muted())
+                    .child(t("DEVICE_DPI_PANEL_INTRODUCTION")),
+            )
+            .child(
+                section(t("DEVICE_DPI_LEVELS_HEADER"))
+                    .child(track)
+                    .child(scale)
+                    .child(
+                        div()
+                            .text_size(text_size::CAPTION)
+                            .text_color(color::text_muted())
+                            .child(t_args(
+                                "OGH_DPI_RANGE",
+                                &[
+                                    ("MIN", &caps.min.to_string()),
+                                    ("MAX", &caps.max.to_string()),
+                                    ("STEP", &caps.step.to_string()),
+                                ],
+                            )),
+                    )
+                    .child(list)
+                    .children(add),
+            )
+            .child(
+                section(t("DEVICE_DPI_PANEL_DPI_SHIFT"))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(space::MD)
+                            .child(div().flex_1().child(shift))
+                            .child(
+                                div()
+                                    .w(px(64.))
+                                    .text_right()
+                                    .font_weight(FontWeight::BOLD)
+                                    .child(mouse.shift_dpi.to_string()),
+                            ),
+                    ),
+            )
+            .child(section(t("DEVICE_SETTINGS_ONBOARD_REPORT_RATE")).child(segmented("report-rate", rate_segments)))
+            .child(
+                div().flex().child(ghost_button(
+                    "dpi-restore",
+                    t("DEVICE_DPI_PANEL_RESTORE_DEFAULT_BUTTON"),
+                    cx.listener(move |this, _, _, cx| {
+                        let defaults = this.store.device(&id_reset).map(default_config);
+                        if let (Some(d), Some(c)) = (defaults, this.store.config_mut(&id_reset)) {
+                            c.mouse = d.mouse;
+                        }
+                        cx.notify();
+                    }),
+                )),
+            )
+            .child(caption(""))
+            .into_any_element()
+    }
+}
+
+fn stepper_button(
+    id: (&'static str, usize),
+    name: IconName,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    div()
+        .id(ElementId::NamedInteger(id.0.into(), id.1 as u64))
+        .flex()
+        .items_center()
+        .justify_center()
+        .size(px(24.))
+        .rounded(radius::SM)
+        .cursor_pointer()
+        .hover(|s| s.bg(color::surface_3()))
+        .on_click(on_click)
+        .child(icon(name, px(14.), color::text_secondary()))
+}
