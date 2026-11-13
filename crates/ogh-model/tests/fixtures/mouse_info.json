@@ -1,0 +1,22 @@
+{
+ "@type": "type.googleapis.com/logi.protocol.mouse.Info",
+ "reportRates": {
+  "rates": [
+   1000,
+   500,
+   250,
+   125
+  ],
+  "wirelessRates": []
+ },
+ "dpiInfo": {
+  "range": {
+   "min": 100,
+   "max": 25600,
+   "steps": 50,
+   "maxLevels": 0
+  },
+  "defaultDpi": 1000
+ },
+ "isBunnyHoppingSupported": false
+}

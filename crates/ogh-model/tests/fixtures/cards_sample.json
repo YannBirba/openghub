@@ -1,0 +1,1765 @@
+{
+ "@type": "type.googleapis.com/logi.protocol.cards.Card.FilteredCollection",
+ "cards": [
+  {
+   "id": "0f82f693-5b78-4cf5-867e-014300000000",
+   "name": "F10",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "KEYSTROKE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "F10",
+    "onboardable": false,
+    "targetSignatures": [],
+    "keystroke": {
+     "code": 67,
+     "modifiers": [],
+     "displayCharacter": ""
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-010601000000",
+   "name": "SYSTEM_WINDOWS_COPY",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Editing",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "KEYSTROKE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "CTRL + C",
+    "onboardable": false,
+    "targetSignatures": [],
+    "keystroke": {
+     "code": 6,
+     "modifiers": [
+      224
+     ],
+     "displayCharacter": ""
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-010f08000000",
+   "name": "LOCK_SCREEN_WIN",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "OS",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "KEYSTROKE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "WINDOWS GAUCHE + L",
+    "onboardable": false,
+    "targetSignatures": [],
+    "keystroke": {
+     "code": 15,
+     "modifiers": [
+      227
+     ],
+     "displayCharacter": ""
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-020100000000",
+   "name": "PRIMARY_CLICK",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Mouse",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "MOUSE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "MB1",
+    "onboardable": false,
+    "targetSignatures": [],
+    "mouse": {
+     "action": "BUTTON",
+     "hidUsage": 1
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-020400000000",
+   "name": "BACK",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Mouse",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "MOUSE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "MB4",
+    "onboardable": false,
+    "targetSignatures": [],
+    "mouse": {
+     "action": "BUTTON",
+     "hidUsage": 4
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-040300000000",
+   "name": "DPI_SHIFT",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Mouse",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "MOUSE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": false,
+    "targetSignatures": [],
+    "mouse": {
+     "action": "DPI_SHIFT",
+     "hidUsage": 0
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-040900000000",
+   "name": "WHEEL_UP",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Mouse",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "MOUSE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": false,
+    "targetSignatures": [],
+    "mouse": {
+     "action": "WHEEL_UP",
+     "hidUsage": 0
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-040800000000",
+   "name": "BUTTON_DOUBLE_CLICK",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Mouse",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "MOUSE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": false,
+    "targetSignatures": [],
+    "mouse": {
+     "action": "BUTTON_DOUBLE_CLICK",
+     "hidUsage": 0
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-030100000000",
+   "name": "MEDIA_PLAY_PAUSE",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Media",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "MEDIA",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": false,
+    "targetSignatures": [],
+    "media": {
+     "usage": "PLAY_PAUSE"
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-030500000000",
+   "name": "NEXT_TRACK",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Media",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "MEDIA",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": false,
+    "targetSignatures": [],
+    "media": {
+     "usage": "NEXT_TRACK"
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-060800000000",
+   "name": "BASS_DECREASE",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Audio",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "AUDIO",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": false,
+    "targetSignatures": [],
+    "audio": {
+     "action": "BASS_DECREASE",
+     "audioDeviceOnly": false,
+     "deviceSlotPrefix": ""
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-060200000000",
+   "name": "MUTE_MICROPHONE",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Audio",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "AUDIO",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": false,
+    "targetSignatures": [],
+    "audio": {
+     "action": "MUTE_MICROPHONE",
+     "audioDeviceOnly": false,
+     "deviceSlotPrefix": ""
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-070100000000",
+   "name": "CYCLE_FIRMWARE_BRIGHTNESS",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Lighting",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "LIGHTING",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": false,
+    "targetSignatures": [],
+    "lighting": {
+     "action": "CYCLE_FIRMWARE_BRIGHTNESS",
+     "firmwareLightingAction": true
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-070200000000",
+   "name": "CYCLE_SOFTWARE_BRIGHTNESS",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Lighting",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "LIGHTING",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": false,
+    "targetSignatures": [],
+    "lighting": {
+     "action": "CYCLE_SOFTWARE_BRIGHTNESS",
+     "firmwareLightingAction": false
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-080100000000",
+   "name": "CYCLE_GHUB_PROFILE",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "GHUB",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "GHUB",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": false,
+    "targetSignatures": [],
+    "ghub": {
+     "action": "CYCLE_GHUB_PROFILE"
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-090100000000",
+   "name": "PROFILE_CYCLE",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Device",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "DEVICE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": false,
+    "targetSignatures": [],
+    "device": {
+     "action": "PROFILE_CYCLE"
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-090500000000",
+   "name": "G_SHIFT",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Device",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "DEVICE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": false,
+    "targetSignatures": [],
+    "device": {
+     "action": "G_SHIFT"
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-090600000000",
+   "name": "BATTERY_LIFE",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Device",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "DEVICE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": false,
+    "targetSignatures": [],
+    "device": {
+     "action": "BATTERY_LIFE"
+    }
+   }
+  },
+  {
+   "id": "0f82f693-5b78-4cf5-867e-090700000000",
+   "name": "G_SHIFT_DEFAULT",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Device",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "DEVICE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": false,
+    "targetSignatures": [],
+    "device": {
+     "action": "G_SHIFT_DEFAULT"
+    }
+   }
+  },
+  {
+   "id": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+   "name": "",
+   "attribute": "INVALID",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": ""
+  },
+  {
+   "id": "00cb72f2-ee08-4255-82a8-b5b5c1d99559",
+   "name": "Undo",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Editing",
+   "readOnly": true,
+   "applicationId": "420fd454-0c36-499d-bde4-146823b16147",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "KEYSTROKE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "CTRL + W",
+    "onboardable": false,
+    "targetSignatures": [],
+    "keystroke": {
+     "code": 29,
+     "modifiers": [
+      224
+     ],
+     "displayCharacter": ""
+    }
+   }
+  },
+  {
+   "id": "affe7a2b-9196-4419-99fc-6f19bca5edbc",
+   "name": "Open Emoji Panel",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Windows",
+   "readOnly": true,
+   "applicationId": "420fd454-0c36-499d-bde4-146823b16147",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "KEYSTROKE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "WINDOWS GAUCHE + :",
+    "onboardable": false,
+    "targetSignatures": [],
+    "keystroke": {
+     "code": 55,
+     "modifiers": [
+      227
+     ],
+     "displayCharacter": ""
+    }
+   }
+  },
+  {
+   "id": "db6d282e-9056-494c-bf18-5cac0063c9b6",
+   "name": "Drop Weapon",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Weapons",
+   "readOnly": true,
+   "applicationId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "KEYSTROKE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "G",
+    "onboardable": false,
+    "targetSignatures": [],
+    "keystroke": {
+     "code": 10,
+     "modifiers": [],
+     "displayCharacter": ""
+    }
+   }
+  },
+  {
+   "id": "d58bbe84-039b-4408-88e6-f75098db685c",
+   "name": "Jump",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "Movement",
+   "readOnly": true,
+   "applicationId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "KEYSTROKE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "ESPACE",
+    "onboardable": false,
+    "targetSignatures": [],
+    "keystroke": {
+     "code": 44,
+     "modifiers": [],
+     "displayCharacter": ""
+    }
+   }
+  },
+  {
+   "id": "fb97dfdc-e4a2-4aff-b384-97b9771d8d0d",
+   "name": "rod",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "",
+   "readOnly": false,
+   "applicationId": "1cffb50f-5c57-4ab5-a522-143a6969fe4e",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "SEQUENCE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": true,
+    "targetSignatures": [],
+    "sequence": {
+     "simpleSequence": {
+      "components": [
+       {
+        "keyboard": {
+         "hidUsage": "31",
+         "isDown": true,
+         "displayName": "é"
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "delay": {
+         "durationMs": 0
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "keyboard": {
+         "hidUsage": "31",
+         "isDown": false,
+         "displayName": "é"
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "mouseMacro": {
+         "action": "BUTTON",
+         "hidUsage": 2
+        },
+        "type": "MOUSE",
+        "name": "SECONDARY_CLICK"
+       },
+       {
+        "delay": {
+         "durationMs": 155
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "keyboard": {
+         "hidUsage": "30",
+         "isDown": true,
+         "displayName": "&"
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "delay": {
+         "durationMs": 0
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "keyboard": {
+         "hidUsage": "30",
+         "isDown": false,
+         "displayName": "&"
+        },
+        "type": "INVALID",
+        "name": ""
+       }
+      ],
+      "interruptible": false
+     },
+     "pressSequence": {
+      "components": [],
+      "interruptible": false
+     },
+     "heldSequence": {
+      "components": [],
+      "interruptible": false
+     },
+     "releaseSequence": {
+      "components": [],
+      "interruptible": false
+     },
+     "toggleSequence": {
+      "components": [],
+      "interruptible": false
+     },
+     "useDefaultDelay": false,
+     "defaultDelay": 50,
+     "useToggleActions": false,
+     "useSimpleActions": true,
+     "useRepeatActions": false,
+     "showUpDown": true
+    }
+   }
+  },
+  {
+   "id": "41cca7e5-2e82-48c7-8d92-4c978f776004",
+   "name": "Voice",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "",
+   "readOnly": false,
+   "applicationId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "SEQUENCE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": false,
+    "targetSignatures": [],
+    "sequence": {
+     "simpleSequence": {
+      "components": [],
+      "interruptible": false
+     },
+     "pressSequence": {
+      "components": [],
+      "interruptible": false
+     },
+     "heldSequence": {
+      "components": [
+       {
+        "keyboard": {
+         "hidUsage": "58",
+         "isDown": true,
+         "displayName": "F1"
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "delay": {
+         "durationMs": 1
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "keyboard": {
+         "hidUsage": "58",
+         "isDown": false,
+         "displayName": "F1"
+        },
+        "type": "INVALID",
+        "name": ""
+       }
+      ],
+      "interruptible": false
+     },
+     "releaseSequence": {
+      "components": [],
+      "interruptible": false
+     },
+     "toggleSequence": {
+      "components": [],
+      "interruptible": false
+     },
+     "useDefaultDelay": false,
+     "defaultDelay": 50,
+     "useToggleActions": false,
+     "useSimpleActions": false,
+     "useRepeatActions": true,
+     "showUpDown": true
+    }
+   }
+  },
+  {
+   "id": "b544f638-e321-40e7-8881-134d6171de23",
+   "name": "CTRL + F5",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "",
+   "readOnly": false,
+   "applicationId": "420fd454-0c36-499d-bde4-146823b16147",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "SEQUENCE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": true,
+    "targetSignatures": [],
+    "sequence": {
+     "simpleSequence": {
+      "components": [
+       {
+        "keyboard": {
+         "hidUsage": "224",
+         "isDown": true,
+         "displayName": "CTRL"
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "delay": {
+         "durationMs": 0
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "keyboard": {
+         "hidUsage": "62",
+         "isDown": true,
+         "displayName": "F5"
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "delay": {
+         "durationMs": 0
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "keyboard": {
+         "hidUsage": "62",
+         "isDown": false,
+         "displayName": "F5"
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "delay": {
+         "durationMs": 0
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "keyboard": {
+         "hidUsage": "224",
+         "isDown": false,
+         "displayName": "CTRL"
+        },
+        "type": "INVALID",
+        "name": ""
+       }
+      ],
+      "interruptible": false
+     },
+     "pressSequence": {
+      "components": [],
+      "interruptible": false
+     },
+     "heldSequence": {
+      "components": [],
+      "interruptible": false
+     },
+     "releaseSequence": {
+      "components": [],
+      "interruptible": false
+     },
+     "toggleSequence": {
+      "components": [],
+      "interruptible": false
+     },
+     "useDefaultDelay": false,
+     "defaultDelay": 50,
+     "useToggleActions": false,
+     "useSimpleActions": true,
+     "useRepeatActions": false,
+     "showUpDown": true
+    }
+   }
+  },
+  {
+   "id": "4daca66c-5b7f-49ae-97f3-74a073aea5fc",
+   "name": "CTRL + F5",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "",
+   "readOnly": false,
+   "applicationId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "SEQUENCE",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": true,
+    "targetSignatures": [],
+    "sequence": {
+     "simpleSequence": {
+      "components": [
+       {
+        "keyboard": {
+         "hidUsage": "224",
+         "isDown": true,
+         "displayName": "CTRL"
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "delay": {
+         "durationMs": 0
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "keyboard": {
+         "hidUsage": "62",
+         "isDown": true,
+         "displayName": "F5"
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "delay": {
+         "durationMs": 0
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "keyboard": {
+         "hidUsage": "62",
+         "isDown": false,
+         "displayName": "F5"
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "delay": {
+         "durationMs": 0
+        },
+        "type": "INVALID",
+        "name": ""
+       },
+       {
+        "keyboard": {
+         "hidUsage": "224",
+         "isDown": false,
+         "displayName": "CTRL"
+        },
+        "type": "INVALID",
+        "name": ""
+       }
+      ],
+      "interruptible": false
+     },
+     "pressSequence": {
+      "components": [],
+      "interruptible": false
+     },
+     "heldSequence": {
+      "components": [],
+      "interruptible": false
+     },
+     "releaseSequence": {
+      "components": [],
+      "interruptible": false
+     },
+     "toggleSequence": {
+      "components": [],
+      "interruptible": false
+     },
+     "useDefaultDelay": false,
+     "defaultDelay": 50,
+     "useToggleActions": false,
+     "useSimpleActions": true,
+     "useRepeatActions": false,
+     "showUpDown": true
+    }
+   }
+  },
+  {
+   "id": "820d7c00-def4-4167-a042-b759d9b7c362",
+   "name": "APPLET_OW_CAPTURE_VIDEO",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "",
+   "readOnly": false,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "ACTION",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": false,
+    "targetSignatures": [],
+    "action": {
+     "actionId": "ow_perform_command",
+     "parameters": {
+      "command_selection": "ow_capture_video",
+      "app_selection": "lnhebboianabbebhnpoodokcdcnmikacoeijpjfe"
+     },
+     "erroneousParameters": {},
+     "integrationId": "3776b8da1238dc5"
+    }
+   }
+  },
+  {
+   "id": "e99e579a-e4ee-4e31-ba09-2e01b88e1742",
+   "name": "APPLET_SLOBS_TOGGLE_STREAM",
+   "attribute": "MACRO_PLAYBACK",
+   "category": "",
+   "readOnly": false,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "macro": {
+    "type": "ACTION",
+    "id": "",
+    "name": "",
+    "icon": "",
+    "actionName": "",
+    "onboardable": false,
+    "targetSignatures": [],
+    "action": {
+     "actionId": "slobs_stream_toggle",
+     "parameters": {},
+     "erroneousParameters": {},
+     "integrationId": "7264dd41c5d6c6f6"
+    }
+   }
+  },
+  {
+   "id": "9dd712d2-5355-4964-8e82-a50a752c0c3d",
+   "name": "DEFAULT_CARD_NAME_MOUSE_SETTINGS",
+   "attribute": "MOUSE_SETTINGS",
+   "category": "",
+   "readOnly": false,
+   "applicationId": "",
+   "profileId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+   "deviceSignature": "",
+   "mouseSettings": {
+    "reportRate": {
+     "value": 1000,
+     "wirelessRate": 0
+    },
+    "dpiTable": {
+     "levels": [
+      800,
+      2400,
+      3200,
+      6400
+     ],
+     "defaultDpi": 800,
+     "shiftDpi": 800,
+     "activeDpi": 800
+    }
+   }
+  },
+  {
+   "id": "9b85425b-8c71-4b15-808c-1204c08b0000",
+   "name": "DEFAULT_CARD_NAME_MOUSE_SETTINGS",
+   "attribute": "MOUSE_SETTINGS",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "mouseSettings": {
+    "reportRate": {
+     "value": 1000
+    },
+    "dpiTable": {
+     "levels": [
+      1200,
+      2400,
+      3200,
+      6400
+     ],
+     "defaultDpi": 2400,
+     "shiftDpi": 1200,
+     "activeDpi": 2400
+    }
+   }
+  },
+  {
+   "id": "9b85425b-8c71-4b15-808c-1206c08b0000",
+   "name": "DEFAULT_CARD_NAME_FIRMWARE_LIGHTING_SETTINGS",
+   "attribute": "FIRMWARE_LIGHTING_SETTINGS",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "firmwareLightingSettings": {
+    "effects": [
+     {
+      "id": "CYCLE",
+      "zoneType": "ZONE_BRANDING",
+      "persistent": false,
+      "cycleParams": {
+       "periodInMs": 8000,
+       "intensity": 1,
+       "saturation": 0
+      }
+     },
+     {
+      "id": "CYCLE",
+      "zoneType": "ZONE_PRIMARY",
+      "persistent": false,
+      "cycleParams": {
+       "periodInMs": 8000,
+       "intensity": 1,
+       "saturation": 0
+      }
+     }
+    ],
+    "powerSavingEffects": []
+   }
+  },
+  {
+   "id": "bc9cae2c-3aac-4e1d-b0c1-c6411c21dbc6",
+   "name": "DEFAULT_CARD_NAME_FIRMWARE_LIGHTING_SETTINGS",
+   "attribute": "FIRMWARE_LIGHTING_SETTINGS",
+   "category": "",
+   "readOnly": false,
+   "applicationId": "",
+   "profileId": "420fd454-0c36-499d-bde4-146823b16147",
+   "deviceSignature": "",
+   "firmwareLightingSettings": {
+    "effects": [
+     {
+      "id": "FIXED",
+      "zoneType": "ZONE_BRANDING",
+      "persistent": false,
+      "fixedParams": {
+       "color": {
+        "tag": "",
+        "hex": "#00d0ff"
+       }
+      }
+     },
+     {
+      "id": "FIXED",
+      "zoneType": "ZONE_PRIMARY",
+      "persistent": false,
+      "fixedParams": {
+       "color": {
+        "tag": "",
+        "hex": "#00d0ff"
+       }
+      }
+     }
+    ],
+    "powerSavingEffects": []
+   }
+  },
+  {
+   "id": "0a88fb86-b0e1-47d9-aea8-8cb2d4bbfeef",
+   "name": "LIGHTING_SYNC",
+   "attribute": "SYNC_LIGHTING_SETTINGS",
+   "category": "",
+   "readOnly": false,
+   "applicationId": "",
+   "profileId": "9405271e-c147-4c15-8a8f-d72ecf90e15a",
+   "deviceSignature": "",
+   "syncLightingSettings": {
+    "devices": {},
+    "effects": [
+     {
+      "id": "FIXED",
+      "zoneType": "ZONE_BRANDING",
+      "persistent": false,
+      "fixedParams": {
+       "color": {
+        "tag": "",
+        "hex": "#00d0ff"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "7feb2aeb-7184-4992-aaa6-175c341be94e",
+   "name": "LIGHTING_SYNC",
+   "attribute": "SYNC_LIGHTING_SETTINGS",
+   "category": "",
+   "readOnly": false,
+   "applicationId": "",
+   "profileId": "16db3096-8f5d-4006-b844-4149838a61db",
+   "deviceSignature": "",
+   "syncLightingSettings": {
+    "devices": {},
+    "effects": [
+     {
+      "id": "FIXED",
+      "zoneType": "ZONE_BRANDING",
+      "persistent": false,
+      "fixedParams": {
+       "color": {
+        "tag": "",
+        "hex": "#00d0ff"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "34d14cea-9476-4fa9-aca7-bcdb008952fd",
+   "name": "EQUALIZER_FLAT",
+   "attribute": "EQUALIZER",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "equalizer": {
+    "simple": [
+     0,
+     0
+    ],
+    "advanced": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "deviceType": "SPEAKER",
+    "type": "ADVANCED",
+    "name": "EQUALIZER_FLAT",
+    "tag": "",
+    "id": "",
+    "sourceId": ""
+   }
+  },
+  {
+   "id": "617470b0-7712-4f74-8da0-d4ca9283c8fb",
+   "name": "EQUALIZER_MOBA",
+   "attribute": "EQUALIZER",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "equalizer": {
+    "simple": [
+     0,
+     0
+    ],
+    "advanced": [
+     0,
+     -1.92,
+     -2.4,
+     0,
+     4.32,
+     1.92,
+     3.6,
+     7.68,
+     3.6,
+     0
+    ],
+    "deviceType": "HEADSET",
+    "type": "ADVANCED",
+    "name": "EQUALIZER_MOBA",
+    "tag": "",
+    "id": "",
+    "sourceId": ""
+   }
+  },
+  {
+   "id": "f2372777-f4eb-4370-97a1-74e7b606fd48",
+   "name": "EQUALIZER_FPS",
+   "attribute": "PRO_EQUALIZER",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "proEqualizer": {
+    "bands": [
+     2,
+     2,
+     0,
+     4,
+     1
+    ],
+    "deviceType": "HEADSET",
+    "type": "PRO",
+    "name": "EQUALIZER_FPS",
+    "tag": "",
+    "id": "",
+    "sourceId": ""
+   }
+  },
+  {
+   "id": "aa1e0f3d-d5d1-42e3-ad24-0193e27f4416",
+   "name": "TSM Myth",
+   "attribute": "PRO_EQUALIZER",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "proEqualizer": {
+    "bands": [
+     3,
+     1,
+     2,
+     3,
+     2
+    ],
+    "deviceType": "HEADSET",
+    "type": "PRO",
+    "name": "TSM Myth",
+    "tag": "PRO_PRESET",
+    "id": "",
+    "sourceId": ""
+   }
+  },
+  {
+   "id": "61fba25f-d535-4183-86d9-8ed4ab0278dd",
+   "name": "EQUALIZER_FPS",
+   "attribute": "CENTURION_EQUALIZER",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "centurionEqualizer": {
+    "gains": [
+     2,
+     2,
+     0,
+     4,
+     1
+    ],
+    "deviceType": "HEADSET",
+    "type": "CENTURION",
+    "name": "EQUALIZER_FPS",
+    "tag": "",
+    "id": "",
+    "sourceId": ""
+   }
+  },
+  {
+   "id": "123e0346-e78a-43e0-b81c-55d24f267f5c",
+   "name": "EQUALIZER_FLAT",
+   "attribute": "CENTURION_EQUALIZER",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "centurionEqualizer": {
+    "gains": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "deviceType": "HEADSET",
+    "type": "CENTURION",
+    "name": "EQUALIZER_FLAT",
+    "tag": "",
+    "id": "",
+    "sourceId": ""
+   }
+  },
+  {
+   "id": "ea0e4494-edf3-46d0-893c-1b9a82a5a5e7",
+   "name": "NOUVEAU MODE CAMÉRA",
+   "attribute": "CROP_SETTINGS",
+   "category": "",
+   "readOnly": false,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "CAMERA.streamcam",
+   "cropSettings": {
+    "pan": {
+     "value": 0,
+     "mode": "MANUAL"
+    },
+    "tilt": {
+     "value": 5,
+     "mode": "MANUAL"
+    },
+    "zoom": {
+     "value": 140,
+     "mode": "MANUAL"
+    },
+    "fov": 0,
+    "showMode": false,
+    "manualCard": false
+   }
+  },
+  {
+   "id": "d491b4ea-a18b-44d2-b0f4-cce44f88b0d0",
+   "name": "WEBCAM_CROP_MANUAL_ADJUSTMENT",
+   "attribute": "CROP_SETTINGS",
+   "category": "",
+   "readOnly": false,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "CAMERA.streamcam",
+   "cropSettings": {
+    "pan": {
+     "value": 0,
+     "mode": "MANUAL"
+    },
+    "tilt": {
+     "value": 0,
+     "mode": "MANUAL"
+    },
+    "zoom": {
+     "value": 100,
+     "mode": "MANUAL"
+    },
+    "fov": 0,
+    "showMode": false,
+    "manualCard": false
+   }
+  },
+  {
+   "id": "f88c71cf-06a0-40ff-bfae-c8d99ce82187",
+   "name": "DEFAULT_CARD_NAME_WEBCAM_EXPOSURE_SETTINGS",
+   "attribute": "EXPOSURE_SETTINGS",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "CAMERA.streamcam",
+   "exposureSettings": {
+    "exposure": {
+     "value": 30,
+     "mode": "AUTO"
+    },
+    "exposureCompensation": 0,
+    "gain": {
+     "value": 100,
+     "mode": "MANUAL"
+    },
+    "hdr": false,
+    "priority": "PRIORITY_EXPOSURE",
+    "manualCard": false
+   }
+  },
+  {
+   "id": "09ed6205-ebbb-411f-8a7a-5a404caa06ae",
+   "name": "NOUVEAU MODE CAMÉRA",
+   "attribute": "EXPOSURE_SETTINGS",
+   "category": "",
+   "readOnly": false,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "CAMERA.streamcam",
+   "exposureSettings": {
+    "exposure": {
+     "value": 30,
+     "mode": "AUTO"
+    },
+    "exposureCompensation": 0,
+    "hdr": true,
+    "priority": "PRIORITY_EXPOSURE",
+    "manualCard": false
+   }
+  },
+  {
+   "id": "3b5b6b0e-acba-475d-9068-2dae48147761",
+   "name": "DEFAULT_CARD_NAME_WEBCAM_FOCUS_SETTINGS",
+   "attribute": "FOCUS_SETTINGS",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "CAMERA.streamcam",
+   "focusSettings": {
+    "focus": {
+     "value": 1,
+     "mode": "AUTO"
+    },
+    "manualCard": false
+   }
+  },
+  {
+   "id": "a147bdeb-c1a9-4362-8871-6afeab745784",
+   "name": "WEBCAM_FOCUS_MANUAL_ADJUSTMENT",
+   "attribute": "FOCUS_SETTINGS",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "CAMERA.streamcam",
+   "focusSettings": {
+    "focus": {
+     "value": 1,
+     "mode": "AUTO"
+    },
+    "manualCard": true
+   }
+  },
+  {
+   "id": "28ca6ce8-63bf-4690-91f4-f3b0cca7a122",
+   "name": "WEBCAM_IMAGE_MANUAL_ADJUSTMENT",
+   "attribute": "IMAGE_SETTINGS",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "CAMERA.streamcam",
+   "imageSettings": {
+    "brightness": {
+     "value": 128,
+     "mode": "MANUAL"
+    },
+    "contrast": {
+     "value": 128,
+     "mode": "MANUAL"
+    },
+    "saturation": {
+     "value": 128,
+     "mode": "MANUAL"
+    },
+    "sharpness": {
+     "value": 128,
+     "mode": "MANUAL"
+    },
+    "tint": 0,
+    "vibrance": 0,
+    "whiteBalance": {
+     "value": 4000,
+     "mode": "AUTO"
+    },
+    "temperatureCompensation": 0,
+    "manualCard": true
+   }
+  },
+  {
+   "id": "d0659e35-e45f-4173-807c-a48302a46341",
+   "name": "WEBCAM_IMAGE_MANUAL_ADJUSTMENT",
+   "attribute": "IMAGE_SETTINGS",
+   "category": "",
+   "readOnly": false,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "CAMERA.streamcam",
+   "imageSettings": {
+    "brightness": {
+     "value": 139,
+     "mode": "MANUAL"
+    },
+    "contrast": {
+     "value": 153,
+     "mode": "MANUAL"
+    },
+    "saturation": {
+     "value": 165,
+     "mode": "MANUAL"
+    },
+    "sharpness": {
+     "value": 148,
+     "mode": "MANUAL"
+    },
+    "tint": 0,
+    "vibrance": 0,
+    "whiteBalance": {
+     "value": 4750,
+     "mode": "AUTO"
+    },
+    "temperatureCompensation": 0,
+    "manualCard": false
+   }
+  },
+  {
+   "id": "8ac986e2-36b4-427d-0000-ee0fbf4abf5e",
+   "name": "SICKNESS",
+   "attribute": "VIDEO_SETTINGS",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "videoSettings": {
+    "antiFlicker": 60,
+    "brightness": {
+     "value": 128,
+     "mode": "MANUAL"
+    },
+    "contrast": {
+     "value": 200,
+     "mode": "MANUAL"
+    },
+    "hue": {
+     "value": 50,
+     "mode": "MANUAL"
+    },
+    "saturation": {
+     "value": 65,
+     "mode": "MANUAL"
+    },
+    "sharpness": {
+     "value": 200,
+     "mode": "MANUAL"
+    },
+    "gamma": {
+     "value": 0,
+     "mode": "MANUAL"
+    },
+    "color": {
+     "value": 0,
+     "mode": "MANUAL"
+    },
+    "whiteBalance": {
+     "value": 4290,
+     "mode": "AUTO"
+    },
+    "gain": {
+     "value": 128,
+     "mode": "MANUAL"
+    }
+   }
+  },
+  {
+   "id": "0f881af2-f6f9-4304-baea-60acf89f21ae",
+   "name": "NOUVEAU MODE VIDÉO",
+   "attribute": "VIDEO_SETTINGS",
+   "category": "",
+   "readOnly": false,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "videoSettings": {
+    "antiFlicker": 50,
+    "brightness": {
+     "value": 120,
+     "mode": "MANUAL"
+    },
+    "contrast": {
+     "value": 141,
+     "mode": "MANUAL"
+    },
+    "hue": {
+     "value": 50,
+     "mode": "MANUAL"
+    },
+    "saturation": {
+     "value": 190,
+     "mode": "MANUAL"
+    },
+    "sharpness": {
+     "value": 154,
+     "mode": "MANUAL"
+    },
+    "gamma": {
+     "value": 0,
+     "mode": "MANUAL"
+    },
+    "color": {
+     "value": 0,
+     "mode": "MANUAL"
+    },
+    "whiteBalance": {
+     "value": 4587,
+     "mode": "AUTO"
+    },
+    "gain": {
+     "value": 128,
+     "mode": "MANUAL"
+    }
+   }
+  },
+  {
+   "id": "570d3eeb-abcf-451d-0000-9d65f64ce5a0",
+   "name": "STREAMING",
+   "attribute": "CAMERA_SETTINGS",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "cameraSettings": {
+    "priority": "FRAME_RATE",
+    "hdr": true,
+    "fov": 78,
+    "pan": {
+     "value": 0,
+     "mode": "MANUAL"
+    },
+    "tilt": {
+     "value": 0,
+     "mode": "MANUAL"
+    },
+    "roll": {
+     "value": 0,
+     "mode": "MANUAL"
+    },
+    "zoom": {
+     "value": 100,
+     "mode": "MANUAL"
+    },
+    "exposure": {
+     "value": -5,
+     "mode": "AUTO"
+    },
+    "iris": {
+     "value": 0,
+     "mode": "MANUAL"
+    },
+    "focus": {
+     "value": 0,
+     "mode": "AUTO"
+    },
+    "audioMode": "STEREO",
+    "stabilization": false
+   }
+  },
+  {
+   "id": "74f97c2b-9839-4dea-0000-a55d5448ae62",
+   "name": "VIDEO_CALL",
+   "attribute": "CAMERA_SETTINGS",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "cameraSettings": {
+    "priority": "EXPOSURE",
+    "hdr": true,
+    "fov": 90,
+    "pan": {
+     "value": 0,
+     "mode": "MANUAL"
+    },
+    "tilt": {
+     "value": 0,
+     "mode": "MANUAL"
+    },
+    "roll": {
+     "value": 0,
+     "mode": "MANUAL"
+    },
+    "zoom": {
+     "value": 100,
+     "mode": "MANUAL"
+    },
+    "exposure": {
+     "value": -5,
+     "mode": "AUTO"
+    },
+    "iris": {
+     "value": 0,
+     "mode": "MANUAL"
+    },
+    "focus": {
+     "value": 0,
+     "mode": "AUTO"
+    },
+    "audioMode": "MONO",
+    "stabilization": false
+   }
+  },
+  {
+   "id": "a36e83e8-ae2e-4314-9404-e58f7ee10a87",
+   "name": "DEFAULT_CARD_NAME_WEBCAM_MICROPHONE_SETTINGS",
+   "attribute": "WEBCAM_MICROPHONE_SETTINGS",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "CAMERA.streamcam",
+   "webcamMicrophoneSettings": {
+    "audioMode": "STEREO",
+    "volume": {
+     "muted": false,
+     "gain": 0.84,
+     "channel": "INVALID"
+    }
+   }
+  }
+ ],
+ "filter": {
+  "ids": [],
+  "profileId": "",
+  "applicationId": "",
+  "deviceSignature": "",
+  "attribute": "INVALID"
+ }
+}

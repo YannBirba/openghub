@@ -1,0 +1,2037 @@
+{
+ "/uvc//deep/settings": {
+  "audioMode": "STEREO"
+ },
+ "/uvc/CAMERA.streamcam.1.ABCD0001/deep/settings": {
+  "audioMode": "STEREO"
+ },
+ "/uvc/streamcam/deep/settings": {
+  "antiFlicker": 50
+ },
+ "analytics": {
+  "pendingUserPrompt": {
+   "type": "new_user_prompt"
+  },
+  "versionNumber": "2018.4"
+ },
+ "analytics_supported_settings": {
+  "supportedSettings": [
+   {
+    "setting": "surround_sound",
+    "supported": true
+   },
+   {
+    "setting": "audio_bluevoice",
+    "supported": true
+   },
+   {
+    "setting": "audio_bluevoice2",
+    "supported": true
+   },
+   {
+    "setting": "sensitivity_preset_activate",
+    "supported": true
+   }
+  ]
+ },
+ "autostart": true,
+ "blue_voice_advanced_controls_enabled": false,
+ "brand": "Logitech",
+ "crash_reporting": {
+  "userPrompted": true,
+  "versionNumber": "2020.03"
+ },
+ "created": "2023-02-25T13:25:06.278Z",
+ "device_recommendation_enabled": true,
+ "device_recommendation_timestamp": 1770109124,
+ "devices/CAMERA.streamcam/individuality": false,
+ "devices/known": {
+  "knownList": [
+   {
+    "deviceExt": 1,
+    "modelId": "streamcam_ext1",
+    "reportedToAnalytics": true,
+    "serialNumber": "ABCD0001",
+    "timestamp": "1794524383339",
+    "type": "CAMERA"
+   },
+   {
+    "modelId": "g502_hero",
+    "reportedToAnalytics": true,
+    "serialNumber": "100000001",
+    "timestamp": "1794524386422",
+    "type": "MOUSE"
+   }
+  ]
+ },
+ "first_run_version": "2023.2.376231",
+ "home_layout": "grid",
+ "installed_integrations": [
+  "3776b8da1238dc5",
+  "7264dd41c5d6c6f6",
+  "9f1134cfb89202f3",
+  "ae67192054b1d99f"
+ ],
+ "integration_manager_settings": {
+  "allowLedSdk": true
+ },
+ "language": "fr-FR",
+ "last_run_version": "2025.3.696161",
+ "lighting_custom_palette": {},
+ "lighting_rgb_to_custom_migration_done": false,
+ "lighting_sleep": true,
+ "lock_notifications_enabled": false,
+ "low_battery_notifications_enabled": false,
+ "marketing_emails_optin_shown": true,
+ "migration_shown": false,
+ "mouse_buttons_swapped": false,
+ "non_interactive_prompted": [],
+ "notifications_enabled": true,
+ "onboarding_shown": true,
+ "persistent": {},
+ "persistent_features": {
+  "assignments": [
+   {
+    "cardId": "2ec60e19-0376-4881-a591-dc7108154404",
+    "slotId": "g502hero_lighting_setting_firmware"
+   },
+   {
+    "cardId": "37cdd776-6d3c-4002-93bd-be60ab06e8d1",
+    "slotId": "g502hero_mouse_settings"
+   },
+   {
+    "cardId": "d491b4ea-a18b-44d2-b0f4-cce44f88b0d0",
+    "slotId": "CAMERA.streamcam.1.ABCD0001:CROP_SETTINGS"
+   },
+   {
+    "cardId": "a232696e-d00b-4151-ad0d-eacb264b8df0",
+    "slotId": "CAMERA.streamcam.1.ABCD0001:EXPOSURE_SETTINGS"
+   },
+   {
+    "cardId": "3b5b6b0e-acba-475d-9068-2dae48147761",
+    "slotId": "CAMERA.streamcam.1.ABCD0001:FOCUS_SETTINGS"
+   },
+   {
+    "cardId": "a36e83e8-ae2e-4314-9404-e58f7ee10a87",
+    "slotId": "CAMERA.streamcam.1.ABCD0001:WEBCAM_MICROPHONE_SETTINGS"
+   },
+   {
+    "cardId": "d0659e35-e45f-4173-807c-a48302a46341",
+    "slotId": "CAMERA.streamcam.1.ABCD0001:IMAGE_SETTINGS"
+   },
+   {
+    "cardId": "a9fd5f55-b36e-4db2-8eed-898187ec9ecb",
+    "slotId": "CAMERA.streamcam.1.ABCD0001:CAMERA_SETTINGS"
+   },
+   {
+    "cardId": "0f881af2-f6f9-4304-baea-60acf89f21ae",
+    "slotId": "CAMERA.streamcam.1.ABCD0001:VIDEO_SETTINGS"
+   }
+  ],
+  "features": [
+   {
+    "configuringSlots": [
+     "g502hero_mouse_settings"
+    ],
+    "devicePrefix": "g502hero",
+    "type": "MOUSE_SETTINGS"
+   },
+   {
+    "configuringSlots": [
+     "streamcam_camera_crop_settings",
+     "streamcam_camera_exposure_settings",
+     "streamcam_camera_focus_settings",
+     "streamcam_camera_microphone_settings",
+     "streamcam_camera_image_settings",
+     "streamcam_camera",
+     "streamcam_video"
+    ],
+    "deviceSignature": "CAMERA.streamcam.1.ABCD0001",
+    "type": "WEBCAM"
+   },
+   {
+    "configuringSlots": [
+     "g502hero_lighting_setting_firmware"
+    ],
+    "devicePrefix": "g502hero",
+    "type": "LIGHTING"
+   }
+  ],
+  "syncLightingCard": "7db5c4a6-5e2f-4c93-8891-53f1f6edc28b"
+ },
+ "profile_setup_popup_shown": false,
+ "release_notes_build_id": "489832",
+ "seen_coach_marks": [
+  "coach-mark-logo",
+  "coach-mark-panel-persistent-lock"
+ ],
+ "settings_transferred": true,
+ "webcam_in_use": false,
+ "applications": {
+  "applications": [
+   {
+    "applicationFolder": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\",
+    "applicationId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+    "applicationPath": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\",
+    "commands": [
+     {
+      "cardId": "197e22d4-097e-4294-a27c-c244218398bf",
+      "category": "Interface",
+      "name": "Toggle Inventory Display"
+     },
+     {
+      "cardId": "a7f70e3a-22d3-40d8-9633-96e0a891c83f",
+      "category": "Movement",
+      "name": "Move Forward"
+     },
+     {
+      "cardId": "3871fae3-a266-4e52-9125-80c71448545f",
+      "category": "Movement",
+      "name": "Move Backward"
+     },
+     {
+      "cardId": "0d13d5bb-02d8-4da1-8d1e-4866dadef6ef",
+      "category": "Movement",
+      "name": "Strafe Left"
+     },
+     {
+      "cardId": "352f2e44-1d38-403d-8a54-e743d5408e50",
+      "category": "Movement",
+      "name": "Strafe Right"
+     },
+     {
+      "cardId": "be787072-5553-4570-908b-6fbf496702b8",
+      "category": "Movement",
+      "name": "Walk"
+     },
+     {
+      "cardId": "d58bbe84-039b-4408-88e6-f75098db685c",
+      "category": "Movement",
+      "name": "Jump"
+     },
+     {
+      "cardId": "dd0035a2-e474-45a7-a4c9-c47ffa546378",
+      "category": "Movement",
+      "name": "Duck"
+     },
+     {
+      "cardId": "db6701f3-1102-44c4-b38c-ebfa16b71d51",
+      "category": "Weapons",
+      "name": "Reload"
+     },
+     {
+      "cardId": "db6d282e-9056-494c-bf18-5cac0063c9b6",
+      "category": "Weapons",
+      "name": "Drop Weapon"
+     },
+     {
+      "cardId": "5acae669-ecef-4250-a2ed-6a22b910f3dc",
+      "category": "Skills",
+      "name": "Use"
+     },
+     {
+      "cardId": "7c95fca3-3b7b-479d-af50-0bb409f81315",
+      "category": "Comms",
+      "name": "Command Radio Message"
+     },
+     {
+      "cardId": "21f4687b-382f-4ef2-8ace-abab2a0f5225",
+      "category": "Comms",
+      "name": "Standard Radio Message"
+     },
+     {
+      "cardId": "1c76d797-7565-4ae9-b04c-5853b3e37040",
+      "category": "Comms",
+      "name": "Report Radio Message"
+     },
+     {
+      "cardId": "b911b9d4-045a-44cb-98e3-71ca0fa58fae",
+      "category": "Comms",
+      "name": "Team Message"
+     },
+     {
+      "cardId": "b44c4627-e1b2-48b8-ba78-4fccabb8efc3",
+      "category": "Comms",
+      "name": "Chat Message"
+     },
+     {
+      "cardId": "f01b9c35-6d0d-497b-b550-05f4ebf6a63c",
+      "category": "Comms",
+      "name": "Use Mic"
+     },
+     {
+      "cardId": "697de3fe-684d-4c3f-918d-0bb19fcc50e4",
+      "category": "Interface",
+      "name": "Buy Menu"
+     },
+     {
+      "cardId": "6627ef6c-53d3-4714-aa0f-6e9a060e331a",
+      "category": "Interface",
+      "name": "Autobuy"
+     },
+     {
+      "cardId": "35b206c9-234f-4ad1-b1fe-35bbe2173fa3",
+      "category": "Interface",
+      "name": "Rebuy"
+     },
+     {
+      "cardId": "5e5028a0-7efe-4c2d-bf16-fc9d87d99ebf",
+      "category": "Interface",
+      "name": "Scoreboard"
+     },
+     {
+      "cardId": "fe5237d2-1fec-4732-9a93-539b842b7cfa",
+      "category": "Weapons",
+      "name": "Primary Weapon"
+     },
+     {
+      "cardId": "c1da60b8-0525-419e-b9df-d746171778fa",
+      "category": "Weapons",
+      "name": "Secondary"
+     },
+     {
+      "cardId": "4d5b7ee6-1ca1-47f3-9f1a-2ef0cf9b5ac2",
+      "category": "Weapons",
+      "name": "Knife"
+     },
+     {
+      "cardId": "953e4ed4-2509-4bf3-be2c-6d9aa4149c2a",
+      "category": "Weapons",
+      "name": "Cycle Grenades"
+     },
+     {
+      "cardId": "a19f72ba-7670-4680-8a12-ee63935e9934",
+      "category": "Weapons",
+      "name": "Bomb"
+     },
+     {
+      "cardId": "10025b7d-e19f-4f06-b53a-7b0b79693e82",
+      "category": "Weapons",
+      "name": "HE Grenade"
+     },
+     {
+      "cardId": "50394ed7-aa27-4e95-8e62-8db6b8adc84d",
+      "category": "Weapons",
+      "name": "Flashbang"
+     },
+     {
+      "cardId": "61548365-b5aa-4729-bcbc-655181eef820",
+      "category": "Weapons",
+      "name": "Smoke Grenade"
+     },
+     {
+      "cardId": "63fa07f3-8959-4c5c-ae3e-7f4ccceb2f28",
+      "category": "Weapons",
+      "name": "Decoy Grenade"
+     },
+     {
+      "cardId": "2f0ec9a8-be5b-459c-be3c-6489309a1388",
+      "category": "Weapons",
+      "name": "Molotov Cocktail"
+     },
+     {
+      "cardId": "9cf282be-a4a4-415d-b64e-5e1bdc633d76",
+      "category": "Interface",
+      "name": "Choose Team"
+     },
+     {
+      "cardId": "80c1b8f5-a4e0-4574-b573-ae4d03dce8c9",
+      "category": "Interface",
+      "name": "Toggle Console"
+     }
+    ],
+    "databaseId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+    "isInstalled": true,
+    "lastRunTime": "20240309T224026.436239",
+    "name": "Counter-Strike 2",
+    "posterTitlePosition": "0",
+    "posterUrl": "http://127.0.0.1:9180/core_apps/images/counter_strike_2_poster.jpg",
+    "processId": 40828,
+    "userPaths": [
+     "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\csgo.exe"
+    ],
+    "version": 2
+   },
+   {
+    "applicationId": "420fd454-0c36-499d-bde4-146823b16147",
+    "categoryColors": [
+     {
+      "hex": "#ff43ee",
+      "tag": "Editing"
+     },
+     {
+      "hex": "#eeff43",
+      "tag": "Productivity"
+     },
+     {
+      "hex": "#43eeff",
+      "tag": "Windows"
+     },
+     {
+      "hex": "#ff4390",
+      "tag": "Navigation"
+     },
+     {
+      "hex": "#ff43ee",
+      "tag": "Editing"
+     },
+     {
+      "hex": "#eeff43",
+      "tag": "Productivity"
+     },
+     {
+      "hex": "#43eeff",
+      "tag": "Windows"
+     },
+     {
+      "hex": "#ff4390",
+      "tag": "Navigation"
+     },
+     {
+      "hex": "#ff43ee",
+      "tag": "Editing"
+     },
+     {
+      "hex": "#eeff43",
+      "tag": "Productivity"
+     },
+     {
+      "hex": "#43eeff",
+      "tag": "Windows"
+     },
+     {
+      "hex": "#ff4390",
+      "tag": "Navigation"
+     }
+    ],
+    "commands": [
+     {
+      "cardId": "7208ddb0-c7dc-44e9-b226-f40fe29227e5",
+      "category": "Editing",
+      "name": "Cut"
+     },
+     {
+      "cardId": "1abc3b68-084a-43b4-8f10-6afcce76be3e",
+      "category": "Editing",
+      "name": "Copy"
+     },
+     {
+      "cardId": "7d0e2f2d-4577-4d98-8986-30cb3029477c",
+      "category": "Editing",
+      "name": "Paste"
+     },
+     {
+      "cardId": "00cb72f2-ee08-4255-82a8-b5b5c1d99559",
+      "category": "Editing",
+      "name": "Undo"
+     },
+     {
+      "cardId": "b37589d8-2582-414f-bf4f-515db9a907b7",
+      "category": "Editing",
+      "name": "Redo"
+     },
+     {
+      "cardId": "18352a9c-eaaf-43f5-a089-23dbfd5e4222",
+      "category": "Editing",
+      "name": "Select All"
+     },
+     {
+      "cardId": "64de229c-8484-428d-b79c-1c40cbc208c4",
+      "category": "Editing",
+      "name": "Save"
+     },
+     {
+      "cardId": "f393c6d8-7039-4810-82e2-65b132c59d63",
+      "category": "Editing",
+      "name": "New"
+     },
+     {
+      "cardId": "4bedb599-0d84-409e-b7f2-a69bf867a5db",
+      "category": "Editing",
+      "name": "Open"
+     },
+     {
+      "cardId": "40ddcfa2-3878-48d9-b7e6-d08ec3c4f2b6",
+      "category": "Editing",
+      "name": "New tab"
+     },
+     {
+      "cardId": "0e8633ac-8590-47a6-b771-bda0957efa5a",
+      "category": "Editing",
+      "name": "Close tab"
+     },
+     {
+      "cardId": "0c4928da-06e8-4223-86af-be384bbdb11c",
+      "category": "Editing",
+      "name": "Zoom In"
+     },
+     {
+      "cardId": "365c6ce5-32c6-4b4f-8bba-570985e10d64",
+      "category": "Editing",
+      "name": "Zoom Out"
+     },
+     {
+      "cardId": "d5b4ff48-035c-4fa0-afb2-3e5934877a1a",
+      "category": "Editing",
+      "name": "Zoom Reset"
+     },
+     {
+      "cardId": "c143290e-a685-4913-97ad-360b824e3cff",
+      "category": "Productivity",
+      "name": "Switch Between Apps"
+     },
+     {
+      "cardId": "d1e7d42e-b2fa-4242-a750-f8067c5d5239",
+      "category": "Productivity",
+      "name": "Exit Active App"
+     },
+     {
+      "cardId": "1f84f5f2-8862-4d8d-8126-95ebd13c51f7",
+      "category": "Productivity",
+      "name": "Cycle Through Apps"
+     },
+     {
+      "cardId": "4484a948-0e19-4e80-9629-589b067fc9c1",
+      "category": "Productivity",
+      "name": "Open Task Manager"
+     },
+     {
+      "cardId": "9cec4678-c707-4939-84f9-198c058fa4d1",
+      "category": "Productivity",
+      "name": "Open Start"
+     },
+     {
+      "cardId": "e72b35b4-2db0-4da2-967f-06343596aa58",
+      "category": "Windows",
+      "name": "Lock PC"
+     },
+     {
+      "cardId": "231066b4-7737-4be0-ab51-7a105d6c9754",
+      "category": "Windows",
+      "name": "Hide/Show Desktop"
+     },
+     {
+      "cardId": "e3512136-0d6d-48e8-a5a9-0adb4287c6d2",
+      "category": "Windows",
+      "name": "Open Action Center"
+     },
+     {
+      "cardId": "1bc8c963-5ea9-4db4-a689-5588d7474c03",
+      "category": "Windows",
+      "name": "Set Focus in Notification Area"
+     },
+     {
+      "cardId": "08ef26c8-9f0d-4793-9640-6690d2369ec9",
+      "category": "Windows",
+      "name": "Open File Explorer"
+     },
+     {
+      "cardId": "08d28ff6-1e20-4e69-b255-b675f5554b6b",
+      "category": "Windows",
+      "name": "Open Windows Game Bar"
+     },
+     {
+      "cardId": "ee30742a-0444-4834-a935-d0dea51ee9fe",
+      "category": "Windows",
+      "name": "Open Windows Setting"
+     },
+     {
+      "cardId": "c5508533-2bd5-4521-8704-f4a4731aedef",
+      "category": "Windows",
+      "name": "Open Connect Quick Action"
+     },
+     {
+      "cardId": "25d62856-e9dc-457d-8806-a901707a9537",
+      "category": "Windows",
+      "name": "Minimize All Windows"
+     },
+     {
+      "cardId": "42b5f08c-971b-456e-b7ce-80f04723b58e",
+      "category": "Windows",
+      "name": "Run dialog"
+     },
+     {
+      "cardId": "895812dc-7c63-4032-bb40-a0852511d2f8",
+      "category": "Windows",
+      "name": "Open Search"
+     },
+     {
+      "cardId": "df1b0156-ad05-42e4-bc58-425fad59ae8f",
+      "category": "Windows",
+      "name": "Cycle Task Bar Apps"
+     },
+     {
+      "cardId": "271d5e31-1c1c-4c3b-af5d-1de5de0e4439",
+      "category": "Windows",
+      "name": "Open Ease of Access Center"
+     },
+     {
+      "cardId": "83c6921e-d545-4512-999d-0a5669d31604",
+      "category": "Windows",
+      "name": "Open Quick Links"
+     },
+     {
+      "cardId": "affe7a2b-9196-4419-99fc-6f19bca5edbc",
+      "category": "Windows",
+      "name": "Open Emoji Panel"
+     },
+     {
+      "cardId": "5c100a87-2496-4c47-b7d8-13ccc8e6c77a",
+      "category": "Windows",
+      "name": "Open Task View"
+     },
+     {
+      "cardId": "1dab40e9-e768-4191-9dcc-cd5792efebd2",
+      "category": "Windows",
+      "name": "Open Narrator"
+     },
+     {
+      "cardId": "12193cda-dca1-452d-bf12-e5a7d4a74666",
+      "category": "Windows",
+      "name": "Open Magnifier"
+     },
+     {
+      "cardId": "10303815-7b15-4440-a3fe-341fbb34e530",
+      "category": "Windows",
+      "name": "Open Copilot"
+     },
+     {
+      "cardId": "e4cfd621-d460-4fc7-b640-0836c42b2ea6",
+      "category": "Navigation",
+      "name": "Go Back"
+     },
+     {
+      "cardId": "d9c6c9e8-7a98-4cee-9836-a143de847176",
+      "category": "Navigation",
+      "name": "Go Forward"
+     }
+    ],
+    "databaseId": "420fd454-0c36-499d-bde4-146823b16147",
+    "lastRunTime": "20231101T131935.670437",
+    "name": "APPLICATION_NAME_DESKTOP",
+    "version": 6
+   }
+  ]
+ },
+ "profiles": {
+  "profiles": [
+   {
+    "activeForApplication": true,
+    "applicationId": "420fd454-0c36-499d-bde4-146823b16147",
+    "assignments": [
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-040c00000000",
+      "slotId": "g502hero_g10_m1"
+     },
+     {
+      "cardId": "2e1bdb25-2762-4d2a-acda-5f8958d345f0",
+      "slotId": "g502hero_mouse_settings"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g11_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-020300000000",
+      "slotId": "g502hero_g3_m1"
+     },
+     {
+      "cardId": "bc9cae2c-3aac-4e1d-b0c1-c6411c21dbc6",
+      "slotId": "g502hero_lighting_setting_firmware"
+     },
+     {
+      "cardId": "b544f638-e321-40e7-8881-134d6171de23",
+      "slotId": "g502hero_g6_m1"
+     },
+     {
+      "cardId": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "slotId": "g502hero_g9_m1"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-040b00000000",
+      "slotId": "g502hero_g11_m1"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g9_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-020500000000",
+      "slotId": "g502hero_g5_m1"
+     },
+     {
+      "cardId": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "slotId": "g502hero_g8_m1"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g2_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-020100000000",
+      "slotId": "g502hero_g1_m1"
+     },
+     {
+      "cardId": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "slotId": "g502hero_g7_m1"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-020400000000",
+      "slotId": "g502hero_g4_m1"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g10_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g1_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g6_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g4_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g7_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-020200000000",
+      "slotId": "g502hero_g2_m1"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g5_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g8_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g3_m1_shifted"
+     },
+     {
+      "cardId": "3b5b6b0e-acba-475d-9068-2dae48147761",
+      "slotId": "CAMERA.streamcam.1.ABCD0001:FOCUS_SETTINGS"
+     },
+     {
+      "cardId": "cad1067e-6d4b-4a15-8b37-fcee3fb85dfa",
+      "slotId": "CAMERA.streamcam.1.ABCD0001:IMAGE_SETTINGS"
+     },
+     {
+      "cardId": "f88c71cf-06a0-40ff-bfae-c8d99ce82187",
+      "slotId": "CAMERA.streamcam.1.ABCD0001:EXPOSURE_SETTINGS"
+     },
+     {
+      "cardId": "a36e83e8-ae2e-4314-9404-e58f7ee10a87",
+      "slotId": "CAMERA.streamcam.1.ABCD0001:WEBCAM_MICROPHONE_SETTINGS"
+     },
+     {
+      "cardId": "3bb81b2d-4a69-4c4e-9d9f-bfb9b8ad64dd",
+      "slotId": "CAMERA.streamcam.1.ABCD0001:CROP_SETTINGS"
+     }
+    ],
+    "id": "420fd454-0c36-499d-bde4-146823b16147",
+    "name": "PROFILE_NAME_DEFAULT",
+    "syncLightingCard": "381000ab-fd0c-4e90-b7c4-7cbb1245ef3a"
+   },
+   {
+    "activeForApplication": true,
+    "applicationId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+    "assignments": [
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-040c00000000",
+      "slotId": "g502hero_g10_m1"
+     },
+     {
+      "cardId": "9dd712d2-5355-4964-8e82-a50a752c0c3d",
+      "slotId": "g502hero_mouse_settings"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g11_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-020300000000",
+      "slotId": "g502hero_g3_m1"
+     },
+     {
+      "cardId": "9b85425b-8c71-4b15-808c-1206c08b0000",
+      "slotId": "g502hero_lighting_setting_firmware"
+     },
+     {
+      "cardId": "4d5b7ee6-1ca1-47f3-9f1a-2ef0cf9b5ac2",
+      "slotId": "g502hero_g6_m1"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-010f00000000",
+      "slotId": "g502hero_g9_m1"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-040b00000000",
+      "slotId": "g502hero_g11_m1"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g9_m1_shifted"
+     },
+     {
+      "cardId": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "slotId": "g502hero_g5_m1"
+     },
+     {
+      "cardId": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "slotId": "g502hero_g8_m1"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g2_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-020100000000",
+      "slotId": "g502hero_g1_m1"
+     },
+     {
+      "cardId": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "slotId": "g502hero_g7_m1"
+     },
+     {
+      "cardId": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "slotId": "g502hero_g4_m1"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g10_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g1_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g6_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g4_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g7_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-020200000000",
+      "slotId": "g502hero_g2_m1"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g5_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g8_m1_shifted"
+     },
+     {
+      "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+      "slotId": "g502hero_g3_m1_shifted"
+     },
+     {
+      "cardId": "3b5b6b0e-acba-475d-9068-2dae48147761",
+      "slotId": "CAMERA.streamcam.1.ABCD0001:FOCUS_SETTINGS"
+     },
+     {
+      "cardId": "cad1067e-6d4b-4a15-8b37-fcee3fb85dfa",
+      "slotId": "CAMERA.streamcam.1.ABCD0001:IMAGE_SETTINGS"
+     },
+     {
+      "cardId": "f88c71cf-06a0-40ff-bfae-c8d99ce82187",
+      "slotId": "CAMERA.streamcam.1.ABCD0001:EXPOSURE_SETTINGS"
+     },
+     {
+      "cardId": "a36e83e8-ae2e-4314-9404-e58f7ee10a87",
+      "slotId": "CAMERA.streamcam.1.ABCD0001:WEBCAM_MICROPHONE_SETTINGS"
+     },
+     {
+      "cardId": "3bb81b2d-4a69-4c4e-9d9f-bfb9b8ad64dd",
+      "slotId": "CAMERA.streamcam.1.ABCD0001:CROP_SETTINGS"
+     }
+    ],
+    "id": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+    "name": "PROFILE_NAME_DEFAULT"
+   }
+  ]
+ },
+ "cards": {
+  "cards": [
+   {
+    "applicationId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+    "attribute": "MACRO_PLAYBACK",
+    "category": "Weapons",
+    "id": "4d5b7ee6-1ca1-47f3-9f1a-2ef0cf9b5ac2",
+    "macro": {
+     "actionName": "\"",
+     "keystroke": {
+      "code": 32
+     },
+     "type": "KEYSTROKE"
+    },
+    "name": "Knife",
+    "readOnly": true
+   },
+   {
+    "attribute": "SYNC_LIGHTING_SETTINGS",
+    "id": "381000ab-fd0c-4e90-b7c4-7cbb1245ef3a",
+    "name": "LIGHTING_SYNC",
+    "profileId": "420fd454-0c36-499d-bde4-146823b16147",
+    "syncLightingSettings": {
+     "effects": [
+      {
+       "fixedParams": {
+        "color": {
+         "hex": "#00d0ff"
+        }
+       },
+       "id": "FIXED",
+       "zoneType": "ZONE_BRANDING"
+      }
+     ]
+    }
+   },
+   {
+    "attribute": "FOCUS_SETTINGS",
+    "deviceSignature": "CAMERA.streamcam",
+    "focusSettings": {
+     "focus": {
+      "mode": "AUTO",
+      "value": 1
+     }
+    },
+    "id": "3b5b6b0e-acba-475d-9068-2dae48147761",
+    "name": "DEFAULT_CARD_NAME_WEBCAM_FOCUS_SETTINGS",
+    "readOnly": true
+   },
+   {
+    "attribute": "FIRMWARE_LIGHTING_SETTINGS",
+    "firmwareLightingSettings": {
+     "effects": [
+      {
+       "cycleParams": {
+        "intensity": 1,
+        "periodInMs": 8000
+       },
+       "id": "CYCLE",
+       "zoneType": "ZONE_BRANDING"
+      },
+      {
+       "cycleParams": {
+        "intensity": 1,
+        "periodInMs": 8000
+       },
+       "id": "CYCLE",
+       "zoneType": "ZONE_PRIMARY"
+      }
+     ]
+    },
+    "id": "9b85425b-8c71-4b15-808c-1206c08b0000",
+    "name": "DEFAULT_CARD_NAME_FIRMWARE_LIGHTING_SETTINGS",
+    "readOnly": true
+   },
+   {
+    "attribute": "MOUSE_SETTINGS",
+    "id": "2e1bdb25-2762-4d2a-acda-5f8958d345f0",
+    "mouseSettings": {
+     "dpiTable": {
+      "activeDpi": 800,
+      "defaultDpi": 800,
+      "levels": [
+       800,
+       2400,
+       3200,
+       6400
+      ],
+      "shiftDpi": 800
+     },
+     "reportRate": {
+      "value": 1000,
+      "wirelessRate": 0
+     }
+    },
+    "name": "DEFAULT_CARD_NAME_MOUSE_SETTINGS",
+    "profileId": "420fd454-0c36-499d-bde4-146823b16147"
+   },
+   {
+    "attribute": "MOUSE_SETTINGS",
+    "id": "9dd712d2-5355-4964-8e82-a50a752c0c3d",
+    "mouseSettings": {
+     "dpiTable": {
+      "activeDpi": 800,
+      "defaultDpi": 800,
+      "levels": [
+       800,
+       2400,
+       3200,
+       6400
+      ],
+      "shiftDpi": 800
+     },
+     "reportRate": {
+      "value": 1000,
+      "wirelessRate": 0
+     }
+    },
+    "name": "DEFAULT_CARD_NAME_MOUSE_SETTINGS",
+    "profileId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1"
+   },
+   {
+    "applicationId": "420fd454-0c36-499d-bde4-146823b16147",
+    "attribute": "MACRO_PLAYBACK",
+    "id": "b544f638-e321-40e7-8881-134d6171de23",
+    "macro": {
+     "onboardable": true,
+     "sequence": {
+      "defaultDelay": 50,
+      "heldSequence": {},
+      "pressSequence": {},
+      "releaseSequence": {},
+      "showUpDown": true,
+      "simpleSequence": {
+       "components": [
+        {
+         "keyboard": {
+          "displayName": "CTRL",
+          "hidUsage": "224",
+          "isDown": true
+         }
+        },
+        {
+         "delay": {}
+        },
+        {
+         "keyboard": {
+          "displayName": "F5",
+          "hidUsage": "62",
+          "isDown": true
+         }
+        },
+        {
+         "delay": {}
+        },
+        {
+         "keyboard": {
+          "displayName": "F5",
+          "hidUsage": "62"
+         }
+        },
+        {
+         "delay": {}
+        },
+        {
+         "keyboard": {
+          "displayName": "CTRL",
+          "hidUsage": "224"
+         }
+        }
+       ]
+      },
+      "toggleSequence": {},
+      "useSimpleActions": true
+     },
+     "type": "SEQUENCE"
+    },
+    "name": "CTRL + F5"
+   },
+   {
+    "attribute": "FIRMWARE_LIGHTING_SETTINGS",
+    "firmwareLightingSettings": {
+     "effects": [
+      {
+       "fixedParams": {
+        "color": {
+         "hex": "#00d0ff"
+        }
+       },
+       "id": "FIXED",
+       "zoneType": "ZONE_BRANDING"
+      },
+      {
+       "fixedParams": {
+        "color": {
+         "hex": "#00d0ff"
+        }
+       },
+       "id": "FIXED",
+       "zoneType": "ZONE_PRIMARY"
+      }
+     ]
+    },
+    "id": "bc9cae2c-3aac-4e1d-b0c1-c6411c21dbc6",
+    "name": "DEFAULT_CARD_NAME_FIRMWARE_LIGHTING_SETTINGS",
+    "profileId": "420fd454-0c36-499d-bde4-146823b16147"
+   },
+   {
+    "attribute": "IMAGE_SETTINGS",
+    "deviceSignature": "CAMERA.streamcam",
+    "id": "d0659e35-e45f-4173-807c-a48302a46341",
+    "imageSettings": {
+     "brightness": {
+      "mode": "MANUAL",
+      "value": 139
+     },
+     "contrast": {
+      "mode": "MANUAL",
+      "value": 153
+     },
+     "saturation": {
+      "mode": "MANUAL",
+      "value": 165
+     },
+     "sharpness": {
+      "mode": "MANUAL",
+      "value": 148
+     },
+     "whiteBalance": {
+      "mode": "AUTO",
+      "value": 4750
+     }
+    },
+    "name": "WEBCAM_IMAGE_MANUAL_ADJUSTMENT"
+   },
+   {
+    "attribute": "FIRMWARE_LIGHTING_SETTINGS",
+    "firmwareLightingSettings": {
+     "effects": [
+      {
+       "fixedParams": {
+        "color": {
+         "hex": "#00d0ff"
+        }
+       },
+       "id": "FIXED",
+       "zoneType": "ZONE_BRANDING"
+      },
+      {
+       "fixedParams": {
+        "color": {
+         "hex": "#00d0ff"
+        }
+       },
+       "id": "FIXED",
+       "zoneType": "ZONE_PRIMARY"
+      }
+     ]
+    },
+    "id": "2ec60e19-0376-4881-a591-dc7108154404",
+    "name": "DEFAULT_CARD_NAME_FIRMWARE_LIGHTING_SETTINGS",
+    "profileId": "830a9cdf-e417-4b76-a89c-3db8deb1dc4c"
+   },
+   {
+    "attribute": "SYNC_LIGHTING_SETTINGS",
+    "id": "7db5c4a6-5e2f-4c93-8891-53f1f6edc28b",
+    "name": "LIGHTING_SYNC",
+    "profileId": "830a9cdf-e417-4b76-a89c-3db8deb1dc4c",
+    "syncLightingSettings": {
+     "effects": [
+      {
+       "fixedParams": {
+        "color": {
+         "hex": "#00d0ff"
+        }
+       },
+       "id": "FIXED",
+       "zoneType": "ZONE_BRANDING"
+      }
+     ]
+    }
+   },
+   {
+    "attribute": "MOUSE_SETTINGS",
+    "id": "37cdd776-6d3c-4002-93bd-be60ab06e8d1",
+    "mouseSettings": {
+     "dpiTable": {
+      "activeDpi": 800,
+      "defaultDpi": 800,
+      "levels": [
+       800,
+       850,
+       900,
+       950
+      ],
+      "shiftDpi": 800
+     },
+     "reportRate": {
+      "value": 1000,
+      "wirelessRate": 0
+     }
+    },
+    "name": "DEFAULT_CARD_NAME_MOUSE_SETTINGS",
+    "profileId": "830a9cdf-e417-4b76-a89c-3db8deb1dc4c"
+   },
+   {
+    "attribute": "VIDEO_SETTINGS",
+    "id": "0f881af2-f6f9-4304-baea-60acf89f21ae",
+    "name": "NOUVEAU MODE VIDÉO",
+    "videoSettings": {
+     "antiFlicker": 50,
+     "brightness": {
+      "mode": "MANUAL",
+      "value": 120
+     },
+     "color": {
+      "mode": "MANUAL"
+     },
+     "contrast": {
+      "mode": "MANUAL",
+      "value": 141
+     },
+     "gain": {
+      "mode": "MANUAL",
+      "value": 128
+     },
+     "gamma": {
+      "mode": "MANUAL"
+     },
+     "hue": {
+      "mode": "MANUAL",
+      "value": 50
+     },
+     "saturation": {
+      "mode": "MANUAL",
+      "value": 190
+     },
+     "sharpness": {
+      "mode": "MANUAL",
+      "value": 154
+     },
+     "whiteBalance": {
+      "mode": "AUTO",
+      "value": 4587
+     }
+    }
+   },
+   {
+    "attribute": "CAMERA_SETTINGS",
+    "cameraSettings": {
+     "audioMode": "STEREO",
+     "exposure": {
+      "mode": "AUTO",
+      "value": -5
+     },
+     "focus": {
+      "mode": "AUTO",
+      "value": 52
+     },
+     "fov": 90,
+     "hdr": true,
+     "iris": {
+      "mode": "MANUAL"
+     },
+     "pan": {
+      "mode": "MANUAL"
+     },
+     "priority": "EXPOSURE",
+     "roll": {
+      "mode": "MANUAL"
+     },
+     "tilt": {
+      "mode": "MANUAL",
+      "value": 5
+     },
+     "zoom": {
+      "mode": "MANUAL",
+      "value": 140
+     }
+    },
+    "id": "a9fd5f55-b36e-4db2-8eed-898187ec9ecb",
+    "name": "NOUVEAU MODE CAMÉRA"
+   },
+   {
+    "attribute": "CROP_SETTINGS",
+    "cropSettings": {
+     "pan": {
+      "mode": "MANUAL"
+     },
+     "tilt": {
+      "mode": "MANUAL"
+     },
+     "zoom": {
+      "mode": "MANUAL",
+      "value": 100
+     }
+    },
+    "deviceSignature": "CAMERA.streamcam",
+    "id": "3bb81b2d-4a69-4c4e-9d9f-bfb9b8ad64dd",
+    "name": "DEFAULT_CARD_NAME_WEBCAM_CROP_SETTINGS",
+    "readOnly": true
+   },
+   {
+    "attribute": "WEBCAM_MICROPHONE_SETTINGS",
+    "deviceSignature": "CAMERA.streamcam",
+    "id": "a36e83e8-ae2e-4314-9404-e58f7ee10a87",
+    "name": "DEFAULT_CARD_NAME_WEBCAM_MICROPHONE_SETTINGS",
+    "readOnly": true,
+    "webcamMicrophoneSettings": {
+     "audioMode": "STEREO",
+     "volume": {
+      "gain": 0.84
+     }
+    }
+   },
+   {
+    "attribute": "EXPOSURE_SETTINGS",
+    "deviceSignature": "CAMERA.streamcam",
+    "exposureSettings": {
+     "exposure": {
+      "mode": "AUTO",
+      "value": 30
+     },
+     "gain": {
+      "mode": "MANUAL",
+      "value": 100
+     },
+     "priority": "PRIORITY_EXPOSURE"
+    },
+    "id": "f88c71cf-06a0-40ff-bfae-c8d99ce82187",
+    "name": "DEFAULT_CARD_NAME_WEBCAM_EXPOSURE_SETTINGS",
+    "readOnly": true
+   },
+   {
+    "attribute": "IMAGE_SETTINGS",
+    "deviceSignature": "CAMERA.streamcam",
+    "id": "cad1067e-6d4b-4a15-8b37-fcee3fb85dfa",
+    "imageSettings": {
+     "brightness": {
+      "mode": "MANUAL",
+      "value": 120
+     },
+     "contrast": {
+      "mode": "MANUAL",
+      "value": 141
+     },
+     "saturation": {
+      "mode": "MANUAL",
+      "value": 190
+     },
+     "sharpness": {
+      "mode": "MANUAL",
+      "value": 154
+     },
+     "whiteBalance": {
+      "mode": "AUTO",
+      "value": 4587
+     }
+    },
+    "name": "NOUVEAU MODE VIDÉO"
+   },
+   {
+    "attribute": "EXPOSURE_SETTINGS",
+    "deviceSignature": "CAMERA.streamcam",
+    "exposureSettings": {
+     "exposure": {
+      "mode": "AUTO",
+      "value": 30
+     },
+     "gain": {
+      "mode": "MANUAL",
+      "value": 100
+     },
+     "hdr": true,
+     "priority": "PRIORITY_EXPOSURE"
+    },
+    "id": "a232696e-d00b-4151-ad0d-eacb264b8df0",
+    "name": "WEBCAM_EXPOSURE_MANUAL_ADJUSTMENT"
+   },
+   {
+    "attribute": "CROP_SETTINGS",
+    "cropSettings": {
+     "pan": {
+      "mode": "MANUAL"
+     },
+     "tilt": {
+      "mode": "MANUAL"
+     },
+     "zoom": {
+      "mode": "MANUAL",
+      "value": 100
+     }
+    },
+    "deviceSignature": "CAMERA.streamcam",
+    "id": "d491b4ea-a18b-44d2-b0f4-cce44f88b0d0",
+    "name": "WEBCAM_CROP_MANUAL_ADJUSTMENT"
+   },
+   {
+    "applicationId": "ca6ea478-88bf-4103-82bf-eebc17a9c2ca",
+    "attribute": "MACRO_PLAYBACK",
+    "category": "Miscellaneous",
+    "id": "1f8ecdbb-d74f-4cb8-959a-931232bb99ef",
+    "macro": {
+     "actionName": "E",
+     "keystroke": {
+      "code": 8
+     },
+     "type": "KEYSTROKE"
+    },
+    "name": "Use Items",
+    "readOnly": true
+   },
+   {
+    "attribute": "EQUALIZER",
+    "equalizer": {
+     "advanced": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "deviceType": "HEADSET",
+     "name": "DEFAULT",
+     "simple": [
+      0,
+      0
+     ],
+     "type": "SIMPLE"
+    },
+    "id": "05525ad1-71a4-45c4-aafa-d56ad1429f32",
+    "name": "EQUALIZER_SIMPLE_DEFAULT_HIDDEN",
+    "readOnly": true
+   },
+   {
+    "applicationId": "48d560c4-fcf1-4a68-ac64-6f6e8a9aa7ae",
+    "attribute": "MACRO_PLAYBACK",
+    "category": "General",
+    "id": "c1ea455f-6154-479f-9cc5-32952a6ec029",
+    "macro": {
+     "actionName": "F",
+     "keystroke": {
+      "code": 9
+     },
+     "type": "KEYSTROKE"
+    },
+    "name": "Melee",
+    "readOnly": true
+   },
+   {
+    "attribute": "EQUALIZER",
+    "equalizer": {
+     "advanced": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "deviceType": "HEADSET",
+     "name": "EQUALIZER_FLAT",
+     "simple": [
+      0,
+      0
+     ],
+     "type": "ADVANCED"
+    },
+    "id": "0c94ec70-b811-4301-853f-e044c119cf97",
+    "name": "EQUALIZER_FLAT",
+    "readOnly": true
+   },
+   {
+    "attribute": "CENTURION_EQUALIZER",
+    "centurionEqualizer": {
+     "deviceType": "HEADSET",
+     "gains": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "name": "EQUALIZER_FLAT",
+     "type": "CENTURION"
+    },
+    "id": "123e0346-e78a-43e0-b81c-55d24f267f5c",
+    "name": "EQUALIZER_FLAT",
+    "readOnly": true
+   },
+   {
+    "attribute": "PRO_EQUALIZER",
+    "id": "aa1e0f3d-d5d1-42e3-ad24-0193e27f4416",
+    "name": "TSM Myth",
+    "proEqualizer": {
+     "bands": [
+      3,
+      1,
+      2,
+      3,
+      2
+     ],
+     "deviceType": "HEADSET",
+     "name": "TSM Myth",
+     "tag": "PRO_PRESET",
+     "type": "PRO"
+    },
+    "readOnly": true
+   },
+   {
+    "attribute": "MACRO_PLAYBACK",
+    "id": "2ac3f644-03d7-404a-9d43-7eaea0e6242d",
+    "macro": {
+     "action": {
+      "actionId": "ow_perform_command",
+      "integrationId": "3776b8da1238dc5",
+      "parameters": {
+       "app_selection": "hffhbjnafafjnehejohpkfhjdenpifhihebpkhni",
+       "command_selection": "ow_replay_show_last"
+      }
+     },
+     "type": "ACTION"
+    },
+    "name": "APPLET_OW_REPLAY_SHOW_LAST"
+   },
+   {
+    "attribute": "PRO_EQUALIZER",
+    "id": "50487783-6987-4160-a2d4-e146f7ac6640",
+    "name": "TSM Bjergsen",
+    "proEqualizer": {
+     "bands": [
+      2,
+      2,
+      -1,
+      4,
+      4
+     ],
+     "deviceType": "HEADSET",
+     "name": "TSM Bjergsen",
+     "tag": "PRO_PRESET",
+     "type": "PRO"
+    },
+    "readOnly": true
+   },
+   {
+    "attribute": "MACRO_PLAYBACK",
+    "id": "79c7a143-169a-425b-b228-82c8624d93cf",
+    "macro": {
+     "action": {
+      "actionId": "slobs_recording_toggle",
+      "integrationId": "7264dd41c5d6c6f6"
+     },
+     "type": "ACTION"
+    },
+    "name": "APPLET_SLOBS_TOGGLE_RECORDING"
+   },
+   {
+    "attribute": "SYNC_LIGHTING_SETTINGS",
+    "id": "a54fd5d7-3ce1-486a-b435-87e168ecf383",
+    "name": "LIGHTING_SYNC",
+    "profileId": "1cffb50f-5c57-4ab5-a522-143a6969fe4e",
+    "syncLightingSettings": {
+     "effects": [
+      {
+       "fixedParams": {
+        "color": {
+         "hex": "#00d0ff"
+        }
+       },
+       "id": "FIXED",
+       "zoneType": "ZONE_BRANDING"
+      }
+     ]
+    }
+   },
+   {
+    "attribute": "CENTURION_EQUALIZER",
+    "centurionEqualizer": {
+     "deviceType": "HEADSET",
+     "gains": [
+      2,
+      2,
+      0,
+      4,
+      1
+     ],
+     "name": "EQUALIZER_FPS",
+     "type": "CENTURION"
+    },
+    "id": "61fba25f-d535-4183-86d9-8ed4ab0278dd",
+    "name": "EQUALIZER_FPS",
+    "readOnly": true
+   },
+   {
+    "attribute": "CAMERA_SETTINGS",
+    "cameraSettings": {
+     "audioMode": "STEREO",
+     "exposure": {
+      "mode": "AUTO",
+      "value": -5
+     },
+     "focus": {
+      "mode": "AUTO"
+     },
+     "fov": 78,
+     "hdr": true,
+     "iris": {
+      "mode": "MANUAL"
+     },
+     "pan": {
+      "mode": "MANUAL"
+     },
+     "priority": "FRAME_RATE",
+     "roll": {
+      "mode": "MANUAL"
+     },
+     "tilt": {
+      "mode": "MANUAL"
+     },
+     "zoom": {
+      "mode": "MANUAL",
+      "value": 100
+     }
+    },
+    "id": "570d3eeb-abcf-451d-0000-9d65f64ce5a0",
+    "name": "STREAMING",
+    "readOnly": true
+   },
+   {
+    "attribute": "CAMERA_SETTINGS",
+    "cameraSettings": {
+     "audioMode": "MONO",
+     "exposure": {
+      "mode": "AUTO",
+      "value": -5
+     },
+     "focus": {
+      "mode": "AUTO"
+     },
+     "fov": 90,
+     "hdr": true,
+     "iris": {
+      "mode": "MANUAL"
+     },
+     "pan": {
+      "mode": "MANUAL"
+     },
+     "priority": "EXPOSURE",
+     "roll": {
+      "mode": "MANUAL"
+     },
+     "tilt": {
+      "mode": "MANUAL"
+     },
+     "zoom": {
+      "mode": "MANUAL",
+      "value": 100
+     }
+    },
+    "id": "74f97c2b-9839-4dea-0000-a55d5448ae62",
+    "name": "VIDEO_CALL",
+    "readOnly": true
+   },
+   {
+    "attribute": "VIDEO_SETTINGS",
+    "id": "5ddce669-57c3-40f6-0000-f2aabe64dbd5",
+    "name": "ZOMBIE",
+    "readOnly": true,
+    "videoSettings": {
+     "antiFlicker": 60,
+     "brightness": {
+      "mode": "MANUAL",
+      "value": 95
+     },
+     "color": {
+      "mode": "MANUAL"
+     },
+     "contrast": {
+      "mode": "MANUAL",
+      "value": 80
+     },
+     "gain": {
+      "mode": "MANUAL",
+      "value": 128
+     },
+     "gamma": {
+      "mode": "MANUAL"
+     },
+     "hue": {
+      "mode": "MANUAL",
+      "value": 50
+     },
+     "saturation": {
+      "mode": "MANUAL",
+      "value": 128
+     },
+     "sharpness": {
+      "mode": "MANUAL",
+      "value": 128
+     },
+     "whiteBalance": {
+      "mode": "AUTO",
+      "value": 4280
+     }
+    }
+   },
+   {
+    "attribute": "VIDEO_SETTINGS",
+    "id": "1068c6e4-4ebd-4906-0000-0e1b022eee71",
+    "name": "CARTOON",
+    "readOnly": true,
+    "videoSettings": {
+     "antiFlicker": 60,
+     "brightness": {
+      "mode": "MANUAL",
+      "value": 128
+     },
+     "color": {
+      "mode": "MANUAL"
+     },
+     "contrast": {
+      "mode": "MANUAL",
+      "value": 160
+     },
+     "gain": {
+      "mode": "MANUAL",
+      "value": 128
+     },
+     "gamma": {
+      "mode": "MANUAL"
+     },
+     "hue": {
+      "mode": "MANUAL",
+      "value": 50
+     },
+     "saturation": {
+      "mode": "MANUAL",
+      "value": 255
+     },
+     "sharpness": {
+      "mode": "MANUAL"
+     },
+     "whiteBalance": {
+      "mode": "AUTO",
+      "value": 4290
+     }
+    }
+   },
+   {
+    "attribute": "SYNC_LIGHTING_SETTINGS",
+    "id": "9489b4f7-e486-475e-abf3-458fece8461a",
+    "name": "LIGHTING_SYNC",
+    "profileId": "ca6ea478-88bf-4103-82bf-eebc17a9c2ca",
+    "syncLightingSettings": {
+     "effects": [
+      {
+       "fixedParams": {
+        "color": {
+         "hex": "#00d0ff"
+        }
+       },
+       "id": "FIXED",
+       "zoneType": "ZONE_BRANDING"
+      }
+     ]
+    }
+   },
+   {
+    "attribute": "MOUSE_SETTINGS",
+    "id": "9b85425b-8c71-4b15-808c-1204c08b0000",
+    "mouseSettings": {
+     "dpiTable": {
+      "activeDpi": 2400,
+      "defaultDpi": 2400,
+      "levels": [
+       1200,
+       2400,
+       3200,
+       6400
+      ],
+      "shiftDpi": 1200
+     },
+     "reportRate": {
+      "value": 1000
+     }
+    },
+    "name": "DEFAULT_CARD_NAME_MOUSE_SETTINGS",
+    "readOnly": true
+   },
+   {
+    "attribute": "EXPOSURE_SETTINGS",
+    "deviceSignature": "CAMERA.streamcam",
+    "exposureSettings": {
+     "exposure": {
+      "mode": "AUTO",
+      "value": 30
+     },
+     "hdr": true,
+     "priority": "PRIORITY_EXPOSURE"
+    },
+    "id": "09ed6205-ebbb-411f-8a7a-5a404caa06ae",
+    "name": "NOUVEAU MODE CAMÉRA"
+   },
+   {
+    "applicationId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+    "attribute": "MACRO_PLAYBACK",
+    "id": "4daca66c-5b7f-49ae-97f3-74a073aea5fc",
+    "macro": {
+     "onboardable": true,
+     "sequence": {
+      "defaultDelay": 50,
+      "heldSequence": {},
+      "pressSequence": {},
+      "releaseSequence": {},
+      "showUpDown": true,
+      "simpleSequence": {
+       "components": [
+        {
+         "keyboard": {
+          "displayName": "CTRL",
+          "hidUsage": "224",
+          "isDown": true
+         }
+        },
+        {
+         "delay": {}
+        },
+        {
+         "keyboard": {
+          "displayName": "F5",
+          "hidUsage": "62",
+          "isDown": true
+         }
+        },
+        {
+         "delay": {}
+        },
+        {
+         "keyboard": {
+          "displayName": "F5",
+          "hidUsage": "62"
+         }
+        },
+        {
+         "delay": {}
+        },
+        {
+         "keyboard": {
+          "displayName": "CTRL",
+          "hidUsage": "224"
+         }
+        }
+       ]
+      },
+      "toggleSequence": {},
+      "useSimpleActions": true
+     },
+     "type": "SEQUENCE"
+    },
+    "name": "CTRL + F5"
+   },
+   {
+    "attribute": "EXPOSURE_SETTINGS",
+    "deviceSignature": "CAMERA.streamcam",
+    "exposureSettings": {
+     "exposure": {
+      "mode": "AUTO",
+      "value": 30
+     },
+     "gain": {
+      "mode": "MANUAL",
+      "value": 100
+     },
+     "manualCard": true,
+     "priority": "PRIORITY_EXPOSURE"
+    },
+    "id": "5470114a-1b9f-4228-8965-f95ce74dd2bb",
+    "name": "WEBCAM_EXPOSURE_MANUAL_ADJUSTMENT",
+    "readOnly": true
+   },
+   {
+    "applicationId": "1cffb50f-5c57-4ab5-a522-143a6969fe4e",
+    "attribute": "MACRO_PLAYBACK",
+    "id": "fb97dfdc-e4a2-4aff-b384-97b9771d8d0d",
+    "macro": {
+     "onboardable": true,
+     "sequence": {
+      "defaultDelay": 50,
+      "heldSequence": {},
+      "pressSequence": {},
+      "releaseSequence": {},
+      "showUpDown": true,
+      "simpleSequence": {
+       "components": [
+        {
+         "keyboard": {
+          "displayName": "é",
+          "hidUsage": "31",
+          "isDown": true
+         }
+        },
+        {
+         "delay": {}
+        },
+        {
+         "keyboard": {
+          "displayName": "é",
+          "hidUsage": "31"
+         }
+        },
+        {
+         "mouseMacro": {
+          "action": "BUTTON",
+          "hidUsage": 2
+         },
+         "name": "SECONDARY_CLICK",
+         "type": "MOUSE"
+        },
+        {
+         "delay": {
+          "durationMs": 155
+         }
+        },
+        {
+         "keyboard": {
+          "displayName": "&",
+          "hidUsage": "30",
+          "isDown": true
+         }
+        },
+        {
+         "delay": {}
+        },
+        {
+         "keyboard": {
+          "displayName": "&",
+          "hidUsage": "30"
+         }
+        }
+       ]
+      },
+      "toggleSequence": {},
+      "useSimpleActions": true
+     },
+     "type": "SEQUENCE"
+    },
+    "name": "rod"
+   },
+   {
+    "attribute": "IMAGE_SETTINGS",
+    "deviceSignature": "CAMERA.streamcam",
+    "id": "26292872-fa0a-48fd-a9b1-0244687eb1b5",
+    "imageSettings": {
+     "brightness": {
+      "mode": "MANUAL",
+      "value": 128
+     },
+     "contrast": {
+      "mode": "MANUAL",
+      "value": 128
+     },
+     "saturation": {
+      "mode": "MANUAL"
+     },
+     "sharpness": {
+      "mode": "MANUAL",
+      "value": 128
+     },
+     "whiteBalance": {
+      "mode": "AUTO",
+      "value": 4000
+     }
+    },
+    "name": "WEBCAM_PRESET_BLACK_AND_WHITE",
+    "readOnly": true
+   },
+   {
+    "attribute": "CROP_SETTINGS",
+    "cropSettings": {
+     "pan": {
+      "mode": "MANUAL"
+     },
+     "tilt": {
+      "mode": "MANUAL",
+      "value": 5
+     },
+     "zoom": {
+      "mode": "MANUAL",
+      "value": 140
+     }
+    },
+    "deviceSignature": "CAMERA.streamcam",
+    "id": "ea0e4494-edf3-46d0-893c-1b9a82a5a5e7",
+    "name": "NOUVEAU MODE CAMÉRA"
+   },
+   {
+    "attribute": "CROP_SETTINGS",
+    "cropSettings": {
+     "pan": {
+      "mode": "MANUAL"
+     },
+     "tilt": {
+      "mode": "MANUAL"
+     },
+     "zoom": {
+      "mode": "MANUAL",
+      "value": 150
+     }
+    },
+    "deviceSignature": "CAMERA.streamcam",
+    "id": "2f7b934f-f6c4-4d30-9612-48c3c5720fd6",
+    "name": "WEBCAM_PRESET_ZOOM_1.5_X",
+    "readOnly": true
+   },
+   {
+    "attribute": "IMAGE_SETTINGS",
+    "deviceSignature": "CAMERA.streamcam",
+    "id": "2d6da722-69c9-496b-8132-6d9a7557c29d",
+    "imageSettings": {
+     "brightness": {
+      "mode": "MANUAL",
+      "value": 128
+     },
+     "contrast": {
+      "mode": "MANUAL",
+      "value": 128
+     },
+     "saturation": {
+      "mode": "MANUAL",
+      "value": 128
+     },
+     "sharpness": {
+      "mode": "MANUAL",
+      "value": 128
+     },
+     "whiteBalance": {
+      "mode": "AUTO",
+      "value": 4000
+     }
+    },
+    "name": "DEFAULT_CARD_NAME_WEBCAM_IMAGE_SETTINGS",
+    "readOnly": true
+   },
+   {
+    "attribute": "FOCUS_SETTINGS",
+    "deviceSignature": "CAMERA.streamcam",
+    "focusSettings": {
+     "focus": {
+      "mode": "AUTO",
+      "value": 1
+     },
+     "manualCard": true
+    },
+    "id": "a147bdeb-c1a9-4362-8871-6afeab745784",
+    "name": "WEBCAM_FOCUS_MANUAL_ADJUSTMENT",
+    "readOnly": true
+   }
+  ]
+ }
+}

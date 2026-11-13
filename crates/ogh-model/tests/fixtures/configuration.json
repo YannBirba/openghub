@@ -1,0 +1,27 @@
+{
+ "@type": "type.googleapis.com/logi.protocol.application.Configuration",
+ "autolaunch": true,
+ "language": "fr-FR",
+ "onboardingShown": true,
+ "migrationShown": false,
+ "seenCoachMarks": [
+  "coach-mark-logo",
+  "coach-mark-panel-persistent-lock"
+ ],
+ "blueVoiceAdvancedControlsEnabled": false,
+ "brand": "Logitech",
+ "notificationsEnabled": true,
+ "settingsLoadedFromBackup": false,
+ "keyValue": [],
+ "lowBatteryNotificationsEnabled": false,
+ "lockNotificationsEnabled": false,
+ "nonInteractivePrompted": [],
+ "mouseButtonsSwapped": false,
+ "homeLayout": "grid",
+ "webcamInUse": false,
+ "marketingEmailsOptinShown": true,
+ "profileSetupPopupShown": false,
+ "deviceRecommendation": true,
+ "countryOrRegion": "FR",
+ "showCloseRecommendationPopup": true
+}

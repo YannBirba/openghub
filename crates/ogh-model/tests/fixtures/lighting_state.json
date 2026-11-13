@@ -1,0 +1,28 @@
+{
+ "@type": "type.googleapis.com/logi.protocol.lighting_support.Slots",
+ "infoMap": {
+  "ZONE_BRANDING": {
+   "zoneColor": {
+    "rgba": {
+     "red": 0.176470593,
+     "green": 0.490196079,
+     "blue": 0.6,
+     "alpha": 1
+    },
+    "tag": ""
+   }
+  },
+  "ZONE_PRIMARY": {
+   "zoneColor": {
+    "rgba": {
+     "red": 0.176470593,
+     "green": 0.490196079,
+     "blue": 0.6,
+     "alpha": 1
+    },
+    "tag": ""
+   }
+  }
+ },
+ "persistent": false
+}

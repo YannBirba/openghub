@@ -1,0 +1,475 @@
+{
+ "@type": "type.googleapis.com/logi.protocol.applications.Applications",
+ "applications": [
+  {
+   "databaseId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+   "name": "Counter-Strike 2",
+   "bundleId": "",
+   "version": 2,
+   "installTime": "",
+   "lastRunTime": "20240309T224026.436239",
+   "applicationPath": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\",
+   "applicationFolder": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\",
+   "poster": "",
+   "background": "",
+   "themeMusic": "",
+   "processId": 19068,
+   "sessionId": 0,
+   "commandLine": "",
+   "applicationId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+   "commands": [
+    {
+     "name": "Toggle Inventory Display",
+     "category": "Interface",
+     "cardId": "197e22d4-097e-4294-a27c-c244218398bf"
+    },
+    {
+     "name": "Move Forward",
+     "category": "Movement",
+     "cardId": "a7f70e3a-22d3-40d8-9633-96e0a891c83f"
+    },
+    {
+     "name": "Move Backward",
+     "category": "Movement",
+     "cardId": "3871fae3-a266-4e52-9125-80c71448545f"
+    },
+    {
+     "name": "Strafe Left",
+     "category": "Movement",
+     "cardId": "0d13d5bb-02d8-4da1-8d1e-4866dadef6ef"
+    },
+    {
+     "name": "Strafe Right",
+     "category": "Movement",
+     "cardId": "352f2e44-1d38-403d-8a54-e743d5408e50"
+    },
+    {
+     "name": "Walk",
+     "category": "Movement",
+     "cardId": "be787072-5553-4570-908b-6fbf496702b8"
+    },
+    {
+     "name": "Jump",
+     "category": "Movement",
+     "cardId": "d58bbe84-039b-4408-88e6-f75098db685c"
+    },
+    {
+     "name": "Duck",
+     "category": "Movement",
+     "cardId": "dd0035a2-e474-45a7-a4c9-c47ffa546378"
+    },
+    {
+     "name": "Reload",
+     "category": "Weapons",
+     "cardId": "db6701f3-1102-44c4-b38c-ebfa16b71d51"
+    },
+    {
+     "name": "Drop Weapon",
+     "category": "Weapons",
+     "cardId": "db6d282e-9056-494c-bf18-5cac0063c9b6"
+    },
+    {
+     "name": "Use",
+     "category": "Skills",
+     "cardId": "5acae669-ecef-4250-a2ed-6a22b910f3dc"
+    },
+    {
+     "name": "Command Radio Message",
+     "category": "Comms",
+     "cardId": "7c95fca3-3b7b-479d-af50-0bb409f81315"
+    },
+    {
+     "name": "Standard Radio Message",
+     "category": "Comms",
+     "cardId": "21f4687b-382f-4ef2-8ace-abab2a0f5225"
+    },
+    {
+     "name": "Report Radio Message",
+     "category": "Comms",
+     "cardId": "1c76d797-7565-4ae9-b04c-5853b3e37040"
+    },
+    {
+     "name": "Team Message",
+     "category": "Comms",
+     "cardId": "b911b9d4-045a-44cb-98e3-71ca0fa58fae"
+    },
+    {
+     "name": "Chat Message",
+     "category": "Comms",
+     "cardId": "b44c4627-e1b2-48b8-ba78-4fccabb8efc3"
+    },
+    {
+     "name": "Use Mic",
+     "category": "Comms",
+     "cardId": "f01b9c35-6d0d-497b-b550-05f4ebf6a63c"
+    },
+    {
+     "name": "Buy Menu",
+     "category": "Interface",
+     "cardId": "697de3fe-684d-4c3f-918d-0bb19fcc50e4"
+    },
+    {
+     "name": "Autobuy",
+     "category": "Interface",
+     "cardId": "6627ef6c-53d3-4714-aa0f-6e9a060e331a"
+    },
+    {
+     "name": "Rebuy",
+     "category": "Interface",
+     "cardId": "35b206c9-234f-4ad1-b1fe-35bbe2173fa3"
+    },
+    {
+     "name": "Scoreboard",
+     "category": "Interface",
+     "cardId": "5e5028a0-7efe-4c2d-bf16-fc9d87d99ebf"
+    },
+    {
+     "name": "Primary Weapon",
+     "category": "Weapons",
+     "cardId": "fe5237d2-1fec-4732-9a93-539b842b7cfa"
+    },
+    {
+     "name": "Secondary",
+     "category": "Weapons",
+     "cardId": "c1da60b8-0525-419e-b9df-d746171778fa"
+    },
+    {
+     "name": "Knife",
+     "category": "Weapons",
+     "cardId": "4d5b7ee6-1ca1-47f3-9f1a-2ef0cf9b5ac2"
+    },
+    {
+     "name": "Cycle Grenades",
+     "category": "Weapons",
+     "cardId": "953e4ed4-2509-4bf3-be2c-6d9aa4149c2a"
+    },
+    {
+     "name": "Bomb",
+     "category": "Weapons",
+     "cardId": "a19f72ba-7670-4680-8a12-ee63935e9934"
+    },
+    {
+     "name": "HE Grenade",
+     "category": "Weapons",
+     "cardId": "10025b7d-e19f-4f06-b53a-7b0b79693e82"
+    },
+    {
+     "name": "Flashbang",
+     "category": "Weapons",
+     "cardId": "50394ed7-aa27-4e95-8e62-8db6b8adc84d"
+    },
+    {
+     "name": "Smoke Grenade",
+     "category": "Weapons",
+     "cardId": "61548365-b5aa-4729-bcbc-655181eef820"
+    },
+    {
+     "name": "Decoy Grenade",
+     "category": "Weapons",
+     "cardId": "63fa07f3-8959-4c5c-ae3e-7f4ccceb2f28"
+    },
+    {
+     "name": "Molotov Cocktail",
+     "category": "Weapons",
+     "cardId": "2f0ec9a8-be5b-459c-be3c-6489309a1388"
+    },
+    {
+     "name": "Choose Team",
+     "category": "Interface",
+     "cardId": "9cf282be-a4a4-415d-b64e-5e1bdc633d76"
+    },
+    {
+     "name": "Toggle Console",
+     "category": "Interface",
+     "cardId": "80c1b8f5-a4e0-4574-b573-ae4d03dce8c9"
+    }
+   ],
+   "categoryColors": [],
+   "isCustom": false,
+   "posterUrl": "http://127.0.0.1:9180/core_apps/images/counter_strike_2_poster.jpg",
+   "posterTitlePosition": "0",
+   "isDisabled": false,
+   "isInstalled": true,
+   "userPaths": [
+    "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\csgo.exe"
+   ],
+   "posterPath": ""
+  },
+  {
+   "databaseId": "420fd454-0c36-499d-bde4-146823b16147",
+   "name": "APPLICATION_NAME_DESKTOP",
+   "bundleId": "",
+   "version": 6,
+   "installTime": "",
+   "lastRunTime": "20231101T131935.670437",
+   "applicationPath": "",
+   "applicationFolder": "",
+   "poster": "",
+   "background": "",
+   "themeMusic": "",
+   "processId": 0,
+   "sessionId": 0,
+   "commandLine": "",
+   "applicationId": "420fd454-0c36-499d-bde4-146823b16147",
+   "commands": [
+    {
+     "name": "Cut",
+     "category": "Editing",
+     "cardId": "7208ddb0-c7dc-44e9-b226-f40fe29227e5"
+    },
+    {
+     "name": "Copy",
+     "category": "Editing",
+     "cardId": "1abc3b68-084a-43b4-8f10-6afcce76be3e"
+    },
+    {
+     "name": "Paste",
+     "category": "Editing",
+     "cardId": "7d0e2f2d-4577-4d98-8986-30cb3029477c"
+    },
+    {
+     "name": "Undo",
+     "category": "Editing",
+     "cardId": "00cb72f2-ee08-4255-82a8-b5b5c1d99559"
+    },
+    {
+     "name": "Redo",
+     "category": "Editing",
+     "cardId": "b37589d8-2582-414f-bf4f-515db9a907b7"
+    },
+    {
+     "name": "Select All",
+     "category": "Editing",
+     "cardId": "18352a9c-eaaf-43f5-a089-23dbfd5e4222"
+    },
+    {
+     "name": "Save",
+     "category": "Editing",
+     "cardId": "64de229c-8484-428d-b79c-1c40cbc208c4"
+    },
+    {
+     "name": "New",
+     "category": "Editing",
+     "cardId": "f393c6d8-7039-4810-82e2-65b132c59d63"
+    },
+    {
+     "name": "Open",
+     "category": "Editing",
+     "cardId": "4bedb599-0d84-409e-b7f2-a69bf867a5db"
+    },
+    {
+     "name": "New tab",
+     "category": "Editing",
+     "cardId": "40ddcfa2-3878-48d9-b7e6-d08ec3c4f2b6"
+    },
+    {
+     "name": "Close tab",
+     "category": "Editing",
+     "cardId": "0e8633ac-8590-47a6-b771-bda0957efa5a"
+    },
+    {
+     "name": "Zoom In",
+     "category": "Editing",
+     "cardId": "0c4928da-06e8-4223-86af-be384bbdb11c"
+    },
+    {
+     "name": "Zoom Out",
+     "category": "Editing",
+     "cardId": "365c6ce5-32c6-4b4f-8bba-570985e10d64"
+    },
+    {
+     "name": "Zoom Reset",
+     "category": "Editing",
+     "cardId": "d5b4ff48-035c-4fa0-afb2-3e5934877a1a"
+    },
+    {
+     "name": "Switch Between Apps",
+     "category": "Productivity",
+     "cardId": "c143290e-a685-4913-97ad-360b824e3cff"
+    },
+    {
+     "name": "Exit Active App",
+     "category": "Productivity",
+     "cardId": "d1e7d42e-b2fa-4242-a750-f8067c5d5239"
+    },
+    {
+     "name": "Cycle Through Apps",
+     "category": "Productivity",
+     "cardId": "1f84f5f2-8862-4d8d-8126-95ebd13c51f7"
+    },
+    {
+     "name": "Open Task Manager",
+     "category": "Productivity",
+     "cardId": "4484a948-0e19-4e80-9629-589b067fc9c1"
+    },
+    {
+     "name": "Open Start",
+     "category": "Productivity",
+     "cardId": "9cec4678-c707-4939-84f9-198c058fa4d1"
+    },
+    {
+     "name": "Lock PC",
+     "category": "Windows",
+     "cardId": "e72b35b4-2db0-4da2-967f-06343596aa58"
+    },
+    {
+     "name": "Hide/Show Desktop",
+     "category": "Windows",
+     "cardId": "231066b4-7737-4be0-ab51-7a105d6c9754"
+    },
+    {
+     "name": "Open Action Center",
+     "category": "Windows",
+     "cardId": "e3512136-0d6d-48e8-a5a9-0adb4287c6d2"
+    },
+    {
+     "name": "Set Focus in Notification Area",
+     "category": "Windows",
+     "cardId": "1bc8c963-5ea9-4db4-a689-5588d7474c03"
+    },
+    {
+     "name": "Open File Explorer",
+     "category": "Windows",
+     "cardId": "08ef26c8-9f0d-4793-9640-6690d2369ec9"
+    },
+    {
+     "name": "Open Windows Game Bar",
+     "category": "Windows",
+     "cardId": "08d28ff6-1e20-4e69-b255-b675f5554b6b"
+    },
+    {
+     "name": "Open Windows Setting",
+     "category": "Windows",
+     "cardId": "ee30742a-0444-4834-a935-d0dea51ee9fe"
+    },
+    {
+     "name": "Open Connect Quick Action",
+     "category": "Windows",
+     "cardId": "c5508533-2bd5-4521-8704-f4a4731aedef"
+    },
+    {
+     "name": "Minimize All Windows",
+     "category": "Windows",
+     "cardId": "25d62856-e9dc-457d-8806-a901707a9537"
+    },
+    {
+     "name": "Run dialog",
+     "category": "Windows",
+     "cardId": "42b5f08c-971b-456e-b7ce-80f04723b58e"
+    },
+    {
+     "name": "Open Search",
+     "category": "Windows",
+     "cardId": "895812dc-7c63-4032-bb40-a0852511d2f8"
+    },
+    {
+     "name": "Cycle Task Bar Apps",
+     "category": "Windows",
+     "cardId": "df1b0156-ad05-42e4-bc58-425fad59ae8f"
+    },
+    {
+     "name": "Open Ease of Access Center",
+     "category": "Windows",
+     "cardId": "271d5e31-1c1c-4c3b-af5d-1de5de0e4439"
+    },
+    {
+     "name": "Open Quick Links",
+     "category": "Windows",
+     "cardId": "83c6921e-d545-4512-999d-0a5669d31604"
+    },
+    {
+     "name": "Open Emoji Panel",
+     "category": "Windows",
+     "cardId": "affe7a2b-9196-4419-99fc-6f19bca5edbc"
+    },
+    {
+     "name": "Open Task View",
+     "category": "Windows",
+     "cardId": "5c100a87-2496-4c47-b7d8-13ccc8e6c77a"
+    },
+    {
+     "name": "Open Narrator",
+     "category": "Windows",
+     "cardId": "1dab40e9-e768-4191-9dcc-cd5792efebd2"
+    },
+    {
+     "name": "Open Magnifier",
+     "category": "Windows",
+     "cardId": "12193cda-dca1-452d-bf12-e5a7d4a74666"
+    },
+    {
+     "name": "Open Copilot",
+     "category": "Windows",
+     "cardId": "10303815-7b15-4440-a3fe-341fbb34e530"
+    },
+    {
+     "name": "Go Back",
+     "category": "Navigation",
+     "cardId": "e4cfd621-d460-4fc7-b640-0836c42b2ea6"
+    },
+    {
+     "name": "Go Forward",
+     "category": "Navigation",
+     "cardId": "d9c6c9e8-7a98-4cee-9836-a143de847176"
+    }
+   ],
+   "categoryColors": [
+    {
+     "tag": "Editing",
+     "hex": "#ff43ee"
+    },
+    {
+     "tag": "Productivity",
+     "hex": "#eeff43"
+    },
+    {
+     "tag": "Windows",
+     "hex": "#43eeff"
+    },
+    {
+     "tag": "Navigation",
+     "hex": "#ff4390"
+    },
+    {
+     "tag": "Editing",
+     "hex": "#ff43ee"
+    },
+    {
+     "tag": "Productivity",
+     "hex": "#eeff43"
+    },
+    {
+     "tag": "Windows",
+     "hex": "#43eeff"
+    },
+    {
+     "tag": "Navigation",
+     "hex": "#ff4390"
+    },
+    {
+     "tag": "Editing",
+     "hex": "#ff43ee"
+    },
+    {
+     "tag": "Productivity",
+     "hex": "#eeff43"
+    },
+    {
+     "tag": "Windows",
+     "hex": "#43eeff"
+    },
+    {
+     "tag": "Navigation",
+     "hex": "#ff4390"
+    }
+   ],
+   "isCustom": false,
+   "posterUrl": "",
+   "posterTitlePosition": "",
+   "isDisabled": false,
+   "isInstalled": false,
+   "userPaths": [],
+   "posterPath": ""
+  }
+ ]
+}

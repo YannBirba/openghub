@@ -1,0 +1,21 @@
+{
+ "@type": "type.googleapis.com/logi.protocol.lighting_support.Color.Palette",
+ "colors": [
+  {
+   "tag": "",
+   "hex": "#FF009E"
+  },
+  {
+   "tag": "",
+   "hex": "#0BC7FD"
+  },
+  {
+   "tag": "",
+   "hex": "#FD89A9"
+  },
+  {
+   "tag": "",
+   "hex": "#83E6EB"
+  }
+ ]
+}

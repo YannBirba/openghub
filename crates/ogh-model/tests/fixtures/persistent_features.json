@@ -1,0 +1,81 @@
+{
+ "@type": "type.googleapis.com/logi.protocol.profiles.PersistentFeatures",
+ "features": [
+  {
+   "type": "MOUSE_SETTINGS",
+   "deviceModel": "",
+   "masterProfile": "",
+   "configuringSlots": [
+    "g502hero_mouse_settings"
+   ],
+   "devicePrefix": "g502hero",
+   "deviceSignature": ""
+  },
+  {
+   "type": "WEBCAM",
+   "deviceModel": "",
+   "masterProfile": "",
+   "configuringSlots": [
+    "streamcam_camera_crop_settings",
+    "streamcam_camera_exposure_settings",
+    "streamcam_camera_focus_settings",
+    "streamcam_camera_microphone_settings",
+    "streamcam_camera_image_settings",
+    "streamcam_camera",
+    "streamcam_video"
+   ],
+   "devicePrefix": "",
+   "deviceSignature": "CAMERA.streamcam.1.ABCD0001"
+  },
+  {
+   "type": "LIGHTING",
+   "deviceModel": "",
+   "masterProfile": "",
+   "configuringSlots": [
+    "g502hero_lighting_setting_firmware"
+   ],
+   "devicePrefix": "g502hero",
+   "deviceSignature": ""
+  }
+ ],
+ "assignments": [
+  {
+   "slotId": "g502hero_lighting_setting_firmware",
+   "cardId": "2ec60e19-0376-4881-a591-dc7108154404"
+  },
+  {
+   "slotId": "g502hero_mouse_settings",
+   "cardId": "37cdd776-6d3c-4002-93bd-be60ab06e8d1"
+  },
+  {
+   "slotId": "CAMERA.streamcam.1.ABCD0001:CROP_SETTINGS",
+   "cardId": "d491b4ea-a18b-44d2-b0f4-cce44f88b0d0"
+  },
+  {
+   "slotId": "CAMERA.streamcam.1.ABCD0001:EXPOSURE_SETTINGS",
+   "cardId": "a232696e-d00b-4151-ad0d-eacb264b8df0"
+  },
+  {
+   "slotId": "CAMERA.streamcam.1.ABCD0001:FOCUS_SETTINGS",
+   "cardId": "3b5b6b0e-acba-475d-9068-2dae48147761"
+  },
+  {
+   "slotId": "CAMERA.streamcam.1.ABCD0001:WEBCAM_MICROPHONE_SETTINGS",
+   "cardId": "a36e83e8-ae2e-4314-9404-e58f7ee10a87"
+  },
+  {
+   "slotId": "CAMERA.streamcam.1.ABCD0001:IMAGE_SETTINGS",
+   "cardId": "d0659e35-e45f-4173-807c-a48302a46341"
+  },
+  {
+   "slotId": "CAMERA.streamcam.1.ABCD0001:CAMERA_SETTINGS",
+   "cardId": "a9fd5f55-b36e-4db2-8eed-898187ec9ecb"
+  },
+  {
+   "slotId": "CAMERA.streamcam.1.ABCD0001:VIDEO_SETTINGS",
+   "cardId": "0f881af2-f6f9-4304-baea-60acf89f21ae"
+  }
+ ],
+ "lightingCard": "",
+ "syncLightingCard": "7db5c4a6-5e2f-4c93-8891-53f1f6edc28b"
+}

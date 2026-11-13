@@ -1,0 +1,743 @@
+{
+ "@type": "type.googleapis.com/logi.protocol.onboard_profiles.ProfileDirectory",
+ "directoryEntries": [
+  {
+   "onboardSlotId": "PROFILE_1",
+   "enabled": true,
+   "name": "PROFILE_NAME_DEFAULT",
+   "mouseSettings": {
+    "reportRate": {
+     "value": 1000
+    },
+    "dpiTable": {
+     "levels": [
+      800,
+      0,
+      0,
+      0,
+      0
+     ],
+     "defaultDpi": 800,
+     "shiftDpi": 800,
+     "activeDpi": 800
+    }
+   },
+   "angleSnapping": {
+    "enabled": true
+   },
+   "lighting": {
+    "effects": [
+     {
+      "id": "FIXED",
+      "zoneType": "ZONE_BRANDING",
+      "persistent": false,
+      "fixedParams": {
+       "color": {
+        "rgba": {
+         "red": 0,
+         "green": 1,
+         "blue": 1,
+         "alpha": 1
+        },
+        "tag": ""
+       }
+      }
+     },
+     {
+      "id": "FIXED",
+      "zoneType": "ZONE_PRIMARY",
+      "persistent": false,
+      "fixedParams": {
+       "color": {
+        "rgba": {
+         "red": 0,
+         "green": 1,
+         "blue": 1,
+         "alpha": 1
+        },
+        "tag": ""
+       }
+      }
+     }
+    ]
+   },
+   "buttonMappings": [
+    {
+     "button": 1
+    },
+    {
+     "button": 2
+    },
+    {
+     "button": 3
+    },
+    {
+     "button": 4
+    },
+    {
+     "button": 4
+    },
+    {
+     "button": 6
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "KEYSTROKE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "keystroke": {
+       "code": 62,
+       "modifiers": [
+        1
+       ],
+       "displayCharacter": ""
+      }
+     }
+    },
+    {
+     "button": 8
+    },
+    {
+     "button": 9
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "MOUSE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "mouse": {
+       "action": "WHEEL_RIGHT",
+       "hidUsage": 0
+      }
+     }
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "MOUSE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "mouse": {
+       "action": "WHEEL_LEFT",
+       "hidUsage": 0
+      }
+     }
+    }
+   ],
+   "gshiftMappings": [],
+   "layerRemappings": {},
+   "gameModeKeys": []
+  },
+  {
+   "onboardSlotId": "PROFILE_2",
+   "enabled": true,
+   "name": "PROFILE_NAME_DEFAULT",
+   "mouseSettings": {
+    "reportRate": {
+     "value": 1000
+    },
+    "dpiTable": {
+     "levels": [
+      800,
+      0,
+      0,
+      0,
+      0
+     ],
+     "defaultDpi": 800,
+     "shiftDpi": 800,
+     "activeDpi": 800
+    }
+   },
+   "angleSnapping": {
+    "enabled": true
+   },
+   "lighting": {
+    "effects": [
+     {
+      "id": "FIXED",
+      "zoneType": "ZONE_BRANDING",
+      "persistent": false,
+      "fixedParams": {
+       "color": {
+        "rgba": {
+         "red": 0,
+         "green": 1,
+         "blue": 1,
+         "alpha": 1
+        },
+        "tag": ""
+       }
+      }
+     },
+     {
+      "id": "FIXED",
+      "zoneType": "ZONE_PRIMARY",
+      "persistent": false,
+      "fixedParams": {
+       "color": {
+        "rgba": {
+         "red": 0,
+         "green": 1,
+         "blue": 1,
+         "alpha": 1
+        },
+        "tag": ""
+       }
+      }
+     }
+    ]
+   },
+   "buttonMappings": [
+    {
+     "button": 1
+    },
+    {
+     "button": 2
+    },
+    {
+     "button": 3
+    },
+    {
+     "button": 4
+    },
+    {
+     "button": 5
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "KEYSTROKE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "keystroke": {
+       "code": 32,
+       "modifiers": [
+        0
+       ],
+       "displayCharacter": ""
+      }
+     }
+    },
+    {
+     "button": 7
+    },
+    {
+     "button": 8
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "KEYSTROKE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "keystroke": {
+       "code": 15,
+       "modifiers": [
+        0
+       ],
+       "displayCharacter": ""
+      }
+     }
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "MOUSE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "mouse": {
+       "action": "WHEEL_RIGHT",
+       "hidUsage": 0
+      }
+     }
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "MOUSE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "mouse": {
+       "action": "WHEEL_LEFT",
+       "hidUsage": 0
+      }
+     }
+    }
+   ],
+   "gshiftMappings": [],
+   "layerRemappings": {},
+   "gameModeKeys": []
+  },
+  {
+   "onboardSlotId": "PROFILE_3",
+   "enabled": true,
+   "name": "PROFILE_NAME_DEFAULT",
+   "mouseSettings": {
+    "reportRate": {
+     "value": 1000
+    },
+    "dpiTable": {
+     "levels": [
+      800,
+      0,
+      0,
+      0,
+      0
+     ],
+     "defaultDpi": 800,
+     "shiftDpi": 800,
+     "activeDpi": 800
+    }
+   },
+   "angleSnapping": {
+    "enabled": true
+   },
+   "lighting": {
+    "effects": [
+     {
+      "id": "CYCLE",
+      "zoneType": "ZONE_BRANDING",
+      "persistent": false,
+      "cycleParams": {
+       "periodInMs": 8000,
+       "intensity": 1,
+       "saturation": 0
+      }
+     },
+     {
+      "id": "CYCLE",
+      "zoneType": "ZONE_PRIMARY",
+      "persistent": false,
+      "cycleParams": {
+       "periodInMs": 8000,
+       "intensity": 1,
+       "saturation": 0
+      }
+     }
+    ]
+   },
+   "buttonMappings": [
+    {
+     "button": 1
+    },
+    {
+     "button": 2
+    },
+    {
+     "button": 3
+    },
+    {
+     "button": 4
+    },
+    {
+     "button": 5
+    },
+    {
+     "button": 6
+    },
+    {
+     "button": 7
+    },
+    {
+     "button": 8
+    },
+    {
+     "button": 9
+    },
+    {
+     "button": 10
+    },
+    {
+     "button": 11
+    }
+   ],
+   "gshiftMappings": [],
+   "layerRemappings": {},
+   "gameModeKeys": []
+  },
+  {
+   "onboardSlotId": "PROFILE_4",
+   "enabled": true,
+   "name": "",
+   "mouseSettings": {
+    "reportRate": {
+     "value": 1000
+    },
+    "dpiTable": {
+     "levels": [
+      800,
+      0,
+      0,
+      0,
+      0
+     ],
+     "defaultDpi": 800,
+     "shiftDpi": 800,
+     "activeDpi": 800
+    }
+   },
+   "angleSnapping": {
+    "enabled": true
+   },
+   "lighting": {
+    "effects": [
+     {
+      "id": "FIXED",
+      "zoneType": "ZONE_BRANDING",
+      "persistent": false,
+      "fixedParams": {
+       "color": {
+        "rgba": {
+         "red": 1,
+         "green": 0.862745106,
+         "blue": 0,
+         "alpha": 1
+        },
+        "tag": ""
+       }
+      }
+     },
+     {
+      "id": "FIXED",
+      "zoneType": "ZONE_PRIMARY",
+      "persistent": false,
+      "fixedParams": {
+       "color": {
+        "rgba": {
+         "red": 1,
+         "green": 0.862745106,
+         "blue": 0,
+         "alpha": 1
+        },
+        "tag": ""
+       }
+      }
+     }
+    ]
+   },
+   "buttonMappings": [
+    {
+     "button": 1
+    },
+    {
+     "button": 2
+    },
+    {
+     "button": 3
+    },
+    {
+     "button": 4
+    },
+    {
+     "button": 5
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "MOUSE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "mouse": {
+       "action": "DPI_SHIFT",
+       "hidUsage": 0
+      }
+     }
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "MOUSE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "mouse": {
+       "action": "DPI_DOWN",
+       "hidUsage": 0
+      }
+     }
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "MOUSE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "mouse": {
+       "action": "DPI_UP",
+       "hidUsage": 0
+      }
+     }
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "DEVICE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "device": {
+       "action": "PROFILE_CYCLE"
+      }
+     }
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "MOUSE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "mouse": {
+       "action": "WHEEL_RIGHT",
+       "hidUsage": 0
+      }
+     }
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "MOUSE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "mouse": {
+       "action": "WHEEL_LEFT",
+       "hidUsage": 0
+      }
+     }
+    }
+   ],
+   "gshiftMappings": [],
+   "layerRemappings": {},
+   "gameModeKeys": []
+  },
+  {
+   "onboardSlotId": "PROFILE_5",
+   "enabled": true,
+   "name": "",
+   "mouseSettings": {
+    "reportRate": {
+     "value": 1000
+    },
+    "dpiTable": {
+     "levels": [
+      800,
+      0,
+      0,
+      0,
+      0
+     ],
+     "defaultDpi": 800,
+     "shiftDpi": 800,
+     "activeDpi": 800
+    }
+   },
+   "angleSnapping": {
+    "enabled": true
+   },
+   "lighting": {
+    "effects": [
+     {
+      "id": "FIXED",
+      "zoneType": "ZONE_BRANDING",
+      "persistent": false,
+      "fixedParams": {
+       "color": {
+        "rgba": {
+         "red": 0.501960814,
+         "green": 0,
+         "blue": 1,
+         "alpha": 1
+        },
+        "tag": ""
+       }
+      }
+     },
+     {
+      "id": "FIXED",
+      "zoneType": "ZONE_PRIMARY",
+      "persistent": false,
+      "fixedParams": {
+       "color": {
+        "rgba": {
+         "red": 0.501960814,
+         "green": 0,
+         "blue": 1,
+         "alpha": 1
+        },
+        "tag": ""
+       }
+      }
+     }
+    ]
+   },
+   "buttonMappings": [
+    {
+     "button": 1
+    },
+    {
+     "button": 2
+    },
+    {
+     "button": 3
+    },
+    {
+     "button": 4
+    },
+    {
+     "button": 5
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "MOUSE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "mouse": {
+       "action": "DPI_SHIFT",
+       "hidUsage": 0
+      }
+     }
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "MOUSE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "mouse": {
+       "action": "DPI_DOWN",
+       "hidUsage": 0
+      }
+     }
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "MOUSE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "mouse": {
+       "action": "DPI_UP",
+       "hidUsage": 0
+      }
+     }
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "DEVICE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "device": {
+       "action": "PROFILE_CYCLE"
+      }
+     }
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "MOUSE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "mouse": {
+       "action": "WHEEL_RIGHT",
+       "hidUsage": 0
+      }
+     }
+    },
+    {
+     "button": 0,
+     "macro": {
+      "type": "MOUSE",
+      "id": "",
+      "name": "",
+      "icon": "",
+      "actionName": "",
+      "onboardable": false,
+      "targetSignatures": [],
+      "mouse": {
+       "action": "WHEEL_LEFT",
+       "hidUsage": 0
+      }
+     }
+    }
+   ],
+   "gshiftMappings": [],
+   "layerRemappings": {},
+   "gameModeKeys": []
+  }
+ ],
+ "activeProfile": "PROFILE_1"
+}
