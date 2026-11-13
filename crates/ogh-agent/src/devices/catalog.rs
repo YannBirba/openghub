@@ -148,12 +148,25 @@ pub fn device_info(id: &str, path: &str, p: &Probe) -> DeviceInfo {
         &unit,
     );
     info.onboard_mode = p.onboard_mode;
+    let s = |v: &str| serde_json::Value::String(v.to_owned());
+    // Members of the observed `Device.Info` not modelled by `DeviceInfo`.
+    info.extra.insert("path".into(), s(path));
+    info.extra.insert("parentPath".into(), s(""));
+    let fw_name = info.firmware_name.clone();
     for itf in &mut info.active_interfaces {
         itf.serial_number = unit.clone();
         itf.unit_id = unit.clone();
         itf.firmware_version = firmware_version(p);
-        itf.extra
-            .insert("path".into(), serde_json::Value::String(path.to_owned()));
+        for (k, v) in [
+            ("path", s(path)),
+            ("containerId", s("00000000-0000-0000-0000-000000000000")),
+            ("firmwareName", s(&fw_name)),
+            // G HUB hashes serials for analytics; Open G HUB has none.
+            ("hashedSerialNumber", s("")),
+            ("hashedUnitId", s("")),
+        ] {
+            itf.extra.insert(k.into(), v);
+        }
     }
     info
 }

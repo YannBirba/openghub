@@ -1,15 +1,21 @@
 //! Error types of the agent.
 
-use ogh_protocol::{Request, Response, ResultCode};
+use ogh_protocol::{AnyPayload, Request, Response, ResultCode};
 
 /// Error returned by an API handler; becomes the `result` of the response.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, thiserror::Error)]
 #[error("{code}: {what}")]
 pub struct ApiError {
     /// Result code sent to the client.
     pub code: ResultCode,
     /// Diagnostic (`result.what`).
     pub what: String,
+    /// The payload could not be parsed as the route's message (a known
+    /// field has the wrong type): G HUB rejects the whole frame with
+    /// `INVALID_MESSAGE_RECEIVED` on the WebSocket.
+    pub(crate) invalid_message: bool,
+    /// Payload sent with the error (G HUB echoes some requests).
+    pub(crate) payload: Option<AnyPayload>,
 }
 
 impl ApiError {
@@ -18,7 +24,24 @@ impl ApiError {
         Self {
             code,
             what: what.into(),
+            invalid_message: false,
+            payload: None,
         }
+    }
+
+    /// A payload that does not parse as the route's message (wrong JSON
+    /// type for a known field). Unknown fields are ignored, like G HUB.
+    pub fn invalid_message() -> Self {
+        Self {
+            invalid_message: true,
+            ..Self::wrong_payload()
+        }
+    }
+
+    /// Attaches a payload to the error response.
+    pub fn with_payload(mut self, payload: AnyPayload) -> Self {
+        self.payload = Some(payload);
+        self
     }
 
     /// `INVALID_ARG`.
@@ -69,7 +92,9 @@ impl ApiError {
         if self.code == ResultCode::NoSuchPath {
             Response::no_such_path(req)
         } else {
-            Response::error(req, self.code, self.what)
+            let mut r = Response::error(req, self.code, self.what);
+            r.payload = self.payload;
+            r
         }
     }
 }

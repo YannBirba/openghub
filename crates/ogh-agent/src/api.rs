@@ -58,6 +58,8 @@ enum Route {
     OnboardMode,
     LightingState,
     Palette(&'static str),
+    /// Compatibility routes (see [`crate::compat`]), keyed by template.
+    Compat(&'static str),
     LightingSleep,
     UpdatesStatus,
     FeatureFlags,
@@ -72,6 +74,9 @@ struct Spec {
     set: bool,
     remove: bool,
     subscribe: bool,
+    /// Every verb needs a payload (checked before the verb, like G HUB:
+    /// `GET /card` answers "Wrong payload format!").
+    payload: bool,
 }
 
 const fn spec(route: Route, verbs: &str) -> Spec {
@@ -82,6 +87,7 @@ const fn spec(route: Route, verbs: &str) -> Spec {
         set: false,
         remove: false,
         subscribe: false,
+        payload: false,
     };
     let mut i = 0;
     while i < b.len() {
@@ -90,6 +96,7 @@ const fn spec(route: Route, verbs: &str) -> Spec {
             b'S' => s.set = true,
             b'R' => s.remove = true,
             b'U' => s.subscribe = true,
+            b'P' => s.payload = true,
             _ => {}
         }
         i += 1;
@@ -97,7 +104,8 @@ const fn spec(route: Route, verbs: &str) -> Spec {
     s
 }
 
-/// `(template, spec)`; verbs: G = GET, S = SET, R = REMOVE, U = SUBSCRIBE.
+/// `(template, spec)`; verbs: G = GET, S = SET, R = REMOVE, U = SUBSCRIBE;
+/// P = payload required whatever the verb.
 const ROUTES: &[(&str, Spec)] = &[
     ("/devices/list", spec(Route::DevicesList, "G")),
     ("/devices/list/known", spec(Route::DevicesKnown, "G")),
@@ -108,7 +116,7 @@ const ROUTES: &[(&str, Spec)] = &[
     ("/profiles", spec(Route::Profiles, "G")),
     ("/profiles/update", spec(Route::ProfilesUpdate, "U")),
     ("/profile/active", spec(Route::ProfileActive, "GSU")),
-    ("/profile", spec(Route::Profile, "SR")),
+    ("/profile", spec(Route::Profile, "SRP")),
     (
         "/profile/persistent",
         spec(Route::ProfilePersistent, "GSRU"),
@@ -118,11 +126,11 @@ const ROUTES: &[(&str, Spec)] = &[
         spec(Route::PersistentFeatures, "GSRU"),
     ),
     ("/applications", spec(Route::Applications, "GU")),
-    ("/application", spec(Route::Application, "SR")),
+    ("/application", spec(Route::Application, "SRP")),
     ("/cards", spec(Route::Cards, "G")),
     ("/cards/updated", spec(Route::CardsUpdated, "U")),
-    ("/card", spec(Route::Card, "SR")),
-    ("/assignment", spec(Route::Assignment, "S")),
+    ("/card", spec(Route::Card, "SRP")),
+    ("/assignment", spec(Route::Assignment, "SP")),
     ("/configuration", spec(Route::Configuration, "GSU")),
     ("/mouse/%(id)s/info", spec(Route::MouseInfo, "G")),
     ("/mouse/%(id)s/dpi", spec(Route::MouseDpi, "GSU")),
@@ -178,6 +186,11 @@ fn router() -> &'static Router<Spec> {
                 tracing::error!("bad route {tpl}: {e}");
             }
         }
+        for (tpl, verbs) in crate::compat::ROUTES {
+            if let Err(e) = r.insert(tpl, spec(Route::Compat(tpl), verbs)) {
+                tracing::error!("bad route {tpl}: {e}");
+            }
+        }
         r
     })
 }
@@ -186,6 +199,12 @@ fn router() -> &'static Router<Spec> {
 pub fn routes() -> Vec<(&'static str, Vec<Verb>)> {
     ROUTES
         .iter()
+        .copied()
+        .chain(
+            crate::compat::ROUTES
+                .iter()
+                .map(|(t, v)| (*t, spec(Route::Compat(t), v))),
+        )
         .map(|(t, s)| {
             let mut v = Vec::new();
             if s.get {
@@ -200,7 +219,7 @@ pub fn routes() -> Vec<(&'static str, Vec<Verb>)> {
             if s.subscribe {
                 v.push(Verb::Subscribe);
             }
-            (*t, v)
+            (t, v)
         })
         .collect()
 }
@@ -211,39 +230,59 @@ pub fn is_subscribable(path: &str) -> bool {
         return m.value.subscribe;
     }
     // Template subscriptions (`/mouse/%(id)s/dpi`).
-    ROUTES.iter().any(|(t, s)| *t == path && s.subscribe)
+    routes()
+        .iter()
+        .any(|(t, v)| *t == path && v.contains(&Verb::Subscribe))
 }
 
 // ------------------------------------------------------------------ helpers
 
-fn pack<T: Serialize>(url: TypeUrl, v: &T) -> ApiResult<Option<AnyPayload>> {
+pub(crate) fn pack<T: Serialize>(url: TypeUrl, v: &T) -> ApiResult<Option<AnyPayload>> {
     Ok(Some(AnyPayload::pack(&url, v)?))
 }
 
-fn payload<T: DeserializeOwned>(req: &Request) -> ApiResult<T> {
+/// Parse error of a payload: a JSON type mismatch on a known field makes
+/// the message unreadable (observed: `INVALID_MESSAGE_RECEIVED`); unknown
+/// fields are ignored by serde, like G HUB's protobuf parser.
+fn parse_error(e: ogh_protocol::ProtocolError) -> ApiError {
+    match e {
+        ogh_protocol::ProtocolError::Json(j)
+            if j.classify() == serde_json::error::Category::Data =>
+        {
+            ApiError::invalid_message()
+        }
+        _ => ApiError::wrong_payload(),
+    }
+}
+
+pub(crate) fn payload<T: DeserializeOwned>(req: &Request) -> ApiResult<T> {
     req.payload
         .as_ref()
         .ok_or_else(ApiError::wrong_payload)?
         .unpack()
-        .map_err(|_| ApiError::wrong_payload())
+        .map_err(parse_error)
 }
 
-fn payload_or_default<T: DeserializeOwned + Default>(req: &Request) -> ApiResult<T> {
+pub(crate) fn payload_or_default<T: DeserializeOwned + Default>(req: &Request) -> ApiResult<T> {
     match &req.payload {
         None => Ok(T::default()),
-        Some(p) => p.unpack().map_err(|_| ApiError::wrong_payload()),
+        Some(p) => p.unpack().map_err(parse_error),
     }
 }
+
+/// Marker: the request must be answered with `INVALID_MESSAGE_RECEIVED`.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct InvalidPayload;
 
 fn new_id() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
-fn device_id(params: &PathParams) -> ApiResult<&str> {
+pub(crate) fn device_id(params: &PathParams) -> ApiResult<&str> {
     params.id().ok_or_else(ApiError::no_such_path)
 }
 
-fn require_feature(dev: &Connected, feature: u16) -> ApiResult<()> {
+pub(crate) fn require_feature(dev: &Connected, feature: u16) -> ApiResult<()> {
     if dev.probe.identity.features.iter().any(|f| f.id == feature) {
         Ok(())
     } else {
@@ -319,13 +358,24 @@ struct IdPayload {
 // ------------------------------------------------------------------ dispatch
 
 impl Inner {
-    /// Answers one request.
+    /// Answers one request (in-process clients: an unreadable payload is
+    /// reported as `INVALID_ARG "Wrong payload format!"`).
     pub(crate) async fn dispatch(&self, req: &Request) -> Response {
+        match self.dispatch_checked(req).await {
+            Ok(r) => r,
+            Err(InvalidPayload) => ApiError::wrong_payload().into_response(req),
+        }
+    }
+
+    /// Answers one request, or reports that the payload made the whole
+    /// message unreadable.
+    pub(crate) async fn dispatch_checked(&self, req: &Request) -> Result<Response, InvalidPayload> {
         match self.dispatch_inner(req).await {
-            Ok(payload) => Response::success(req, payload),
+            Ok(payload) => Ok(Response::success(req, payload)),
+            Err(e) if e.invalid_message => Err(InvalidPayload),
             Err(e) => {
                 tracing::debug!(path = %req.path, verb = %req.verb, "request failed: {e}");
-                e.into_response(req)
+                Ok(e.into_response(req))
             }
         }
     }
@@ -342,16 +392,27 @@ impl Inner {
             Verb::Subscribe | Verb::Unsubscribe => s.subscribe,
             _ => false,
         };
-        if !allowed {
-            // HYPOTHESIS: an unsupported verb is reported like an unknown path.
-            return Err(ApiError::no_such_path());
-        }
+        // In-process (un)subscriptions only validate the path (the
+        // WebSocket layer never answers them, like G HUB).
         if matches!(req.verb, Verb::Subscribe | Verb::Unsubscribe) {
-            // Device paths: the device must exist.
+            if !s.subscribe {
+                return Err(ApiError::no_such_path());
+            }
             if let Some(id) = m.params.id() {
                 self.devices.get(id)?;
             }
             return Ok(None);
+        }
+        if s.payload && req.payload.is_none() {
+            return Err(ApiError::wrong_payload());
+        }
+        if !allowed {
+            // Observed: an existing route called with a verb it does not
+            // handle answers INVALID_ARG (not NO_SUCH_PATH).
+            return Err(ApiError::invalid_arg(format!(
+                "no handler for '{} {}'.",
+                req.verb, req.path
+            )));
         }
         let p = &m.params;
         let v = &req.verb;
@@ -420,6 +481,7 @@ impl Inner {
                 features.insert("backend_restart_disabled".into(), Value::Bool(true));
                 pack(urls::feature_flags(), &FeatureFlags { features })
             }
+            Route::Compat(tpl) => self.compat(tpl, req, p).await,
             Route::DevicesStateChanged | Route::ProfilesUpdate | Route::CardsUpdated => {
                 Err(ApiError::no_such_path())
             }
@@ -718,16 +780,12 @@ impl Inner {
     /// `GET /cards` with a filter payload (the live agent answers
     /// `INVALID_ARG` without one).
     ///
-    /// HYPOTHESIS: the payload is the filter itself (`{}` = everything);
-    /// `{"filter": {...}}` is accepted too. Built-in cards are synthesized:
-    /// all known non-keystroke ones when no ids are given, any decodable id
-    /// otherwise.
+    /// The payload is the filter itself (`{}` = everything); confirmed by
+    /// the corpus, where `{"filter": 12}` is ignored as an unknown field.
+    /// HYPOTHESIS: built-in cards are synthesized: all known non-keystroke
+    /// ones when no ids are given, any decodable id otherwise.
     fn get_cards(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
-        let raw = req.payload.as_ref().ok_or_else(ApiError::wrong_payload)?;
-        let filter: CardFilter = match raw.fields.get("filter") {
-            Some(f) => serde_json::from_value(f.clone()).map_err(|_| ApiError::wrong_payload())?,
-            None => raw.unpack().map_err(|_| ApiError::wrong_payload())?,
-        };
+        let filter: CardFilter = payload(req)?;
         let mut cards: Vec<_> = self.db.read(|c| {
             c.cards
                 .iter()
@@ -889,6 +947,18 @@ impl Inner {
             Ok(Value::Object(m)) => m,
             _ => Map::new(),
         };
+        // Members of the observed message not modelled by `Configuration`.
+        for (k, v) in [
+            ("blueVoiceAdvancedControlsEnabled", Value::Bool(false)),
+            ("settingsLoadedFromBackup", Value::Bool(false)),
+            ("nonInteractivePrompted", Value::Array(Vec::new())),
+            ("webcamInUse", Value::Bool(false)),
+            ("marketingEmailsOptinShown", Value::Bool(false)),
+            ("profileSetupPopupShown", Value::Bool(false)),
+            ("showCloseRecommendationPopup", Value::Bool(false)),
+        ] {
+            obj.entry(k).or_insert(v);
+        }
         self.db.read(|c| {
             if let Some(Value::Object(extra)) = c.settings.get(keys::CONFIGURATION_EXTRA) {
                 obj.extend(extra.clone());
@@ -1114,11 +1184,20 @@ impl Inner {
                 .unwrap_or_default();
             return pack(urls::palette(), &pal);
         }
+        // G HUB sends the mono palette in `rgba` form and the others in
+        // `hex` form (observed).
         let colors = static_palette(name)
             .into_iter()
-            .map(|h| Color {
-                hex: Some(h.into()),
-                ..Default::default()
+            .map(|h| {
+                if name == "mono" {
+                    let [r, g, b] = ogh_model::color::parse_hex(h).unwrap_or([255, 255, 255]);
+                    crate::devices::convert::rgba_color(r, g, b)
+                } else {
+                    Color {
+                        hex: Some(h.into()),
+                        ..Default::default()
+                    }
+                }
             })
             .collect();
         pack(urls::palette(), &Palette { colors })

@@ -4,8 +4,11 @@
 //! * on connection the server sends the `OPTIONS /` greeting;
 //! * requests `{"msg_id", "verb", "path", "payload"}` are answered with
 //!   `{"msgId", "verb", "path", "origin", "result", "payload"}`;
-//! * `SUBSCRIBE` / `UNSUBSCRIBE` are tracked per connection and matching
-//!   events are pushed as `BROADCAST` messages.
+//! * `SUBSCRIBE` / `UNSUBSCRIBE` are tracked per connection and never
+//!   answered (observed on G HUB, whatever the path); matching events are
+//!   pushed as `BROADCAST` messages;
+//! * unreadable frames get the `INVALID_MESSAGE_RECEIVED` reply, frames
+//!   without `msg_id` no reply at all (observed).
 
 use std::sync::Arc;
 
@@ -20,8 +23,7 @@ use tokio_tungstenite::tungstenite::http::HeaderValue;
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::agent::Inner;
-use crate::api;
-use crate::error::ApiError;
+use crate::api::InvalidPayload;
 
 /// Sub-protocol used by G HUB.
 pub const SUBPROTOCOL: &str = "json";
@@ -67,25 +69,50 @@ fn to_text(r: &Response) -> Option<Message> {
     }
 }
 
-/// Answer to a frame that is not a valid request.
-fn syntax_error(text: &str) -> Response {
-    let v: serde_json::Value = serde_json::from_str(text).unwrap_or_default();
-    let field = |k: &str| {
-        v.get(k)
-            .and_then(|x| x.as_str())
-            .unwrap_or_default()
-            .to_owned()
-    };
+/// Reply of G HUB to a frame it cannot read (observed): `OPTIONS` on the
+/// pseudo path `INVALID_MESSAGE_RECEIVED`, empty `msgId` and `origin`,
+/// `INVALID_ARG` with the received text in `what`.
+pub(crate) fn invalid_message(text: &str) -> Response {
     Response {
-        msg_id: field("msg_id"),
-        verb: Verb::parse(&field("verb")),
-        path: field("path"),
-        origin: Some("backend".into()),
-        result: Some(ResultStatus::new(
-            ResultCode::SyntaxError,
-            "Wrong message format!",
-        )),
+        msg_id: String::new(),
+        verb: Verb::Options,
+        path: "INVALID_MESSAGE_RECEIVED".into(),
+        origin: Some(String::new()),
+        result: Some(ResultStatus::new(ResultCode::InvalidArg, text)),
         payload: None,
+    }
+}
+
+/// Outcome of reading one text frame.
+enum Frame {
+    /// A well-formed request.
+    Request(Request),
+    /// Readable but without `msg_id`: G HUB ignores it (no reply).
+    Ignored,
+    /// Unreadable: answered with [`invalid_message`].
+    Invalid,
+}
+
+/// Envelope validation as observed on G HUB: the frame must be a JSON
+/// object whose `msg_id`, `verb` and `path` are strings and whose `payload`,
+/// when present, is an object (`null` included is rejected).
+fn read_frame(text: &str) -> Frame {
+    let Ok(serde_json::Value::Object(obj)) = serde_json::from_str::<serde_json::Value>(text) else {
+        return Frame::Invalid;
+    };
+    let is_str = |k: &str| obj.get(k).is_none_or(|v| v.is_string());
+    if !is_str("msg_id") || !is_str("verb") || !is_str("path") {
+        return Frame::Invalid;
+    }
+    if obj.get("payload").is_some_and(|p| !p.is_object()) {
+        return Frame::Invalid;
+    }
+    if !obj.contains_key("msg_id") {
+        return Frame::Ignored;
+    }
+    match serde_json::from_value::<Request>(serde_json::Value::Object(obj)) {
+        Ok(r) => Frame::Request(r),
+        Err(_) => Frame::Invalid,
     }
 }
 
@@ -119,13 +146,14 @@ async fn connection(stream: TcpStream, inner: Arc<Inner>, mut stop: watch::Recei
     loop {
         let out: Option<Message> = tokio::select! {
             msg = source.next() => match msg {
-                Some(Ok(Message::Text(t))) => {
-                    let resp = match serde_json::from_str::<Request>(t.as_str()) {
-                        Ok(req) => handle(&inner, &mut subs, req).await,
-                        Err(_) => syntax_error(t.as_str()),
-                    };
-                    to_text(&resp)
-                }
+                Some(Ok(Message::Text(t))) => match read_frame(t.as_str()) {
+                    Frame::Request(req) => handle(&inner, &mut subs, req, t.as_str())
+                        .await
+                        .as_ref()
+                        .and_then(to_text),
+                    Frame::Ignored => None,
+                    Frame::Invalid => to_text(&invalid_message(t.as_str())),
+                },
                 Some(Ok(Message::Close(_))) | None => break,
                 Some(Ok(_)) => None,
                 Some(Err(e)) => {
@@ -153,22 +181,27 @@ async fn connection(stream: TcpStream, inner: Arc<Inner>, mut stop: watch::Recei
     let _ = sink.close().await;
 }
 
-async fn handle(inner: &Inner, subs: &mut SubscriptionRegistry<u8>, req: Request) -> Response {
+/// Handles one request; `None` when G HUB would not answer.
+async fn handle(
+    inner: &Inner,
+    subs: &mut SubscriptionRegistry<u8>,
+    req: Request,
+    text: &str,
+) -> Option<Response> {
     match req.verb {
-        Verb::Subscribe | Verb::Unsubscribe => {
-            if !api::is_subscribable(&req.path) {
-                return ApiError::no_such_path().into_response(&req);
-            }
-            let resp = inner.dispatch(&req).await;
-            if resp.code().is_success() {
-                if req.verb == Verb::Subscribe {
-                    subs.subscribe(&req.path, 0);
-                } else {
-                    subs.unsubscribe(&req.path, &0);
-                }
-            }
-            resp
+        // G HUB never answers (UN)SUBSCRIBE, whatever the path: the
+        // subscription is recorded and broadcasts follow.
+        Verb::Subscribe => {
+            subs.subscribe(&req.path, 0);
+            None
         }
-        _ => inner.dispatch(&req).await,
+        Verb::Unsubscribe => {
+            subs.unsubscribe(&req.path, &0);
+            None
+        }
+        _ => match inner.dispatch_checked(&req).await {
+            Ok(resp) => Some(resp),
+            Err(InvalidPayload) => Some(invalid_message(text)),
+        },
     }
 }

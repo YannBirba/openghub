@@ -78,26 +78,33 @@ async fn websocket_round_trip() {
     assert_eq!(r["result"]["code"], "NO_SUCH_PATH");
     assert_eq!(r["msgId"], "2");
     assert!(r.get("payload").is_none());
-    ws.send(Message::text("{not json")).await.unwrap();
-    assert_eq!(recv(&mut ws).await["result"]["code"], "SYNTAX_ERROR");
+    // Unreadable frames (observed reply), and no reply without msg_id.
+    for bad in [
+        r#"{"msg_id":"9","verb":"GET""#,
+        r#"{"msg_id":9,"verb":"GET","path":"/feature_flags"}"#,
+        r#"{"msg_id":"9","verb":"GET","path":"/cards","payload":null}"#,
+        r#"{"msg_id":"9","verb":"GET","path":"/devices/resources","payload":{"id":2}}"#,
+    ] {
+        ws.send(Message::text(bad)).await.unwrap();
+        assert_eq!(
+            recv(&mut ws).await,
+            json!({"msgId": "", "verb": "OPTIONS", "path": "INVALID_MESSAGE_RECEIVED",
+                   "origin": "", "result": {"code": "INVALID_ARG", "what": bad}})
+        );
+    }
+    send(&mut ws, json!({"verb": "GET", "path": "/feature_flags"})).await;
 
-    // Subscription + broadcast.
+    // Subscriptions are never answered (like G HUB); broadcasts follow.
     send(
         &mut ws,
         json!({"msg_id": "3", "verb": "SUBSCRIBE", "path": "/profile/active"}),
     )
     .await;
-    let r = recv(&mut ws).await;
-    assert_eq!(
-        (r["msgId"].as_str(), r["result"]["code"].as_str()),
-        (Some("3"), Some("SUCCESS"))
-    );
     send(
         &mut ws,
         json!({"msg_id": "4", "verb": "SUBSCRIBE", "path": "/nope"}),
     )
     .await;
-    assert_eq!(recv(&mut ws).await["result"]["code"], "NO_SUCH_PATH");
 
     send(
         &mut ws,
@@ -134,7 +141,7 @@ async fn websocket_round_trip() {
         json!({"msg_id": "7", "verb": "UNSUBSCRIBE", "path": "/profile/active"}),
     )
     .await;
-    assert_eq!(recv(&mut ws).await["msgId"], "7");
+
     agent.set_foreground_executable(Some("C:\\other.exe")).await;
     send(
         &mut ws,

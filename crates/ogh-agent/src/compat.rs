@@ -1,0 +1,435 @@
+//! Routes read by the G HUB renderer that Open G HUB answers for
+//! compatibility (conformance corpus `tests/corpus/ghub-2025.3`).
+//!
+//! Most of them describe features Open G HUB does not have (accounts,
+//! cloud updates, receivers, Lua scripts, LampArray…) and answer the neutral
+//! value G HUB itself answers on a machine without them: an empty message
+//! of the observed type. Simple settings are stored as JSON documents and
+//! echoed back (`SET` merges the members it receives). Shapes and error
+//! wordings come from the corpus; where only the `GET` side was observed,
+//! the `SET` behaviour is a HYPOTHESIS.
+
+use ogh_hid::features::ids;
+use ogh_protocol::{AnyPayload, Broadcast, PathParams, Request, TypeUrl, Verb};
+use serde::Deserialize;
+use serde_json::{json, Map, Value};
+
+use crate::agent::Inner;
+use crate::api::{device_id, pack, payload, require_feature};
+use crate::devices::catalog;
+use crate::error::{ApiError, ApiResult};
+
+/// `(template, verbs)`, same letters as the main route table.
+pub(crate) const ROUTES: &[(&str, &str)] = &[
+    ("/devices/%(id)s/persistent_data", "GSU"),
+    ("/devices/%(id)s/blockers", "G"),
+    ("/devices/%(id)s/driver_info", "G"),
+    ("/devices/driver_info", "U"),
+    ("/devices/resources", "G"),
+    ("/devices/model/info", "G"),
+    ("/devices/pairable", "G"),
+    ("/devices/subdevices/list", "GP"),
+    ("/lighting/%(id)s/mode", "GU"),
+    ("/lighting/%(id)s/brightness", "GSU"),
+    ("/lighting/%(id)s/power_saving", "GS"),
+    ("/lighting/%(id)s/firmware/startup", "GS"),
+    ("/lighting/effect/prefabs", "G"),
+    ("/lighting/effect/info", "GP"),
+    ("/lighting/effect/presets", "GP"),
+    ("/lighting/lamparray/state", "GUP"),
+    ("/lighting/viewer/state", "GP"),
+    ("/macros/validate", "GP"),
+    ("/mouse/%(id)s/dpi_shift", "GU"),
+    ("/mouse/%(id)s/dpi_always_on", "GS"),
+    ("/gshift", "GSU"),
+    ("/notifications/config", "GSU"),
+    ("/notifications/devices/config", "GS"),
+    ("/notifications/audio_prompt/languages", "GU"),
+    ("/receivers/list", "G"),
+    ("/receivers/compatible_devices", "G"),
+    ("/scripts", "GU"),
+    ("/resources/localized_packages", "GP"),
+    ("/applications/all", "GP"),
+    ("/integration_manager/settings/led_sdk_enabled", "GSU"),
+    ("/accounts/get_account", "G"),
+    ("/updates/channel", "GSU"),
+    ("/updates/periodic_check", "GSU"),
+    ("/updates/pipeline/info", "G"),
+    ("/crash_reporting/status", "GS"),
+    ("/recommendation_timestamp", "G"),
+    ("/community/query/defaults", "G"),
+];
+
+fn t(package: &str, message: &str) -> TypeUrl {
+    TypeUrl::logi(package, message)
+}
+
+fn object(v: Value) -> Map<String, Value> {
+    match v {
+        Value::Object(m) => m,
+        _ => Map::new(),
+    }
+}
+
+fn message(url: TypeUrl, fields: Value) -> ApiResult<Option<AnyPayload>> {
+    Ok(Some(AnyPayload::new(url.to_string(), object(fields))))
+}
+
+fn empty(url: TypeUrl) -> ApiResult<Option<AnyPayload>> {
+    message(url, json!({}))
+}
+
+/// Request of `/devices/resources` (`Device.Info.Basic`, observed).
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct DeviceBasic {
+    id: String,
+    device_type: String,
+    device_model: String,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Packages {
+    packages: Vec<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct DeviceIdPayload {
+    device_id: String,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct DevicesPayload {
+    devices: Vec<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct ModelPayload {
+    device_model: String,
+}
+
+impl Inner {
+    /// Answers a compatibility route.
+    pub(crate) async fn compat(
+        &self,
+        tpl: &str,
+        req: &Request,
+        p: &PathParams,
+    ) -> ApiResult<Option<AnyPayload>> {
+        match tpl {
+            // ---------------------------------------------------- devices
+            "/devices/%(id)s/persistent_data" => {
+                let key = self.device_key(p, "persistent_data", None)?;
+                self.stored(req, &key, t("devices", "PersistentData"), json!({}))
+            }
+            "/devices/%(id)s/blockers" => {
+                self.devices.get(device_id(p)?)?;
+                empty(t("devices", "Blockers"))
+            }
+            "/devices/%(id)s/driver_info" => {
+                self.devices.get(device_id(p)?)?;
+                empty(t("devices", "Driver.Info"))
+            }
+            "/devices/resources" => self.device_resources(req),
+            "/devices/model/info" => {
+                let devices: Vec<Value> = catalog::templates()
+                    .iter()
+                    .map(|m| {
+                        let d = &m.device;
+                        json!({"modelId": d.device_model, "slotPrefix": d.slot_prefix,
+                               "displayName": d.display_name,
+                               "extendedDisplayName": d.extended_display_name,
+                               "type": d.device_type, "thumbnail": d.thumbnail,
+                               "derivatives": []})
+                    })
+                    .collect();
+                message(
+                    t("devices_support", "Device.Model.List"),
+                    json!({ "devices": devices }),
+                )
+            }
+            // No receiver pairing (wired devices only for now).
+            "/devices/pairable" => {
+                message(t("pairing", "Pairing.Device.List"), json!({"list": []}))
+            }
+            "/devices/subdevices/list" => {
+                let _: DeviceIdPayload = payload(req)?;
+                empty(t("devices", "Subdevice.List"))
+            }
+
+            // --------------------------------------------------- lighting
+            // HYPOTHESIS: only `LAMPARRAY` / `LAMPARRAY_LIGHTING` were
+            // observed (Windows Dynamic Lighting owning the device); the
+            // names used when the agent drives the lighting are guesses.
+            "/lighting/%(id)s/mode" => {
+                let dev = self.devices.get(device_id(p)?)?;
+                require_feature(&dev, ids::COLOR_LED_EFFECTS)?;
+                message(
+                    t("lighting_support", "Lighting.Mode"),
+                    json!({"control": "GHUB", "enabled": true, "sources": ["GHUB_LIGHTING"]}),
+                )
+            }
+            "/lighting/%(id)s/brightness" => {
+                let key = self.device_key(p, "brightness", Some(ids::COLOR_LED_EFFECTS))?;
+                self.stored(req, &key, t("util", "Number"), json!({"value": 1}))
+            }
+            "/lighting/%(id)s/power_saving" => {
+                let key = self.device_key(p, "power_saving", Some(ids::COLOR_LED_EFFECTS))?;
+                self.stored(req, &key, t("firmware_lighting", "Power.Saving"), json!({}))
+            }
+            "/lighting/%(id)s/firmware/startup" => {
+                let key = self.device_key(p, "startup_effect", Some(ids::COLOR_LED_EFFECTS))?;
+                self.stored(
+                    req,
+                    &key,
+                    t("firmware_lighting", "Boot.Effect"),
+                    json!({"enabled": true, "intensity": 0}),
+                )
+            }
+            "/lighting/effect/prefabs" => {
+                let list: Vec<Value> = [
+                    ("5b0c1f8e-0a51-4c3e-9b1e-6f0e3c2a0001", "SOLID", true),
+                    ("5b0c1f8e-0a51-4c3e-9b1e-6f0e3c2a0002", "COLOR_CYCLE", false),
+                    ("5b0c1f8e-0a51-4c3e-9b1e-6f0e3c2a0003", "BREATHING", false),
+                ]
+                .iter()
+                .map(|(id, ty, default)| {
+                    json!({"id": id, "type": ty,
+                           "deviceSupport": ["MOUSE_RGB_ZONAL", "KEYBOARD_RGB_ZONAL"],
+                           "infoPath": "", "name": ty, "readOnly": true,
+                           "default": default, "applicationId": ""})
+                })
+                .collect();
+                message(
+                    t("software_lighting", "Effect.Prefabs"),
+                    json!({ "list": list }),
+                )
+            }
+            "/lighting/effect/info" | "/lighting/effect/presets" | "/macros/validate" => Err(
+                ApiError::new(ogh_protocol::ResultCode::NotImplemented, "not implemented"),
+            ),
+            // HYPOTHESIS: Open G HUB does not expose LampArray; the device
+            // is reported inactive (G HUB answered `ACTIVE`).
+            "/lighting/lamparray/state" => {
+                let DeviceIdPayload { device_id } = payload(req)?;
+                message(
+                    t("software_lighting", "Lamparray.Device"),
+                    json!({"status": "INACTIVE", "deviceId": device_id}),
+                )
+            }
+            "/lighting/viewer/state" => {
+                let DevicesPayload { devices } = payload(req)?;
+                Err(ApiError::invalid_arg(
+                    "Effect Viewer does not exist containing the requested device(s).",
+                )
+                .with_payload(AnyPayload::new(
+                    t("software_lighting", "Effect.Viewer").to_string(),
+                    object(json!({"devices": devices, "actionType": "INVALID_ACTION"})),
+                )))
+            }
+
+            // ------------------------------------------------------ mouse
+            "/mouse/%(id)s/dpi_shift" => {
+                let dev = self.devices.get(device_id(p)?)?;
+                require_feature(&dev, ids::ADJUSTABLE_DPI)?;
+                empty(t("mouse", "Dpi.Shift.State"))
+            }
+            "/mouse/%(id)s/dpi_always_on" => {
+                let key = self.device_key(p, "dpi_always_on", Some(ids::ADJUSTABLE_DPI))?;
+                self.stored(req, &key, t("util", "Enable"), json!({}))
+            }
+
+            // ------------------------------------------- global settings
+            "/gshift" => self.stored(req, "gshift", t("devices", "GShift"), json!({})),
+            "/notifications/config" => self.stored(
+                req,
+                "notifications/config",
+                t("notifications", "Settings"),
+                json!({}),
+            ),
+            "/notifications/devices/config" => match &req.payload {
+                None => Err(ApiError::invalid_arg(
+                    "Could not parse new device notification settings",
+                )),
+                Some(_) => {
+                    let ModelPayload { device_model } = payload(req)?;
+                    Err(
+                        ApiError::invalid_arg("Unknown device, unknown notification settings")
+                            .with_payload(AnyPayload::new(
+                                t("notifications", "Settings.Device").to_string(),
+                                object(json!({ "deviceModel": device_model })),
+                            )),
+                    )
+                }
+            },
+            // No headset audio prompts.
+            "/notifications/audio_prompt/languages" => message(
+                t("notifications", "Audio.Languages"),
+                json!({"languageList": []}),
+            ),
+            "/receivers/list" => empty(t("devices", "Receiver.Info.List")),
+            "/receivers/compatible_devices" => {
+                Err(ApiError::invalid_arg("Invalid Compatible Devices Request"))
+            }
+            // Lua scripting is not available yet.
+            "/scripts" => empty(t("scripting", "Scripts")),
+            // Open G HUB ships its own UI strings: no package is served.
+            "/resources/localized_packages" => {
+                let Packages { packages } = payload(req)?;
+                let packages: Vec<Value> = packages
+                    .into_iter()
+                    .map(|name| json!({"name": name, "available": false, "strings": {}}))
+                    .collect();
+                message(
+                    t("resources", "LocalizedPackages"),
+                    json!({ "packages": packages }),
+                )
+            }
+            // No bundled game catalogue: the known applications are listed.
+            "/applications/all" => {
+                let _: Map<String, Value> = payload(req)?;
+                let infos: Vec<Value> = self.db.read(|c| {
+                    c.apps
+                        .iter()
+                        .filter(|a| !a.is_desktop())
+                        .map(|a| {
+                            json!({"applicationId": a.id(), "name": a.name,
+                                   "posterUrl": a.poster_url,
+                                   "posterTitlePosition": a.poster_title_position})
+                        })
+                        .collect()
+                });
+                message(
+                    t("applications", "ApplicationInfos"),
+                    json!({ "applicationInfos": infos }),
+                )
+            }
+            "/integration_manager/settings/led_sdk_enabled" => self.stored(
+                req,
+                "integration_manager_settings",
+                t("integrations", "IntegrationManagerSettings"),
+                json!({"allowLedSdk": true}),
+            ),
+
+            // -------------------------------------- cloud-less defaults
+            // No Logitech account: an empty account (signed out).
+            "/accounts/get_account" => empty(t("accounts", "LogiAccount")),
+            "/updates/channel" => self.stored(
+                req,
+                "updates/channel",
+                t("updates", "Channel"),
+                json!({"pipelineHost": "", "name": "stable", "accessGroups": []}),
+            ),
+            // Open G HUB never checks for updates by itself.
+            "/updates/periodic_check" => self.stored(
+                req,
+                "updates/periodic_check",
+                t("updates", "PeriodicCheck"),
+                json!({"checkPeriodically": false, "intervalInSeconds": 0,
+                       "nextCheckDueDate": "", "downloadAutomatically": false,
+                       "nextCheckDueTimestamp": "0"}),
+            ),
+            "/updates/pipeline/info" => message(
+                t("updates", "Depository"),
+                json!({"version": env!("CARGO_PKG_VERSION"), "buildId": "",
+                       "branch": "open-g-hub", "accessGroup": "", "region": "",
+                       "depots": [], "lockdownName": ""}),
+            ),
+            // No crash reporting: always disabled, whatever is set.
+            "/crash_reporting/status" => {
+                let mut doc = self.stored(
+                    req,
+                    "crash_reporting",
+                    t("crash_reporting", "Status"),
+                    json!({"enabled": false, "userPrompted": true, "versionNumber": ""}),
+                )?;
+                if let Some(d) = doc.as_mut() {
+                    d.fields.insert("enabled".into(), Value::Bool(false));
+                }
+                Ok(doc)
+            }
+            "/recommendation_timestamp" => message(
+                t("util", "Time"),
+                json!({"milliseconds": 0, "seconds": 0, "minutes": 0, "hours": 0,
+                       "days": 0, "dateTime": "0"}),
+            ),
+            "/community/query/defaults" => {
+                message(t("community", "QueryDefaults"), json!({"queries": []}))
+            }
+            _ => Err(ApiError::no_such_path()),
+        }
+    }
+
+    /// Settings key of a per-device document, after checking the device
+    /// (and an optional HID++ feature) exists.
+    fn device_key(&self, p: &PathParams, name: &str, feature: Option<u16>) -> ApiResult<String> {
+        let dev = self.devices.get(device_id(p)?)?;
+        if let Some(f) = feature {
+            require_feature(&dev, f)?;
+        }
+        Ok(format!("devices/{}/{name}", dev.info.device_signature))
+    }
+
+    /// A stored JSON document: `GET` answers `default` overlaid with the
+    /// stored members; `SET` merges the payload members, stores and
+    /// broadcasts on the request path (HYPOTHESIS for every `SET`).
+    fn stored(
+        &self,
+        req: &Request,
+        key: &str,
+        url: TypeUrl,
+        default: Value,
+    ) -> ApiResult<Option<AnyPayload>> {
+        let mut doc = object(default);
+        if let Some(Value::Object(saved)) = self.db.read(|c| c.settings.get(key).cloned()) {
+            doc.extend(saved);
+        }
+        if req.verb == Verb::Set {
+            let incoming = req
+                .payload
+                .as_ref()
+                .ok_or_else(ApiError::wrong_payload)?
+                .fields
+                .clone();
+            doc.extend(incoming);
+            let v = Value::Object(doc.clone());
+            self.db.write(|c| c.set_setting_value(key, v));
+            let out = AnyPayload::new(url.to_string(), doc.clone());
+            self.bus
+                .publish(Broadcast::new(req.path.clone(), Some(out)));
+        }
+        pack(url, &Value::Object(doc))
+    }
+
+    /// `GET /devices/resources {deviceModel, id, deviceType}`.
+    ///
+    /// Observed: no payload → `Invalid payload`; an `id` that is not a
+    /// connected device → `Failed to get depot` with the request echoed as
+    /// `Device.Info.Basic`; otherwise the resources of the connected device
+    /// (its model wins over `deviceModel`). Open G HUB serves no Logitech
+    /// image: the list is empty and the UI draws its own vector art (a
+    /// known difference with G HUB).
+    fn device_resources(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        if req.payload.is_none() {
+            return Err(ApiError::invalid_arg("Invalid payload"));
+        }
+        let b: DeviceBasic = payload(req)?;
+        if self.devices.get(&b.id).is_err() {
+            return Err(ApiError::invalid_arg("Failed to get depot").with_payload(
+                AnyPayload::new(
+                    t("devices", "Device.Info.Basic").to_string(),
+                    object(json!({"id": b.id, "deviceType": b.device_type,
+                                  "deviceModel": b.device_model, "slotPrefix": "", "pid": 0,
+                                  "deviceSignature": "", "supportsIndividuality": false,
+                                  "individualMode": false, "onboardMode": false,
+                                  "parentId": "", "defaultSlotFormat": "INVALID_FORMAT"})),
+                ),
+            ));
+        }
+        message(t("devices", "Resource.List"), json!({"resources": []}))
+    }
+}

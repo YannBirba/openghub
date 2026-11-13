@@ -34,8 +34,24 @@ fn rgb(c: &Color) -> Rgb {
     Rgb::new(r, g, b)
 }
 
+/// A colour in the `rgba` form (components in `[0, 1]`) that G HUB uses
+/// for device state and onboard profiles (cards use `hex`).
+pub fn rgba_color(r: u8, g: u8, b: u8) -> Color {
+    let unit = |v: u8| f64::from(v) / 255.0;
+    Color {
+        hex: None,
+        rgba: Some(ogh_model::Rgba {
+            red: unit(r),
+            green: unit(g),
+            blue: unit(b),
+            alpha: 1.0,
+        }),
+        tag: String::new(),
+    }
+}
+
 fn color(c: Rgb) -> Color {
-    Color::from_rgb8(c.r, c.g, c.b)
+    rgba_color(c.r, c.g, c.b)
 }
 
 fn clamp_u16(v: u32) -> u16 {
@@ -137,11 +153,11 @@ pub fn lighting_effect(zone: ZoneType, e: &LedEffect) -> LightingEffect {
 /// colour cycle); G HUB's exact behaviour for animated zones is unknown.
 pub fn zone_color(e: Option<&LedEffect>) -> Color {
     match e {
-        Some(LedEffect::Off) => Color::from_rgb8(0, 0, 0),
+        Some(LedEffect::Off) => rgba_color(0, 0, 0),
         Some(LedEffect::Fixed { color: c }) | Some(LedEffect::Breathing { color: c, .. }) => {
             color(*c)
         }
-        _ => Color::from_rgb8(255, 255, 255),
+        _ => rgba_color(255, 255, 255),
     }
 }
 
@@ -357,8 +373,8 @@ mod tests {
         assert_eq!(slot_of_profile_id(0x0102), 2);
         let st = lighting_state([(ZoneType::Primary, Some(&LedEffect::Off))]);
         assert_eq!(
-            st.info_map["ZONE_PRIMARY"].zone_color.hex.as_deref(),
-            Some("#000000")
+            st.info_map["ZONE_PRIMARY"].zone_color.to_rgb8(),
+            Some([0, 0, 0])
         );
     }
 }

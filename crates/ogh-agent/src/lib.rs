@@ -34,6 +34,7 @@ mod agent;
 mod api;
 mod bus;
 pub mod buttons;
+mod compat;
 pub mod config;
 mod db;
 pub mod devices;

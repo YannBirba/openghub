@@ -195,18 +195,27 @@ pub struct AssignmentRequest {
     pub card_id: String,
 }
 
-/// `updates.Status`: Open G HUB never updates itself.
+/// `updates.Status` (observed shape): Open G HUB never updates itself.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdatesStatus {
     /// Always `NO_UPDATES`.
     pub state: String,
+    /// Last error code (0).
+    pub error_code: i64,
+    /// Last error message (empty).
+    pub error_message: String,
+    /// Seconds before the next retry (0).
+    pub retry_countdown: i64,
 }
 
 impl Default for UpdatesStatus {
     fn default() -> Self {
         Self {
             state: "NO_UPDATES".into(),
+            error_code: 0,
+            error_message: String::new(),
+            retry_countdown: 0,
         }
     }
 }

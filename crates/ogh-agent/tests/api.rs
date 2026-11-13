@@ -43,6 +43,12 @@ async fn next(sub: &mut ogh_agent::Subscription) -> Broadcast {
         .expect("bus open")
 }
 
+/// 8-bit colour of a `{"rgba": {...}}` colour (G HUB device-state form).
+fn rgb(c: &Value) -> [u8; 3] {
+    let ch = |k: &str| (c["rgba"][k].as_f64().unwrap() * 255.0).round() as u8;
+    [ch("red"), ch("green"), ch("blue")]
+}
+
 fn sim_dpi(a: &AgentHandle) -> u16 {
     a.sim_handle(DEV).expect("simulated device").lock().dpi
 }
@@ -118,8 +124,17 @@ async fn error_codes() {
         r.result.unwrap().what,
         "message path '/unified_profiles/activities' not found."
     );
-    // Verb not supported by the path.
-    assert_eq!(a.get("/profile").await.code(), ResultCode::NoSuchPath);
+    // Verb not handled by an existing route (observed wording).
+    let r = a.get("/cards/updated").await;
+    assert_eq!(r.code(), ResultCode::InvalidArg);
+    assert_eq!(
+        r.result.unwrap().what,
+        "no handler for 'GET /cards/updated'."
+    );
+    // Payload-carrying routes check the payload first.
+    let r = a.get("/profile").await;
+    assert_eq!(r.code(), ResultCode::InvalidArg);
+    assert_eq!(r.result.unwrap().what, "Wrong payload format!");
     // GET /cards needs a filter payload, like the live agent.
     let r = a.get("/cards").await;
     assert_eq!(r.code(), ResultCode::InvalidArg);
@@ -547,7 +562,10 @@ async fn lighting_state_and_palettes() {
                             "fixedParams": {"color": {"hex": "#00d0ff"}}}]}),
     )
     .await;
-    assert_eq!(st["infoMap"]["ZONE_PRIMARY"]["zoneColor"]["hex"], "#00d0ff");
+    assert_eq!(
+        rgb(&st["infoMap"]["ZONE_PRIMARY"]["zoneColor"]),
+        [0, 0xd0, 0xff]
+    );
     let st = set(
         &a,
         &path,
@@ -555,8 +573,8 @@ async fn lighting_state_and_palettes() {
     )
     .await;
     assert_eq!(
-        st["infoMap"]["ZONE_BRANDING"]["zoneColor"]["hex"],
-        "#ff0000"
+        rgb(&st["infoMap"]["ZONE_BRANDING"]["zoneColor"]),
+        [0xff, 0, 0]
     );
     let bad = json!({"effects": [{"id": "FIXED", "zoneType": "ZONE_NOPE"}]});
     assert_eq!(
@@ -622,11 +640,11 @@ async fn profile_lighting_card_is_applied() {
     let applied = a.reapply(DEV).await.unwrap();
     assert_eq!(applied.zones, 2);
     let st = get(&a, &format!("/lighting/{DEV}/state")).await;
-    assert_eq!(st["infoMap"]["ZONE_PRIMARY"]["zoneColor"]["hex"], "#112233");
     assert_eq!(
-        st["infoMap"]["ZONE_BRANDING"]["zoneColor"]["hex"],
-        "#000000"
+        rgb(&st["infoMap"]["ZONE_PRIMARY"]["zoneColor"]),
+        [0x11, 0x22, 0x33]
     );
+    assert_eq!(rgb(&st["infoMap"]["ZONE_BRANDING"]["zoneColor"]), [0, 0, 0]);
 }
 
 #[tokio::test]
