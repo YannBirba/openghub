@@ -20,7 +20,10 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 - ☐ ogh-hid : écritures validées sur matériel (DPI, report rate, LED, profils) — à faire avec accord
 - ☐ ogh-hid : 0x1300 LedSwControl (LED d'indicateur DPI)
 - ☑ ogh-ui : shell GPUI + gpui-kit (accueil carrousel/grille, page appareil + rail d'outils, panneaux DPI/éclairage/assignations/mémoire/caméra, réglages, toasts 5 s, i18n FR/EN), animations spring — données de démo
-- ◐ ogh-ui phase 2 : Games & Apps, éditeur de macros, polices libres, onglets éclairage
+- ☑ ogh-ui phase 2 : Jeux & applications (virtualisé), éditeur de macros, onglets éclairage + palettes, assignations glisser-déposer/G-Shift/M-state, polices Inter/JetBrains Mono, clavier/focus, bandeau agent déconnecté — 22 tests
+- ☑ ogh-ui ↔ ogh-agent : connexion (agent existant 9110 / lancement détaché / in-process), lecture + écritures profils, applications, assignations, DPI, éclairage
+- ☐ ogh-ui : envoi des macros à l'agent, aperçu éclairage en direct, panneau mémoire et caméra sur données réelles
+- ◐ Conformance G HUB : 418 cas enregistrés, score 26 % → corrections en cours dans ogh-agent
 - ☑ ogh-agent : 26 chemins API G HUB, abonnements, moteur de profils (verrou > manuel > premier plan > Bureau), hotplug événementiel, WebSocket 9110 — repos : 6,6 Mo RSS, 0 % CPU, 0,03 réveil/s, binaire 4,8 Mo
 - ◐ ogh-agent : boutons physiques → macros (0x8110 MouseButtonSpy), icône de zone de notification
 - ☑ ogh-input : MacroPlayer (simple/répétition/bascule), SendInput / uinput / CGEvent, premier plan événementiel (WinEventHook / X11 / NSWorkspace)
