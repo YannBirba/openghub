@@ -232,8 +232,12 @@ pub struct MouseSettings {
 pub struct ZoneLighting {
     pub zone: ZoneType,
     pub effect: Effect,
-    /// Hue in degrees (0..360); saturation is fixed for firmware colors.
+    /// Hue in degrees (0..360).
     pub hue: f32,
+    /// Saturation and lightness (0..1); the hue picker uses vivid values,
+    /// palettes may set pastel or neutral colours.
+    pub sat: f32,
+    pub lum: f32,
     /// `cycleParams.periodInMs` / breathing period, 1000–20000.
     pub period_ms: u32,
     /// 1–100.
@@ -256,6 +260,8 @@ pub struct CameraSettings {
 pub struct DeviceConfig {
     pub mouse: Option<MouseSettings>,
     pub lighting: Vec<ZoneLighting>,
+    /// Selected animation prefab (index into `lighting::PREFABS`).
+    pub animation: Option<usize>,
     pub camera: Option<CameraSettings>,
 }
 
@@ -290,6 +296,10 @@ pub struct MockStore {
     pub active_profile: String,
     /// `/profile/persistent`: overrides automatic switching when set.
     pub persistent_profile: Option<String>,
+    /// LIGHTSYNC: preset lighting applies to every lighting-capable device.
+    pub lighting_sync: bool,
+    pub palette: crate::lighting::PaletteKind,
+    pub custom_palette: Vec<crate::lighting::Hsl>,
     pub configuration: Configuration,
     next_id: u32,
 }
@@ -617,6 +627,9 @@ impl MockStore {
             configs: HashMap::new(),
             active_profile: DESKTOP_APP.into(),
             persistent_profile: None,
+            lighting_sync: false,
+            palette: crate::lighting::PaletteKind::Signature,
+            custom_palette: Vec::new(),
             configuration: Configuration {
                 autolaunch: true,
                 language,
@@ -885,10 +898,12 @@ pub fn default_config(device: &Device) -> DeviceConfig {
         .map(|z| ZoneLighting {
             zone: z.zone,
             effect: match z.zone {
-                ZoneType::Primary => Effect::Cycle,
+                ZoneType::Primary => Effect::Fixed,
                 ZoneType::Branding => Effect::Breathing,
             },
             hue: 172.0,
+            sat: crate::lighting::VIVID_S,
+            lum: crate::lighting::VIVID_L,
             period_ms: 6000,
             brightness: 100,
         })
@@ -901,7 +916,7 @@ pub fn default_config(device: &Device) -> DeviceConfig {
         auto_focus: true,
         auto_exposure: true,
     });
-    DeviceConfig { mouse, lighting, camera }
+    DeviceConfig { mouse, lighting, animation: None, camera }
 }
 
 /// Position of a DPI value on a logarithmic track (`0..=1`).

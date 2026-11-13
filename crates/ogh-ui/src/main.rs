@@ -4,6 +4,7 @@ mod app;
 mod assets;
 mod fonts;
 mod i18n;
+mod lighting;
 mod macros;
 mod mock;
 mod theme;

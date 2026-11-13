@@ -10,7 +10,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use crate::i18n::{self, t, t_args};
-use crate::mock::{CardCategory, MockStore, frac_to_dpi};
+use crate::mock::{CardCategory, MockStore, ZoneLighting, frac_to_dpi};
 use crate::theme::{color, motion};
 use crate::widgets::{BoundsRegistry, SliderId, frac_at};
 
@@ -53,6 +53,20 @@ impl Tool {
     }
 }
 
+/// A deferred change applied to lighting zones.
+type LightingEdit = Box<dyn Fn(&mut ZoneLighting)>;
+
+/// Tabs of the LIGHTSYNC panel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LightTab {
+    /// One effect for the whole device (and every device when synced).
+    Presets,
+    /// Per-zone effects.
+    Freestyle,
+    /// Animation prefabs.
+    Animations,
+}
+
 /// Per-device-model UI memory (G HUB remembers the last panel per model).
 #[derive(Clone, Debug)]
 pub struct DeviceUi {
@@ -63,6 +77,7 @@ pub struct DeviceUi {
     pub zone: usize,
     pub dpi_selected: usize,
     pub assign_tab: CardCategory,
+    pub light_tab: LightTab,
 }
 
 /// What the pointer is currently dragging.
@@ -279,7 +294,13 @@ impl OpenGHubApp {
                     Some("settings") => Some(Tool::Settings),
                     _ => self.tools_for(&id).first().copied(),
                 };
-                let slot = parts.next().and_then(|s| {
+                let next = parts.next();
+                let light_tab = match next {
+                    Some("freestyle") => LightTab::Freestyle,
+                    Some("animations") => LightTab::Animations,
+                    _ => LightTab::Presets,
+                };
+                let slot = next.and_then(|s| {
                     self.store
                         .device(&id)
                         .and_then(|d| d.hotspots.iter().find(|h| h.slot == s).map(|h| h.slot))
@@ -299,6 +320,7 @@ impl OpenGHubApp {
                         zone: 0,
                         dpi_selected: 0,
                         assign_tab,
+                        light_tab,
                     },
                 );
                 self.route = Route::Device(id);
@@ -343,6 +365,7 @@ impl OpenGHubApp {
                 zone: 0,
                 dpi_selected: 0,
                 assign_tab: CardCategory::System,
+                light_tab: LightTab::Presets,
             });
         }
         self.navigate(Route::Device(device_id), cx);
@@ -537,6 +560,31 @@ impl OpenGHubApp {
                 ui.dpi_selected = i;
             }
         }
+        let lighting_edit: Option<LightingEdit> = match target {
+            DragTarget::Slider(SliderId::Speed) => {
+                // Inverted like G HUB's period slider: right is faster.
+                let period = ((20000.0 - f * 19000.0) / 100.0).round() as u32 * 100;
+                Some(Box::new(move |z| z.period_ms = period))
+            }
+            DragTarget::Slider(SliderId::Brightness) => {
+                let b = (1.0 + f * 99.0).round() as u8;
+                Some(Box::new(move |z| z.brightness = b))
+            }
+            DragTarget::Slider(SliderId::Hue) => {
+                let h = (f * 360.0).round();
+                Some(Box::new(move |z| {
+                    z.hue = h;
+                    z.sat = crate::lighting::VIVID_S;
+                    z.lum = crate::lighting::VIVID_L;
+                }))
+            }
+            _ => None,
+        };
+        if let Some(edit) = lighting_edit {
+            self.edit_lighting(&device_id, edit);
+            return;
+        }
+        let _ = zone;
         let Some(config) = self.store.config_mut(&device_id) else {
             return;
         };
@@ -554,21 +602,7 @@ impl OpenGHubApp {
                 }
             }
             DragTarget::Slider(SliderId::DpiTrack) => {}
-            DragTarget::Slider(SliderId::Speed) => {
-                if let Some(z) = config.lighting.get_mut(zone) {
-                    z.period_ms = ((1000.0 + f * 19000.0) / 100.0).round() as u32 * 100;
-                }
-            }
-            DragTarget::Slider(SliderId::Brightness) => {
-                if let Some(z) = config.lighting.get_mut(zone) {
-                    z.brightness = (1.0 + f * 99.0).round() as u8;
-                }
-            }
-            DragTarget::Slider(SliderId::Hue) => {
-                if let Some(z) = config.lighting.get_mut(zone) {
-                    z.hue = (f * 360.0).round();
-                }
-            }
+            DragTarget::Slider(SliderId::Speed | SliderId::Brightness | SliderId::Hue) => {}
             DragTarget::Slider(id @ (SliderId::CamZoom
             | SliderId::CamBrightness
             | SliderId::CamContrast
@@ -582,6 +616,43 @@ impl OpenGHubApp {
                         _ => cam.saturation = value,
                     }
                 }
+            }
+        }
+    }
+
+    /// Applies a lighting edit according to the panel tab: one zone in
+    /// Freestyle, every zone otherwise — and, with LIGHTSYNC on, every zone
+    /// of every lighting-capable device. Manual edits drop the prefab.
+    pub fn edit_lighting(&mut self, device_id: &str, edit: impl Fn(&mut ZoneLighting)) {
+        let (tab, zone) = self
+            .device_ui(device_id)
+            .map(|u| (u.light_tab, u.zone))
+            .unwrap_or((LightTab::Presets, 0));
+        if tab == LightTab::Freestyle {
+            if let Some(config) = self.store.config_mut(device_id) {
+                config.animation = None;
+                if let Some(z) = config.lighting.get_mut(zone) {
+                    edit(z);
+                }
+            }
+            return;
+        }
+        let targets: Vec<String> = if self.store.lighting_sync {
+            self.store
+                .devices
+                .iter()
+                .filter(|d| !d.capabilities.lighting_zones.is_empty())
+                .map(|d| d.id.clone())
+                .collect()
+        } else {
+            vec![device_id.to_string()]
+        };
+        for id in targets {
+            if let Some(config) = self.store.config_mut(&id) {
+                if tab != LightTab::Animations {
+                    config.animation = None;
+                }
+                config.lighting.iter_mut().for_each(&edit);
             }
         }
     }

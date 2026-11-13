@@ -1,25 +1,35 @@
-//! LIGHTSYNC panel: zone, effect, color, rate and brightness.
+//! LIGHTSYNC panel: Presets (whole device, optionally synced across
+//! devices), Freestyle (per zone) and Animations (prefabs), with colour
+//! palettes, rate and brightness.
 
+use gpui_kit::assets::IconName;
+use gpui_kit::component::switch::Switch;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use crate::app::{DragTarget, OpenGHubApp};
-use crate::i18n::t;
-use crate::mock::{Device, DeviceConfig, Effect};
+use crate::app::{DragTarget, LightTab, OpenGHubApp};
+use crate::i18n::{t, t_args};
+use crate::lighting::{self, Hsl, PREFABS, PaletteKind};
+use crate::mock::{Device, DeviceConfig, Effect, ZoneLighting};
 use crate::theme::{color, glow, radius, space, text_size};
-use crate::widgets::{Segment, SliderId, TrackStyle, section, segmented, value_slider};
+use crate::widgets::{Segment, SliderId, TrackStyle, icon, section, segmented, value_slider};
 
-/// Preset hues offered as swatches.
-const SWATCHES: [f32; 8] = [172.0, 200.0, 225.0, 265.0, 300.0, 340.0, 20.0, 48.0];
+fn hsl_color(c: Hsl) -> Hsla {
+    hsla(c.h / 360.0, c.s, c.l, 1.0)
+}
 
-fn hue_color(hue: f32) -> Hsla {
-    hsla(hue / 360.0, 0.85, 0.55, 1.0)
+fn zone_hsl(z: &ZoneLighting) -> Hsl {
+    Hsl { h: z.hue, s: z.sat, l: z.lum }
 }
 
 fn hex_of(c: Hsla) -> String {
     let rgb = c.to_rgb();
     let to = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
     format!("#{:02X}{:02X}{:02X}", to(rgb.r), to(rgb.g), to(rgb.b))
+}
+
+fn same_color(a: Hsl, b: Hsl) -> bool {
+    (a.h - b.h).abs() < 0.5 && (a.s - b.s).abs() < 0.01 && (a.l - b.l).abs() < 0.01
 }
 
 impl OpenGHubApp {
@@ -31,82 +41,322 @@ impl OpenGHubApp {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let device_id = device.id.clone();
-        let zone_index = self
+        let (tab, zone_index) = self
             .device_ui(&device_id)
-            .map(|u| u.zone)
-            .unwrap_or(0)
-            .min(config.lighting.len().saturating_sub(1));
-        let Some(zone) = config.lighting.get(zone_index).cloned() else {
-            return div().into_any_element();
-        };
-        let drag = self.drag;
+            .map(|u| (u.light_tab, u.zone))
+            .unwrap_or((LightTab::Presets, 0));
+        let zone_index = zone_index.min(config.lighting.len().saturating_sub(1));
 
-        let zone_segments: Vec<Segment> = config
-            .lighting
+        let tabs: Vec<Segment> = [
+            (LightTab::Presets, "DEVICE_LIGHTING_TAB_LABEL_PRESETS"),
+            (LightTab::Freestyle, "DEVICE_LIGHTING_TAB_LABEL_FREESTYLE"),
+            (LightTab::Animations, "DEVICE_LIGHTING_TAB_LABEL_CUSTOM"),
+        ]
+        .into_iter()
+        .map(|(tb, key)| {
+            let id = device_id.clone();
+            Segment {
+                label: t(key),
+                selected: tb == tab,
+                on_click: Box::new(cx.listener(move |this, _, _, cx| {
+                    if let Some(ui) = this.device_ui_mut(&id) {
+                        ui.light_tab = tb;
+                    }
+                    cx.notify();
+                })),
+            }
+        })
+        .collect();
+
+        let mut body = div()
+            .flex()
+            .flex_col()
+            .gap(space::XL)
+            .child(self.sync_card(device, cx))
+            .child(segmented("light-tabs", tabs));
+
+        match tab {
+            LightTab::Presets => {
+                if let Some(zone) = config.lighting.first().cloned() {
+                    body = body.child(self.effect_controls(&device_id, zone, window, cx));
+                }
+            }
+            LightTab::Freestyle => {
+                if config.lighting.len() > 1 {
+                    let zone_segments: Vec<Segment> = config
+                        .lighting
+                        .iter()
+                        .enumerate()
+                        .map(|(i, z)| {
+                            let id = device_id.clone();
+                            Segment {
+                                label: t(z.zone.label_key()),
+                                selected: i == zone_index,
+                                on_click: Box::new(cx.listener(move |this, _, _, cx| {
+                                    if let Some(ui) = this.device_ui_mut(&id) {
+                                        ui.zone = i;
+                                    }
+                                    cx.notify();
+                                })),
+                            }
+                        })
+                        .collect();
+                    body = body.child(section(t("OGH_LIGHTING_ZONE")).child(segmented("zones", zone_segments)));
+                }
+                if let Some(zone) = config.lighting.get(zone_index).cloned() {
+                    body = body.child(self.effect_controls(&device_id, zone, window, cx));
+                }
+            }
+            LightTab::Animations => body = body.child(self.animation_list(&device_id, config.animation, cx)),
+        }
+        body.into_any_element()
+    }
+
+    /// LIGHTSYNC toggle: presets apply to every lighting-capable device.
+    fn sync_card(&mut self, device: &Device, cx: &mut Context<Self>) -> impl IntoElement {
+        let synced = self.store.lighting_sync;
+        let others: Vec<String> = self
+            .store
+            .devices
             .iter()
-            .enumerate()
-            .map(|(i, z)| {
-                let id = device_id.clone();
-                Segment {
-                    label: t(z.zone.label_key()),
-                    selected: i == zone_index,
-                    on_click: Box::new(cx.listener(move |this, _, _, cx| {
-                        if let Some(ui) = this.device_ui_mut(&id) {
-                            ui.zone = i;
+            .filter(|d| d.id != device.id && !d.capabilities.lighting_zones.is_empty())
+            .map(|d| d.display_name.clone())
+            .collect();
+        let device_id = device.id.clone();
+        div()
+            .flex()
+            .flex_col()
+            .gap(space::SM)
+            .p(space::MD)
+            .rounded(radius::LG)
+            .border_1()
+            .border_color(if synced { color::accent().opacity(0.45) } else { color::border() })
+            .bg(if synced { color::accent_soft() } else { color::bg_raised() })
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(space::SM)
+                    .child(icon(IconName::RefreshCw, px(16.), if synced { color::accent() } else { color::text_secondary() }))
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_size(text_size::SMALL)
+                            .font_weight(FontWeight::BOLD)
+                            .child(t("DEVICE_LIGHTING_SYNC_LIGHTING_BUTTON")),
+                    )
+                    .child(
+                        Switch::new("lighting-sync")
+                            .checked(synced)
+                            .color(color::accent())
+                            .on_change(cx.listener(move |this, on: &bool, _, cx| {
+                                this.store.lighting_sync = *on;
+                                if *on {
+                                    // Propagate the current preset to the other devices.
+                                    let template = this
+                                        .store
+                                        .config(&device_id)
+                                        .and_then(|c| c.lighting.first().cloned());
+                                    if let Some(z) = template {
+                                        if let Some(ui) = this.device_ui_mut(&device_id) {
+                                            ui.light_tab = LightTab::Presets;
+                                        }
+                                        this.edit_lighting(&device_id, move |t| {
+                                            let zone = t.zone;
+                                            *t = z.clone();
+                                            t.zone = zone;
+                                        });
+                                    }
+                                }
+                                cx.notify();
+                            })),
+                    ),
+            )
+            .child(
+                div()
+                    .text_size(text_size::CAPTION)
+                    .text_color(color::text_muted())
+                    .child(if synced && !others.is_empty() {
+                        t_args("DEVICE_LIGHTING_SYNC_LIGHTING_CURRENTLY_SYNCED", &[("DEVICE_LIST", &others.join(", "))])
+                    } else {
+                        t("DEVICE_LIGHTING_SYNC_LIGHTING_INFO_TEXT")
+                    }),
+            )
+    }
+
+    fn animation_list(&mut self, device_id: &str, selected: Option<usize>, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(6.))
+            .children(PREFABS.iter().enumerate().map(|(i, prefab)| {
+                let is_sel = selected == Some(i);
+                let swatch = hsl_color(prefab.color);
+                let id = device_id.to_string();
+                div()
+                    .id(ElementId::NamedInteger("prefab".into(), i as u64))
+                    .flex()
+                    .items_center()
+                    .gap(space::MD)
+                    .px(space::MD)
+                    .py(px(9.))
+                    .rounded(radius::MD)
+                    .cursor_pointer()
+                    .border_1()
+                    .border_color(if is_sel { color::accent().opacity(0.5) } else { color::border() })
+                    .bg(if is_sel { color::accent_soft() } else { color::surface() })
+                    .hover(|s| s.bg(color::surface_2()))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        let p = &PREFABS[i];
+                        this.edit_lighting(&id, |z| {
+                            z.effect = p.effect;
+                            z.hue = p.color.h;
+                            z.sat = p.color.s;
+                            z.lum = p.color.l;
+                            z.period_ms = p.period_ms;
+                        });
+                        let ids: Vec<String> = if this.store.lighting_sync {
+                            this.store.devices.iter().map(|d| d.id.clone()).collect()
+                        } else {
+                            vec![id.clone()]
+                        };
+                        for d in ids {
+                            if let Some(c) = this.store.config_mut(&d) {
+                                c.animation = Some(i);
+                            }
                         }
                         cx.notify();
-                    })),
-                }
-            })
-            .collect();
+                    }))
+                    .child(
+                        div()
+                            .size(px(28.))
+                            .flex_none()
+                            .rounded(radius::MD)
+                            .bg(linear_gradient(
+                                135.,
+                                linear_color_stop(swatch, 0.),
+                                linear_color_stop(hsla(((prefab.color.h + 60.0) % 360.0) / 360.0, prefab.color.s, prefab.color.l * 0.6, 1.0), 1.),
+                            ))
+                            .when(is_sel, |d| d.shadow(glow(swatch, 0.6))),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_size(text_size::BODY)
+                            .font_weight(if is_sel { FontWeight::SEMIBOLD } else { FontWeight::NORMAL })
+                            .text_color(if is_sel { color::accent() } else { color::text() })
+                            .child(t(prefab.key)),
+                    )
+                    .child(
+                        div()
+                            .text_size(text_size::CAPTION)
+                            .text_color(color::text_muted())
+                            .child(t(prefab.effect.label_key())),
+                    )
+            }))
+    }
 
+    /// Effect, colour (palettes + hue), rate and brightness for `zone`.
+    fn effect_controls(&mut self, device_id: &str, zone: ZoneLighting, window: &mut Window, cx: &mut Context<Self>) -> Div {
+        let drag = self.drag;
         let effect_segments: Vec<Segment> = Effect::ALL
             .iter()
             .map(|e| {
                 let e = *e;
-                let id = device_id.clone();
+                let id = device_id.to_string();
                 Segment {
                     label: t(e.label_key()),
                     selected: zone.effect == e,
                     on_click: Box::new(cx.listener(move |this, _, _, cx| {
-                        if let Some(z) = this.store.config_mut(&id).and_then(|c| c.lighting.get_mut(zone_index)) {
-                            z.effect = e;
-                        }
+                        this.edit_lighting(&id, |z| z.effect = e);
                         cx.notify();
                     })),
                 }
             })
             .collect();
 
-        let mut body = div().flex().flex_col().gap(space::XL);
-        if config.lighting.len() > 1 {
-            body = body.child(section(t("OGH_LIGHTING_ZONE")).child(segmented("zones", zone_segments)));
-        }
-        body = body.child(section(t("DEVICE_LIGHTING_EFFECT_DROPDOWN_HEADER")).child(segmented("effects", effect_segments)));
+        let mut body = div()
+            .flex()
+            .flex_col()
+            .gap(space::XL)
+            .child(section(t("DEVICE_LIGHTING_EFFECT_DROPDOWN_HEADER")).child(segmented("effects", effect_segments)));
 
         if matches!(zone.effect, Effect::Fixed | Effect::Breathing) {
-            let current = hue_color(zone.hue);
-            let swatches = div().flex().gap(space::SM).children(SWATCHES.iter().enumerate().map(|(i, hue)| {
-                let hue = *hue;
-                let id = device_id.clone();
-                let selected = (zone.hue - hue).abs() < 0.5;
+            let current_hsl = zone_hsl(&zone);
+            let current = hsl_color(current_hsl);
+            let palette = self.store.palette;
+            let colors: Vec<Hsl> = if palette == PaletteKind::Custom {
+                self.store.custom_palette.clone()
+            } else {
+                palette.colors().to_vec()
+            };
+            let palette_tabs = div().flex().flex_wrap().gap(px(6.)).children(PaletteKind::ALL.iter().enumerate().map(|(i, k)| {
+                let k = *k;
+                let sel = k == palette;
+                div()
+                    .id(ElementId::NamedInteger("palette".into(), i as u64))
+                    .px(space::SM)
+                    .py(px(3.))
+                    .rounded(radius::PILL)
+                    .cursor_pointer()
+                    .text_size(text_size::CAPTION)
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .border_1()
+                    .border_color(if sel { color::accent().opacity(0.5) } else { color::border() })
+                    .bg(if sel { color::accent_soft() } else { transparent_black() })
+                    .text_color(if sel { color::accent() } else { color::text_secondary() })
+                    .hover(|s| s.text_color(color::text()))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.store.palette = k;
+                        cx.notify();
+                    }))
+                    .child(t(k.label_key()))
+            }));
+            let mut swatches = div().flex().flex_wrap().gap(space::SM).children(colors.iter().enumerate().map(|(i, c)| {
+                let c = *c;
+                let id = device_id.to_string();
+                let selected = same_color(c, current_hsl);
+                let fill = hsl_color(c);
                 div()
                     .id(ElementId::NamedInteger("swatch".into(), i as u64))
                     .size(px(28.))
                     .rounded(radius::PILL)
                     .cursor_pointer()
-                    .bg(hue_color(hue))
+                    .bg(fill)
                     .border_2()
                     .border_color(if selected { color::text() } else { color::surface() })
-                    .when(selected, |d| d.shadow(glow(hue_color(hue), 0.8)))
+                    .when(selected, |d| d.shadow(glow(fill, 0.8)))
                     .hover(|s| s.border_color(color::text_secondary()))
                     .on_click(cx.listener(move |this, _, _, cx| {
-                        if let Some(z) = this.store.config_mut(&id).and_then(|c| c.lighting.get_mut(zone_index)) {
-                            z.hue = hue;
-                        }
+                        this.edit_lighting(&id, |z| {
+                            z.hue = c.h;
+                            z.sat = c.s;
+                            z.lum = c.l;
+                        });
                         cx.notify();
                     }))
             }));
+            if palette == PaletteKind::Custom {
+                swatches = swatches.child(
+                    div()
+                        .id("swatch-add")
+                        .size(px(28.))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .rounded(radius::PILL)
+                        .cursor_pointer()
+                        .border_1()
+                        .border_dashed()
+                        .border_color(color::border_strong())
+                        .hover(|s| s.border_color(color::accent()))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            lighting::add_custom(&mut this.store.custom_palette, current_hsl);
+                            cx.notify();
+                        }))
+                        .child(icon(IconName::Plus, px(14.), color::accent())),
+                );
+            }
             let hue_slider = value_slider(
                 SliderId::Hue,
                 zone.hue / 360.0,
@@ -127,13 +377,7 @@ impl OpenGHubApp {
                             .flex()
                             .items_center()
                             .gap(space::MD)
-                            .child(
-                                div()
-                                    .size(px(44.))
-                                    .rounded(radius::LG)
-                                    .bg(current)
-                                    .shadow(glow(current, 0.7)),
-                            )
+                            .child(div().size(px(44.)).rounded(radius::LG).bg(current).shadow(glow(current, 0.7)))
                             .child(
                                 div()
                                     .flex()
@@ -149,11 +393,21 @@ impl OpenGHubApp {
                                         div()
                                             .text_size(text_size::CAPTION)
                                             .text_color(color::text_muted())
+                                            .font_features(crate::fonts::tabular())
                                             .child(format!("{} {}°", t("OGH_HUE"), zone.hue.round() as u32)),
                                     ),
                             ),
                     )
+                    .child(palette_tabs)
                     .child(swatches)
+                    .when(palette == PaletteKind::Custom && colors.is_empty(), |d| {
+                        d.child(
+                            div()
+                                .text_size(text_size::CAPTION)
+                                .text_color(color::text_muted())
+                                .child(t("COACH_MARKS_COLOR_PICKER")),
+                        )
+                    })
                     .child(hue_slider),
             );
         }
@@ -161,7 +415,7 @@ impl OpenGHubApp {
         if matches!(zone.effect, Effect::Cycle | Effect::Breathing) {
             let rate = value_slider(
                 SliderId::Speed,
-                (zone.period_ms as f32 - 1000.0) / 19000.0,
+                (20000.0 - zone.period_ms as f32) / 19000.0,
                 drag == Some(DragTarget::Slider(SliderId::Speed)),
                 TrackStyle::Fill,
                 color::text(),
@@ -190,11 +444,10 @@ impl OpenGHubApp {
                 cx,
             );
             body = body.child(
-                section(t("DEVICE_LIGHTING_EFFECT_BRIGHTNESS_HEADER"))
-                    .child(value_row(brightness, format!("{}%", zone.brightness))),
+                section(t("DEVICE_LIGHTING_EFFECT_BRIGHTNESS_HEADER")).child(value_row(brightness, format!("{}%", zone.brightness))),
             );
         }
-        body.into_any_element()
+        body
     }
 }
 

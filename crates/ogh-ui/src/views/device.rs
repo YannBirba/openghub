@@ -34,12 +34,12 @@ pub fn zone_color(z: &ZoneLighting, phase: f32) -> Option<Hsla> {
     let level = z.brightness as f32 / 100.0;
     match z.effect {
         Effect::Off => None,
-        Effect::Fixed => Some(hsla(z.hue / 360.0, 0.85, 0.55, level)),
+        Effect::Fixed => Some(hsla(z.hue / 360.0, z.sat, z.lum, level)),
         Effect::Breathing => {
             let b = 0.15 + 0.85 * (0.5 - 0.5 * (phase * std::f32::consts::TAU).cos());
-            Some(hsla(z.hue / 360.0, 0.85, 0.55, level * b))
+            Some(hsla(z.hue / 360.0, z.sat, z.lum, level * b))
         }
-        Effect::Cycle => Some(hsla(((z.hue / 360.0) + phase).fract(), 0.85, 0.55, level)),
+        Effect::Cycle => Some(hsla(((z.hue / 360.0) + phase).fract(), z.sat.max(0.6), z.lum, level)),
     }
 }
 
@@ -283,7 +283,9 @@ impl OpenGHubApp {
             let Some(z) = config.lighting.iter().find(|l| l.zone == spot.zone).cloned() else {
                 continue;
             };
-            let Some(base) = zone_color(&z, 0.0) else {
+            // Still frame (reduced motion / inactive window): breathing at its peak.
+            let still = if z.effect == Effect::Breathing { 0.5 } else { 0.0 };
+            let Some(base) = zone_color(&z, still) else {
                 continue;
             };
             let w = spot.size.0 * art_w;
@@ -305,7 +307,15 @@ impl OpenGHubApp {
                 .shadow(glow(base, if backlight { 0.6 } else { 1.3 }));
             let animated = matches!(z.effect, Effect::Cycle | Effect::Breathing) && !reduce;
             if animated {
-                let key = format!("zone-{}-{zi}-{:?}-{}-{}", device.id, z.effect, z.period_ms, z.hue as u32);
+                let key = format!(
+                    "zone-{}-{zi}-{:?}-{}-{}-{}-{}",
+                    device.id,
+                    z.effect,
+                    z.period_ms,
+                    z.hue as u32,
+                    (z.sat * 100.0) as u32,
+                    (z.lum * 100.0) as u32
+                );
                 let z2 = z.clone();
                 art = art.child(
                     blob.with_animation(
