@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__microphone__mode__changed",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /microphone/mode/changed acknowledgement",
+ "template": "/microphone/mode/changed",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/microphone/mode/changed",
+  "msgId": "259"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

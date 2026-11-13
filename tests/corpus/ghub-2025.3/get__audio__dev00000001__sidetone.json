@@ -1,0 +1,27 @@
+{
+ "id": "get__audio__dev00000001__sidetone",
+ "category": "audio",
+ "kind": "read",
+ "description": "GET /audio/%(id)s/sidetone",
+ "template": "/audio/%(id)s/sidetone",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/audio/dev00000001/sidetone",
+  "msgId": "37"
+ },
+ "response": {
+  "msgId": "37",
+  "verb": "GET",
+  "path": "/audio/dev00000001/sidetone",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/audio/dev00000001/sidetone' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

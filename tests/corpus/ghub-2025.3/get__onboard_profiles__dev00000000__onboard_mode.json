@@ -1,0 +1,30 @@
+{
+ "id": "get__onboard_profiles__dev00000000__onboard_mode",
+ "category": "onboard_profiles",
+ "kind": "read",
+ "description": "GET /onboard_profiles/%(id)s/onboard_mode",
+ "template": "/onboard_profiles/%(id)s/onboard_mode",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/onboard_profiles/dev00000000/onboard_mode",
+  "msgId": "172"
+ },
+ "response": {
+  "msgId": "172",
+  "verb": "GET",
+  "path": "/onboard_profiles/dev00000000/onboard_mode",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.devices.OnboardMode"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

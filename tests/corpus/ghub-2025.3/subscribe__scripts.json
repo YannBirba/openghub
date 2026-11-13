@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__scripts",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /scripts acknowledgement",
+ "template": "/scripts",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/scripts",
+  "msgId": "279"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

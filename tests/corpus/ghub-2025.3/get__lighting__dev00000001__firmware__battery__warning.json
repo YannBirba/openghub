@@ -1,0 +1,27 @@
+{
+ "id": "get__lighting__dev00000001__firmware__battery__warning",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/%(id)s/firmware/battery/warning",
+ "template": "/lighting/%(id)s/firmware/battery/warning",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/dev00000001/firmware/battery/warning",
+  "msgId": "110"
+ },
+ "response": {
+  "msgId": "110",
+  "verb": "GET",
+  "path": "/lighting/dev00000001/firmware/battery/warning",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/lighting/dev00000001/firmware/battery/warning' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

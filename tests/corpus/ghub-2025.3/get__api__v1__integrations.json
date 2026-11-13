@@ -1,0 +1,1239 @@
+{
+ "id": "get__api__v1__integrations",
+ "category": "api",
+ "kind": "read",
+ "description": "GET /api/v1/integrations",
+ "template": "/api/v1/integrations",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/api/v1/integrations",
+  "msgId": "2"
+ },
+ "response": {
+  "msgId": "2",
+  "verb": "GET",
+  "path": "/api/v1/integrations",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.integrations.Integrations",
+   "integrations": [
+    {
+     "supportedApplicationIds": [
+      "420fd454-0c36-499d-bde4-146823b16147"
+     ],
+     "name": "APPLET_OW_NAME",
+     "author": "APPLET_AUTHOR_LOGITECH",
+     "description": "APPLET_OW_DESCRIPTION",
+     "guid": "3776b8da1238dc5",
+     "enabled": true,
+     "isOfficial": true,
+     "isGame": false,
+     "launchType": "MANUAL",
+     "individualApplicationPreferences": {
+      "420fd454-0c36-499d-bde4-146823b16147": {
+       "enabled": true
+      }
+     },
+     "actionSdk": {
+      "enabled": true,
+      "instantiatedOnce": false,
+      "actions": [
+       {
+        "name": "APPLET_OW_PERFORM_COMMAND",
+        "actionId": "ow_perform_command",
+        "actionIcon": "",
+        "parameters": [
+         {
+          "parameterId": "app_selection",
+          "errorMessage": "APPLET_OW_APP_SELECTION_INVALID",
+          "assignmentMessage": "APPLET_OW_APP_SELECTION",
+          "parameterType": "LIST",
+          "listSelection": [],
+          "parameters": []
+         }
+        ]
+       }
+      ]
+     },
+     "hasInstallation": false,
+     "installationMessage": "",
+     "downloadMessage": "APPLET_OW_DOWNLOAD_MESSAGE",
+     "downloadUrl": "https://go.overwolf.com/logitechg",
+     "pluginPath": "",
+     "iconUrl": "http://127.0.0.1:9080/integrations/3776b8da1238dc5/icon.bmp",
+     "posterUrl": "http://127.0.0.1:9080/integrations/3776b8da1238dc5/poster.png"
+    },
+    {
+     "targetApplication": {
+      "databaseId": "",
+      "name": "",
+      "bundleId": "",
+      "version": 0,
+      "installTime": "",
+      "lastRunTime": "",
+      "applicationPath": "C:\\Users\\user\\AppData\\Local\\LGHUB\\integrations\\applet_dota2\\Dota2ArxApplet.exe",
+      "applicationFolder": "",
+      "poster": "",
+      "background": "",
+      "themeMusic": "",
+      "processId": 0,
+      "commandLine": "",
+      "applicationId": "",
+      "commands": [],
+      "categoryColors": [],
+      "isCustom": false,
+      "posterUrl": "",
+      "posterTitlePosition": "",
+      "isDisabled": false,
+      "isInstalled": false,
+      "userPaths": [],
+      "posterPath": ""
+     },
+     "supportedApplicationIds": [
+      "56945401-669e-4313-abc1-5c882e543998"
+     ],
+     "name": "APPLET_DOTA2_NAME",
+     "author": "APPLET_AUTHOR_LOGITECH",
+     "description": "APPLET_DOTA2_DESCRIPTION",
+     "guid": "4100effe508cb01",
+     "enabled": true,
+     "isOfficial": true,
+     "isGame": false,
+     "launchType": "ON_FOCUS",
+     "individualApplicationPreferences": {
+      "56945401-669e-4313-abc1-5c882e543998": {
+       "enabled": true
+      }
+     },
+     "ledSdk": {
+      "enabled": true,
+      "instantiatedOnce": false,
+      "configOptions": [
+       {
+        "label": "Colors",
+        "key": "colors",
+        "fullKey": "colors",
+        "displayOrder": 0,
+        "groupVal": {
+         "isCollapsed": false,
+         "subValues": [
+          {
+           "label": "Dire",
+           "key": "dire",
+           "fullKey": "colors/dire",
+           "displayOrder": 0,
+           "colorVal": {
+            "defaultValue": {
+             "rgba": {
+              "red": 1,
+              "green": 0.0980392173,
+              "blue": 0.0980392173,
+              "alpha": 1
+             },
+             "tag": ""
+            },
+            "value": {
+             "rgba": {
+              "red": 1,
+              "green": 0.0980392173,
+              "blue": 0.0980392173,
+              "alpha": 1
+             },
+             "tag": ""
+            }
+           }
+          },
+          {
+           "label": "Radiant",
+           "key": "radiant",
+           "fullKey": "colors/radiant",
+           "displayOrder": 0,
+           "colorVal": {
+            "defaultValue": {
+             "rgba": {
+              "red": 0.196078435,
+              "green": 1,
+              "blue": 0.196078435,
+              "alpha": 1
+             },
+             "tag": ""
+            },
+            "value": {
+             "rgba": {
+              "red": 0.196078435,
+              "green": 1,
+              "blue": 0.196078435,
+              "alpha": 1
+             },
+             "tag": ""
+            }
+           }
+          },
+          {
+           "label": "Cooldown",
+           "key": "cooldown",
+           "fullKey": "colors/cooldown",
+           "displayOrder": 0,
+           "colorVal": {
+            "defaultValue": {
+             "rgba": {
+              "red": 1,
+              "green": 1,
+              "blue": 1,
+              "alpha": 1
+             },
+             "tag": ""
+            },
+            "value": {
+             "rgba": {
+              "red": 1,
+              "green": 1,
+              "blue": 1,
+              "alpha": 1
+             },
+             "tag": ""
+            }
+           }
+          }
+         ]
+        }
+       },
+       {
+        "label": "Miscellaneous",
+        "key": "misc",
+        "fullKey": "misc",
+        "displayOrder": 0,
+        "groupVal": {
+         "isCollapsed": false,
+         "subValues": [
+          {
+           "label": "Show health",
+           "key": "show_health",
+           "fullKey": "misc/show_health",
+           "displayOrder": 0,
+           "boolVal": {
+            "defaultValue": true,
+            "value": true
+           }
+          },
+          {
+           "label": "Smooth health keys",
+           "key": "smooth_health",
+           "fullKey": "misc/smooth_health",
+           "displayOrder": 0,
+           "boolVal": {
+            "defaultValue": false,
+            "value": false
+           }
+          },
+          {
+           "label": "Show Health on F-keys",
+           "key": "alternative_health_layout",
+           "fullKey": "misc/alternative_health_layout",
+           "displayOrder": 0,
+           "boolVal": {
+            "defaultValue": false,
+            "value": false
+           }
+          },
+          {
+           "label": "Flash health",
+           "key": "flash_health",
+           "fullKey": "misc/flash_health",
+           "displayOrder": 0,
+           "boolVal": {
+            "defaultValue": true,
+            "value": true
+           }
+          },
+          {
+           "label": "Flash health %",
+           "key": "flash_health_percent",
+           "fullKey": "misc/flash_health_percent",
+           "displayOrder": 0,
+           "intVal": {
+            "defaultValue": 30,
+            "value": 30,
+            "useMinValue": false,
+            "minValue": 0,
+            "useMaxValue": false,
+            "maxValue": 0
+           }
+          },
+          {
+           "label": "Show mana",
+           "key": "show_mana",
+           "fullKey": "misc/show_mana",
+           "displayOrder": 0,
+           "boolVal": {
+            "defaultValue": true,
+            "value": true
+           }
+          },
+          {
+           "label": "Show Mana on number keys",
+           "key": "alternative_mana_layout",
+           "fullKey": "misc/alternative_mana_layout",
+           "displayOrder": 0,
+           "boolVal": {
+            "defaultValue": false,
+            "value": false
+           }
+          }
+         ]
+        }
+       },
+       {
+        "label": "Keybinds",
+        "key": "keybinds",
+        "fullKey": "keybinds",
+        "displayOrder": 0,
+        "groupVal": {
+         "isCollapsed": false,
+         "subValues": [
+          {
+           "label": "Ability 0",
+           "key": "ability0",
+           "fullKey": "keybinds/ability0",
+           "displayOrder": 0,
+           "keyInputVal": {
+            "defaultValue": "Q",
+            "value": "Q"
+           }
+          },
+          {
+           "label": "Ability 1",
+           "key": "ability1",
+           "fullKey": "keybinds/ability1",
+           "displayOrder": 0,
+           "keyInputVal": {
+            "defaultValue": "W",
+            "value": "W"
+           }
+          },
+          {
+           "label": "Ability 2",
+           "key": "ability2",
+           "fullKey": "keybinds/ability2",
+           "displayOrder": 0,
+           "keyInputVal": {
+            "defaultValue": "E",
+            "value": "E"
+           }
+          },
+          {
+           "label": "Ability 3",
+           "key": "ability3",
+           "fullKey": "keybinds/ability3",
+           "displayOrder": 0,
+           "keyInputVal": {
+            "defaultValue": "R",
+            "value": "R"
+           }
+          },
+          {
+           "label": "Item slot 0",
+           "key": "slot0",
+           "fullKey": "keybinds/slot0",
+           "displayOrder": 0,
+           "keyInputVal": {
+            "defaultValue": "Z",
+            "value": "Z"
+           }
+          },
+          {
+           "label": "Item slot 1",
+           "key": "slot1",
+           "fullKey": "keybinds/slot1",
+           "displayOrder": 0,
+           "keyInputVal": {
+            "defaultValue": "X",
+            "value": "X"
+           }
+          },
+          {
+           "label": "Item slot 2",
+           "key": "slot2",
+           "fullKey": "keybinds/slot2",
+           "displayOrder": 0,
+           "keyInputVal": {
+            "defaultValue": "C",
+            "value": "C"
+           }
+          },
+          {
+           "label": "Item slot 3",
+           "key": "slot3",
+           "fullKey": "keybinds/slot3",
+           "displayOrder": 0,
+           "keyInputVal": {
+            "defaultValue": "V",
+            "value": "V"
+           }
+          },
+          {
+           "label": "Item slot 4",
+           "key": "slot4",
+           "fullKey": "keybinds/slot4",
+           "displayOrder": 0,
+           "keyInputVal": {
+            "defaultValue": "B",
+            "value": "B"
+           }
+          },
+          {
+           "label": "Item slot 5",
+           "key": "slot5",
+           "fullKey": "keybinds/slot5",
+           "displayOrder": 0,
+           "keyInputVal": {
+            "defaultValue": "N",
+            "value": "N"
+           }
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "hasInstallation": true,
+     "installationMessage": "APPLET_DOTA2_INSTALLATION_MESSAGE",
+     "downloadMessage": "",
+     "downloadUrl": "",
+     "pluginPath": "",
+     "iconUrl": "http://127.0.0.1:9080/integrations/4100effe508cb01/icon.bmp",
+     "poster": ""
+    },
+    {
+     "supportedApplicationIds": [
+      "420fd454-0c36-499d-bde4-146823b16147"
+     ],
+     "name": "APPLET_NAME_SLOBS",
+     "author": "APPLET_AUTHOR_LOGITECH",
+     "description": "APPLET_DESCRIPTION_SLOBS",
+     "guid": "7264dd41c5d6c6f6",
+     "enabled": true,
+     "isOfficial": true,
+     "isGame": false,
+     "launchType": "MANUAL",
+     "individualApplicationPreferences": {
+      "420fd454-0c36-499d-bde4-146823b16147": {
+       "enabled": true
+      }
+     },
+     "actionSdk": {
+      "enabled": true,
+      "instantiatedOnce": false,
+      "actions": [
+       {
+        "name": "APPLET_SLOBS_TOGGLE_STREAM",
+        "actionId": "slobs_stream_toggle",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_SLOBS_TOGGLE_RECORDING",
+        "actionId": "slobs_recording_toggle",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_SLOBS_SCENE_ACTIVATE",
+        "actionId": "slobs_scene_activate",
+        "actionIcon": "",
+        "parameters": [
+         {
+          "parameterId": "scene_name",
+          "errorMessage": "APPLET_SLOBS_SCENE_INVALID",
+          "assignmentMessage": "APPLET_SLOBS_SCENE_SELECTION",
+          "parameterType": "LIST",
+          "listSelection": [],
+          "parameters": []
+         }
+        ]
+       },
+       {
+        "name": "APPLET_SLOBS_SOURCE_ACTIVATE",
+        "actionId": "slobs_source_activate",
+        "actionIcon": "",
+        "parameters": [
+         {
+          "parameterId": "scene_name",
+          "errorMessage": "APPLET_SLOBS_SCENE_INVALID",
+          "assignmentMessage": "APPLET_SLOBS_SCENE_SELECTION",
+          "parameterType": "LIST",
+          "listSelection": [],
+          "parameters": []
+         }
+        ]
+       },
+       {
+        "name": "APPLET_SLOBS_SOURCE_DEACTIVATE",
+        "actionId": "slobs_source_deactivate",
+        "actionIcon": "",
+        "parameters": [
+         {
+          "parameterId": "scene_name",
+          "errorMessage": "APPLET_SLOBS_SCENE_INVALID",
+          "assignmentMessage": "APPLET_SLOBS_SCENE_SELECTION",
+          "parameterType": "LIST",
+          "listSelection": [],
+          "parameters": []
+         }
+        ]
+       },
+       {
+        "name": "APPLET_SLOBS_SOURCE_TOGGLE",
+        "actionId": "slobs_source_toggle",
+        "actionIcon": "",
+        "parameters": [
+         {
+          "parameterId": "scene_name",
+          "errorMessage": "APPLET_SLOBS_SCENE_INVALID",
+          "assignmentMessage": "APPLET_SLOBS_SCENE_SELECTION",
+          "parameterType": "LIST",
+          "listSelection": [],
+          "parameters": []
+         }
+        ]
+       },
+       {
+        "name": "APPLET_SLOBS_MIXER_MUTE",
+        "actionId": "slobs_mixer_mute",
+        "actionIcon": "",
+        "parameters": [
+         {
+          "parameterId": "scene_name",
+          "errorMessage": "APPLET_SLOBS_SCENE_INVALID",
+          "assignmentMessage": "APPLET_SLOBS_SCENE_SELECTION",
+          "parameterType": "LIST",
+          "listSelection": [],
+          "parameters": []
+         }
+        ]
+       },
+       {
+        "name": "APPLET_SLOBS_MIXER_UNMUTE",
+        "actionId": "slobs_mixer_unmute",
+        "actionIcon": "",
+        "parameters": [
+         {
+          "parameterId": "scene_name",
+          "errorMessage": "APPLET_SLOBS_SCENE_INVALID",
+          "assignmentMessage": "APPLET_SLOBS_SCENE_SELECTION",
+          "parameterType": "LIST",
+          "listSelection": [],
+          "parameters": []
+         }
+        ]
+       },
+       {
+        "name": "APPLET_SLOBS_MIXER_MUTE_TOGGLE",
+        "actionId": "slobs_mixer_mute_toggle",
+        "actionIcon": "",
+        "parameters": [
+         {
+          "parameterId": "scene_name",
+          "errorMessage": "APPLET_SLOBS_SCENE_INVALID",
+          "assignmentMessage": "APPLET_SLOBS_SCENE_SELECTION",
+          "parameterType": "LIST",
+          "listSelection": [],
+          "parameters": []
+         }
+        ]
+       }
+      ]
+     },
+     "hasInstallation": false,
+     "installationMessage": "",
+     "downloadMessage": "APPLET_SLOBS_DOWNLOAD_MESSAGE",
+     "downloadUrl": "https://streamlabs.com/",
+     "pluginPath": "",
+     "iconUrl": "http://127.0.0.1:9080/integrations/7264dd41c5d6c6f6/icon.bmp",
+     "poster": ""
+    },
+    {
+     "supportedApplicationIds": [
+      "420fd454-0c36-499d-bde4-146823b16147"
+     ],
+     "name": "APPLET_DISCORD_NAME",
+     "author": "APPLET_AUTHOR_LOGITECH",
+     "description": "APPLET_DISCORD_DESCRIPTION",
+     "guid": "9f1134cfb89202f3",
+     "enabled": true,
+     "isOfficial": true,
+     "isGame": false,
+     "launchType": "MANUAL",
+     "individualApplicationPreferences": {
+      "420fd454-0c36-499d-bde4-146823b16147": {
+       "enabled": false
+      }
+     },
+     "actionSdk": {
+      "enabled": true,
+      "instantiatedOnce": false,
+      "actions": [
+       {
+        "name": "APPLET_DISCORD_VOICE_MUTE",
+        "actionId": "discord_voice_mute",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_DISCORD_VOICE_DEAFEN",
+        "actionId": "discord_voice_deafen",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_DISCORD_VOICE_JOIN",
+        "actionId": "discord_voice_join",
+        "actionIcon": "",
+        "parameters": [
+         {
+          "parameterId": "server_selection",
+          "errorMessage": "APPLET_DISCORD_SERVER_INVALID",
+          "assignmentMessage": "APPLET_DISCORD_SERVER_SELECTION",
+          "parameterType": "LIST",
+          "listSelection": [],
+          "parameters": []
+         }
+        ]
+       },
+       {
+        "name": "APPLET_DISCORD_VOICE_LEAVE",
+        "actionId": "discord_voice_leave",
+        "actionIcon": "",
+        "parameters": []
+       }
+      ]
+     },
+     "hasInstallation": false,
+     "installationMessage": "",
+     "downloadMessage": "APPLET_DISCORD_DOWNLOAD_MESSAGE",
+     "downloadUrl": "https://discordapp.com/",
+     "pluginPath": "",
+     "iconUrl": "http://127.0.0.1:9080/integrations/9f1134cfb89202f3/icon.bmp",
+     "poster": ""
+    },
+    {
+     "targetApplication": {
+      "databaseId": "",
+      "name": "",
+      "bundleId": "",
+      "version": 0,
+      "installTime": "",
+      "lastRunTime": "",
+      "applicationPath": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Grand Theft Auto V Enhanced\\GTA5_Enhanced.exe",
+      "applicationFolder": "",
+      "poster": "",
+      "background": "",
+      "themeMusic": "",
+      "processId": 0,
+      "commandLine": "",
+      "applicationId": "",
+      "commands": [],
+      "categoryColors": [],
+      "isCustom": false,
+      "posterUrl": "",
+      "posterTitlePosition": "",
+      "isDisabled": false,
+      "isInstalled": false,
+      "userPaths": [],
+      "posterPath": ""
+     },
+     "supportedApplicationIds": [
+      "420fd454-0c36-499d-bde4-146823b16147"
+     ],
+     "name": "GTA5_Enhanced.exe",
+     "author": "",
+     "description": "",
+     "guid": "adb8d210ff68ce97",
+     "enabled": true,
+     "isOfficial": false,
+     "isGame": false,
+     "launchType": "MANUAL",
+     "individualApplicationPreferences": {
+      "420fd454-0c36-499d-bde4-146823b16147": {
+       "enabled": true
+      }
+     },
+     "ledSdk": {
+      "enabled": true,
+      "instantiatedOnce": false,
+      "configOptions": []
+     },
+     "hasInstallation": false,
+     "installationMessage": "",
+     "downloadMessage": "",
+     "downloadUrl": "",
+     "pluginPath": "",
+     "iconUrl": "http://127.0.0.1:9080/integrations/adb8d210ff68ce97/icon.bmp",
+     "poster": ""
+    },
+    {
+     "supportedApplicationIds": [
+      "420fd454-0c36-499d-bde4-146823b16147"
+     ],
+     "name": "APPLET_OBS_NAME",
+     "author": "APPLET_AUTHOR_LOGITECH",
+     "description": "APPLET_OBS_DESCRIPTION",
+     "guid": "ae67192054b1d99f",
+     "enabled": true,
+     "isOfficial": true,
+     "isGame": false,
+     "launchType": "MANUAL",
+     "individualApplicationPreferences": {
+      "420fd454-0c36-499d-bde4-146823b16147": {
+       "enabled": true
+      }
+     },
+     "actionSdk": {
+      "enabled": true,
+      "instantiatedOnce": false,
+      "actions": [
+       {
+        "name": "APPLET_OBS_START_STREAM",
+        "actionId": "obs_stream_start",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_OBS_STOP_STREAM",
+        "actionId": "obs_stream_stop",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_OBS_TOGGLE_STREAM",
+        "actionId": "obs_stream_toggle",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_OBS_START_RECORDING",
+        "actionId": "obs_recording_start",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_OBS_STOP_RECORDING",
+        "actionId": "obs_recording_stop",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_OBS_TOGGLE_RECORDING",
+        "actionId": "obs_recording_toggle",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_OBS_START_BUFFER",
+        "actionId": "obs_buffer_start",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_OBS_STOP_BUFFER",
+        "actionId": "obs_buffer_stop",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_OBS_TOGGLE_BUFFER",
+        "actionId": "obs_buffer_toggle",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_OBS_SAVE_BUFFER",
+        "actionId": "obs_buffer_save",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_OBS_DESKTOP_MUTE",
+        "actionId": "obs_desktop_mute",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_OBS_DESKTOP_UNMUTE",
+        "actionId": "obs_desktop_unmute",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_OBS_DESKTOP_MUTE_TOGGLE",
+        "actionId": "obs_desktop_mute_toggle",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_OBS_MIC_MUTE",
+        "actionId": "obs_mic_mute",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_OBS_MIC_UNMUTE",
+        "actionId": "obs_mic_unmute",
+        "actionIcon": "",
+        "parameters": []
+       },
+       {
+        "name": "APPLET_OBS_MIC_MUTE_TOGGLE",
+        "actionId": "obs_mic_mute_toggle",
+        "actionIcon": "",
+        "parameters": []
+       }
+      ]
+     },
+     "hasInstallation": true,
+     "installationMessage": "APPLET_OBS_INSTALLATION_MESSAGE",
+     "downloadMessage": "APPLET_OBS_DOWNLOAD_MESSAGE",
+     "downloadUrl": "https://obsproject.com/",
+     "pluginPath": "",
+     "iconUrl": "http://127.0.0.1:9080/integrations/ae67192054b1d99f/icon.bmp",
+     "poster": ""
+    },
+    {
+     "targetApplication": {
+      "databaseId": "",
+      "name": "",
+      "bundleId": "",
+      "version": 0,
+      "installTime": "",
+      "lastRunTime": "",
+      "applicationPath": "E:\\Programmes\\Epic Games\\Fortnite\\FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe",
+      "applicationFolder": "",
+      "poster": "",
+      "background": "",
+      "themeMusic": "",
+      "processId": 0,
+      "commandLine": "",
+      "applicationId": "",
+      "commands": [],
+      "categoryColors": [],
+      "isCustom": false,
+      "posterUrl": "",
+      "posterTitlePosition": "",
+      "isDisabled": false,
+      "isInstalled": false,
+      "userPaths": [],
+      "posterPath": ""
+     },
+     "supportedApplicationIds": [
+      "b2fd8db8-b15c-49f0-91a8-7839ee611aaa"
+     ],
+     "name": "FortniteClient-Win64-Shipping.exe",
+     "author": "",
+     "description": "",
+     "guid": "b6decbb872cf9e88",
+     "enabled": true,
+     "isOfficial": false,
+     "isGame": true,
+     "launchType": "MANUAL",
+     "individualApplicationPreferences": {
+      "b2fd8db8-b15c-49f0-91a8-7839ee611aaa": {
+       "enabled": true
+      }
+     },
+     "ledSdk": {
+      "enabled": true,
+      "instantiatedOnce": false,
+      "configOptions": []
+     },
+     "hasInstallation": false,
+     "installationMessage": "",
+     "downloadMessage": "",
+     "downloadUrl": "",
+     "pluginPath": "",
+     "iconUrl": "http://127.0.0.1:9080/integrations/b6decbb872cf9e88/icon.bmp",
+     "poster": ""
+    },
+    {
+     "targetApplication": {
+      "databaseId": "",
+      "name": "",
+      "bundleId": "",
+      "version": 0,
+      "installTime": "",
+      "lastRunTime": "",
+      "applicationPath": "C:\\Users\\user\\AppData\\Local\\LGHUB\\integrations\\applet_csgo\\CS_GO_Arx_Applet.exe",
+      "applicationFolder": "",
+      "poster": "",
+      "background": "",
+      "themeMusic": "",
+      "processId": 0,
+      "commandLine": "",
+      "applicationId": "",
+      "commands": [],
+      "categoryColors": [],
+      "isCustom": false,
+      "posterUrl": "",
+      "posterTitlePosition": "",
+      "isDisabled": false,
+      "isInstalled": false,
+      "userPaths": [],
+      "posterPath": ""
+     },
+     "supportedApplicationIds": [
+      "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1"
+     ],
+     "name": "APPLET_CS_GO_NAME",
+     "author": "APPLET_AUTHOR_LOGITECH",
+     "description": "APPLET_CS_GO_DESCRIPTION",
+     "guid": "d80729d7af63b9e",
+     "enabled": true,
+     "isOfficial": true,
+     "isGame": false,
+     "launchType": "ON_FOCUS",
+     "individualApplicationPreferences": {
+      "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1": {
+       "enabled": true
+      }
+     },
+     "ledSdk": {
+      "enabled": true,
+      "instantiatedOnce": false,
+      "configOptions": [
+       {
+        "label": "Colors",
+        "key": "colors",
+        "fullKey": "colors",
+        "displayOrder": 0,
+        "groupVal": {
+         "isCollapsed": false,
+         "subValues": [
+          {
+           "label": "Terrorist",
+           "key": "terrorist",
+           "fullKey": "colors/terrorist",
+           "displayOrder": 0,
+           "colorVal": {
+            "defaultValue": {
+             "rgba": {
+              "red": 0.639215708,
+              "green": 0.337254912,
+              "blue": 0,
+              "alpha": 1
+             },
+             "tag": ""
+            },
+            "value": {
+             "rgba": {
+              "red": 0.639215708,
+              "green": 0.337254912,
+              "blue": 0,
+              "alpha": 1
+             },
+             "tag": ""
+            }
+           }
+          },
+          {
+           "label": "Counter-Terrorist",
+           "key": "counterTerrorist",
+           "fullKey": "colors/counterTerrorist",
+           "displayOrder": 0,
+           "colorVal": {
+            "defaultValue": {
+             "rgba": {
+              "red": 0,
+              "green": 0,
+              "blue": 1,
+              "alpha": 1
+             },
+             "tag": ""
+            },
+            "value": {
+             "rgba": {
+              "red": 0,
+              "green": 0,
+              "blue": 1,
+              "alpha": 1
+             },
+             "tag": ""
+            }
+           }
+          },
+          {
+           "label": "Menu",
+           "key": "menu",
+           "fullKey": "colors/menu",
+           "displayOrder": 0,
+           "colorVal": {
+            "defaultValue": {
+             "rgba": {
+              "red": 1,
+              "green": 1,
+              "blue": 1,
+              "alpha": 1
+             },
+             "tag": ""
+            },
+            "value": {
+             "rgba": {
+              "red": 1,
+              "green": 1,
+              "blue": 1,
+              "alpha": 1
+             },
+             "tag": ""
+            }
+           }
+          },
+          {
+           "label": "Ammo",
+           "key": "ammo",
+           "fullKey": "colors/ammo",
+           "displayOrder": 0,
+           "colorVal": {
+            "defaultValue": {
+             "rgba": {
+              "red": 1,
+              "green": 1,
+              "blue": 1,
+              "alpha": 1
+             },
+             "tag": ""
+            },
+            "value": {
+             "rgba": {
+              "red": 1,
+              "green": 1,
+              "blue": 1,
+              "alpha": 1
+             },
+             "tag": ""
+            }
+           }
+          },
+          {
+           "label": "Flash winning team color",
+           "key": "flash_winning_team",
+           "fullKey": "colors/flash_winning_team",
+           "displayOrder": 0,
+           "boolVal": {
+            "defaultValue": true,
+            "value": true
+           }
+          },
+          {
+           "label": "Chat",
+           "key": "chat",
+           "fullKey": "colors/chat",
+           "displayOrder": 0,
+           "colorVal": {
+            "defaultValue": {
+             "rgba": {
+              "red": 1,
+              "green": 1,
+              "blue": 1,
+              "alpha": 1
+             },
+             "tag": ""
+            },
+            "value": {
+             "rgba": {
+              "red": 1,
+              "green": 1,
+              "blue": 1,
+              "alpha": 1
+             },
+             "tag": ""
+            }
+           }
+          },
+          {
+           "label": "Show chat color",
+           "key": "show_chat",
+           "fullKey": "colors/show_chat",
+           "displayOrder": 0,
+           "boolVal": {
+            "defaultValue": true,
+            "value": true
+           }
+          }
+         ]
+        }
+       },
+       {
+        "label": "Miscellaneous",
+        "key": "misc",
+        "fullKey": "misc",
+        "displayOrder": 0,
+        "groupVal": {
+         "isCollapsed": false,
+         "subValues": [
+          {
+           "label": "Show health",
+           "key": "show_health",
+           "fullKey": "misc/show_health",
+           "displayOrder": 0,
+           "boolVal": {
+            "defaultValue": true,
+            "value": true
+           }
+          },
+          {
+           "label": "Flash health",
+           "key": "flash_health",
+           "fullKey": "misc/flash_health",
+           "displayOrder": 0,
+           "boolVal": {
+            "defaultValue": true,
+            "value": true
+           }
+          },
+          {
+           "label": "Flash health %",
+           "key": "flash_health_percent",
+           "fullKey": "misc/flash_health_percent",
+           "displayOrder": 0,
+           "intVal": {
+            "defaultValue": 30,
+            "value": 30,
+            "useMinValue": false,
+            "minValue": 0,
+            "useMaxValue": false,
+            "maxValue": 0
+           }
+          },
+          {
+           "label": "Smooth health keys",
+           "key": "smooth_health",
+           "fullKey": "misc/smooth_health",
+           "displayOrder": 0,
+           "boolVal": {
+            "defaultValue": false,
+            "value": false
+           }
+          },
+          {
+           "label": "Show Health on F-keys",
+           "key": "alternative_health_layout",
+           "fullKey": "misc/alternative_health_layout",
+           "displayOrder": 0,
+           "boolVal": {
+            "defaultValue": false,
+            "value": false
+           }
+          },
+          {
+           "label": "Flash ammo",
+           "key": "flash_ammo",
+           "fullKey": "misc/flash_ammo",
+           "displayOrder": 0,
+           "boolVal": {
+            "defaultValue": true,
+            "value": true
+           }
+          },
+          {
+           "label": "Flash ammo %",
+           "key": "flash_ammo_percent",
+           "fullKey": "misc/flash_ammo_percent",
+           "displayOrder": 0,
+           "intVal": {
+            "defaultValue": 20,
+            "value": 20,
+            "useMinValue": false,
+            "minValue": 0,
+            "useMaxValue": false,
+            "maxValue": 0
+           }
+          },
+          {
+           "label": "Flash only reload key",
+           "key": "flash_only_reload",
+           "fullKey": "misc/flash_only_reload",
+           "displayOrder": 0,
+           "boolVal": {
+            "defaultValue": false,
+            "value": false
+           }
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "hasInstallation": true,
+     "installationMessage": "APPLET_CS_GO_INSTALLATION_MESSAGE",
+     "downloadMessage": "",
+     "downloadUrl": "",
+     "pluginPath": "",
+     "iconUrl": "http://127.0.0.1:9080/integrations/d80729d7af63b9e/icon.bmp",
+     "poster": ""
+    },
+    {
+     "targetApplication": {
+      "databaseId": "",
+      "name": "",
+      "bundleId": "",
+      "version": 0,
+      "installTime": "",
+      "lastRunTime": "",
+      "applicationPath": "C:\\Users\\user\\AppData\\Local\\LGHUB\\integrations\\applet_assetto_corsa\\AssettoCorsaArxApplet.exe",
+      "applicationFolder": "",
+      "poster": "",
+      "background": "",
+      "themeMusic": "",
+      "processId": 0,
+      "commandLine": "",
+      "applicationId": "",
+      "commands": [],
+      "categoryColors": [],
+      "isCustom": false,
+      "posterUrl": "",
+      "posterTitlePosition": "",
+      "isDisabled": false,
+      "isInstalled": false,
+      "userPaths": [],
+      "posterPath": ""
+     },
+     "supportedApplicationIds": [
+      "3ba7d0fe-fbc3-40e8-b6b6-2228667a9240"
+     ],
+     "name": "APPLET_ASSETTO_CORSA_NAME",
+     "author": "APPLET_AUTHOR_LOGITECH",
+     "description": "APPLET_ASSETTO_CORSA_DESCRIPTION",
+     "guid": "e62a25b31cd047be",
+     "enabled": true,
+     "isOfficial": true,
+     "isGame": false,
+     "launchType": "ON_FOCUS",
+     "individualApplicationPreferences": {
+      "3ba7d0fe-fbc3-40e8-b6b6-2228667a9240": {
+       "enabled": true
+      }
+     },
+     "ledSdk": {
+      "enabled": true,
+      "instantiatedOnce": false,
+      "configOptions": []
+     },
+     "hasInstallation": false,
+     "installationMessage": "",
+     "downloadMessage": "",
+     "downloadUrl": "",
+     "pluginPath": "",
+     "iconUrl": "http://127.0.0.1:9080/integrations/e62a25b31cd047be/icon.bmp",
+     "poster": ""
+    }
+   ]
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

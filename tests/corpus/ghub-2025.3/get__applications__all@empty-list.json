@@ -1,0 +1,4247 @@
+{
+ "id": "get__applications__all@empty-list",
+ "category": "applications",
+ "kind": "read-variant",
+ "description": "GET /applications/all with the payload the UI sends (empty-list)",
+ "template": "/applications/all",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/applications/all",
+  "payload": {
+   "applicationInfos": []
+  },
+  "msgId": "7"
+ },
+ "response": {
+  "msgId": "7",
+  "verb": "GET",
+  "path": "/applications/all",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.applications.ApplicationInfos",
+   "applicationInfos": [
+    {
+     "applicationId": "7b2bd6e5-65d4-48b4-baa2-9aeb5f2512bb",
+     "name": "007 Legends",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/007_legends_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "bd3e7bd3-b1ac-4583-aca5-69746af8e92b",
+     "name": "3D Ultra Minigolf Adventures",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/3d_ultra_minigolf_adventures_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "f420677f-8976-423a-ad9b-0e33d447824d",
+     "name": "7 Days to Die",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/7_days_to_die_poster.jpg",
+     "posterTitlePosition": "25"
+    },
+    {
+     "applicationId": "851c7613-65ff-4dd5-8b5b-1e886799f8c4",
+     "name": "Age of Empires 2 Definitive Edition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/age_of_empires_2_definitive_edition_poster.jpg",
+     "posterTitlePosition": "90"
+    },
+    {
+     "applicationId": "52a14cc3-c69e-4d72-8c9a-3459e7e7a5b0",
+     "name": "Age of Empires IV",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/age_of_empires_iv_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "6b9ad78b-16bd-4e65-9d0c-99057c0c2901",
+     "name": "Age of Wonders 4",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/age_of_wonders_4_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c4c57048-896d-44ed-879b-e5aa17eadf8b",
+     "name": "Age of Wonders: Planetfall",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/age_of_wonders_planetfall_poster.jpg",
+     "posterTitlePosition": "60"
+    },
+    {
+     "applicationId": "f4020b6b-c51f-4464-8ad2-b0fcbbad7438",
+     "name": "Aim Lab",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/aim_lab_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "f1081042-40ad-4f2e-a061-4ffec26dee46",
+     "name": "Aion",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/aion_poster.jpg",
+     "posterTitlePosition": "30"
+    },
+    {
+     "applicationId": "69f62942-97f1-4084-978b-d53c87ef73db",
+     "name": "Airborne Kingdom",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/airborne_kingdom_poster.jpg",
+     "posterTitlePosition": "65"
+    },
+    {
+     "applicationId": "3b7bb783-25d0-44a5-a01f-95237741e4d8",
+     "name": "Alan Wake Remastered",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/alan_wake_remastered_poster.jpg",
+     "posterTitlePosition": "47"
+    },
+    {
+     "applicationId": "7eb3688c-0c96-4986-b514-086b87fc2472",
+     "name": "Alba: A Wildlife Adventure",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/alba_a_wildlife_adventure_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "4499d45f-d13b-4006-9385-d9065291fd8b",
+     "name": "Alex Kidd in Miracle World DX",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/alex_kidd_in_miracle_world_dx_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "4e3a45b5-e150-44ae-b367-bf0d508acb3c",
+     "name": "Aliens: Colonial Marines Collection",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/aliens_colonial_marines_collection_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "74100c27-9f66-4788-919c-eeb9de2a220a",
+     "name": "Aliens Dark Descent",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/aliens_dark_descent_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "f91ec23e-1b22-471a-a2e6-e7be1fe98570",
+     "name": "Aliens Fireteam Elite",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/aliens_fireteam_elite_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "07f3135c-5ee4-4497-8bf0-f38f25cb694c",
+     "name": "Aliens versus Predator Classic 2000",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/aliens_versus_predator_classic_2000_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "0753512e-3359-4cf0-a5fc-4b2f466392e6",
+     "name": "Aliens vs. Predator",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/aliens_vs_predator_poster.jpg",
+     "posterTitlePosition": "55"
+    },
+    {
+     "applicationId": "66d90174-616d-4016-a3a3-780119d26a45",
+     "name": "Alien: Isolation",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/alien_isolation_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "4a438246-bccb-4df8-ac16-859a5baf35e6",
+     "name": "Alone in the Dark",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/alone_in_the_dark_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "2ca75e27-4eba-4bda-9219-951dd6c0f621",
+     "name": "American Truck Simulator",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/american_truck_simulator_california_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "165a80fd-babd-4b2a-9a3b-e054abefccd9",
+     "name": "Among Us",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/among_us_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "194a18e5-aaa3-44e6-8fef-badd988eefbd",
+     "name": "Anomaly: Warzone Earth",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/anomaly_warzone_earth_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "9d07f5b1-7a8a-489f-94b4-bff79fa668b2",
+     "name": "Anthem",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/anthem_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "f7cd4331-19d3-487a-9ddb-016d9b11ec77",
+     "name": "Apex Legends",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/apex_legends_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "a7506e9b-3452-4d1f-9845-709dce41e650",
+     "name": "A.R.E.S.",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ares_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "9115b513-e867-4b6a-9a98-799a9f38a355",
+     "name": "ARK: Survival Ascended",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ark_survival_ascended_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "9c1de81f-a571-4314-b55a-92d9ec1465bc",
+     "name": "ARK: Survival Evolved",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ark_survival_evolved_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "d3093cab-8988-4aa5-bb07-3db8e1867222",
+     "name": "ARK: Survival of the Fittest",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ark_survival_of_the_fittest_poster.jpg",
+     "posterTitlePosition": "66"
+    },
+    {
+     "applicationId": "a1a1387a-dc8e-4ce3-96dd-ad06a2795b0f",
+     "name": "Arma 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/arma_3_poster.jpg",
+     "posterTitlePosition": "90"
+    },
+    {
+     "applicationId": "09da11b1-2952-48da-b4d9-d8e2946895a6",
+     "name": "Arma Reforger",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/arma_reforger_poster.jpg",
+     "posterTitlePosition": "73"
+    },
+    {
+     "applicationId": "38457010-ff84-4f17-b0d0-2740779f0c49",
+     "name": "ARMORED CORE VI FIRES OF RUBICON",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/armored_core_vi_fires_of_rubicon_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "fc6b4a91-6e61-4651-8085-ad18f42430bc",
+     "name": "Assassin's Creed",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/assassins_creed_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "357b890d-44c0-4a61-8a1f-46b7a611cfc3",
+     "name": "Assassin's Creed Brotherhood",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/assassins_creed_brotherhood_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b248e112-b27f-4122-b4f2-f853407f99b3",
+     "name": "Assassin's Creed 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/assassins_creed_ii_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "68a05ff2-72af-41dd-9ea5-679045bf1001",
+     "name": "Assassin's Creed III",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/assassins_creed_3_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "8706f7a3-3a00-4496-bee4-86b85fdbbc70",
+     "name": "Assassin's Creed IV Black Flag",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/assassins_creed_iv_black_flag_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "11b954e0-041c-4f3c-ae56-ff9008abdd86",
+     "name": "Assassins Creed Mirage",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/assassins_creed_mirage_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "7a0a938f-f4c5-40d5-8e07-ab52a705da52",
+     "name": "Assassin's Creed Odyssey",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/assassins_creed_odyssey_poster.jpg",
+     "posterTitlePosition": "15"
+    },
+    {
+     "applicationId": "dbbec764-b1f4-4b9f-806d-2adb02381a32",
+     "name": "Assassin's Creed Origins",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/assassins_creed_origins_poster.jpg",
+     "posterTitlePosition": "15"
+    },
+    {
+     "applicationId": "00b1e143-d9b9-457a-bb96-44aa3b5b3561",
+     "name": "Assassin's Creed Unity",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/assassins_creed_unity_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "114f67ba-1c8b-48c7-88d4-836f4652d1ec",
+     "name": "Assassins Creed Valhalla",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/assassins_creed_valhalla_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "3ba7d0fe-fbc3-40e8-b6b6-2228667a9240",
+     "name": "Assetto Corsa",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/assetto_corsa_poster.jpg",
+     "posterTitlePosition": "55"
+    },
+    {
+     "applicationId": "095e0e25-e030-45b8-b59c-59a130d9c013",
+     "name": "Assetto Corsa Competizione",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/assetto_corsa_competizione_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "111a36c0-6516-4cea-92d1-302806a53740",
+     "name": "Assetto Corsa EVO",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/assetto_corsa_evo_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "e18a3e06-8e47-48ab-bf02-be0f7be575a6",
+     "name": "ASTRONEER",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/astroneer_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "04ef78d7-515b-412c-a3d4-5404200aeed8",
+     "name": "Atomic Heart",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/atomic_heart_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b5060736-339a-46ed-a164-1f5ee0d79ab5",
+     "name": "Audiosurf",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/audiosurf_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a839fb14-621b-47a5-8a0f-481fef3783ec",
+     "name": "Automobilista 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/automobilista_2_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "3588463f-65dd-406b-ac91-a141ba9af533",
+     "name": "Avatar Frontiers of Pandora",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/avatar_frontiers_of_pandora_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "2dbbec75-a7e8-47f2-b2c3-1d561e7d4d68",
+     "name": "Avowed",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/avowed_poster.jpg",
+     "posterTitlePosition": "45"
+    },
+    {
+     "applicationId": "a129a232-35d2-4108-9bd9-e0ce3a46748d",
+     "name": "A Plague Tale: Requiem",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/a_plague_tale_requiem_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "9a9898f2-e458-420b-bf60-7cc2f499af90",
+     "name": "A Plague Tale: Innocence",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/a_plague_tale_innocence_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c62044ce-c725-4de3-882f-547cd4390e01",
+     "name": "A Way Out",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/a_way_out_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "d6b6a172-7530-4d2e-adc4-c97488abac81",
+     "name": "Babylon's Fall",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/babylons_fall_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "e411a8f7-c755-4e9f-8952-845ef993bcce",
+     "name": "Back 4 Blood",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/back_4_blood_poster.jpg",
+     "posterTitlePosition": "70"
+    },
+    {
+     "applicationId": "50b7e0a2-0cd2-471f-a157-cbf14b0d56a3",
+     "name": "Baldur's Gate 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/baldurs_gate_3_poster.jpg",
+     "posterTitlePosition": "90"
+    },
+    {
+     "applicationId": "62401bba-c504-4118-b50f-f51f4300b620",
+     "name": "Baldur's Gate: Enhanced Edition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/baldurs_gate_enhanced_edition_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "4e2233d9-74b0-41c7-b9b0-bc2595421f66",
+     "name": "Baldur's Gate II: Enhanced Edition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/baldurs_gate_2_enhanced_edition_poster.jpg",
+     "posterTitlePosition": "90"
+    },
+    {
+     "applicationId": "785bce06-5993-4fd7-8a57-f0cedcf91220",
+     "name": "Banishers: Ghosts of New Eden",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/banishers_ghosts_of_new_eden_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "89fcaa1e-7968-4a34-832d-45c6f4fd83f1",
+     "name": "Batman: Arkham City",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/batman_arkham_city_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "27f3f7de-3aea-46c6-8de0-050dc0ccd797",
+     "name": "Batman: Arkham Knight",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/batman_arkham_knight_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "fad5b287-fdb5-4226-b8bb-b0f448c90a8e",
+     "name": "Batman: Arkham Origins",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/batman_arkham_origins_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "70cced8e-3a0e-4094-8567-898589d86d35",
+     "name": "BattleBit Remastered",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/battlebit_remastered_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "9065dc77-aeb5-45b3-87bc-c0ed9cb088be",
+     "name": "Battleborn",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/battleborn_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "20a11bdd-8dfe-4acd-b444-fb5f9d76aea9",
+     "name": "Battlefield 1",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/battlefield_1_poster.jpg",
+     "posterTitlePosition": "30"
+    },
+    {
+     "applicationId": "ff70b5ea-c7ac-4dcf-a8e4-e2a2ae85278e",
+     "name": "Battlefield 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/battlefield_2_poster.jpg",
+     "posterTitlePosition": "55"
+    },
+    {
+     "applicationId": "d634770b-ff53-4440-b6eb-c9f2749f6f89",
+     "name": "Battlefield 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/battlefield_3_poster.jpg",
+     "posterTitlePosition": "25"
+    },
+    {
+     "applicationId": "b9c74e23-a4b4-47b8-b4e4-e2ab8ad4bef5",
+     "name": "Battlefield 4",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/battlefield_4_poster.jpg",
+     "posterTitlePosition": "35"
+    },
+    {
+     "applicationId": "4293afaf-a91d-402e-afbe-54f7408f1152",
+     "name": "Battlefield Bad Company 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/battlefield_bad_company_2_poster.jpg",
+     "posterTitlePosition": "25"
+    },
+    {
+     "applicationId": "a5566b35-6fa4-40bf-916a-d50b6f48b50d",
+     "name": "Battlefield Hardline",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/battlefield_hardline_poster.jpg",
+     "posterTitlePosition": "35"
+    },
+    {
+     "applicationId": "2ed4c880-b90b-4419-8c65-530789efa511",
+     "name": "Battlefield V",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/battlefield_v_poster.jpg",
+     "posterTitlePosition": "40"
+    },
+    {
+     "applicationId": "b21a92c5-6191-422e-a082-ae4a9b059936",
+     "name": "Battlefield 2042",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/battlefield_2042_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "9dcdc7f2-3a63-41c9-8170-babf04c99da6",
+     "name": "Beasts of Maravilla Island",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/beasts_of_maravilla_island_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "2feb1f18-e016-4150-9952-b3f81b74a4c1",
+     "name": "Beat Hazard",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/beat_hazard_poster.jpg",
+     "posterTitlePosition": "45"
+    },
+    {
+     "applicationId": "a0b8c41d-d8f0-4357-9a2f-d3b78474edd1",
+     "name": "Beat Saber",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/beat_saber_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "4dab15a2-fdba-4222-a0b1-25cf50d05758",
+     "name": "BERSERK and the Band of the Hawk",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/berserk_and_the_band_of_the_hawk_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "2a645090-252c-48ce-8084-f79f5e630dda",
+     "name": "Besiege",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/besiege_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "97da29a1-dfa0-436b-8bbf-5c11c66d931f",
+     "name": "Big Brain Wolf",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/big_brain_wolf_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "1b4d2747-58d8-423c-bff5-76e45ccdbc70",
+     "name": "Biomutant",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/biomutant_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "8f49d174-fc71-4c0e-964c-ced5a27047a2",
+     "name": "Bioshock",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/bioshock_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b2df4df5-71ec-4a00-b92d-e1159bc3a35f",
+     "name": "BioShock 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/bioshock_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "fad56dbf-5ac8-4b53-b079-d6438b4ca2b5",
+     "name": "BioShock Infinite",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/bioshock_infinite_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "5a0d21c8-b1ed-4a4f-8a0e-3384f40f85d2",
+     "name": "BLACKTAIL",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/blacktail_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c2f55a60-9c00-461c-ace6-a1ae446a0980",
+     "name": "Black Desert Online Remastered",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/black_desert_online_remastered_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "6adc7cae-00aa-4ebc-b780-4864db07d0e3",
+     "name": "Black Myth: Wukong",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/black_myth_wukong_poster.jpg",
+     "posterTitlePosition": "98"
+    },
+    {
+     "applicationId": "599b37bf-3ec5-416a-b544-8242bbac2051",
+     "name": "Blair Witch",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/blair_witch_poster.jpg",
+     "posterTitlePosition": "40"
+    },
+    {
+     "applicationId": "8a7d2f45-e93d-42fd-b3ea-9ed1f391c5d7",
+     "name": "Bless Unleashed",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/bless_unleashed_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "2b0d8526-0c6b-4421-81aa-6d4393e29e24",
+     "name": "Bloody Good Time",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/bloody_good_time_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "62db573e-e127-4c04-885d-1bd30d595755",
+     "name": "Bloons TD 6",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/bloons_td_6_poster.jpg",
+     "posterTitlePosition": "85"
+    },
+    {
+     "applicationId": "5086d4e2-71fc-4af1-a5ab-2ea79723fb61",
+     "name": "Blue Fire",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/blue_fire_poster.jpg",
+     "posterTitlePosition": "31"
+    },
+    {
+     "applicationId": "54fcd493-ebe1-4240-8405-3a22cdfcdfe6",
+     "name": "Blur",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/blur_poster.jpg",
+     "posterTitlePosition": "5"
+    },
+    {
+     "applicationId": "a0be0a6f-c9df-4d20-a224-72f7f85d64bf",
+     "name": "Bomb Rush Cyberfunk",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/bomb_rush_cyberfunk_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "ee7dd687-ee5a-40a9-8b62-74a5b94c6434",
+     "name": "Book of Demons",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/book_of_demons_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "5fd34497-26ce-449e-bb5b-49e831896698",
+     "name": "Book of Travels Chapter Zero",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/book_of_travels_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "InstallFolder",
+     "name": "Borderlands",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/borderlands_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "1bc2a80f-4c7b-4d83-bde6-d649b2cd414b",
+     "name": "Borderlands 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/borderlands_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "68152248-ccc4-4bab-93c3-140ea036d8be",
+     "name": "Borderlands 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/borderlands_3_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "f6b57968-2621-45a1-bb35-cd637c0cfcf5",
+     "name": "Borderlands: The Pre-Sequel",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/borderlands_the_pre_sequel_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "6495a3d6-27f3-42e5-ade5-c5c1184e4ab3",
+     "name": "Brawlhalla",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/brawlhalla_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "40e61b11-4d3f-4f7c-8b10-c032dcc3fceb",
+     "name": "Breakwaters",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/breakwaters_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "6f5fff8d-2fc5-4d9d-8e20-cddce55f1e78",
+     "name": "Brink",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/brink_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "5bcf3841-4362-4341-a8a0-06a0d332345e",
+     "name": "Brothers: A Tale of Two Sons Remake",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/brothers_a_tale_of_two_sons_remake_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "174e619a-5425-480d-a2d5-a7af1ab0c791",
+     "name": "Bulletstorm",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/bulletstorm_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "6d495e44-0a0b-41e3-a284-77420bc0f226",
+     "name": "Burnout Paradise",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/burnout_paradise_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "130832c4-c815-4446-b964-8ff06d20ef00",
+     "name": "Call of Duty Advanced Warfare",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/call_of_duty_advanced_warfare_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c9abba62-6b16-4c3b-be25-c8cc9cd85a57",
+     "name": "Call of Duty: Black Ops",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/call_of_duty_black_ops_poster.jpg",
+     "posterTitlePosition": "46"
+    },
+    {
+     "applicationId": "87ced6f7-1219-41d9-8a38-452bdf2b64d1",
+     "name": "Call of Duty: Black Ops 4",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/cod_bo4_poster.jpg",
+     "posterTitlePosition": "30"
+    },
+    {
+     "applicationId": "8fa45fac-5aad-4230-85d3-23ed7ecce541",
+     "name": "Call of Duty: Black Ops 6",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/call_of_duty_black_ops_6_poster.jpg",
+     "posterTitlePosition": "60"
+    },
+    {
+     "applicationId": "92c24c4b-e0ea-4c63-b9f2-d67ef135e102",
+     "name": "Call of Duty: Black Ops Cold War",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/call_of_duty_black_ops_cold_war_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b7f6afa9-8b0e-4dd7-bfd5-701d556632dd",
+     "name": "Call of Duty: Black Ops II (single player)",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/call_of_duty_black_ops_ii_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "fc39bb8c-ec84-45a8-b148-613b34e57047",
+     "name": "Call of Duty: Black Ops III",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/call_of_duty_black_ops_iii_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "59e147da-5f07-4f8c-af8b-345c74326176",
+     "name": "Call of Duty : Infinite Warfare",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/call_of_duty_infinite_warfare_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "5469d183-04aa-47ae-8742-f3076fb6928a",
+     "name": "Call of Duty: Modern Warfare 2019",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/call_of_duty_modern_warfare_2019_poster.jpg",
+     "posterTitlePosition": "44"
+    },
+    {
+     "applicationId": "9617a0fe-0527-428e-8920-418d424ded36",
+     "name": "Call of Duty: Modern Warfare 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/call_of_duty_modern_warfare_3_poster.jpg",
+     "posterTitlePosition": "33"
+    },
+    {
+     "applicationId": "8eeccf0e-0069-4cdc-8bd9-0cd014fd49e5",
+     "name": "Call of Duty: Modern Warfare II",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/call_of_duty_modern_warfare_ii_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "88c5c88a-3f02-41a5-8d84-3c60b0219166",
+     "name": "Call of Duty Modern Warfare III",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/call_of_duty_modern_warfare_iii_poster.jpg",
+     "posterTitlePosition": "85"
+    },
+    {
+     "applicationId": "1c0ddbf0-4f43-4b93-89b7-23f85c19c2da",
+     "name": "Call of Duty Vanguard",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/call_of_duty_vanguard_poster.jpg",
+     "posterTitlePosition": "40"
+    },
+    {
+     "applicationId": "97474b59-cb5d-43bc-b44b-d568c58db84a",
+     "name": "Call of Duty: WWII",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/call_of_duty_wwii_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b6aac8e3-e840-4bc9-ad22-6cab397bd46a",
+     "name": "Capcom Arcade Stadium",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/capcom_arcade_stadium_poster.jpg",
+     "posterTitlePosition": "49"
+    },
+    {
+     "applicationId": "f6f4699c-4464-460b-8e13-bf8588c9012a",
+     "name": "Capsized",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/capsized_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b11bf475-d0ee-41b8-bb89-52a6f8843cc5",
+     "name": "Carmageddon 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/carmegeddon_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "48b8ccc9-5696-4c56-903e-ae55bed8dd28",
+     "name": "Century: Age of Ashes",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/century_age_of_ashes_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c92dfb68-f0f9-449c-9aad-60428a659be7",
+     "name": "Chained Together",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/chained_together_poster.jpg",
+     "posterTitlePosition": "55"
+    },
+    {
+     "applicationId": "a5b3c504-1f05-4797-bda2-16412fd85380",
+     "name": "I Love You, Colonel Sanders! A Finger Lickin’ Good Dating Simulator",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/chicken_dating_sim_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "99c0a4b3-1620-4644-a0e8-f6efcba87fd8",
+     "name": "Chicory: A Colorful Tale",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/chicory_a_colorful_tale_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "08eb4b3b-8eba-415b-a883-259a6c119fd7",
+     "name": "Chinatown Detective Agency",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/chinatown_detective_agency_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "2bd0c377-f17e-4fbb-8304-62babc278692",
+     "name": "Chivalry 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/chivalry_2_poster.jpg",
+     "posterTitlePosition": "52"
+    },
+    {
+     "applicationId": "921f187e-8aac-4245-8a23-a521b7c976eb",
+     "name": "Chivalry: Medieval Warfare",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/chivalry_medieval_warfare_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "e718633d-3e4f-4b41-b6fb-f2763a10d0c4",
+     "name": "Choo-Choo Charles",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/choo_choo_charles_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "db38fd2c-e8b5-486a-b850-3db56c0e2b6a",
+     "name": "Chorus",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/chorus_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "6c70b930-6d5b-42cd-9214-4f16353f6b0b",
+     "name": "Chrono Trigger",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/chrono_trigger_poster.jpg",
+     "posterTitlePosition": "90"
+    },
+    {
+     "applicationId": "cbf9e475-a387-451c-9486-6d6256ac8e3e",
+     "name": "Cities Skylines",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/cities_skylines_poster.jpg",
+     "posterTitlePosition": "72"
+    },
+    {
+     "applicationId": "424fb35b-d25e-43da-8eee-e2b2eb6a2543",
+     "name": "Classified: France '44",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/classified_france_44_poster.jpg",
+     "posterTitlePosition": "90"
+    },
+    {
+     "applicationId": "ba22721b-5b7f-4e62-b819-5a6f88c6fcc4",
+     "name": "Cold Zero",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/cold_zero_poster.jpg",
+     "posterTitlePosition": "35"
+    },
+    {
+     "applicationId": "36c8da6d-2af5-4aad-8a66-b813e02b9cbc",
+     "name": "Company of Heroes 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/company_of_heroes_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "4fe58347-b11d-4ad9-b1f8-bbf07925f7be",
+     "name": "Company of Heroes 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/company_of_heroes_3_poster.jpg",
+     "posterTitlePosition": "85"
+    },
+    {
+     "applicationId": "0842b253-0d33-44ec-8f86-e88d206bb02e",
+     "name": "Conan Exiles",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/conan_exiles_poster.jpg",
+     "posterTitlePosition": "70"
+    },
+    {
+     "applicationId": "d127594b-d915-463a-bc58-30b19353fd2f",
+     "name": "Conflict Desert Storm",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/conflict_desert_storm_poster.jpg",
+     "posterTitlePosition": "25"
+    },
+    {
+     "applicationId": "d144859c-8b5a-44ce-94e6-f84508b5186b",
+     "name": "Construction Simulator",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/construction_simulator_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "9405271e-c147-4c15-8a8f-d72ecf90e15a",
+     "name": "Counter Strike",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/counter_strike_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+     "name": "Counter-Strike 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/counter_strike_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "ca6ea478-88bf-4103-82bf-eebc17a9c2ca",
+     "name": "Counter-Strike: Condition Zero",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/counter_strike_condition_zero_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "14c40abd-9323-4d2e-abbd-c3ead0cf67b8",
+     "name": "Counter-Strike: Condition Zero Deleted Scenes",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/counter_strike_condition_zero_deleted_scenes_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+     "name": "Counter-Strike: Global Offensive",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/counter_strike_global_offensive_poster.jpg",
+     "posterTitlePosition": "80"
+    },
+    {
+     "applicationId": "b65d1acf-eb7d-418c-8c38-b84301df251e",
+     "name": "Counter-Strike: Source",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/counter_strike_source_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "8733137b-255c-4572-8aa2-fc6e8296e038",
+     "name": "Crashday",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/crashday_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "631d0bc6-beb6-4116-bd17-78f206ee1899",
+     "name": "Crash Bandicoot 4 It's About Time",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/crash_bandicoot_4_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "5b8d47a8-f50a-4b2f-99fa-b5de67955bdb",
+     "name": "Crime Boss Rockay City",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/crime_boss_rockay_city_poster.jpg",
+     "posterTitlePosition": "75"
+    },
+    {
+     "applicationId": "26add18d-1d0f-4064-bb01-90728ee306e1",
+     "name": "CRISIS CORE FINAL FANTASY VII REUNION",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/crisis_core_final_fantasy_vii_reunion_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "666eed17-ed2f-4501-ad43-f302e049bcf2",
+     "name": "Crusader Kings II",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/crusader_kings_ii_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a324fda7-7804-4e6e-ae2c-aa280cdcb387",
+     "name": "Crusader Kings III",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/crusader_kings_iii_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "7f923aac-5637-4405-97a9-533ebdf2b379",
+     "name": "Cryostasis",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/cryostasis_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a5be498d-8e8d-428d-82f7-ad0a03f43373",
+     "name": "Crysis 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/crysis_2_poster.jpg",
+     "posterTitlePosition": "54"
+    },
+    {
+     "applicationId": "659a310e-b419-422b-86a5-45c6704598d0",
+     "name": "Crysis 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/crysis_3_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "fc5e2782-bff5-48a0-aeb7-e0179c40c8fc",
+     "name": "Crysis remastered",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/crysis_remastered_poster.jpg",
+     "posterTitlePosition": "60"
+    },
+    {
+     "applicationId": "8ef00254-98d7-4844-9cbc-a3411a432d9f",
+     "name": "Crysis Warhead",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/crysis_warhead_poster.jpg",
+     "posterTitlePosition": "75"
+    },
+    {
+     "applicationId": "6708695a-82e2-48df-8214-b861aef375ce",
+     "name": "Cult of the Lamb",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/cult_of_the_lamb_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "115f49c8-1485-4a13-b473-c6c942246ec5",
+     "name": "Curved Space",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/curved_space_poster.jpg",
+     "posterTitlePosition": "30"
+    },
+    {
+     "applicationId": "fd3a658f-a227-4baa-8711-5098d00caddb",
+     "name": "Cyberpunk 2077",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/cyberpunk_2077_poster.jpg",
+     "posterTitlePosition": "35"
+    },
+    {
+     "applicationId": "cd98b4d3-449f-4c11-bbd9-8ff00c32b122",
+     "name": "Darkest Dungeon II",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/darkest_dungeon_ii_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "8302deca-042b-4181-bb68-2a33489b802a",
+     "name": "Darksiders",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/darksiders_poster.jpg",
+     "posterTitlePosition": "38"
+    },
+    {
+     "applicationId": "b7e44cc1-c4fe-40bd-937f-f5532f4d05e1",
+     "name": "Darksiders II",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/darksiders_ii_poster.jpg",
+     "posterTitlePosition": "17"
+    },
+    {
+     "applicationId": "fe3d0d9b-cc04-4e37-90be-96d0c63876c7",
+     "name": "Darksiders III",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/darksiders_iii_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "7f116252-e1de-47b0-a18c-671e9c5bbbe6",
+     "name": "Darkspore",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/darkspore_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "35b5b9de-bc21-43e2-94e0-6991cbf55784",
+     "name": "Dark and Darker",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dark_and_darker_poster.jpg",
+     "posterTitlePosition": "5"
+    },
+    {
+     "applicationId": "2222933a-f001-4ad5-93b7-9d3032091df9",
+     "name": "DARK SOULS II",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dark_souls_ii_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "0a07ad49-a634-4090-9b8d-564272c62cc4",
+     "name": "Dark Souls III",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dark_souls_iii_poster.jpg",
+     "posterTitlePosition": "53"
+    },
+    {
+     "applicationId": "a234e4d6-1ecd-4b04-9e04-4f528430fd4a",
+     "name": "DARK SOULS II: Scholar of the First Sin",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dark_souls_ii_scholar_of_the_first_sin_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "120f1604-5099-44b3-84c3-fd8693645b98",
+     "name": "DARK SOULS: Prepare To Die Edition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dark_souls_prepare_to_die_edition_poster.jpg",
+     "posterTitlePosition": "55"
+    },
+    {
+     "applicationId": "371f49e1-3840-4d22-8c88-dc9db4a19aeb",
+     "name": "Dark Void Zero",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dark_void_zero_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "4c1e6258-e541-4bff-ab0f-4f0888a06775",
+     "name": "Dauntless",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dauntless_poster.jpg",
+     "posterTitlePosition": "73"
+    },
+    {
+     "applicationId": "5873ae61-79a8-42b9-8f40-e2af5bb5dc7a",
+     "name": "Days Gone",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/days_gone_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "4273d71b-eb8e-4829-afc5-e829265a7108",
+     "name": "DayZ",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dayz_poster.jpg",
+     "posterTitlePosition": "58"
+    },
+    {
+     "applicationId": "8d372533-482d-4d1b-8384-21197707fd1c",
+     "name": "DCS World Steam Edition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dcs_world_steam_edition_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "909d9e8d-6126-4036-a80b-96e766413e95",
+     "name": "Deadlight",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/deadlight_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "6968b9ed-47e9-4b42-bf00-fc06d2ba68c3",
+     "name": "Deadnaut Signal Lost",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/deadnaut_signal_lost_poster.jpg",
+     "posterTitlePosition": "95"
+    },
+    {
+     "applicationId": "7ceb88cb-8ccc-4baf-9783-0c64bd7eacd9",
+     "name": "Dead by Daylight",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dead_by_daylight_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "c09f6ff8-7d6c-4af9-9b06-c701e0414739",
+     "name": "Dead Island",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dead_island_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a7b49655-9167-4590-acc6-e989990b7813",
+     "name": "Dead Island 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dead_island_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "0dc25c3d-d8e8-450e-9010-d3a5e3d7f90e",
+     "name": "Dead Rising 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dead_rising_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "66fee7fa-d6c2-4901-9ad0-f4253a7a6b2d",
+     "name": "Dead Rising 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dead_rising_3_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "8d484128-6bb5-4ddb-b6b7-982d7d6aa480",
+     "name": "Dead Space",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dead_space_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "348a999a-e172-4cc6-98e5-c32441f1192f",
+     "name": "Dead Space 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dead_space_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "0e45bb9c-1b71-4aeb-9b8f-0de13b94bd9f",
+     "name": "Dead Space 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dead_space_3_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "ea90792d-ab07-46a8-8508-9d1273c1d600",
+     "name": "Deathloop",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/deathloop_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "317a7a60-5c7d-4087-b9ac-ec6efc29614a",
+     "name": "DeathSpank",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/deathspank_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "1b81371f-034a-4444-903b-42d6553f5274",
+     "name": "DeathSpank: Thongs Of Virtue",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/deathspank_thongs_of_virtue_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "58666515-5bb3-4fe9-b141-e0fa0682ae4c",
+     "name": "Death Stranding",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/death_stranding_poster.jpg",
+     "posterTitlePosition": "65"
+    },
+    {
+     "applicationId": "7e873189-26be-43c2-b0bd-0673b445bad0",
+     "name": "Death Trash",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/death_trash_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "a9146064-487a-4bbb-8a91-2aa27a289a37",
+     "name": "Deceive Inc",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/deceive_inc_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c19f5001-686b-4a9f-8bf8-15dccfa0313e",
+     "name": "Deep Rock Galactic",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/deep_rock_galactic_poster.jpg",
+     "posterTitlePosition": "75"
+    },
+    {
+     "applicationId": "40600cfe-364d-4182-be7e-44ad8566d256",
+     "name": "Deliver Us Mars",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/deliver_us_mars_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a0f46ece-98b9-479b-8f59-e563025aaaa3",
+     "name": "Delta Force",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/delta_force_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "b9c32ec7-0e32-4530-ab6e-ee5a33fbcad7",
+     "name": "Demon Dark I",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/demon_dark_i_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "788029c8-15c4-43b0-b37c-464d39d21957",
+     "name": "Demon Slayer -Kimetsu no Yaiba- The Hinokami Chronicles",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/demon_slayer_hinokami_chronicles_poster.jpg",
+     "posterTitlePosition": "35"
+    },
+    {
+     "applicationId": "420fd454-0c36-499d-bde4-146823b16147",
+     "name": "APPLICATION_NAME_DESKTOP",
+     "posterUrl": "",
+     "posterTitlePosition": ""
+    },
+    {
+     "applicationId": "042cef85-24e3-4c85-89b2-a0597cc73054",
+     "name": "Destiny 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/destiny_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a4df95bc-c604-4e88-90b9-c83b62ae9d5f",
+     "name": "Destroy All Humans! 2 - Reprobed",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/destroy_all_humans_2_reprobed_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "d324419b-002d-4eb8-bc01-2db319ab3084",
+     "name": "Deus Ex: Mankind Divided",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/deus_ex_mankind_divided_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "dec6186f-fadb-48ab-847b-1e127b8c3e5b",
+     "name": "Devil May Cry V",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/devil_may_cry_v_poster.jpg",
+     "posterTitlePosition": "90"
+    },
+    {
+     "applicationId": "a4f892a9-4f7a-4376-b391-4c9204268ee7",
+     "name": "Diablo III",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/diablo_iii_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "f4ab0155-fc5f-4113-b348-25825ce49645",
+     "name": "Diablo IV",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/diablo_iv_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "80a69032-5a3e-46fb-93fc-3241e6e7debd",
+     "name": "DiRT RALLY",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dirt_rally_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "d22ebb12-72a5-4df3-a072-1a9223821031",
+     "name": "DiRT Rally 2.0",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dirt_rally_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "16ad5ce7-6eb2-4f50-8ee3-f48fb456e587",
+     "name": "Disco Elysium The Final Cut",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/disco_elysium_final_cut_poster.jpg",
+     "posterTitlePosition": "18"
+    },
+    {
+     "applicationId": "8499cbc6-e0a9-4745-b0b8-040636c42f63",
+     "name": "Disgaea 7 Vows of the Virtueless",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/disgaea_7_vows_of_the_virtueless_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "4de889ff-5ae5-403f-8ee9-2db4a7229be6",
+     "name": "Dishonored",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dishonored_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "0e09ba92-f710-4089-9f2c-3f8b9dff15e6",
+     "name": "Dishonored 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dishonored_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "264819b6-2edb-4e6f-9022-af96fab3e80c",
+     "name": "Dishonored-Definitive Edition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dishonored_definitive_edition_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a743eaa6-6eb9-4d38-8d08-00b0f5033b17",
+     "name": "Disney Dreamlight Valley",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/disney_dreamlight_valley_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "bdd16f19-5034-49f2-ad3a-c56527d48aa1",
+     "name": "Divine Knockout",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/divine_knockout_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "7193364e-1751-4184-8657-f3bce16d7a01",
+     "name": "Divinity Original Sin 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/divinity_original_sin_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "0c84caad-8416-4079-b373-7ca0d17f7352",
+     "name": "Don't Starve Together",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dont_starve_together_poster.jpg",
+     "posterTitlePosition": "25"
+    },
+    {
+     "applicationId": "fe23e9c9-521b-4360-81e5-f6b518e0f441",
+     "name": "DOOM",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/doom_2016_poster.jpg",
+     "posterTitlePosition": "60"
+    },
+    {
+     "applicationId": "73197148-c660-487a-997a-89c248d6002d",
+     "name": "DOOM Eternal",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/doom_eternal_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "56945401-669e-4313-abc1-5c882e543998",
+     "name": "Dota 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dota_2_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "d697e11a-405b-4743-9315-e125e31bf8d7",
+     "name": "Dota Underlords",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dota_underlords_poster.jpg",
+     "posterTitlePosition": "20"
+    },
+    {
+     "applicationId": "06967b45-4e4b-4a81-b6ba-8cd99d37792d",
+     "name": "Dragon's Dogma 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dragons_dogma_2_poster.jpg",
+     "posterTitlePosition": "60"
+    },
+    {
+     "applicationId": "6181e01a-b5a9-47a6-9fe0-ec666ff6367d",
+     "name": "Dragon Age: Inquisition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dragon_age_inquisition_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "324abaa0-597b-43fd-86ba-58531c141ee5",
+     "name": "Dragon Age: The Veilguard",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dragon_age_the_veilguard_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "99afec89-3d7f-49bd-96d9-972ea89a4eb3",
+     "name": "DRAGON BALL: Sparking! ZERO",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dragon_ball_sparking_zero_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "5e2361c8-a9ae-4879-b32b-e75da7a90736",
+     "name": "DRAGON BALL: THE BREAKERS",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dragon_ball_the_breakers_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "833851e6-29a5-4f9e-80c1-05a4086e2dcb",
+     "name": "Dragon Quest XI S: Echoes of An Elusive Age - Definitive Edition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dragon_quest_xi_definitive_edition_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "00f6c57e-44b2-4458-8f57-15ff177e84a1",
+     "name": "Dragon Quest XI: Echoes of an Elusive Age",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dragon_quest_xi_poster.jpg",
+     "posterTitlePosition": "60"
+    },
+    {
+     "applicationId": "63fccec8-6257-4b47-995c-69dd7936a193",
+     "name": "Dune: Spice Wars",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dune_spice_wars_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "40d32836-dff1-482d-8c61-77d60578cc00",
+     "name": "Dustborn",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dustborn_poster.jpg",
+     "posterTitlePosition": "7"
+    },
+    {
+     "applicationId": "761eb979-5201-4342-a000-34bebf3126ee",
+     "name": "Dying Light",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dying_light_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "62ef4d1f-eb58-455b-99e7-7af8b6791500",
+     "name": "Dying Light 2 Stay Human",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dying_light_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a00126da-abca-43e1-82c0-c9413f58de4c",
+     "name": "Dying Light 2 Stay Human",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dying_light_2_stay_human_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b7df704f-5c51-4a58-bc17-b112cea75a07",
+     "name": "DYNASTY WARRIORS: ORIGINS",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/dynasty_warriors_origins_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "242ad02a-ee01-4591-a5d1-d3f66113d139",
+     "name": "EA SPORTS FC 24",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ea_sports_fc_24_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "ab3cd7a2-816d-484a-b2b0-f4244c439f8d",
+     "name": "EA SPORTS FIFA 23",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ea_sports_fifa_23_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "71196996-43ba-4f2b-9246-889a2d22cdec",
+     "name": "EA SPORTS Madden NFL 25",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ea_sports_madden_nfl_25_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "24e718f3-7435-42b1-940b-01040978edb1",
+     "name": "Edge of Eternity",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/edge_of_eternity_poster.jpg",
+     "posterTitlePosition": "17"
+    },
+    {
+     "applicationId": "45bc881a-739b-42e4-a7ca-298aab2c75f6",
+     "name": "Eiyuden Chronicle: Rising",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/eiyuden_chronicle_rising_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "8a9064ed-188d-4e61-a7b3-94a0b1db4a23",
+     "name": "ELDEN RING",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/elden_ring_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "7969ce46-d433-4f38-a8a4-065e0479429a",
+     "name": "ELDEN RING Shadow of the Erdtree",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/elden_ring_shadow_of_the_erdtree_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b6315a65-7509-4aa7-9f9f-e2784c0cf6bf",
+     "name": "ELEX II",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/elex_ii_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "03a91993-76ec-4d12-a35c-6b988150f8b1",
+     "name": "Elite Dangerous",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/elite_dangerous_poster.jpg",
+     "posterTitlePosition": "33"
+    },
+    {
+     "applicationId": "40330d29-c7c2-440a-9415-36f4343d51b6",
+     "name": "Escape From Tarkov",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/escape_from_tarkov_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "7b41e4ab-c949-4c3c-83ef-eb6faae17b4b",
+     "name": "Escape From Tarkov Arena",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/escape_from_tarkov_arena_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "92ce42f9-464f-4bfa-bafc-43e4cbd66046",
+     "name": "Europa Universalis IV",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/europa_universalis_iv_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "66dcf50d-2b25-4042-bf3a-2b0fd7d7a0d1",
+     "name": "Euro Truck Simulator 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/euro_truck_simulator_2_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "4056a0a3-dfa9-476e-b3cb-5d9c4dbcd3a0",
+     "name": "EVE Online",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/eve_online_poster.jpg",
+     "posterTitlePosition": "85"
+    },
+    {
+     "applicationId": "3298bd21-2400-4709-8112-439a804893eb",
+     "name": "Evil Genius 2 World Domination",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/evil_genius_2_world_domination_poster.jpg",
+     "posterTitlePosition": "35"
+    },
+    {
+     "applicationId": "d1a78846-b56b-4f22-a437-e6fbc7f1bae7",
+     "name": "Evil Seal",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/evil_seal_poster.jpg",
+     "posterTitlePosition": "90"
+    },
+    {
+     "applicationId": "15121673-1c88-435b-ba9f-a53ef2429d7d",
+     "name": "Evil V Evil",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/evil_v_evil_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "746fc67e-76c4-40f4-be4a-170902e545b1",
+     "name": "Evil West",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/evil_west_poster.jpg",
+     "posterTitlePosition": "60"
+    },
+    {
+     "applicationId": "c12f32cd-d018-4b5e-a695-5f0637e1b46f",
+     "name": "Eximius: Seize the Frontline",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/eximius_seize_the_frontline_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "3294b7a8-9329-4b63-b2f9-9481a7d7c132",
+     "name": "Exoprimal",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/exoprimal_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "ec32e8c2-65e0-499e-9994-7a1b743fb40a",
+     "name": "Expeditions Rome",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/expeditions_rome_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c9bf653b-1d6d-4d3b-927c-36f34aa208c5",
+     "name": "F1 2020",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/f1_2020_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "95e8f543-bc25-4bc1-bcc8-10a746850227",
+     "name": "F1 2021",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/f1_2021_poster.jpg",
+     "posterTitlePosition": "20"
+    },
+    {
+     "applicationId": "5a199daa-de3c-48a7-93ba-68452d218986",
+     "name": "F1 22",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/f1_2022_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "f78d7af9-06ab-4bfc-852f-41fb2c237872",
+     "name": "F1 23",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/f1_23_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "99a73645-65b8-41ad-9427-40979a2ce95e",
+     "name": "F1 24",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/f1_24_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "36fd6f74-9429-408b-a652-1e1e13c9c2c2",
+     "name": "F1 Manager 2022",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/f1_manager_2022_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "5a0ee69a-273d-481d-b36e-01b56653871d",
+     "name": "F1 Manager 2024",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/f1_manager_2024_poster.jpg",
+     "posterTitlePosition": "60"
+    },
+    {
+     "applicationId": "567e8aba-647d-435d-9de7-08624298db8d",
+     "name": "Factorio",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/factorio_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "551168ec-40a0-44c6-906b-ca927ab8b4b6",
+     "name": "Fallen Knight",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/fallen_knight_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "0101e0ad-2e49-44d2-b6b3-685030c55f61",
+     "name": "Fallout 4",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/fallout_4_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "f6c4537b-8e6e-4c6c-a5df-c5b23c935b8a",
+     "name": "Fallout 76",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/fallout_76_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "df91e50a-860b-45ea-ba7b-5e3c2519903e",
+     "name": "Fallout: New Vegas",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/fallout_new_vegas_poster.jpg",
+     "posterTitlePosition": "15"
+    },
+    {
+     "applicationId": "060609de-e73e-472f-bf42-9c0976515a0c",
+     "name": "Fall Guys: Ultimate Knockout",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/fall_guys_ultimate_knockout_poster.jpg",
+     "posterTitlePosition": "5"
+    },
+    {
+     "applicationId": "642223cb-7b70-4092-b2a3-9915217da28b",
+     "name": "Far Cry V",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/far_cry_5_poster.jpg",
+     "posterTitlePosition": "15"
+    },
+    {
+     "applicationId": "312a703f-0fbf-4ca7-889b-a828d75d2122",
+     "name": "Farming Simulator 19",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/farming_simulator_19_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "34b6d298-c703-48b5-b7fd-d0f792a235e6",
+     "name": "Farming Simulator 25",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/farming_simulator_25_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c6720dc2-4096-46e4-b9f8-d477aba53841",
+     "name": "Farming Sim 15",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/farming_simulator_15_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c4f67c73-fdef-4205-a143-0f1f56cab6ef",
+     "name": "Far Cry 6",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/far_cry_6_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "a2d77e36-10ee-41ae-be5d-7951c66c0f82",
+     "name": "Far Cry Primal",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/far_cry_primal_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "6bc2832a-c5ef-4b4b-b879-c84a3fbc08bb",
+     "name": "FATAL FRAME / PROJECT ZERO: Maiden of Black Water",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/fatal_frame_maiden_of_black_water_poster.jpg",
+     "posterTitlePosition": "89"
+    },
+    {
+     "applicationId": "d565cef3-62d8-410a-83b2-c030d72fe2bc",
+     "name": "Fate of the Dragon",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/fate_of_the_dragon_poster.jpg",
+     "posterTitlePosition": "22"
+    },
+    {
+     "applicationId": "e123266c-6af3-4597-a31b-2dcd7b16b6e1",
+     "name": "FEAR2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/fear_2_poster.jpg",
+     "posterTitlePosition": "40"
+    },
+    {
+     "applicationId": "723bd7e6-2864-46ac-8b8b-0931db99a213",
+     "name": "F.E.A.R. 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/fear_3_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "815a2fc4-80ee-42dd-a8e8-f439fd09dc5c",
+     "name": "Final Fantasy VIII - Remastered",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ffviii_remastered_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "3b8da232-9b52-49e5-a37e-71e793ddac87",
+     "name": "FIFA 22",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/fifa_22_poster.jpg",
+     "posterTitlePosition": "75"
+    },
+    {
+     "applicationId": "11ede6d3-f5e3-4ff0-b5d2-0c46f7b12058",
+     "name": "Fighter Ace 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/fighter_ace_ii_poster.jpg",
+     "posterTitlePosition": "95"
+    },
+    {
+     "applicationId": "94174c39-f7a2-47f7-834d-dbd113a5c4f8",
+     "name": "FINAL FANTASY IX",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/final_fantasy_ix_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "2dc46fc5-5d44-44db-adb9-2ed51c45e5d7",
+     "name": "FINAL FANTASY VII REBIRTH",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/final_fantasy_vii_rebirth_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "03d34b15-3936-4a91-bb9a-5370fc7bbe74",
+     "name": "FINAL FANTASY VII REMAKE INTERGRADE",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/final_fantasy_vii_remake_intergrade_poster.jpg",
+     "posterTitlePosition": "13"
+    },
+    {
+     "applicationId": "d4ceac1d-d89c-4e61-9b52-37c4838d0fd9",
+     "name": "Final Fantasy XIV",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ff_xiv_online_poster.jpg",
+     "posterTitlePosition": "66"
+    },
+    {
+     "applicationId": "e50045d8-4be0-42f2-9d17-6cdfa9878d2a",
+     "name": "FINAL FANTASY XVI",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/final_fantasy_xvi_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "d0b0dd4a-a0d1-49ee-96eb-59dc13f3fe84",
+     "name": "First Class Trouble",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/first_class_trouble_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "e2a3e80c-ddfb-4673-92b0-c8460119ce45",
+     "name": "FIST Forged In Shadow Torch",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/fist_forged_in_shadow_torch_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "ecb51bc6-4054-4cff-8b2a-c2a6f3537037",
+     "name": "Flight Simulator X",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/flight_simulator_x_poster.jpg",
+     "posterTitlePosition": "29"
+    },
+    {
+     "applicationId": "b61a306f-3843-4b21-9878-d0eb70deaf38",
+     "name": "Flintlock: The Siege of Dawn",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/flintlock_the_siege_of_dawn_poster.jpg",
+     "posterTitlePosition": "40"
+    },
+    {
+     "applicationId": "0cc0175d-5160-4320-b2b8-1a8d207fe999",
+     "name": "Floodland",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/floodland_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a4fea87a-24a2-4e5e-821d-167a8f52c026",
+     "name": "Football Manager 2020",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/football_manager_2020_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "9477ec40-5bb4-4d35-bf27-b65c888914ff",
+     "name": "Football Manager 2021",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/football_manager_2021_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "ddf5433f-e292-4f73-80f5-c47a40c4b99d",
+     "name": "Football Manager 2022",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/football_manager_2022_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "6dd4e1d2-6cce-4caa-ba6b-1041959fa499",
+     "name": "Football Manager 2023",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/football_manager_2023_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b2fd8db8-b15c-49f0-91a8-7839ee611aaa",
+     "name": "Fortnite",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/fortnite_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "17f80b0c-4014-477d-af23-8bc2298daac9",
+     "name": "Forza Horizon 5",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/forza_horizon_5_poster.jpg",
+     "posterTitlePosition": "15"
+    },
+    {
+     "applicationId": "a4644f55-0c6d-4a3d-a279-6d8c8911dda0",
+     "name": "Forza Motorsport",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/forza_motorsport_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "2ada9db7-2f91-4b3e-b5cc-c592ab717506",
+     "name": "For Honor",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/for_honor_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "aef8059f-8dd7-431c-a6b1-1d45d0e166f5",
+     "name": "FOUNDRY",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/foundry_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "e6d0334d-d348-433b-8f4b-21af580a70ea",
+     "name": "Frank and Drake",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/frank_and_drake_poster.jpg",
+     "posterTitlePosition": "35"
+    },
+    {
+     "applicationId": "f6627008-a9e2-406d-a8ef-af923e9d36d9",
+     "name": "Frostpunk",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/frostpunk_poster.jpg",
+     "posterTitlePosition": "35"
+    },
+    {
+     "applicationId": "16dcbf72-e057-4729-92f8-d85745acd58f",
+     "name": "Frostpunk 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/frostpunk_2_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "0b875cbf-453c-4738-9aee-716c970ef207",
+     "name": "Garrys Mod",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/garrys_mod_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "5fab7486-a4c6-4775-a95c-b61d090e1c31",
+     "name": "Gears 5",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/gears_5_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "22b58723-d6b9-4a5b-ad55-39bcd9ade869",
+     "name": "Genshin Impact",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/genshin_impact_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "0c985b9e-1ef2-4fd9-85d1-501fd1a9d649",
+     "name": "Ghostrunner",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ghostrunner_poster.jpg",
+     "posterTitlePosition": "75"
+    },
+    {
+     "applicationId": "2a891095-c7e5-456f-9181-93bb45349d6a",
+     "name": "Ghosts 'N Goblins Resurrection",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ghosts_n_goblins_resurrection_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "26454cdf-293c-481d-b570-18eaee2a26c5",
+     "name": "Ghostwire: Tokyo",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ghostwire_tokyo_poster.jpg",
+     "posterTitlePosition": "20"
+    },
+    {
+     "applicationId": "e7e5ac27-eb16-41dc-83f9-d2aae248cc89",
+     "name": "Ghost of Tsushima DIRECTOR'S CUT",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ghost_of_tsushima_directors_cut_poster.jpg",
+     "posterTitlePosition": "65"
+    },
+    {
+     "applicationId": "2de1704f-72a4-434d-8ffb-369aab5cf28f",
+     "name": "Tom Clancy's Ghost Recon Wildlands",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ghost_recon_wildlands_poster.jpg",
+     "posterTitlePosition": "71"
+    },
+    {
+     "applicationId": "5c8f8ce6-86c8-4fe5-84e8-88b4830f602f",
+     "name": "Glitchpunk",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/glitchpunk_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "3852b980-b091-4d1e-98a6-d777e85bd19e",
+     "name": "Goat Simulator",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/goat_simulator_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "24acdab6-0087-4eb6-bbc9-3e8aa70f9afd",
+     "name": "Goat Simulator 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/goat_simulator_3_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "6ae8dd15-8d1a-4e77-9355-0500e5499754",
+     "name": "Goat Simulator: Remastered",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/goat_simulator_remastered_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "c12a467f-c70c-4789-b1ba-3d98faa0f734",
+     "name": "Godfall",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/godfall_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "bb4d5644-4843-4a75-8ce6-9a656db02290",
+     "name": "God of War",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/god_of_war_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "686ea9ab-7a39-4440-8d8e-ae62902b6102",
+     "name": "God of War Ragnarok",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/god_of_war_ragnarok_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "7f23ff2e-cd0f-445a-86a3-bcadc9a4e357",
+     "name": "Goose Goose Duck",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/goose_goose_duck_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "fa6af92b-ad84-4975-ae43-8b8ddd64fed6",
+     "name": "Gotham Knights",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/gotham_knights_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a76c5dfd-8b38-41fb-a72c-f94050aa4382",
+     "name": "Granblue Fantasy: Relink",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/granblue_fantasy_relink_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "14bb5db3-19ba-444d-80d8-0d049a7003ec",
+     "name": "Grand Theft Auto V",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/grand_theft_auto_v_poster.jpg",
+     "posterTitlePosition": "38"
+    },
+    {
+     "applicationId": "6ab6f921-286b-4ccb-b7f0-eac846bfe8dc",
+     "name": "Gray Zone Warfare",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/gray_zone_warfare_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "82cc7535-79c0-49ea-8c87-b476681e35b0",
+     "name": "Greedfall",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/greedfall_poster.jpg",
+     "posterTitlePosition": "25"
+    },
+    {
+     "applicationId": "ab472715-1f37-4bda-9530-bc4a2834e4cb",
+     "name": "GreedFall II: The Dying World",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/greedfall_ii_the_dying_world_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "ddc74398-316c-437a-9e4d-9e37031d26b3",
+     "name": "Grim Dawn",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/grim_dawn_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "668037a8-a887-4aa2-bd24-a2902c9a8f3d",
+     "name": "Grounded",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/grounded_poster.jpg",
+     "posterTitlePosition": "75"
+    },
+    {
+     "applicationId": "c7b12df7-332b-4bcf-afbd-18bd5fa56d67",
+     "name": "GROUND BRANCH",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ground_branch_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "fa68878b-a0dc-4cc9-b9aa-9ac5651c3b3f",
+     "name": "Guild Wars 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/guild_wars_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "db917c19-9b32-4230-81e1-502a4e6556f8",
+     "name": "GUILTY GEAR -STRIVE-",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/guilty_gear_strive_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "9011040a-9dfb-4a6a-9574-51d518655abd",
+     "name": "GYLT",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/gylt_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "18c36b33-3052-4fd8-a6df-2968e11bfc8f",
+     "name": "Half-Life 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/hl2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "69ce90ba-c034-4eaa-9eff-e1aa5ea8fe20",
+     "name": "Halo Infinite",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/halo_infinite_poster.jpg",
+     "posterTitlePosition": "39"
+    },
+    {
+     "applicationId": "fc084de7-f2d1-4d8b-a49b-9942321dbc7a",
+     "name": "Halo: The Master Chief Collection",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/halo_the_master_chief_collection_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "169e21e9-a5d6-4332-bbca-70ded5a2d042",
+     "name": "Hard West 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/hard_west_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a03bd6ad-6712-484d-98ac-f89757bee8cf",
+     "name": "Harry Potter: Quidditch Champions",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/harry_potter_quidditch_champions_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "4c11ba36-bf7f-43a0-ac0e-40e22ff53c3e",
+     "name": "Hearthstone",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/hearthstone_heroes_of_warcraft_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "b2dadfdd-c84e-4c87-bf5d-759bfef3ab18",
+     "name": "Hearts of Iron IV",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/hearts_of_iron_iv_poster.jpg",
+     "posterTitlePosition": "47"
+    },
+    {
+     "applicationId": "f07d1402-8e7d-4679-8564-39d881abbcdc",
+     "name": "Heavenly Bodies",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/heavenly_bodies_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "6d47b8c2-658a-4576-8e84-caa2ee27e058",
+     "name": "HELLDIVERS 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/helldivers_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "e5297907-2bd6-4952-bd66-e297183c87e8",
+     "name": "Hello Neighbor 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/hello_neighbor_2_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "85e98de2-00b0-4fed-984a-3cf029862e7d",
+     "name": "Hell Let Loose",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/hell_let_loose_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "c2cf374a-2521-456f-b91e-b284ae9481f8",
+     "name": "Heroes of the Storm",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/heroes_of_the_storm_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "2b92d90f-5ac5-4f35-9ff8-1076d20956c9",
+     "name": "High On Life",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/high_on_life_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "d13b7e37-4dab-4155-a0e7-f513c7561bc2",
+     "name": "Hitman 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/hitman_2_poster.jpg",
+     "posterTitlePosition": "26"
+    },
+    {
+     "applicationId": "1b55aad4-959a-4830-b6e3-840abe2ef05f",
+     "name": "Hitman 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/hitman_3_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "088c332c-ad70-4410-bb9b-404ae4965935",
+     "name": "HITMAN World of Assassination",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/hitman_world_of_assassination_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "e75f0f4d-5c1d-4125-9bd0-88c17ebdd686",
+     "name": "Hoa",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/hoa_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "16db3096-8f5d-4006-b844-4149838a61db",
+     "name": "Hogwarts Legacy",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/hogwarts_legacy_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "1fd3229c-2c59-483d-88df-1a2c7b9e6de0",
+     "name": "Hollow knight",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/hollow_knight_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "9bc01a03-11a5-469a-a210-58606f148226",
+     "name": "Homeworld 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/homeworld_3_poster.jpg",
+     "posterTitlePosition": "30"
+    },
+    {
+     "applicationId": "c473c0a7-e707-4c73-9b49-b4f1aaeea3c4",
+     "name": "Horizon Forbidden West Complete Edition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/horizon_forbidden_west_complete_edition_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "6593f4f2-a593-4854-b4d4-9353f3b04719",
+     "name": "Horizon Zero Dawn Complete Edition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/horizon_zero_dawn_complete_edition_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "93ba0589-8d35-4fb4-a3d9-b12f0d7e4466",
+     "name": "HUMANKIND",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/humankind_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "87585ae5-cb21-4139-b4c8-9136d7a24131",
+     "name": "Human Fall Flat",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/human_fall_flat_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "4f0a1260-d64d-4ec5-a127-edf0ee3ed6fb",
+     "name": "Hunt:Showdown",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/hunt_showdown_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "e19dc68d-9e19-4ea0-ad16-ca3ccd6b1f31",
+     "name": "Hyper Scape",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/hyper_scape_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "22e205ec-30e9-4782-827e-1324d9813571",
+     "name": "Immortals Fenyx Rising",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/immortals_fenyx_rising_poster.jpg",
+     "posterTitlePosition": "38"
+    },
+    {
+     "applicationId": "ef2108a5-0d53-45b4-be14-3554ce694e7a",
+     "name": "Immortals Of Aveum",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/immortals_of_aveum_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "58306a4a-aa51-4669-aca0-32a0b568e8d8",
+     "name": "Indiana Jones and the Great Circle",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/indiana_jones_and_the_great_circle_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "ed738405-ee86-41f3-86c6-8ffb70b863f2",
+     "name": "Infection Free Zone",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/infection_free_zone_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "46096772-57f3-4937-8c1d-4669e4c11818",
+     "name": "Innchanted",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/innchanted_poster.jpg",
+     "posterTitlePosition": "30"
+    },
+    {
+     "applicationId": "ee9e8aa0-d45b-4e1f-bd33-822656f30c4e",
+     "name": "Insurgency: Sandstorm",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/insurgency_sandstorm_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "f84f8086-aefa-40c8-8869-baeaf8d84f35",
+     "name": "iRacing",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/iracing_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b804cee1-5270-4e6d-ac24-63ed112f3724",
+     "name": "It Takes Two",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/it_takes_two_poster.jpg",
+     "posterTitlePosition": "6"
+    },
+    {
+     "applicationId": "3694a46e-5c8d-433b-a7bb-1afe019654f0",
+     "name": "IXION",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ixion_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b10a42f2-39f5-44a9-8f8c-63b660ab442c",
+     "name": "Star Wars Jedi: Fallen Order",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/star_wars_jedi_fallen_order_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b2289b70-c19c-4ad5-a65c-94403d0ddd00",
+     "name": "JETT: The Far Shore",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/jett_the_far_shore_poster.jpg",
+     "posterTitlePosition": "95"
+    },
+    {
+     "applicationId": "30d8f798-9a75-41e8-a0fa-e1218cf9a29f",
+     "name": "JoJos Bizarre Adventure: All-Star Battle",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/jojos_bizarre_adventure_all_star_battle_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a515eb7e-5857-44a5-81cd-fc72457356e3",
+     "name": "Just DIe Already",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/just_die_already_poster.jpg",
+     "posterTitlePosition": "12"
+    },
+    {
+     "applicationId": "99a6beda-b518-4bd2-a0b6-7d4c2eca5fd1",
+     "name": "KartRider Drift",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/kartrider_drift_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "50c8d6fb-c0b5-4512-8540-6eb5e941c417",
+     "name": "Kerbal Space Program",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/kerbal_space_program_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "766a24b7-180d-4105-a858-eab8cce1102e",
+     "name": "Kerbal Space Program 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/kerbal_space_program_2_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "2f41190c-2a14-47a0-8ddf-2770c2a5d66c",
+     "name": "KeyWe",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/keywe_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "37105de4-1bcd-4b18-9f15-e28f42c8c1bb",
+     "name": "Kingdom Hearts HD 2.8 Final Chapter Prologue",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/kh_hd_final_chapter_prologue_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "06fda355-6573-4f0e-b098-f66d0e1fdf48",
+     "name": "Kingdom Hearts HD 1.5 + 2.5 ReMix",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/kh_hd_pc_remix_poster.jpg",
+     "posterTitlePosition": "3"
+    },
+    {
+     "applicationId": "d47bc03e-b61c-4140-b826-46c4aaf6896c",
+     "name": "Kingdom Hearts Melody of Memory",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/kh_melody_of_memory_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a7bcff89-bc82-4863-98c2-ca7795f9a19b",
+     "name": "Kingdom Come: Deliverance",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/kingdom_come_deliverance_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "2d97fa2e-3bfc-49be-8112-4d340ab24078",
+     "name": "Kingdom Come: Deliverance II",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/kingdom_come_deliverance_ii_poster.jpg",
+     "posterTitlePosition": "68"
+    },
+    {
+     "applicationId": "409333e6-3656-4ff3-8997-69b86859051b",
+     "name": "Kingdom Hearts 3 + Re Mind",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/kingdom_hearts_iii_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "9819e210-3f99-4ec0-873f-45110130b7d5",
+     "name": "King's Bounty 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/kings_bounty_2_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "9b9d628b-a20e-4d5f-9b61-d6fe056d7e46",
+     "name": "King Arthur: Knight's Tale",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/king_arthur_knights_tale_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "dd71acba-c495-4d9a-b217-75835eadc0c1",
+     "name": "King of Seas",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/king_of_seas_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "b1419687-23bf-4665-ac36-608e1cf94e85",
+     "name": "Knockout City",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/knockout_city_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b9a19a46-8e16-4512-9651-3215439447a1",
+     "name": "KovaaK's",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/kovaaks_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "dd50c8c8-9b24-4a33-9aac-5bf7ec963ab6",
+     "name": "Kunitsu-Gami: Path of the Goddess",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/kunitsu_gami_path_of_the_goddess_poster.jpg",
+     "posterTitlePosition": "65"
+    },
+    {
+     "applicationId": "f1a4f185-e407-48a4-a06f-a47c8beb5863",
+     "name": "Last Epoch",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/last_epoch_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "b3c51fe3-d733-4ef8-aa82-ec51c6ad2c6b",
+     "name": "LawBreakers",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/lawbreakers_poster.jpg",
+     "posterTitlePosition": "57"
+    },
+    {
+     "applicationId": "92590a53-34e6-4509-8f66-fe256b5adc95",
+     "name": "Lawn Mowing Simulator",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/lawn_mowing_simulator_poster.jpg",
+     "posterTitlePosition": "8"
+    },
+    {
+     "applicationId": "bca43cc1-50db-4bb7-aa4b-b32db3d30ca6",
+     "name": "League of Legends",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/league_of_legends_poster.jpg",
+     "posterTitlePosition": "70"
+    },
+    {
+     "applicationId": "6a37836e-64ad-4b7f-8c30-b71e02fcc1c0",
+     "name": "Left 4 Dead 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/left_4_dead_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b37c1586-ff6c-4e42-b0a4-1cc3d170f84e",
+     "name": "Legend of Mana",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/legend_of_mana_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "c0e53a82-3f94-4aa0-bb7f-7b27bf6e5230",
+     "name": "LEGO Horizon Adventures",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/lego_horizon_adventures_poster.jpg",
+     "posterTitlePosition": "5"
+    },
+    {
+     "applicationId": "b42678fa-15a1-4e54-a13f-280926d72caf",
+     "name": "LEGO Star Wars: The Skywalker Saga",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/lego_star_wars_the_skywalker_saga_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "d5b68478-0261-4216-97c5-587d91f763dc",
+     "name": "Lethal Company",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/lethal_company_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "7c6b582b-e88e-4f64-a3fb-1e23de226151",
+     "name": "Life is Strange: True Colors",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/life_is_strange_true_colors_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "1b4e6ee4-db1a-415b-a7a9-dbec1e4b7110",
+     "name": "Like a Dragon Gaiden The Man Who Erased His Name",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/like_a_dragon_gaiden_the_man_who_erased_his_name_poster.jpg",
+     "posterTitlePosition": "60"
+    },
+    {
+     "applicationId": "6c683dec-3e25-4ec2-8f49-0443e325408b",
+     "name": "Like a Dragon: Infinite Wealth",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/like_a_dragon_infinite_wealth_poster.jpg",
+     "posterTitlePosition": "95"
+    },
+    {
+     "applicationId": "54abee7c-fee5-4af8-953b-1da05d6d988e",
+     "name": "Little Nightmares II",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/little_nightmares_ii_poster.jpg",
+     "posterTitlePosition": "23"
+    },
+    {
+     "applicationId": "86a4763f-b515-41ea-ae8a-4e451580f7cd",
+     "name": "Little Witch in the Woods",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/little_witch_in_the_woods_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "5cc1c21f-0178-4818-bf37-8e847f07287a",
+     "name": "Lost Ark",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/lost_ark_poster.jpg",
+     "posterTitlePosition": "67"
+    },
+    {
+     "applicationId": "a6e93f57-b82a-4695-b512-e829d09f8611",
+     "name": "Lumberhill",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/lumberhill_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "11dee48b-a109-4959-b5c5-fe8e7dcc79da",
+     "name": "Madden NFL 21",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/madden_nfl_21_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "9c301f94-4467-4390-a1d9-af749c084ed9",
+     "name": "Madden NFL 22",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/madden_22_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "c536b90f-9730-4f65-903e-1bfd19fd0b5f",
+     "name": "Madden NFL 23",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/madden_23_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "dfe42d23-27c4-491a-b1eb-2a3b2b596e03",
+     "name": "Madden NFL 24",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/madden_nfl_24_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b6a7118c-7971-44b0-8d1e-3a09f57e55ff",
+     "name": "Magic The Gathering Arena",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/magic_the_gathering_arena_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "0fb55045-29d9-4fee-8f52-356c011fa1e0",
+     "name": "Marvel's Avengers",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/marvels_avengers_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "755daac2-e5fb-4b05-88a6-48a56726239c",
+     "name": "Marvels Guardians of the Galaxy",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/marvels_guardians_of_the_galaxy_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "5ae9b234-9ea1-44b3-85c7-86d30780b264",
+     "name": "Marvels Midnight Suns",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/marvels_midnight_suns_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "52d8b296-5db2-40ae-b348-d01ad3550c9a",
+     "name": "Marvels Spider-Man 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/marvels_spider_man_2_poster.jpg",
+     "posterTitlePosition": "25"
+    },
+    {
+     "applicationId": "7b81e941-9044-45de-8f63-ee879134cdb3",
+     "name": "Marvels Spider-Man Miles Morales",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/marvels_spider_man_miles_morales_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "713c4c77-78e0-4004-835a-fbbabb501381",
+     "name": "Marvels Spider-Man Remastered",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/marvels_spider_man_remastered_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "39f8bf81-0ce6-4192-abdb-37d487f28fc5",
+     "name": "Marvel Rivals",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/marvel_rivals_poster.jpg",
+     "posterTitlePosition": "40"
+    },
+    {
+     "applicationId": "50a396de-386e-4e42-a843-cbfbd7218ff3",
+     "name": "Mass Effect Legendary Edition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/mass_effect_legendary_poster.jpg",
+     "posterTitlePosition": "35"
+    },
+    {
+     "applicationId": "f7b5fa0c-2a11-4890-8650-b3b6bd213adb",
+     "name": "Mass Effect: Andromeda",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/mass_effect_andromeda_poster.jpg",
+     "posterTitlePosition": "35"
+    },
+    {
+     "applicationId": "f452d4b9-7a19-4c1e-a7ec-e0efa96e49bc",
+     "name": "Mass Effect: Andromeda Deluxe Edition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/mass_effect_andromeda_deluxe_edition_poster.jpg",
+     "posterTitlePosition": "43"
+    },
+    {
+     "applicationId": "5e777992-b90b-4cb7-8004-83242a89b3bf",
+     "name": "MechWarrior 5: Clans",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/mechwarrior_5_clans_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "63645c35-ff46-48ac-bbb5-fb0e37853d7f",
+     "name": "METAL GEAR SOLID V: THE PHANTOM PAIN",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/metal_gear_solid_v_the_phantom_pain_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "f795aaa6-c184-46b8-b06e-9485bc810104",
+     "name": "Metal Gear Survive",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/metal_gear_survive_poster.jpg",
+     "posterTitlePosition": "55"
+    },
+    {
+     "applicationId": "36fe330e-638b-4a49-976f-b634374123b0",
+     "name": "Metal: Hellsinger",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/metal_hellsinger_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "e0fabf04-5253-457a-874d-4cf29c9938e7",
+     "name": "Metro Exodus",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/metro_exodus_poster.jpg",
+     "posterTitlePosition": "15"
+    },
+    {
+     "applicationId": "2711e24f-10a6-475b-a40f-922d91b57aaf",
+     "name": "Microsoft Flight Simulator",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/microsoft_flight_simulator_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "48a71815-821b-445f-bc6a-96bc7d5ac75d",
+     "name": "Microsoft Flight Simulator 2024",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/microsoft_flight_simulator_2024_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "ee8e6887-8fd9-44cd-967b-12809a5217c5",
+     "name": "Middle-earth: Shadow of Mordor",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/middle_earth_shadow_of_mordor_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "2eea794f-9cc4-46c9-9f1b-79ad2f09135e",
+     "name": "Middle-earth:Shadow of War",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/middle_earth_shadow_of_war_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c2231479-5d59-4b31-b546-00bae1cec213",
+     "name": "Minecraft",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/minecraft_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "761a2bab-e079-4bbd-866f-f8a75aa4eaea",
+     "name": "Monster Hunter Rise",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/monster_hunter_rise_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "ccaf95ac-2cd1-4b5a-aa50-48929043ab93",
+     "name": "Monster Hunter Stories",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/monster_hunter_stories_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "9a53220f-dd5c-48e2-8516-62621b005db6",
+     "name": "Monster Hunter Stories 2: Wings of Ruin",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/monster_hunter_stories_2_wings_of_ruin_poster.jpg",
+     "posterTitlePosition": "7"
+    },
+    {
+     "applicationId": "a5437030-8d46-4116-8786-40de91ab60fd",
+     "name": "Monster Hunter: World",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/monster_hunter_world_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "014e5f1f-0b75-4aa0-9c8f-61e92bbe3d6b",
+     "name": "Moonlighter",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/moonlighter_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "33df79ad-7122-4a4f-8b51-036681a9345f",
+     "name": "Mordhau",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/mordhau_poster.jpg",
+     "posterTitlePosition": "17"
+    },
+    {
+     "applicationId": "bcc549c0-10b2-46b1-922d-0c82fabfa57c",
+     "name": "Mortal Kombat 1",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/mortal_kombat_1_poster.jpg",
+     "posterTitlePosition": "70"
+    },
+    {
+     "applicationId": "736edfdf-c916-44a8-85f2-f306df242102",
+     "name": "Mortal Kombat 11",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/mortal_kombat_11_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "3b394624-08d3-44a9-b1f7-8402b02015af",
+     "name": "Mount and Blade 2 Bannerlord",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/mount_and_blade_2_bannerlord_poster.jpg",
+     "posterTitlePosition": "61"
+    },
+    {
+     "applicationId": "ec67bb40-1e01-4c4c-934c-d3bcd9ca9fa5",
+     "name": "Mount & Blade: Warband",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/mount_blade_warband_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "16fc9149-098f-4891-8941-522deb4274a4",
+     "name": "Muck",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/muck_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "f876e9af-42ff-4982-a84b-27ef9f19f8be",
+     "name": "MultiVersus",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/multiversus_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c7a96f0c-4047-45db-bbdc-a648c1fc323d",
+     "name": "NARAKA: BLADEPOINT",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/naraka_bladepoint_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "e098c36a-8fd1-4f24-806d-1094f7b827ff",
+     "name": "NASCAR 21: Ignition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/nascar_21_ignition_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "7b5ad439-d6c4-4980-a251-9ed18f13e247",
+     "name": "NBA 2K20",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/nba_2k20_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "213a5e0c-663a-4d2f-acc7-9c8cf37fe79a",
+     "name": "NBA 2K21",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/nba_2k21_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "376118c9-32c7-45b5-9473-c6bceffa47f1",
+     "name": "NBA 2K22",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/nba_2k22_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "d56f21e1-af2f-45db-960d-4f6e3835a7a0",
+     "name": "NBA 2K23",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/nba_2k23_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "2be581dc-700b-418f-8168-5cf269c4e13b",
+     "name": "NBA 2K24",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/nba_2k24_poster.jpg",
+     "posterTitlePosition": "60"
+    },
+    {
+     "applicationId": "80122336-bd3e-4cb7-98ea-b16cfc67d206",
+     "name": "NBA 2K25",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/nba_2k25_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a0edb83a-69e2-4b0e-b6dd-734bd2f0993d",
+     "name": "Need for Speed Heat",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/need_for_speed_heat_poster.jpg",
+     "posterTitlePosition": "13"
+    },
+    {
+     "applicationId": "12b6e8f3-aa56-4b95-8f71-e8aa02c1087f",
+     "name": "Need for Speed Undercover",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/need_for_speed_undercover_poster.jpg",
+     "posterTitlePosition": "45"
+    },
+    {
+     "applicationId": "68a94da3-a9bd-4df5-a08a-30726d0a35d6",
+     "name": "Neptunia:Sisters VS Sisters",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/neptunia_sisters_vs_sisters_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "e3d4f10f-8d2c-443c-b7eb-9f3b0c0fdc3e",
+     "name": "New Tales from the Borderlands",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/new_tales_from_the_borderlands_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "9edd627c-4043-4720-8079-8e7a8873a0a8",
+     "name": "New World",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/new_world_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "f3e22809-8c58-483d-999e-80686f2987a1",
+     "name": "NGU Idle",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ngu_idle_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "9e4691f7-b15c-4d7d-b345-4ce2459c89ca",
+     "name": "Nickelodeon All-Star Brawl",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/nickelodeon_all_star_brawl_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "4d84a992-77ff-47be-b9bc-922d019eafe1",
+     "name": "NieR Replicant ver.1.22474487139...",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/nier_replicant_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "424f8f2c-a26c-411f-9476-6bddc4aa4175",
+     "name": "Nightingale",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/nightingale_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "dd8aca68-e19a-446b-ba81-58ff31688f75",
+     "name": "NINJA GAIDEN 2 Black",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ninja_gaiden_2_black_poster.jpg",
+     "posterTitlePosition": "73"
+    },
+    {
+     "applicationId": "fec025fc-28fd-4637-a585-30d3b3b2fdbd",
+     "name": "Nioh 2 - The Complete Edition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/nioh_2_the_complete_edition_poster.jpg",
+     "posterTitlePosition": "92"
+    },
+    {
+     "applicationId": "8ad4ec14-0d36-4635-97ec-3425371cff6a",
+     "name": "No Man's Sky",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/no_mans_sky_poster.jpg",
+     "posterTitlePosition": "35"
+    },
+    {
+     "applicationId": "fd222f7d-3c42-4944-b2a9-478cdd1d873a",
+     "name": "No Rest for the Wicked",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/no_rest_for_the_wicked_poster.jpg",
+     "posterTitlePosition": "26"
+    },
+    {
+     "applicationId": "1284f0d3-2846-4004-a041-0dd432be9b5a",
+     "name": "Nuts",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/nuts_poster.jpg",
+     "posterTitlePosition": "44"
+    },
+    {
+     "applicationId": "7979faac-1aef-4a5a-a747-63ba2482b64e",
+     "name": "OCTOPATH TRAVELER II",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/octopath_traveler_ii_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c41a0dec-0b3d-4e0a-a506-9cfb04f931cb",
+     "name": "Off The Grid",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/off_the_grid_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "8096b489-a058-481d-86a0-5d131157e533",
+     "name": "Old School RuneScape",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/old_school_runescape_poster.jpg",
+     "posterTitlePosition": "75"
+    },
+    {
+     "applicationId": "6f668fd3-9b79-4295-b4d0-22af06df6639",
+     "name": "Once Human",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/once_human_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "5895b5d0-4b3c-45a5-ac51-3a5b97e75228",
+     "name": "One Hand Clapping",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/one_hand_clapping_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "9ebf9106-b642-4850-9b97-8ac4cf382a90",
+     "name": "Only Up",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/only_up_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "e954fb41-e984-4483-96c5-3ade67e81629",
+     "name": "Orcs Must Die 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/orcs_must_die_3_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "3ed637bc-c95c-4c9e-a2d8-3b15c1cc823f",
+     "name": "Outriders",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/outriders_poster.jpg",
+     "posterTitlePosition": "39"
+    },
+    {
+     "applicationId": "c1364cf0-d2ee-4fba-bf7d-f4a9042a527b",
+     "name": "Overwatch 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/overwatch_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "f9783af4-5486-4d83-a907-a780809d646f",
+     "name": "Oxygen Not Included",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/oxygen_not_included_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b836d043-971a-4bea-98ec-0fac5c412d18",
+     "name": "PAC-MAN WORLD Re-PAC",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/pac_man_world_repac_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "7e4f8b14-42ed-4988-88b7-0ea6b1d3f441",
+     "name": "Paladins",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/paladins_poster.jpg",
+     "posterTitlePosition": "31"
+    },
+    {
+     "applicationId": "18626099-7783-49e8-b047-8a8c8bd5ad76",
+     "name": "Palworld",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/palworld_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "4e8a2f31-f19a-4fab-b272-0e2200ddb76a",
+     "name": "Path of Exile",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/path_of_exile_poster.jpg",
+     "posterTitlePosition": "55"
+    },
+    {
+     "applicationId": "57be0b6e-d573-4253-8b72-a0ddab4413a8",
+     "name": "Path of Exile 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/path_of_exile_2_poster.jpg",
+     "posterTitlePosition": "55"
+    },
+    {
+     "applicationId": "60b39d4c-c3cd-498e-a2f1-a8bbbe83e074",
+     "name": "PAYDAY 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/payday_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c094e3c6-97c7-4e35-b0f9-dda31e038d24",
+     "name": "PAYDAY 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/payday_3_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "96bd90e9-f4e0-437d-adfc-405b683a9a24",
+     "name": "PC Building Simulator 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/pc_building_simulator_2_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "2b222eda-5c74-42c4-b687-8b97ad35075f",
+     "name": "Persona 3 Reload",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/persona_3_reload_poster.jpg",
+     "posterTitlePosition": "65"
+    },
+    {
+     "applicationId": "8cdca724-29df-4720-b8cf-2f1b3f9a3266",
+     "name": "Persona 4 Arena Ultimax",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/persona_4_arena_ultimax_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "554ceb81-84bd-4808-a493-d4a0372c8312",
+     "name": "Persona 4 Golden",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/persona_4_golden_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "0a230a46-c35e-4131-9de1-808971ed77bc",
+     "name": "Persona 5 Royal",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/persona_5_royal_poster.jpg",
+     "posterTitlePosition": "85"
+    },
+    {
+     "applicationId": "487302c4-204a-4f38-ae27-9c3ed07b7a82",
+     "name": "Persona 5 Strikers",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/persona_5_strikers_poster.jpg",
+     "posterTitlePosition": "78"
+    },
+    {
+     "applicationId": "98bb340c-f3b9-47e9-9875-c00db2ceb32e",
+     "name": "Persona 5 Tactica",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/persona_5_tactica_poster.jpg",
+     "posterTitlePosition": "20"
+    },
+    {
+     "applicationId": "9de19387-1a2c-48bf-afd0-9dcc400da9b6",
+     "name": "Phantasy Star Online 2 New Genesis",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/phantasy_star_online_2_new_genesis_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "da1c9672-771b-46d3-88c8-933e94bfc521",
+     "name": "Phantom Fury",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/phantom_fury_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "d09ae2df-5fdb-400a-955c-0d9788c07219",
+     "name": "Photoshop CC",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/photoshop_cc_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "edbc7b1b-fefd-43e1-beae-9d6076a2b9c9",
+     "name": "PlayerUnknown's Battlegrounds",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/playerunknowns_battlegrounds_poster.jpg",
+     "posterTitlePosition": "70"
+    },
+    {
+     "applicationId": "68497e28-a55f-45a9-9fab-a2c77e0dd7ce",
+     "name": "Police Simulator: Patrol Officers",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/police_simulator_patrol_officers_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c39bedae-c148-4c0f-a1c0-5e84fce778a4",
+     "name": "Postal 4",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/postal_4_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b8576fa9-81e5-4224-94da-e46a48ff7b33",
+     "name": "Prince of Persia: The Lost Crown",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/prince_of_persia_the_lost_crown_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "813974ce-be90-494d-af81-9455e5a5664a",
+     "name": "Project CARS 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/project_cars_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "7ec2928f-94ab-4665-b8f2-5b33b14ba2ac",
+     "name": "Project CARS 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/project_cars_3_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "bfe0e7f3-277f-4051-9c68-5bec2fbc7789",
+     "name": "Project Zomboid",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/project_zomboid_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "595b8d47-2b45-4dfd-8ab2-9238519c233b",
+     "name": "Psychonauts 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/psychonauts_2_poster.jpg",
+     "posterTitlePosition": "90"
+    },
+    {
+     "applicationId": "ba4b999b-e37a-41e3-96d2-0b6dd98c85af",
+     "name": "Puyo Puyo Tetris 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ppt2_poster.jpg",
+     "posterTitlePosition": "45"
+    },
+    {
+     "applicationId": "26aa4c9a-f85f-44f4-820e-75169f38b9e1",
+     "name": "RaceRoom Racing Experience",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/raceroom_racing_experience_poster.jpg",
+     "posterTitlePosition": "15"
+    },
+    {
+     "applicationId": "a54a6ac0-e286-41a1-b889-1219df14c337",
+     "name": "Raft",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/raft_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "e0c1d237-5d0c-43e3-a868-144bb091b5ca",
+     "name": "Rage 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/rage_2_poster.jpg",
+     "posterTitlePosition": "25"
+    },
+    {
+     "applicationId": "71ff3851-d5a9-4f14-9d82-739d17d9652e",
+     "name": "Tom Clancy's Rainbow Six Extraction",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/rainbow_six_extraction_poster.jpg",
+     "posterTitlePosition": "72"
+    },
+    {
+     "applicationId": "cebe3aba-815a-486d-94ed-31c20a385ddb",
+     "name": "Rainbow Six Siege",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/rainbow_six_siege_poster.jpg",
+     "posterTitlePosition": "13"
+    },
+    {
+     "applicationId": "af00dc70-7adb-45ab-92f3-911ec0a64e95",
+     "name": "Rainbow Six Vegas",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/rainbow_six_vegas_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "3b944c9d-4fca-4f69-bbf3-156d429627ca",
+     "name": "Ready or Not",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ready_or_not_poster.jpg",
+     "posterTitlePosition": "60"
+    },
+    {
+     "applicationId": "226e886f-810d-4cc1-b128-fead3ea75b96",
+     "name": "Red Dead Redemption 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/red_dead_redemption_2_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "aab87a76-111b-430c-af7c-796aa1090f89",
+     "name": "Remnant II",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/remnant_ii_poster.jpg",
+     "posterTitlePosition": "55"
+    },
+    {
+     "applicationId": "8dc8c902-8f27-4a9e-bce1-04af365b30d3",
+     "name": "Resident Evil Village",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/resident_evil_village_poster.jpg",
+     "posterTitlePosition": "5"
+    },
+    {
+     "applicationId": "7fdcae13-f231-45d8-9b3d-0a4905440d92",
+     "name": "Resident Evil 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/resident_evil_2_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "6b8231f7-cbe3-47cc-827d-01f5e8a30039",
+     "name": "Resident Evil 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/resident_evil_3_poster.jpg",
+     "posterTitlePosition": "39"
+    },
+    {
+     "applicationId": "1f34e256-03a7-4c5d-ae0c-5aecf3a2edfa",
+     "name": "Resident Evil 4",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/resident_evil_4_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "4ad845b2-be5d-4ceb-b62e-6ed6654d5d0d",
+     "name": "RESONANCE OF FATE/END OF ETERNITY 4K/HD EDITION",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/resonance_of_fate_4k_edition_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "f9e65e7d-65b8-4589-bf31-2cdfb21d844d",
+     "name": "Reverse 1999",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/reverse_1999_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "996ffaba-9003-4286-b07a-349f73c05bea",
+     "name": "rFactor",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/rfactor_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c9c42912-e6cd-4f5b-9a15-8a5551ea9507",
+     "name": "Riders Republic",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/riders_republic_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "6a60ae18-ddb9-47d7-8146-d612419ee991",
+     "name": "Rim World",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/rim_world_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "510f090d-9a3a-4868-b2a0-761b9f9c02dd",
+     "name": "Rise of the Tomb Raider",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/rise_of_the_tomb_raider_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "4659e24f-b55e-475c-9f25-bb2a7331e26d",
+     "name": "Road 96",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/road_96_poster.jpg",
+     "posterTitlePosition": "20"
+    },
+    {
+     "applicationId": "0a55d74d-f1fc-41df-95c4-bbc740518453",
+     "name": "RoboCop Rogue City",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/robocop_rogue_city_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "fe34ed5b-3bb7-43ba-a3b5-2bf5433301b2",
+     "name": "Rocket League",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/rocket_league_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "d4ace1d4-f010-42a3-8fe9-14ba4c08b307",
+     "name": "Rocket Arena",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/rocket_arena_poster.jpg",
+     "posterTitlePosition": "5"
+    },
+    {
+     "applicationId": "7b7e1586-d47f-47e5-993c-04f750e0e616",
+     "name": "Roguebook",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/roguebook_poster.jpg",
+     "posterTitlePosition": "85"
+    },
+    {
+     "applicationId": "104b78e2-3cb1-4261-826d-28ecc32a64dd",
+     "name": "Rogue Company",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/rogue_company_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b5cdfde1-ed04-4c46-aa7f-acb8937a3166",
+     "name": "Rollerdrome",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/rollerdrome_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "32fe2746-6d28-4fdd-bad9-109d11da42a7",
+     "name": "Ruined King: A League of Legends Story",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ruined_king_league_of_legends_story_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "97649269-a7e5-4107-bdbc-b54ae0cb9709",
+     "name": "Rumbleverse",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/rumbleverse_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "4f6a66c7-3ab2-43ca-9c6b-51c9b65f9017",
+     "name": "Rumble Club",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/rumble_club_poster.jpg",
+     "posterTitlePosition": "97"
+    },
+    {
+     "applicationId": "744b3ec6-3fbb-4242-a638-66afd0f0acfb",
+     "name": "RuneScape",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/runescape_poster.jpg",
+     "posterTitlePosition": "70"
+    },
+    {
+     "applicationId": "6c740ab2-1adb-48de-a3b0-156106aa1c37",
+     "name": "Rune Factory 4",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/rune_factory_4_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "f5fc0170-d335-442b-aec9-76b28c959ec4",
+     "name": "Rune II Decapitation Edition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/rune_ii_decapitation_edition_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "67f8975f-d185-491e-8079-f97cd3cad94a",
+     "name": "Rust",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/rust_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "3ab5ebcb-eed2-451a-8b98-fd7d60858a87",
+     "name": "Rustler",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/rustler_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "63b2a9cb-f0f2-4133-a0ed-73337618ce82",
+     "name": "Saints Row",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/saints_row_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "7ea1051d-ba3c-499f-b803-708362dc1282",
+     "name": "Saints Row IV: Re-Elected",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/saints_row_iv_re_elected_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "6fcb64c6-f86f-4545-b0d3-c490b816a0cb",
+     "name": "Sakuna Of Rice and Ruin",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/sakuna_of_rice_and_ruin_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "07a6380c-d3d6-408c-a900-7e71cafab9b7",
+     "name": "Satisfactory",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/satisfactory_poster.jpg",
+     "posterTitlePosition": "15"
+    },
+    {
+     "applicationId": "af630916-934c-43d7-bfd6-bdfa52e8db5f",
+     "name": "Scarlet Nexus",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/scarlet_nexus_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "125ce8a1-e3fe-4b56-a3f0-25d753094d80",
+     "name": "Scorn",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/scorn_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "55d82ae7-80e6-4786-9a31-b393be2b30c7",
+     "name": "SCUM",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/scum_poster.jpg",
+     "posterTitlePosition": "45"
+    },
+    {
+     "applicationId": "c4e53f41-a35b-451d-befa-e4691e3ba3dd",
+     "name": "Sea of Stars",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/sea_of_stars_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "b49d49f5-f434-4a68-8528-b72c31385880",
+     "name": "Sea of Thieves",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/sea_of_thieves_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a90ae4ea-66e4-4afd-b129-71c2e546d60f",
+     "name": "Sekiro: Shadows Die Twice",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/sekiro_shadows_die_twice_poster.jpg",
+     "posterTitlePosition": "67"
+    },
+    {
+     "applicationId": "c275a2ab-fc34-43e1-8c0d-640b7cb215e8",
+     "name": "Sengoku Dynasty",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/sengoku_dynasty_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "dc49f9c6-591a-4942-9acc-b6b7d881b233",
+     "name": "Senua's Saga: Hellblade II",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/senuas_saga_hellblade_ii_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "7f736ac6-83a4-43ac-96d2-6196c44882f7",
+     "name": "Serial Cleaners",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/serial_cleaners_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "ff570c73-837e-4975-ad70-6b47cb447dce",
+     "name": "Session: Skate Sim",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/session_skate_sim_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "2d65f0aa-49c1-4ed9-8fb2-84cd9f3f3a2e",
+     "name": "Shadow Complex Remastered",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/shadow_complex_remastered_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "8f618b8b-80ad-4aa9-b2af-7ff40894664a",
+     "name": "Shadow Gambit The Cursed Crew",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/shadow_gambit_the_cursed_crew_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "e9c64164-fd68-4ba5-9149-9789c0a6f62d",
+     "name": "Shadow Tactics Aikos Choice",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/shadow_tactics_aikos_choice_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "febf94fd-4333-4876-8aac-1a5cbb568e63",
+     "name": "Shadow Warrior 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/shadow_warrior_3_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "3fcb87a9-3357-411d-8095-8ea4c6d13e9c",
+     "name": "Sherlock Holmes Chapter One",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/sherlock_holmes_chapter_one_poster.jpg",
+     "posterTitlePosition": "45"
+    },
+    {
+     "applicationId": "b85c5aa9-9805-44c8-b1dc-e177cba5f6fb",
+     "name": "Sherlock Holmes: Crimes & Punishments",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/sherlock_holmes_crimes_and_punishments_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "4ab0a89e-2293-4afa-ab9d-71c4677ac21d",
+     "name": "Shin Megami Tensei V: Vengeance",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/shin_megami_tensei_v_vengeance_poster.jpg",
+     "posterTitlePosition": "70"
+    },
+    {
+     "applicationId": "930d75c7-6de6-4f20-853f-619ba7e07176",
+     "name": "Shop Titans",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/shop_titans_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "26eab37a-a1c9-4961-8304-d1058fbfc23c",
+     "name": "Shovel Knight Pocket Dungeon",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/shovel_knight_pocket_dungeon_poster.jpg",
+     "posterTitlePosition": "11"
+    },
+    {
+     "applicationId": "2d7abb23-546e-4348-bbe7-92c9e269dcad",
+     "name": "Shredders",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/shredders_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "9bd75318-5514-4fc8-9ab2-2585d4dc4a16",
+     "name": "Sid Meier's Civilization V",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/sid_meiers_civilization_v_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "6802d0d3-16f8-4fe9-89d5-1d7202cf0296",
+     "name": "Sid Meier's: Civilization VI",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/sid_meiers_civilization_vi_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "5dac9fa3-e03a-4033-a489-58fe74b59d55",
+     "name": "Sid Meier's Civilization VII",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/sid_meiers_civilization_vii_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c2c834b1-2dad-4e51-ba4f-db889c3b3cc0",
+     "name": "Sifu",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/sifu_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "72373142-6549-49c5-8503-ca97a14f1db3",
+     "name": "SILENT HILL 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/silent_hill_2_poster.jpg",
+     "posterTitlePosition": "54"
+    },
+    {
+     "applicationId": "3d976694-4687-4cd7-a12d-118c617af0c5",
+     "name": "SimRail The Railway Simulator",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/simrail_the_railway_simulator_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "04bd8955-f70d-4a88-869e-6fd91fdf3d96",
+     "name": "Skull and Bones",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/skull_and_bones_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "72b361e8-ca38-4407-88e9-589bf38fafb7",
+     "name": "Slay the spire",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/slay_the_spire_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "518109ee-1231-4e22-a188-0897fd9a5fcb",
+     "name": "SMITE",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/smite_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "9c212469-a00e-4bbe-9bd5-eec3bde1085b",
+     "name": "SMITE 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/smite_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "74f3ad78-cac3-40fc-a4e0-1d95dc8c10d0",
+     "name": "Sniper Elite 5",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/sniper_elite_5_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "3f7d8d0a-de74-4532-9f61-225fa99ed6d6",
+     "name": "Sniper Elite: Resistance",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/sniper_elite_resistance_poster.jpg",
+     "posterTitlePosition": "78"
+    },
+    {
+     "applicationId": "2887a082-2e38-4dd6-b349-e06870144bc3",
+     "name": "SNK VS. CAPCOM SVC CHAOS",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/snk_vs_capcom_svc_chaos_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "a3672a7a-dc2e-4b9a-ae5f-fe5216d7281b",
+     "name": "SnowRunner",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/snowrunner_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c204e578-f23c-45e9-9bda-fd5d4a3be0e2",
+     "name": "Sonic Frontiers",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/sonic_frontiers_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "ab0bef93-4d90-49a6-bc1d-1b428facf3e0",
+     "name": "Sons Of The Forest",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/sons_of_the_forest_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "310b00bf-9ec5-4601-a475-25e86d1691a2",
+     "name": "Soulstice",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/soulstice_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "d0ce1b76-431b-4682-bfb3-71f555735669",
+     "name": "Soul Hackers 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/soul_hackers_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "66cbeb6b-1091-486f-bf93-0a38d058211a",
+     "name": "SOUTH PARK: SNOW DAY!",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/south_park_snow_day_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "d2911d37-6d5d-4f06-bf59-588673d8a5d8",
+     "name": "South Park The Fractured But Whole",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/south_park_the_fractured_but_whole_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "7b511cd9-c9ef-48ec-94b0-210b98ea82ad",
+     "name": "Spacebase Startopia",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/spacebase_startopia_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "8d4ddae2-943a-46bc-ae8d-24a4cf9ef3eb",
+     "name": "Space Engineers",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/space_engineers_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "58ea51e4-9617-4086-aa40-b46081cc81f7",
+     "name": "Spectre Divide",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/spectre_divide_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "8115c8c3-a03b-446b-9005-caad3896d6e0",
+     "name": "Spellbreak",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/spellbreak_poster.jpg",
+     "posterTitlePosition": "93"
+    },
+    {
+     "applicationId": "a09b402d-d147-4f6d-8d39-46e53b7dc524",
+     "name": "Stardew Valley",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/stardew_valley_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "c5e93b10-18a7-489c-a1f1-049820401613",
+     "name": "Starfield",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/starfield_poster.jpg",
+     "posterTitlePosition": "6"
+    },
+    {
+     "applicationId": "4bb5012a-0dad-48d6-8b92-27a90d06edf0",
+     "name": "STAR WARS: Dark Forces Remaster",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/star_wars_dark_forces_remaster_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "f75d2214-e06c-4efc-a3e1-3f6085b9087a",
+     "name": "Star Wars: Squadrons",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/star_wars_squadrons_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "d3e4503b-214b-417f-b9c8-e2e1002fe1d5",
+     "name": "Star Wars: Battlefront II",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/star_wars_battlefront_ii_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a2730277-e5a8-4926-a8ea-53c9d7afd767",
+     "name": "STAR WARS: Episode I: Jedi Power Battles",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/star_wars_episode_i_jedi_power_battles_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "0e62dd4b-36f3-4d67-9515-23101a06a96e",
+     "name": "STAR WARS Jedi Survivor",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/star_wars_jedi_survivor_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "726db125-bd6f-4544-9cd9-6fd641d34e75",
+     "name": "Star Wars Outlaws",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/star_wars_outlaws_poster.jpg",
+     "posterTitlePosition": "10"
+    },
+    {
+     "applicationId": "2ec30c70-f6d7-4e12-b6e1-845341f552f7",
+     "name": "Steelrising",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/steelrising_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "96f379c7-c43b-4d68-babf-2ad082c23324",
+     "name": "Stellaris Galactic Paragons",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/stellaris_galactic_paragons_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "1b80e203-6f14-482f-8a40-a50bfb02a169",
+     "name": "Stormgate",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/stormgate_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "646d1aff-5858-42a1-931f-1b45feefc4af",
+     "name": "Stranded: Alien Dawn",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/stranded_alien_dawn_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "e9026ddd-5118-4043-b2cd-f54fecca1db3",
+     "name": "Stranger of Paradise: Final Fantasy Origin",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/stranger_of_paradise_final_fantasy_origin_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "37f06c6b-9a84-4228-bcf1-945b41cea70a",
+     "name": "Stray",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/stray_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "3a5677fb-7456-4412-a32a-4b383188c120",
+     "name": "Street Fighter 6",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/street_fighter_6_poster.jpg",
+     "posterTitlePosition": "85"
+    },
+    {
+     "applicationId": "af2ea4b5-e98c-4415-a18f-f1d8ddee8995",
+     "name": "Stronghold Warlords",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/stronghold_warlords_poster.jpg",
+     "posterTitlePosition": "4"
+    },
+    {
+     "applicationId": "a41074a6-9df1-4d9e-8737-c5e56d277c76",
+     "name": "Suicide Squad: Kill the Justice League",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/suicide_squad_kill_the_justice_league_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "5f742442-6639-42ad-97df-a564a787eaf6",
+     "name": "Super Magbot",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/super_magbot_poster.jpg",
+     "posterTitlePosition": "98"
+    },
+    {
+     "applicationId": "da7ca01f-e12a-46eb-81a4-7796c032e2c7",
+     "name": "Super Monkey Ball Banana Mania",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/super_monkey_ball_banana_mania_poster.jpg",
+     "posterTitlePosition": "5"
+    },
+    {
+     "applicationId": "142a075e-e2ad-4b35-ba64-22a15d14e6d6",
+     "name": "System Shock",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/system_shock_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c9e2d9e3-f174-45c3-aff2-64f87ad25f32",
+     "name": "Tales of Kenzera: ZAU",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/tales_of_kenzera_zau_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "d9771ccd-55ff-4fe3-9afb-ac06da0dfd7c",
+     "name": "Tales of Vesperia Definitive Edition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/tales_of_vesperia_definitive_edition_poster.jpg",
+     "posterTitlePosition": "96"
+    },
+    {
+     "applicationId": "e78d2e8e-4d09-4054-a221-51844b42e589",
+     "name": "Team Fortress 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/tf2_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "7d5a58f8-eb69-48ee-8775-81434b95a60a",
+     "name": "TEKKEN 8",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/tekken_8_poster.jpg",
+     "posterTitlePosition": "75"
+    },
+    {
+     "applicationId": "c81c63df-1233-4145-910e-e9dc23ca88a1",
+     "name": "Terraria",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/terraria_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "84df03e3-c56d-4009-996a-f8c6b26ab345",
+     "name": "Terra Nil",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/terra_nil_poster.jpg",
+     "posterTitlePosition": "40"
+    },
+    {
+     "applicationId": "209920a3-37dd-4e9e-9b17-f9e057f2b31c",
+     "name": "Test Drive Unlimited Solar Crown",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/test_drive_unlimited_solar_crown_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "3362c67a-f4eb-4d06-8215-480cdc83ef53",
+     "name": "The Hunter Call of the Wild",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/thehunter_call_of_the_wild_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "f6253878-4134-407c-b1b8-9789127df99d",
+     "name": "The Ascent",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_ascent_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c25226bf-6c8a-49e0-a531-18c98391af82",
+     "name": "The Banner Saga 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_banner_saga_3_poster.jpg",
+     "posterTitlePosition": "15"
+    },
+    {
+     "applicationId": "d587dd66-409a-4103-b6e0-6e9702462207",
+     "name": "The Binding of Isaac: Rebirth",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_binding_of_isaac_rebirth_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "d659571b-f5f4-406e-a83d-5d78bd509259",
+     "name": "The Callisto Protocol",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_callisto_protocol_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "adab9c64-560b-49e3-8430-7dcecba39d8e",
+     "name": "The Casting of Frank Stone",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_casting_of_frank_stone_poster.jpg",
+     "posterTitlePosition": "55"
+    },
+    {
+     "applicationId": "e4b6684b-ffa3-40bd-b310-99a21ecfffa2",
+     "name": "The Chant",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_chant_poster.jpg",
+     "posterTitlePosition": "25"
+    },
+    {
+     "applicationId": "6293ffa0-905d-4701-97bd-7b1ff89579f3",
+     "name": "The Club",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_club_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "39faadef-c419-43f7-ad11-25cae8978945",
+     "name": "The Crew Motorfest",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_crew_motorfest_poster.jpg",
+     "posterTitlePosition": "5"
+    },
+    {
+     "applicationId": "40ed921b-1108-491b-aee9-cf518d2c8613",
+     "name": "The Darkness II",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_darkness_ii_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "6c42dbbb-dbdb-44e8-94cd-67e3f935e66f",
+     "name": "The Dark Pictures Anthology: House of Ashes",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_dark_pictures_anthology_house_of_ashes_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "f0b69745-5ffe-49d2-a037-fca5529ad6c7",
+     "name": "The Descendant",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_descendant_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "e8d86fa0-1c03-4fc3-b663-5a40ab0e607b",
+     "name": "The DioField Chronicle",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_diofield_chronicle_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "973c2f7f-f095-476c-af2c-1a5fbbc6dc8a",
+     "name": "The Elder Scrolls Online",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_elder_scrolls_online_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "ac4053b4-70d4-40e4-843f-5c07d32b603e",
+     "name": "The Elder Scrolls V: Skyrim Special Edition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_elder_scrolls_v_skyrim_special_edition_poster.jpg",
+     "posterTitlePosition": "48"
+    },
+    {
+     "applicationId": "b5542a6d-18bb-48d4-b8ab-d6f26ffa0e12",
+     "name": "The Evil Within 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_evil_within_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "2e0f49fe-fdfb-4a68-948b-c566d77e8cd4",
+     "name": "The Expanse A Telltale Series",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_expanse_a_telltale_series_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "1c9915ab-08f4-4ebd-a2c3-c208625379a4",
+     "name": "THE FINALS",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_finals_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "b33f5f33-830e-40f0-b898-b383c1928d57",
+     "name": "The First Descendant",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_first_descendant_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "5cf71e74-28df-461a-860f-6ad9e9bbe3ea",
+     "name": "The Forest",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_forest_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "ac95c01f-ee7a-435e-9387-0a3cb06b29fb",
+     "name": "The Invincible",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_invincible_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "48d560c4-fcf1-4a68-ac64-6f6e8a9aa7ae",
+     "name": "The Last Of Us Part 1",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_last_of_us_part_1_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "1acf220d-b8a6-45b7-a0da-17a7546cab81",
+     "name": "The Legend of Legacy HD Remastered",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_legend_of_legacy_hd_remastered_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "4792a24a-8ece-453f-a738-17aee9eabd3e",
+     "name": "Lord of the Rings Online",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_lord_of_the_rings_poster.jpg",
+     "posterTitlePosition": "48"
+    },
+    {
+     "applicationId": "a79e6cdc-60da-42ac-b1f2-fac31492271c",
+     "name": "The Mims Beginning",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_mims_beginning_poster.jpg",
+     "posterTitlePosition": "88"
+    },
+    {
+     "applicationId": "16c725f2-b3a5-46a7-8703-db33ece92b9e",
+     "name": "The Outer Worlds",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_outer_worlds_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "03e168ec-d259-4ccb-8c7b-ded04e3126b1",
+     "name": "The Outlast Trials",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_outlast_trials_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "c272c686-9565-4336-80a3-409f4519c46f",
+     "name": "The Sims 4",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_sims_4_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a96193b2-d835-410a-a61b-d003d518f7e4",
+     "name": "The Surge 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_surge_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "9ded883b-b83f-489c-a016-54a2ef57ac2a",
+     "name": "The Talos Principle 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_talos_principle_2_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "7e1290a9-adc3-4505-9f70-678bbdb39677",
+     "name": "The Texas Chain Saw Massacre",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_texas_chain_saw_massacre_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "8fc00b1c-0dae-4ec3-a376-f68d2a3193e8",
+     "name": "The Witcher 3",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_witcher_iii_wild_hunt_poster.jpg",
+     "posterTitlePosition": "64"
+    },
+    {
+     "applicationId": "ff833767-cf5a-4d50-a6d2-2835a9e878a8",
+     "name": "Thymesia",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/thymesia_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "5c58ae12-d54a-4bee-980e-b0bd99cfe1d5",
+     "name": "Tiny Tina's Wonderland",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/tiny_tinas_wonderland_poster.jpg",
+     "posterTitlePosition": "8"
+    },
+    {
+     "applicationId": "b99636ea-72c6-459e-a4ba-5666bb84a681",
+     "name": "Titanfall 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/titanfall_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "07f6361f-22e8-4478-a81f-47cf0faf7111",
+     "name": "Tomb Raider IV-VI Remastered",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/tomb_raider_iv_vi_remastered_poster.jpg",
+     "posterTitlePosition": "96"
+    },
+    {
+     "applicationId": "15f69242-cd13-413b-b7c6-6eddf1cac3e7",
+     "name": "Tomb Raider I-III Remastered Starring Lara Croft",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/tomb_raider_i_iii_remastered_starring_lara_croft_poster.jpg",
+     "posterTitlePosition": "90"
+    },
+    {
+     "applicationId": "906ffecb-3b65-4d49-8df8-d327dcdd469c",
+     "name": "Tom Clancy's The Division",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/tom_clancys_the_division_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "76451122-d912-4cbc-8069-f4cb34359d19",
+     "name": "Tom Clancy's The Division 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/tom_clancys_the_division_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "256d73d3-3e5c-4295-9897-c70696a179ca",
+     "name": "Tony Hawk's Pro Skater 1 + 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/tony_hawks_pro_skater_1_2_poster.jpg",
+     "posterTitlePosition": "55"
+    },
+    {
+     "applicationId": "c3dbc755-e707-41b8-9c78-589c6cb9496e",
+     "name": "Totally Accurate Battlegrounds",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/totally_accurate_battlegrounds_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "d63f2a26-78c2-45c4-ac0b-cfcb85e76d03",
+     "name": "Total War PHARAOH",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/total_war_pharaoh_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "586dcdd2-37b8-4ee2-9b64-190f89bd1981",
+     "name": "Total War: ROME II - Emperor Edition",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/total_war_rome_ii_emperor_edition_poster.jpg",
+     "posterTitlePosition": "62"
+    },
+    {
+     "applicationId": "e42ee7e2-7698-4d3b-af8a-74a4d0b50af1",
+     "name": "Total War: THREE KINGDOMS",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/total_war_three_kingdoms_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "54fffa28-02ce-49be-a4d1-5c696459d634",
+     "name": "Total War: WARHAMMER II",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/total_war_warhammer_ii_poster.jpg",
+     "posterTitlePosition": "23"
+    },
+    {
+     "applicationId": "e9f8cc77-fd70-4fb9-b4ce-c282005c24da",
+     "name": "Train Life - A Railway Simulator",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/train_life_a_railway_simulator_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "1aec7ba8-6881-4f9c-b3ad-e243b0ecf8df",
+     "name": "Trepang2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/trepang2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "84f7a26f-ccc4-4db4-af96-f0b19ca36ec0",
+     "name": "TRIBES 3: Rivals",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/tribes_3_rivals_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "2a7970c1-83b2-4598-8c17-688049e3a3b1",
+     "name": "Tunic",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/tunic_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "bfe7a9af-afc7-445c-8058-a923e6778daf",
+     "name": "Twelve Minutes",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/twelve_minutes_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "f4889dc9-e0f6-428f-ba13-34f2ed54745e",
+     "name": "Two Point Campus",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/two_point_campus_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "47ae2bb6-fdf3-4c5d-bed5-4db93b84727b",
+     "name": "Undecember",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/undecember_poster.jpg",
+     "posterTitlePosition": "50"
+    },
+    {
+     "applicationId": "42e6dd41-55d8-4177-b5fb-92d0a7564c07",
+     "name": "Until Dawn",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/until_dawn_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "1dc049b8-8e76-40cc-a4ba-38e595daf570",
+     "name": "Untitled Goose Game",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/untitled_goose_game_poster.jpg",
+     "posterTitlePosition": "20"
+    },
+    {
+     "applicationId": "602a22e4-7ed2-41df-b53f-bbba752632a9",
+     "name": "Unturned",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/unturned_poster.jpg",
+     "posterTitlePosition": "33"
+    },
+    {
+     "applicationId": "5d863138-ceae-4df9-9b2f-250ce2b75e58",
+     "name": "Valheim",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/valheim_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "48574816-5d5d-4e5b-b616-9c3af2c15bbf",
+     "name": "Valorant",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/valorant_poster.jpg",
+     "posterTitlePosition": "29"
+    },
+    {
+     "applicationId": "0f106db4-71f6-47cb-a4e7-f02864f5ecdc",
+     "name": "Vampire Survivors",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/vampire_survivors_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "c58aeb38-9c0f-428c-952f-a7deb496e306",
+     "name": "Vampire: The Masquerade - Bloodhunt",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/vampire_the_masquerade_bloodhunt_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a05b5862-b477-4855-b4ed-c364f570a72e",
+     "name": "Vaporum: Lockdown",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/vaporum_lockdown_poster.jpg",
+     "posterTitlePosition": "93"
+    },
+    {
+     "applicationId": "ce64defc-b8b0-4f82-80a4-5e1ee838dda3",
+     "name": "Virtua Fighter 5 R.E.V.O.",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/virtua_fighter_5_r_e_v_o_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "1c5b6940-29df-4930-9330-3257c2cb2eba",
+     "name": "Visions of Mana",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/visions_of_mana_poster.jpg",
+     "posterTitlePosition": "2"
+    },
+    {
+     "applicationId": "9852c238-1afa-45ba-b56e-9bc6fbafa0b1",
+     "name": "Voidtrain",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/voidtrain_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "691761bc-2e0e-4895-840b-c49b4b949cff",
+     "name": "V Rising",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/v_rising_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "5a172032-0181-44a2-983b-9d8adeaab81f",
+     "name": "Wallpaper Engine",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/wallpaper_engine_poster.jpg",
+     "posterTitlePosition": "48"
+    },
+    {
+     "applicationId": "f2269ea6-037e-4941-ab05-2fdb264eeb86",
+     "name": "Warframe",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/warframe_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "a6a50c42-082b-4337-9ef5-59e8154113ff",
+     "name": "Warhammer 40,000: Battlesector",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/warhammer_40000_battlesector_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "801ffee0-7958-4c8e-a24b-8550028a1948",
+     "name": "Warhammer 40,000: Chaos Gate - Daemonhunters",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/warhammer_40000_chaos_gate_daemonhunters_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "c7f8a569-3f97-4bd2-aa58-0b61080c65f8",
+     "name": "Warhammer 40,000: Darktide",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/warhammer_40000_darktide_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "d126ec81-6a7e-4e71-906a-a58c670f52a1",
+     "name": "Warhammer 40000 Rogue Trader",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/warhammer_40000_rogue_trader_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "26ca8815-187d-4ed8-b542-8892d427b573",
+     "name": "Warhammer 40,000: Space Marine 2",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/warhammer_40000_space_marine_2_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "e1999f27-fe79-425b-8bd8-e2836e8734f4",
+     "name": "Warhammer 40,000: Speed Freeks",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/warhammer_40000_speed_freeks_poster.jpg",
+     "posterTitlePosition": "3"
+    },
+    {
+     "applicationId": "45674140-3b2d-4074-bfae-f182b0b57eb9",
+     "name": "Warhammer Age of Sigmar Realms of Ruin",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/warhammer_age_of_sigmar_realms_of_ruin_poster.jpg",
+     "posterTitlePosition": "5"
+    },
+    {
+     "applicationId": "364552b0-bf1a-48c3-8fa9-2f13f48c44d6",
+     "name": "WAR THUNDER",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/war_thunder_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "53d50203-92c2-41d7-ad28-1a02cd7b9d5b",
+     "name": "Watch Dogs: Legion",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/watch_dogs_legion_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "3d68a6ef-ad9f-4af4-bbfa-08f867a04a2a",
+     "name": "Wave Break",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/wave_break_poster.jpg",
+     "posterTitlePosition": "75"
+    },
+    {
+     "applicationId": "d8866fb0-033c-4d57-a5b6-a27fa7f9770a",
+     "name": "Way of the Hunter",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/way_of_the_hunter_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "44f9abc2-7d73-4a67-8c11-467df10ecefe",
+     "name": "Werewolf: The Apocalypse Earthblood",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/werewolf_the_apocalypse_earthblood_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "679a955b-398a-4412-a0e1-83c4cc07c827",
+     "name": "We Were Here",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/we_were_here_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "42a373b8-6a57-444f-9d7e-72ed12db78ea",
+     "name": "Winter Ember",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/winter_ember_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "207858ab-a3f3-4905-8c8a-d6ef40131d3d",
+     "name": "Wolfenstein II: The New Colossus",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/wolfenstein_ii_the_new_colossus_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "3410d01a-4283-4762-95a4-2291b4e072d3",
+     "name": "Wolfenstein: Youngblood",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/wolfenstein_youngblood_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "3fdf7d83-5468-4293-9c66-b7eb341a9639",
+     "name": "World of Warships",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/world_of_warships_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "ea6041bf-a981-4f52-af37-ca51efec96aa",
+     "name": "World of Tanks Blitz",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/world_of_tanks_blitz_poster.jpg",
+     "posterTitlePosition": "93"
+    },
+    {
+     "applicationId": "f08f2ef6-ced8-474b-b366-ee73ae78cce7",
+     "name": "World of Warcraft",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/world_of_warcraft_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "cccacd06-0ad5-4fa7-be39-d80e0e1adb7c",
+     "name": "World of Warcraft Classic",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/world_of_warcraft_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "fc58c469-15cc-46f9-b6ef-dea82219d555",
+     "name": "Wo Long Fallen Dynasty",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/wo_long_fallen_dynasty_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "d7e03037-c16e-40a0-8a90-a483b0154b34",
+     "name": "WrestleQuest",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/wrestlequest_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "cf3d70a7-dce1-41d5-8bfd-123ea8a037f6",
+     "name": "Wuthering Waves",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/wuthering_waves_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "83c9e336-16c7-4f3a-bf74-1aa119f4ebdc",
+     "name": "WWE 2K22",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/wwe_2k22_poster.jpg",
+     "posterTitlePosition": "40"
+    },
+    {
+     "applicationId": "9f5bda9b-01f5-4b26-91ae-b06cc47cf6e4",
+     "name": "X-Plane 11",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/x_plane_11_poster.jpg",
+     "posterTitlePosition": "52"
+    },
+    {
+     "applicationId": "8a90d660-9869-4ae3-94df-a4b1b1eaab3b",
+     "name": "Yakuza 6 The Song of Life",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/yakuza_6_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "2aaf7f63-15e2-45e5-93f5-9e8fb5eca8f0",
+     "name": "Young Souls",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/young_souls_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "ecaeec09-caae-4c13-a99a-346e137d5f4c",
+     "name": "Your Only Move Is HUSTLE",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/your_only_move_is_hustle_poster.jpg",
+     "posterTitlePosition": "35"
+    },
+    {
+     "applicationId": "a80b05c7-2bad-45a5-afbd-373b4bef8b3e",
+     "name": "Youtubers Life",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/youtubers_life_poster.jpg",
+     "posterTitlePosition": "3"
+    },
+    {
+     "applicationId": "6812ca7f-43a3-4f29-8f8c-e806adf65473",
+     "name": "Yu-Gi-Oh! Duel Links",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/yu_gi_oh_duel_links_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "81154062-b8a9-403c-bf2d-a47fd3e42593",
+     "name": "Zenless Zone Zero",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/zenless_zone_zero_poster.jpg",
+     "posterTitlePosition": "100"
+    },
+    {
+     "applicationId": "9d0c8870-3f64-4258-bd33-3d09239d0c8f",
+     "name": "Zombies Ate My Neighbors and Ghoul Patrol",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/zombies_ate_my_neighbors_and_ghoul_patrol_poster.jpg",
+     "posterTitlePosition": "0"
+    },
+    {
+     "applicationId": "5704b73b-b058-4392-8e0b-8f298ba0bbbb",
+     "name": "Zoochosis",
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/zoochosis_poster.jpg",
+     "posterTitlePosition": "100"
+    }
+   ]
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

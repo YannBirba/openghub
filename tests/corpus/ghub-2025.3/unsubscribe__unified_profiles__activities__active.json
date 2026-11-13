@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__unified_profiles__activities__active",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /unified_profiles/activities/active acknowledgement",
+ "template": "/unified_profiles/activities/active",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/unified_profiles/activities/active",
+  "msgId": "411"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

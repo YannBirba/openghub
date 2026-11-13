@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__settings__error",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /settings/error acknowledgement",
+ "template": "/settings/error",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/settings/error",
+  "msgId": "408"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

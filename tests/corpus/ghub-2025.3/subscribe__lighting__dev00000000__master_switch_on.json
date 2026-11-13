@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__lighting__dev00000000__master_switch_on",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /lighting/%(id)s/master_switch_on acknowledgement",
+ "template": "/lighting/%(id)s/master_switch_on",
+ "device": "dev00000000",
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/lighting/dev00000000/master_switch_on",
+  "msgId": "247"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "id": "get__uvc__dev00000000__deep__settings",
+ "category": "uvc",
+ "kind": "read",
+ "description": "GET /uvc/%(id)s/deep/settings",
+ "template": "/uvc/%(id)s/deep/settings",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/uvc/dev00000000/deep/settings",
+  "msgId": "198"
+ },
+ "response": {
+  "msgId": "198",
+  "verb": "GET",
+  "path": "/uvc/dev00000000/deep/settings",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/uvc/dev00000000/deep/settings' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

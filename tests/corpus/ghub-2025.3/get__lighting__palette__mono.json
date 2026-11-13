@@ -1,0 +1,68 @@
+{
+ "id": "get__lighting__palette__mono",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/palette/mono",
+ "template": "/lighting/palette/mono",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/palette/mono",
+  "msgId": "136"
+ },
+ "response": {
+  "msgId": "136",
+  "verb": "GET",
+  "path": "/lighting/palette/mono",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.lighting_support.Color.Palette",
+   "colors": [
+    {
+     "rgba": {
+      "red": 0.25,
+      "green": 0.25,
+      "blue": 0.25,
+      "alpha": 0.25
+     },
+     "tag": ""
+    },
+    {
+     "rgba": {
+      "red": 0.5,
+      "green": 0.5,
+      "blue": 0.5,
+      "alpha": 0.5
+     },
+     "tag": ""
+    },
+    {
+     "rgba": {
+      "red": 0.75,
+      "green": 0.75,
+      "blue": 0.75,
+      "alpha": 0.75
+     },
+     "tag": ""
+    },
+    {
+     "rgba": {
+      "red": 1,
+      "green": 1,
+      "blue": 1,
+      "alpha": 1
+     },
+     "tag": ""
+    }
+   ]
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

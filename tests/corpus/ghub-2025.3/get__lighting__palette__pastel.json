@@ -1,0 +1,60 @@
+{
+ "id": "get__lighting__palette__pastel",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/palette/pastel",
+ "template": "/lighting/palette/pastel",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/palette/pastel",
+  "msgId": "137"
+ },
+ "response": {
+  "msgId": "137",
+  "verb": "GET",
+  "path": "/lighting/palette/pastel",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.lighting_support.Color.Palette",
+   "colors": [
+    {
+     "tag": "",
+     "hex": "#A2E773"
+    },
+    {
+     "tag": "",
+     "hex": "#F9C55F"
+    },
+    {
+     "tag": "",
+     "hex": "#FF9645"
+    },
+    {
+     "tag": "",
+     "hex": "#8EAAFB"
+    },
+    {
+     "tag": "",
+     "hex": "#FF8183"
+    },
+    {
+     "tag": "",
+     "hex": "#E17CFF"
+    },
+    {
+     "tag": "",
+     "hex": "#8BE9D7"
+    }
+   ]
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

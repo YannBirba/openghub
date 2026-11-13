@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__mouse__dev00000000__dpi_shift",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /mouse/%(id)s/dpi_shift acknowledgement",
+ "template": "/mouse/%(id)s/dpi_shift",
+ "device": "dev00000000",
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/mouse/dev00000000/dpi_shift",
+  "msgId": "389"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "id": "get__mac_mic_permission_status",
+ "category": "mac_mic_permission_status",
+ "kind": "read",
+ "description": "GET /mac_mic_permission_status",
+ "template": "/mac_mic_permission_status",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/mac_mic_permission_status",
+  "msgId": "143"
+ },
+ "response": {
+  "msgId": "143",
+  "verb": "GET",
+  "path": "/mac_mic_permission_status",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/mac_mic_permission_status' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

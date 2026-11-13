@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__scripts",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /scripts acknowledgement",
+ "template": "/scripts",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/scripts",
+  "msgId": "407"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

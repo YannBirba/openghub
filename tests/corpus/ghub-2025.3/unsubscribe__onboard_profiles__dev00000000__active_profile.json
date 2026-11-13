@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__onboard_profiles__dev00000000__active_profile",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /onboard_profiles/%(id)s/active_profile acknowledgement",
+ "template": "/onboard_profiles/%(id)s/active_profile",
+ "device": "dev00000000",
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/onboard_profiles/dev00000000/active_profile",
+  "msgId": "396"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "id": "get__lighting__dev00000001__sleep",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/%(id)s/sleep",
+ "template": "/lighting/%(id)s/sleep",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/dev00000001/sleep",
+  "msgId": "126"
+ },
+ "response": {
+  "msgId": "126",
+  "verb": "GET",
+  "path": "/lighting/dev00000001/sleep",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/lighting/dev00000001/sleep' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

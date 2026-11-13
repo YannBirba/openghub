@@ -1,0 +1,27 @@
+{
+ "id": "get__lighting__dev00000000__low_battery",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/%(id)s/low_battery",
+ "template": "/lighting/%(id)s/low_battery",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/dev00000000/low_battery",
+  "msgId": "119"
+ },
+ "response": {
+  "msgId": "119",
+  "verb": "GET",
+  "path": "/lighting/dev00000000/low_battery",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/lighting/dev00000000/low_battery' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

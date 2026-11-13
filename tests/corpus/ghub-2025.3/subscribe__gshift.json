@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__gshift",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /gshift acknowledgement",
+ "template": "/gshift",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/gshift",
+  "msgId": "235"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

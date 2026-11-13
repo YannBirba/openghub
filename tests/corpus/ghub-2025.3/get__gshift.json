@@ -1,0 +1,30 @@
+{
+ "id": "get__gshift",
+ "category": "gshift",
+ "kind": "read",
+ "description": "GET /gshift",
+ "template": "/gshift",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/gshift",
+  "msgId": "85"
+ },
+ "response": {
+  "msgId": "85",
+  "verb": "GET",
+  "path": "/gshift",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.devices.GShift"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

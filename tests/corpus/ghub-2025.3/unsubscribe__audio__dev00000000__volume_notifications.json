@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__audio__dev00000000__volume_notifications",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /audio/%(id)s/volume_notifications acknowledgement",
+ "template": "/audio/%(id)s/volume_notifications",
+ "device": "dev00000000",
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/audio/dev00000000/volume_notifications",
+  "msgId": "346"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

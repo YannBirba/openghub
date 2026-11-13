@@ -1,0 +1,46 @@
+{
+ "id": "err__resources-payload-unknown-id__devices__resources",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "GET /devices/resources with payload unknown-id",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/devices/resources",
+  "payload": {
+   "deviceModel": "g502_hero",
+   "id": "dev99999999",
+   "deviceType": "MOUSE"
+  },
+  "msgId": "311"
+ },
+ "response": {
+  "msgId": "311",
+  "verb": "GET",
+  "path": "/devices/resources",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Failed to get depot"
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.devices.Device.Info.Basic",
+   "id": "dev99999999",
+   "deviceType": "MOUSE",
+   "deviceModel": "g502_hero",
+   "slotPrefix": "",
+   "pid": 0,
+   "deviceSignature": "",
+   "supportsIndividuality": false,
+   "individualMode": false,
+   "onboardMode": false,
+   "parentId": "",
+   "defaultSlotFormat": "INVALID_FORMAT"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

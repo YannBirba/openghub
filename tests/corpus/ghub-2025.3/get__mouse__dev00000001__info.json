@@ -1,0 +1,27 @@
+{
+ "id": "get__mouse__dev00000001__info",
+ "category": "mouse",
+ "kind": "read",
+ "description": "GET /mouse/%(id)s/info",
+ "template": "/mouse/%(id)s/info",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/mouse/dev00000001/info",
+  "msgId": "162"
+ },
+ "response": {
+  "msgId": "162",
+  "verb": "GET",
+  "path": "/mouse/dev00000001/info",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/mouse/dev00000001/info' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

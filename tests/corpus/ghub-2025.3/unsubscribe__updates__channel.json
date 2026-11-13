@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__updates__channel",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /updates/channel acknowledgement",
+ "template": "/updates/channel",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/updates/channel",
+  "msgId": "412"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

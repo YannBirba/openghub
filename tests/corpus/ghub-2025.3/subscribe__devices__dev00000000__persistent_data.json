@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__devices__dev00000000__persistent_data",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /devices/%(id)s/persistent_data acknowledgement",
+ "template": "/devices/%(id)s/persistent_data",
+ "device": "dev00000000",
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/devices/dev00000000/persistent_data",
+  "msgId": "229"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

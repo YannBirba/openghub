@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__community__user__me",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /community/user/me acknowledgement",
+ "template": "/community/user/me",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/community/user/me",
+  "msgId": "354"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

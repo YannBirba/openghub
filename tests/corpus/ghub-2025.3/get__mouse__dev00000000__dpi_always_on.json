@@ -1,0 +1,30 @@
+{
+ "id": "get__mouse__dev00000000__dpi_always_on",
+ "category": "mouse",
+ "kind": "read",
+ "description": "GET /mouse/%(id)s/dpi_always_on",
+ "template": "/mouse/%(id)s/dpi_always_on",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/mouse/dev00000000/dpi_always_on",
+  "msgId": "153"
+ },
+ "response": {
+  "msgId": "153",
+  "verb": "GET",
+  "path": "/mouse/dev00000000/dpi_always_on",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.util.Enable"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

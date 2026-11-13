@@ -1,0 +1,3380 @@
+{
+ "id": "get__devices__model__info",
+ "category": "devices",
+ "kind": "read",
+ "description": "GET /devices/model/info",
+ "template": "/devices/model/info",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/devices/model/info",
+  "msgId": "72"
+ },
+ "response": {
+  "msgId": "72",
+  "verb": "GET",
+  "path": "/devices/model/info",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.devices_support.Device.Model.List",
+   "devices": [
+    {
+     "modelId": "g903_hero",
+     "slotPrefix": "g903hero",
+     "displayName": "G903 LIGHTSPEED",
+     "extendedDisplayName": "G903 LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g900.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g910",
+     "slotPrefix": "g910",
+     "displayName": "G910",
+     "extendedDisplayName": "G910 Orion Spark",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g910.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915",
+     "slotPrefix": "g915",
+     "displayName": "G915",
+     "extendedDisplayName": "G915 Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913",
+     "slotPrefix": "g915",
+     "displayName": "G913",
+     "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913",
+     "slotPrefix": "g915",
+     "displayName": "G913",
+     "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913",
+     "slotPrefix": "g915",
+     "displayName": "G913",
+     "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913",
+     "slotPrefix": "g915",
+     "displayName": "G913",
+     "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913",
+     "slotPrefix": "g915",
+     "displayName": "G913",
+     "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913",
+     "slotPrefix": "g915",
+     "displayName": "G913",
+     "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913",
+     "slotPrefix": "g915",
+     "displayName": "G913",
+     "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913",
+     "slotPrefix": "g915",
+     "displayName": "G913",
+     "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913",
+     "slotPrefix": "g915",
+     "displayName": "G913",
+     "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913",
+     "slotPrefix": "g915",
+     "displayName": "G913",
+     "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913",
+     "slotPrefix": "g915",
+     "displayName": "G913",
+     "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913",
+     "slotPrefix": "g915",
+     "displayName": "G913",
+     "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_tkl",
+     "slotPrefix": "g915tkl",
+     "displayName": "G915 TKL",
+     "extendedDisplayName": "G915 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G915 TKL",
+     "extendedDisplayName": "G915 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G915 TKL",
+     "extendedDisplayName": "G915 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G915 TKL",
+     "extendedDisplayName": "G915 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G915 TKL",
+     "extendedDisplayName": "G915 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G915 TKL",
+     "extendedDisplayName": "G915 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G915 TKL",
+     "extendedDisplayName": "G915 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G915 TKL",
+     "extendedDisplayName": "G915 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G915 TKL",
+     "extendedDisplayName": "G915 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G915 TKL",
+     "extendedDisplayName": "G915 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g913_tkl_white",
+     "slotPrefix": "g915tkl",
+     "displayName": "G913 TKL",
+     "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g933",
+     "slotPrefix": "g933",
+     "displayName": "G933",
+     "extendedDisplayName": "G933 Gaming Wireless Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g933.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g933_ext1",
+     "slotPrefix": "g933",
+     "displayName": "G933",
+     "extendedDisplayName": "G933 Artemis Spectrum Snow",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g933_ext1.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g935",
+     "slotPrefix": "g935",
+     "displayName": "G935",
+     "extendedDisplayName": "G935 Wireless 7.1 LIGHTSYNC Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g935.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g933s",
+     "slotPrefix": "g935",
+     "displayName": "G933s",
+     "extendedDisplayName": "G933s Wireless 7.1 LIGHTSYNC Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g933s.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "mx518",
+     "slotPrefix": "mx518",
+     "displayName": "MX518",
+     "extendedDisplayName": "MX518 Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/mx518.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "powerplay",
+     "slotPrefix": "powerplay",
+     "displayName": "POWERPLAY",
+     "extendedDisplayName": "POWERPLAY Wireless Charging System",
+     "type": "CHARGE_PAD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/powerplay.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_gaming_headset",
+     "slotPrefix": "proheadset",
+     "displayName": "PRO",
+     "extendedDisplayName": "Pro Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_headset.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_71_gaming_headset",
+     "slotPrefix": "pro71headset",
+     "displayName": "PRO X",
+     "extendedDisplayName": "PRO X Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_headset.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_71_gaming_headset_lol",
+     "slotPrefix": "pro71headset",
+     "displayName": "PRO X LOL",
+     "extendedDisplayName": "PRO X Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_headset_lol.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_71_gaming_headset_se",
+     "slotPrefix": "pro71headset",
+     "displayName": "PRO X SE",
+     "extendedDisplayName": "PRO X Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_headset.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_71_gaming_wireless_headset",
+     "slotPrefix": "proxwirelessheadset",
+     "displayName": "PRO X WIRELESS",
+     "extendedDisplayName": "PRO X Wireless Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_headset.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_71_gaming_wireless_shroud_headset",
+     "slotPrefix": "proxwirelessheadset",
+     "displayName": "PRO X WIRELESS",
+     "extendedDisplayName": "PRO X Wireless Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_headset_wireless_shroud.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_keyboard",
+     "slotPrefix": "prokeyboard",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO Mechanical gaming keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_keyboard.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_keyboard_ext1",
+     "slotPrefix": "prokeyboard",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO Mechanical gaming keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_keyboard.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_keyboard_ext2",
+     "slotPrefix": "prokeyboard",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO Mechanical gaming keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_keyboard.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_keyboard_ext3",
+     "slotPrefix": "prokeyboard",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO Mechanical gaming keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_keyboard.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_keyboard_ext4",
+     "slotPrefix": "prokeyboard",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO Mechanical gaming keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_keyboard.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_keyboard_ext6",
+     "slotPrefix": "prokeyboard",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO Mechanical gaming keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_keyboard_shroud.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_keyboard_ext7",
+     "slotPrefix": "prokeyboard",
+     "displayName": "PRO K/DA",
+     "extendedDisplayName": "PRO Mechanical gaming keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_keyboard_kda.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_keyboard_ext8",
+     "slotPrefix": "prokeyboard",
+     "displayName": "PRO LOL",
+     "extendedDisplayName": "PRO Mechanical gaming keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_keyboard_lol.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_keyboard_ext9",
+     "slotPrefix": "prokeyboard",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO Mechanical gaming keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/1e76591b-12bb-43ab-b30e-5eafe6c538fb",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_mouse",
+     "slotPrefix": "promouse",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_mouse.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_mouse_ext1",
+     "slotPrefix": "promouse",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO Gaming Mouse Battlefield 1 Edition",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_mouse_ext_1.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_mouse_hero",
+     "slotPrefix": "promousehero",
+     "displayName": "PRO HERO",
+     "extendedDisplayName": "PRO HERO Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_mouse.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_wireless_mouse",
+     "slotPrefix": "prowirelessmouse",
+     "displayName": "PRO WIRELESS",
+     "extendedDisplayName": "Pro Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_wireless_mouse_black.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_wireless_mouse_ext15",
+     "slotPrefix": "prowirelessmouse",
+     "displayName": "PRO WIRELESS",
+     "extendedDisplayName": "Pro Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_wireless_mouse_shroud.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_wireless_mouse_ext16",
+     "slotPrefix": "prowirelessmouse",
+     "displayName": "PRO WIRELESS LOL",
+     "extendedDisplayName": "Pro Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_wireless_mouse_lol.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_wireless_mouse_ext15",
+     "slotPrefix": "prowirelessmouse",
+     "displayName": "PRO WIRELESS",
+     "extendedDisplayName": "Pro Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_wireless_mouse_shroud.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_wireless_mouse_ext16",
+     "slotPrefix": "prowirelessmouse",
+     "displayName": "PRO WIRELESS LOL",
+     "extendedDisplayName": "Pro Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_wireless_mouse_lol.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_wireless_mouse",
+     "slotPrefix": "proxwirelessmouse",
+     "displayName": "PRO X SUPERLIGHT",
+     "extendedDisplayName": "PRO X SUPERLIGHT Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_x_wireless_mouse.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_wireless_mouse_ext1",
+     "slotPrefix": "proxwirelessmouse",
+     "displayName": "PRO X SUPERLIGHT",
+     "extendedDisplayName": "PRO X SUPERLIGHT Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_x_wireless_mouse_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_wireless_mouse_ext2",
+     "slotPrefix": "proxwirelessmouse",
+     "displayName": "PRO X SUPERLIGHT",
+     "extendedDisplayName": "PRO X SUPERLIGHT Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_x_wireless_mouse_magenta.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_wireless_mouse_ext3",
+     "slotPrefix": "proxwirelessmouse",
+     "displayName": "PRO X SUPERLIGHT",
+     "extendedDisplayName": "PRO X SUPERLIGHT Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/7631c550-147a-4a0d-8296-e2e99b7d7313",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_wireless_mouse_ext4",
+     "slotPrefix": "proxwirelessmouse",
+     "displayName": "PRO X SUPERLIGHT",
+     "extendedDisplayName": "PRO X SUPERLIGHT Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/a8f8fb21-3ae0-4ed3-be75-415e0f58bdf2",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_wireless_mouse_ext5",
+     "slotPrefix": "proxwirelessmouse",
+     "displayName": "PRO X SUPERLIGHT",
+     "extendedDisplayName": "PRO X SUPERLIGHT Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/a1377f71-e10e-4d26-ab4e-5c34761bc6fa",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_wireless_mouse_ext1",
+     "slotPrefix": "proxwirelessmouse",
+     "displayName": "PRO X SUPERLIGHT",
+     "extendedDisplayName": "PRO X SUPERLIGHT Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_x_wireless_mouse_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_wireless_mouse_ext2",
+     "slotPrefix": "proxwirelessmouse",
+     "displayName": "PRO X SUPERLIGHT",
+     "extendedDisplayName": "PRO X SUPERLIGHT Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_x_wireless_mouse_magenta.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_wireless_mouse_ext3",
+     "slotPrefix": "proxwirelessmouse",
+     "displayName": "PRO X SUPERLIGHT",
+     "extendedDisplayName": "PRO X SUPERLIGHT Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/7631c550-147a-4a0d-8296-e2e99b7d7313",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_wireless_mouse_ext4",
+     "slotPrefix": "proxwirelessmouse",
+     "displayName": "PRO X SUPERLIGHT",
+     "extendedDisplayName": "PRO X SUPERLIGHT Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/a8f8fb21-3ae0-4ed3-be75-415e0f58bdf2",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_wireless_mouse_ext5",
+     "slotPrefix": "proxwirelessmouse",
+     "displayName": "PRO X SUPERLIGHT",
+     "extendedDisplayName": "PRO X SUPERLIGHT Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/a1377f71-e10e-4d26-ab4e-5c34761bc6fa",
+     "derivatives": []
+    },
+    {
+     "modelId": "g430",
+     "slotPrefix": "g430",
+     "displayName": "G430",
+     "extendedDisplayName": "G430",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g430.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_lightsync",
+     "slotPrefix": "g102g203",
+     "displayName": "G203 LIGHTSYNC",
+     "extendedDisplayName": "G203 LIGHTSYNC Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_black.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_lightsync_ext1",
+     "slotPrefix": "g102g203",
+     "displayName": "G102 LIGHTSYNC",
+     "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_black.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_lightsync_ext2",
+     "slotPrefix": "g102g203",
+     "displayName": "G203 LIGHTSYNC",
+     "extendedDisplayName": "G203 LIGHTSYNC Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_lightsync_ext3",
+     "slotPrefix": "g102g203",
+     "displayName": "G102 LIGHTSYNC",
+     "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_lightsync_ext4",
+     "slotPrefix": "g102g203",
+     "displayName": "G203 LIGHTSYNC",
+     "extendedDisplayName": "G203 LIGHTSYNC Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_blue.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_lightsync_ext5",
+     "slotPrefix": "g102g203",
+     "displayName": "G102 LIGHTSYNC",
+     "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_blue.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_lightsync_ext6",
+     "slotPrefix": "g102g203",
+     "displayName": "G102 LIGHTSYNC",
+     "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_black.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_lightsync_ext7",
+     "slotPrefix": "g102g203",
+     "displayName": "G102 LIGHTSYNC",
+     "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_lightsync_ext8",
+     "slotPrefix": "g102g203",
+     "displayName": "G203 LIGHTSYNC",
+     "extendedDisplayName": "G203 LIGHTSYNC Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_lilac.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_lightsync_ext9",
+     "slotPrefix": "g102g203",
+     "displayName": "G102 LIGHTSYNC",
+     "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_lilac.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_lightsync_ext1",
+     "slotPrefix": "g102g203",
+     "displayName": "G102 LIGHTSYNC",
+     "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_black.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_lightsync_ext2",
+     "slotPrefix": "g102g203",
+     "displayName": "G203 LIGHTSYNC",
+     "extendedDisplayName": "G203 LIGHTSYNC Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_lightsync_ext3",
+     "slotPrefix": "g102g203",
+     "displayName": "G102 LIGHTSYNC",
+     "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_lightsync_ext4",
+     "slotPrefix": "g102g203",
+     "displayName": "G203 LIGHTSYNC",
+     "extendedDisplayName": "G203 LIGHTSYNC Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_blue.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_lightsync_ext5",
+     "slotPrefix": "g102g203",
+     "displayName": "G102 LIGHTSYNC",
+     "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_blue.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_lightsync_ext8",
+     "slotPrefix": "g102g203",
+     "displayName": "G203 LIGHTSYNC",
+     "extendedDisplayName": "G203 LIGHTSYNC Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_lilac.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_lightsync_ext9",
+     "slotPrefix": "g102g203",
+     "displayName": "G102 LIGHTSYNC",
+     "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_lilac.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "4kpro",
+     "slotPrefix": "4kpro",
+     "displayName": "BRIO 4K STREAM",
+     "extendedDisplayName": "BRIO 4K STREAM",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4kpro.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "brio",
+     "slotPrefix": "brio",
+     "displayName": "BRIO",
+     "extendedDisplayName": "Logitech BRIO",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/brio.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "c920",
+     "slotPrefix": "c920",
+     "displayName": "C920",
+     "extendedDisplayName": "HD Pro Webcam C920",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/c920.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "c922",
+     "slotPrefix": "c922",
+     "displayName": "1080p Pro",
+     "extendedDisplayName": "1080p Pro Stream Webcam",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/c922.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "streamcam",
+     "slotPrefix": "streamcam",
+     "displayName": "StreamCam",
+     "extendedDisplayName": "StreamCam",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/streamcam.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "streamcam_ext1",
+     "slotPrefix": "streamcam",
+     "displayName": "StreamCam",
+     "extendedDisplayName": "StreamCam",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/streamcam_ext1.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203",
+     "slotPrefix": "g203",
+     "displayName": "G102",
+     "extendedDisplayName": "G102 Prodigy Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_prodigy_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_ext1",
+     "slotPrefix": "g203",
+     "displayName": "G102",
+     "extendedDisplayName": "G102 Prodigy Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_black.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_ext2",
+     "slotPrefix": "g203",
+     "displayName": "G203",
+     "extendedDisplayName": "G203 Prodigy Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_black.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_ext3",
+     "slotPrefix": "g203",
+     "displayName": "G203",
+     "extendedDisplayName": "G203 Prodigy Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_prodigy_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g203_ext4",
+     "slotPrefix": "g203",
+     "displayName": "G103",
+     "extendedDisplayName": "G103 Prodigy Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g203_black.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g213",
+     "slotPrefix": "g213",
+     "displayName": "G213",
+     "extendedDisplayName": "G213 Prodigy Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g213.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g302",
+     "slotPrefix": "g302",
+     "displayName": "G302",
+     "extendedDisplayName": "G302 Daedalus Prime",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g303.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g303",
+     "slotPrefix": "g303",
+     "displayName": "G303",
+     "extendedDisplayName": "G303 Daedalus Apex",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g303.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305",
+     "slotPrefix": "g305",
+     "displayName": "G305",
+     "extendedDisplayName": "G305 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_black.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext1",
+     "slotPrefix": "g305",
+     "displayName": "G304",
+     "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_black.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext2",
+     "slotPrefix": "g305",
+     "displayName": "G305",
+     "extendedDisplayName": "G305 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext3",
+     "slotPrefix": "g305",
+     "displayName": "G304",
+     "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext4",
+     "slotPrefix": "g305",
+     "displayName": "G305",
+     "extendedDisplayName": "G305 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_blue.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext5",
+     "slotPrefix": "g305",
+     "displayName": "G304",
+     "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_blue.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext6",
+     "slotPrefix": "g305",
+     "displayName": "G305",
+     "extendedDisplayName": "G305 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_lilac.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext7",
+     "slotPrefix": "g305",
+     "displayName": "G304",
+     "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_lilac.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext8",
+     "slotPrefix": "g305",
+     "displayName": "G304 K/DA",
+     "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_lol.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext9",
+     "slotPrefix": "g305",
+     "displayName": "G305 K/DA",
+     "extendedDisplayName": "G305 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_lol.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext10",
+     "slotPrefix": "g305",
+     "displayName": "G305",
+     "extendedDisplayName": "G305 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_mint.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext11",
+     "slotPrefix": "g305",
+     "displayName": "G304",
+     "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_mint.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext12",
+     "slotPrefix": "g305",
+     "displayName": "G305 SE",
+     "extendedDisplayName": "G305 SE Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_white_se.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext13",
+     "slotPrefix": "g305",
+     "displayName": "G304 SE",
+     "extendedDisplayName": "G304 SE Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_white_se.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext14",
+     "slotPrefix": "g305",
+     "displayName": "G305",
+     "extendedDisplayName": "G305 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_thoma.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext15",
+     "slotPrefix": "g305",
+     "displayName": "G304",
+     "extendedDisplayName": "G305 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_thoma.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext16",
+     "slotPrefix": "g305",
+     "displayName": "G305",
+     "extendedDisplayName": "G305 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_heizou.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext17",
+     "slotPrefix": "g305",
+     "displayName": "G304",
+     "extendedDisplayName": "G305 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_heizou.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext18",
+     "slotPrefix": "g305",
+     "displayName": "G305",
+     "extendedDisplayName": "G305 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_sayu.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "g305_ext19",
+     "slotPrefix": "g305",
+     "displayName": "G304",
+     "extendedDisplayName": "G305 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_sayu.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "g310",
+     "slotPrefix": "g310",
+     "displayName": "G310",
+     "extendedDisplayName": "G310 Atlas Dawn",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g310.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g402",
+     "slotPrefix": "g402",
+     "displayName": "G402",
+     "extendedDisplayName": "G402 Hyperion Fury",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g402.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g403_hero",
+     "slotPrefix": "g403hero",
+     "displayName": "G403 HERO",
+     "extendedDisplayName": "G403 HERO Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g403_wired.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g403_wired",
+     "slotPrefix": "g403-1",
+     "displayName": "G403",
+     "extendedDisplayName": "G403 Prodigy Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g403_wired.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g403_wireless",
+     "slotPrefix": "g403",
+     "displayName": "G403",
+     "extendedDisplayName": "G403 Prodigy Gaming Mouse Wireless",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g403_wireless.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g410",
+     "slotPrefix": "g410",
+     "displayName": "G410",
+     "extendedDisplayName": "G410 Atlas Spectrum",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g410.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g413",
+     "slotPrefix": "g413",
+     "displayName": "G413",
+     "extendedDisplayName": "G413 Carbon",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g413.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g413_ext1",
+     "slotPrefix": "g413",
+     "displayName": "G413",
+     "extendedDisplayName": "G413 Silver",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g413_ext1.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g431",
+     "slotPrefix": "g431",
+     "displayName": "G431",
+     "extendedDisplayName": "G431 Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g431.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g432",
+     "slotPrefix": "g432",
+     "displayName": "G432",
+     "extendedDisplayName": "G432 Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g432.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g433",
+     "slotPrefix": "g433",
+     "displayName": "G433",
+     "extendedDisplayName": "G433 Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g433.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502_core",
+     "slotPrefix": "g502core",
+     "displayName": "G502",
+     "extendedDisplayName": "G502 Proteus Core",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g502_core.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502_hero",
+     "slotPrefix": "g502hero",
+     "displayName": "G502 HERO",
+     "extendedDisplayName": "G502 Hero Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g502_hero.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502_riot",
+     "slotPrefix": "g502hero",
+     "displayName": "G502 HERO LOL",
+     "extendedDisplayName": "G502 Hero Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g502_riot.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502_lol",
+     "slotPrefix": "g502hero",
+     "displayName": "G502 HERO K/DA",
+     "extendedDisplayName": "G502 Hero Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g502_lol.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502_ahri",
+     "slotPrefix": "g502hero",
+     "displayName": "G502 HERO",
+     "extendedDisplayName": "G502 Hero Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/b6b14fe7-187c-4c6e-b9d3-976ec30abb53",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502_kaisa",
+     "slotPrefix": "g502hero",
+     "displayName": "G502 HERO",
+     "extendedDisplayName": "G502 Hero Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/d627f21f-813d-4e7e-af07-117f2af3e653",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502_akari",
+     "slotPrefix": "g502hero",
+     "displayName": "G502 HERO",
+     "extendedDisplayName": "G502 Hero Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/ce9e2822-1e4f-41bd-a8b7-ce07d9bbed5c",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502_spectrum",
+     "slotPrefix": "g502spectrum",
+     "displayName": "G502",
+     "extendedDisplayName": "G502 Proteus Spectrum",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g502_spectrum.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502_wireless",
+     "slotPrefix": "g502wireless",
+     "displayName": "G502 LIGHTSPEED",
+     "extendedDisplayName": "G502 LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g502_wireless.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502_wireless_ext1",
+     "slotPrefix": "g502wireless",
+     "displayName": "G502 LIGHTSPEED",
+     "extendedDisplayName": "G502 LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/c432f657-4f1c-45a9-a5eb-6c37a2803c9e",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502_wireless_ext2",
+     "slotPrefix": "g502wireless",
+     "displayName": "G502 LIGHTSPEED",
+     "extendedDisplayName": "G502 LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/c5a11e9d-4adc-4a9c-a2d1-b94112751f76",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502_wireless_ext1",
+     "slotPrefix": "g502wireless",
+     "displayName": "G502 LIGHTSPEED",
+     "extendedDisplayName": "G502 LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/c432f657-4f1c-45a9-a5eb-6c37a2803c9e",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502_wireless_ext2",
+     "slotPrefix": "g502wireless",
+     "displayName": "G502 LIGHTSPEED",
+     "extendedDisplayName": "G502 LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/c5a11e9d-4adc-4a9c-a2d1-b94112751f76",
+     "derivatives": []
+    },
+    {
+     "modelId": "g513",
+     "slotPrefix": "g513",
+     "displayName": "G513",
+     "extendedDisplayName": "G513 Carbon Tactile",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g513.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g513_ext1",
+     "slotPrefix": "g513",
+     "displayName": "G513",
+     "extendedDisplayName": "G513 Carbon Linear",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g513.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g513_ext2",
+     "slotPrefix": "g513",
+     "displayName": "G513",
+     "extendedDisplayName": "G513 Silver Tactile",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g513_ext2.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g512_ext3",
+     "slotPrefix": "g513",
+     "displayName": "G512",
+     "extendedDisplayName": "G512 Carbon Tactile",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g513_ext3.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g512_ext4",
+     "slotPrefix": "g513",
+     "displayName": "G512",
+     "extendedDisplayName": "G512 Carbon Linear",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g513_ext3.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g513_ext5",
+     "slotPrefix": "g513",
+     "displayName": "G513",
+     "extendedDisplayName": "G513 Carbon GX Blue",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g513_ext3.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g512_ext6",
+     "slotPrefix": "g513",
+     "displayName": "G512",
+     "extendedDisplayName": "G512 Carbon GX Blue",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g513_ext3.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g513_ext7",
+     "slotPrefix": "g513",
+     "displayName": "G513",
+     "extendedDisplayName": "G513 Carbon GX Brown",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g513_ext3.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g512_ext8",
+     "slotPrefix": "g513",
+     "displayName": "G512",
+     "extendedDisplayName": "G512 Carbon GX Brown",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g513_ext3.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g513_ext9",
+     "slotPrefix": "g513",
+     "displayName": "G513",
+     "extendedDisplayName": "G513 Carbon GX Red",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g513_ext3.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g512_ext10",
+     "slotPrefix": "g513",
+     "displayName": "G512",
+     "extendedDisplayName": "G512 Carbon GX Red",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g513_ext3.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g512_se",
+     "slotPrefix": "g512se",
+     "displayName": "G512",
+     "extendedDisplayName": "G512",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g513_ext3.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g533",
+     "slotPrefix": "g533",
+     "displayName": "G533",
+     "extendedDisplayName": "G533 Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g533.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g560",
+     "slotPrefix": "g560",
+     "displayName": "G560",
+     "extendedDisplayName": "G560 Gaming Speaker",
+     "type": "SPEAKER",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g560.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g600",
+     "slotPrefix": "g600",
+     "displayName": "G600",
+     "extendedDisplayName": "G600 MMO Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g600.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g600_ext1",
+     "slotPrefix": "g600",
+     "displayName": "G600",
+     "extendedDisplayName": "G600 MMO Gaming Mouse White",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g600_ext1.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g602",
+     "slotPrefix": "g602",
+     "displayName": "G602",
+     "extendedDisplayName": "G602 Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g602.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g603",
+     "slotPrefix": "g603",
+     "displayName": "G603",
+     "extendedDisplayName": "G603 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g603.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g604",
+     "slotPrefix": "g604",
+     "displayName": "G604 LIGHTSPEED",
+     "extendedDisplayName": "G604 Lightspeed Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g604.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g610",
+     "slotPrefix": "g610",
+     "displayName": "G610",
+     "extendedDisplayName": "G610 Orion",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g610.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g613",
+     "slotPrefix": "g613",
+     "displayName": "G613",
+     "extendedDisplayName": "G613 Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g613.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g633",
+     "slotPrefix": "g633",
+     "displayName": "G633",
+     "extendedDisplayName": "G633 Artemis Spectrum",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g633.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g633_ext1",
+     "slotPrefix": "g633",
+     "displayName": "G633",
+     "extendedDisplayName": "G633 Artemis Spectrum Battlefield 1 Edition",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g633_ext1.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g635",
+     "slotPrefix": "g635",
+     "displayName": "G635",
+     "extendedDisplayName": "G635 Wired 7.1 LIGHTSYNC Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g635.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g633s",
+     "slotPrefix": "g635",
+     "displayName": "G633s",
+     "extendedDisplayName": "G633s Wired 7.1 LIGHTSYNC Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g633s.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g703",
+     "slotPrefix": "g703",
+     "displayName": "G703",
+     "extendedDisplayName": "G703 LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g703.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g703_ext1",
+     "slotPrefix": "g703",
+     "displayName": "G703",
+     "extendedDisplayName": "G703 LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g703_ext1.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g703_ext1",
+     "slotPrefix": "g703",
+     "displayName": "G703",
+     "extendedDisplayName": "G703 LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g703_ext1.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g703_hero",
+     "slotPrefix": "g703hero",
+     "displayName": "G703 LIGHTSPEED",
+     "extendedDisplayName": "G703 LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g703.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g733",
+     "slotPrefix": "g733",
+     "displayName": "G733",
+     "extendedDisplayName": "G733 Wireless LIGHTSYNC Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g733.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g733_ext1",
+     "slotPrefix": "g733",
+     "displayName": "G733",
+     "extendedDisplayName": "G733 Wireless LIGHTSYNC Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g733_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g733_ext2",
+     "slotPrefix": "g733",
+     "displayName": "G733",
+     "extendedDisplayName": "G733 Wireless LIGHTSYNC Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g733_lilac.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g733_ext3",
+     "slotPrefix": "g733",
+     "displayName": "G733",
+     "extendedDisplayName": "G733 Wireless LIGHTSYNC Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g733_blue.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g733_ext4",
+     "slotPrefix": "g733",
+     "displayName": "G733 K/DA",
+     "extendedDisplayName": "G733 Wireless LIGHTSYNC Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g733_lol.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g733_ext1",
+     "slotPrefix": "g733",
+     "displayName": "G733",
+     "extendedDisplayName": "G733 Wireless LIGHTSYNC Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g733_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g733_ext2",
+     "slotPrefix": "g733",
+     "displayName": "G733",
+     "extendedDisplayName": "G733 Wireless LIGHTSYNC Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g733_lilac.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g733_ext3",
+     "slotPrefix": "g733",
+     "displayName": "G733",
+     "extendedDisplayName": "G733 Wireless LIGHTSYNC Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g733_blue.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g733_ext4",
+     "slotPrefix": "g733",
+     "displayName": "G733 K/DA",
+     "extendedDisplayName": "G733 Wireless LIGHTSYNC Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g733_lol.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g733_ext1",
+     "slotPrefix": "g733",
+     "displayName": "G733",
+     "extendedDisplayName": "G733 Wireless LIGHTSYNC Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g733_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g733_ext2",
+     "slotPrefix": "g733",
+     "displayName": "G733",
+     "extendedDisplayName": "G733 Wireless LIGHTSYNC Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g733_lilac.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g733_ext3",
+     "slotPrefix": "g733",
+     "displayName": "G733",
+     "extendedDisplayName": "G733 Wireless LIGHTSYNC Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g733_blue.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g733_ext4",
+     "slotPrefix": "g733",
+     "displayName": "G733 K/DA",
+     "extendedDisplayName": "G733 Wireless LIGHTSYNC Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g733_lol.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g810",
+     "slotPrefix": "g810",
+     "displayName": "G810",
+     "extendedDisplayName": "G810 Orion Spectrum",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g810.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g810_ext1",
+     "slotPrefix": "g810",
+     "displayName": "G810",
+     "extendedDisplayName": "G810 Orion Spectrum - Battlefield Edition",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g810_ext1.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g815",
+     "slotPrefix": "g815",
+     "displayName": "G815",
+     "extendedDisplayName": "G815 RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g815.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g813",
+     "slotPrefix": "g815",
+     "displayName": "G813",
+     "extendedDisplayName": "G813 RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g815.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g813",
+     "slotPrefix": "g815",
+     "displayName": "G813",
+     "extendedDisplayName": "G813 RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g815.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g813",
+     "slotPrefix": "g815",
+     "displayName": "G813",
+     "extendedDisplayName": "G813 RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g815.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g815_ext6",
+     "slotPrefix": "g815",
+     "displayName": "G815",
+     "extendedDisplayName": "G815 RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/63ed4e7b-5612-4a1c-b23f-db2b568d62f1",
+     "derivatives": []
+    },
+    {
+     "modelId": "g813_ext7",
+     "slotPrefix": "g815",
+     "displayName": "G813",
+     "extendedDisplayName": "G813 RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/63ed4e7b-5612-4a1c-b23f-db2b568d62f1",
+     "derivatives": []
+    },
+    {
+     "modelId": "g900",
+     "slotPrefix": "g900",
+     "displayName": "G900",
+     "extendedDisplayName": "G900 Chaos Spectrum Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g900.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g903",
+     "slotPrefix": "g903",
+     "displayName": "G903",
+     "extendedDisplayName": "G903 LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g900.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_rim_pc",
+     "slotPrefix": "pro-rim-pc",
+     "displayName": "PC RIM",
+     "extendedDisplayName": "PRO PC RIM",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_rim_xbox",
+     "slotPrefix": "pro-rim-xbox",
+     "displayName": "XBOX RIM",
+     "extendedDisplayName": "PRO XBOX RIM",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_rim_playstation",
+     "slotPrefix": "pro-rim-playstation",
+     "displayName": "PLAYSTATION RIM",
+     "extendedDisplayName": "PRO PLAYSTATION RIM",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "",
+     "derivatives": []
+    },
+    {
+     "modelId": "rs_rim_pc",
+     "slotPrefix": "rs-rim-pc",
+     "displayName": "RS PC RIM",
+     "extendedDisplayName": "RS PC RIM",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "",
+     "derivatives": []
+    },
+    {
+     "modelId": "rs_rim_xbox",
+     "slotPrefix": "rs-rim-xbox",
+     "displayName": "RS XBOX RIM",
+     "extendedDisplayName": "RS XBOX RIM",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "",
+     "derivatives": []
+    },
+    {
+     "modelId": "rs_rim_playstation",
+     "slotPrefix": "rs-rim-playstation",
+     "displayName": "RS PLAYSTATION RIM",
+     "extendedDisplayName": "RS PLAYSTATION RIM",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_base_drive",
+     "slotPrefix": "pro-base-drive",
+     "displayName": "DRIVE",
+     "extendedDisplayName": "PRO WHEEL DRIVE",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_racing_wheel",
+     "slotPrefix": "pro-racing-wheel",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO RACING WHEEL",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_wheel_base.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_base_pro_rim_xbox",
+     "slotPrefix": "pro-racing-wheel",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO RACING WHEEL",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_base_pro_rim_xbox.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_base_pro_rim_pc",
+     "slotPrefix": "pro-racing-wheel",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO RACING WHEEL",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_base_rs_rim_pc.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_base_rs_rim_playstation",
+     "slotPrefix": "pro-racing-wheel",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO RACING WHEEL",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_base_rs_rim_playstation.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_base_rs_rim_xbox",
+     "slotPrefix": "pro-racing-wheel",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO RACING WHEEL",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_base_rs_rim_xbox.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_base_rs_rim_pc",
+     "slotPrefix": "pro-racing-wheel",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO RACING WHEEL",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_base_rs_rim_pc.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_base_rs_qr_adapter",
+     "slotPrefix": "pro-racing-wheel",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO RACING WHEEL",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_base_rs_qr_adapter.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_base_pro_rim_playstation",
+     "slotPrefix": "pro-racing-wheel-playstation",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO RACING WHEEL",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_base_pro_rim_playstation.webp",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_racing_pedals",
+     "slotPrefix": "pro-racing-pedals",
+     "displayName": "PRO",
+     "extendedDisplayName": "PRO RACING PEDALS",
+     "type": "PEDALS",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_racing_pedals.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502x_plus",
+     "slotPrefix": "g502x-plus",
+     "displayName": "G502 X PLUS",
+     "extendedDisplayName": "G502 X PLUS Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4ddb767f-eed0-416b-acef-2ac8050c374a",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502x_plus_ext1",
+     "slotPrefix": "g502x-plus",
+     "displayName": "G502 X PLUS",
+     "extendedDisplayName": "G502 X PLUS Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/8af88374-4965-4e00-8565-d1b97962b4c0",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502x_plus_ext2",
+     "slotPrefix": "g502x-plus",
+     "displayName": "G502 X PLUS 10 YEAR EDITION",
+     "extendedDisplayName": "G502 X PLUS 10 YEAR EDITION",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/5a7597de-1add-4dbd-8bf9-e90e4db11184",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502x_plus_ext1",
+     "slotPrefix": "g502x-plus",
+     "displayName": "G502 X PLUS",
+     "extendedDisplayName": "G502 X PLUS Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/8af88374-4965-4e00-8565-d1b97962b4c0",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502x_plus_ext2",
+     "slotPrefix": "g502x-plus",
+     "displayName": "G502 X PLUS 10 YEAR EDITION",
+     "extendedDisplayName": "G502 X PLUS 10 YEAR EDITION",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/5a7597de-1add-4dbd-8bf9-e90e4db11184",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502x_lightspeed",
+     "slotPrefix": "g502x-lightspeed",
+     "displayName": "G502 X LIGHTSPEED",
+     "extendedDisplayName": "G502 X LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/22ba471d-63e8-4a6c-befc-befdb6069778",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502x_lightspeed_ext1",
+     "slotPrefix": "g502x-lightspeed",
+     "displayName": "G502 X LIGHTSPEED",
+     "extendedDisplayName": "G502 X LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4dcf1005-04a8-4636-90e2-f1b9f4319db4",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502x_lightspeed_ext1",
+     "slotPrefix": "g502x-lightspeed",
+     "displayName": "G502 X LIGHTSPEED",
+     "extendedDisplayName": "G502 X LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4dcf1005-04a8-4636-90e2-f1b9f4319db4",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502x",
+     "slotPrefix": "g502x",
+     "displayName": "G502 X",
+     "extendedDisplayName": "G502 X Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/be164e07-3ebb-42e3-a9f1-c1cd7e9b530b",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502x_ext1",
+     "slotPrefix": "g502x",
+     "displayName": "G502 X",
+     "extendedDisplayName": "G502 X Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/5e898470-e2fc-4bc4-bcbd-599e5d9d8645",
+     "derivatives": []
+    },
+    {
+     "modelId": "g535",
+     "slotPrefix": "g535",
+     "displayName": "G535",
+     "extendedDisplayName": "G535 Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g535_black.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g535_ext1",
+     "slotPrefix": "g535",
+     "displayName": "G535",
+     "extendedDisplayName": "G535 Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g535_white.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g535_ext2",
+     "slotPrefix": "g535",
+     "displayName": "G535",
+     "extendedDisplayName": "G535 Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g535_mint.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g535_ext3",
+     "slotPrefix": "g535",
+     "displayName": "G535",
+     "extendedDisplayName": "G535 Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/8b5bc7fa-b22f-4b17-bb86-6bc50b616b15",
+     "derivatives": []
+    },
+    {
+     "modelId": "ni_g435",
+     "slotPrefix": "",
+     "displayName": "G435",
+     "extendedDisplayName": "G435",
+     "type": "HID_DEVICE",
+     "thumbnail": "",
+     "derivatives": []
+    },
+    {
+     "modelId": "g303_wireless",
+     "slotPrefix": "g303wireless",
+     "displayName": "G303 SHROUD EDITION",
+     "extendedDisplayName": "G303 Shroud Edition Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g303_wireless.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "ni_g413_tkl_se",
+     "slotPrefix": "",
+     "displayName": "G413 TKL SE / G412 TKL SE",
+     "extendedDisplayName": "G413 TKL SE / G412 TKL SE Mechanical Gaming Keyboard",
+     "type": "HID_DEVICE",
+     "thumbnail": "",
+     "derivatives": []
+    },
+    {
+     "modelId": "ni_g413_se",
+     "slotPrefix": "",
+     "displayName": "G413 SE / G412 SE",
+     "extendedDisplayName": "G413 SE / G412 SE Mechanical Gaming Keyboard",
+     "type": "HID_DEVICE",
+     "thumbnail": "",
+     "derivatives": []
+    },
+    {
+     "modelId": "g705",
+     "slotPrefix": "g705",
+     "displayName": "G705",
+     "extendedDisplayName": "G705 Garnet",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4da092d7-4d4d-4662-8e3d-775bf64abdb9",
+     "derivatives": []
+    },
+    {
+     "modelId": "g735",
+     "slotPrefix": "g735",
+     "displayName": "G735",
+     "extendedDisplayName": "G735 Wireless Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g735.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "litra_glow",
+     "slotPrefix": "litra-glow",
+     "displayName": "LITRA GLOW",
+     "extendedDisplayName": "LITRA GLOW",
+     "type": "ILLUMINATION_LIGHT",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/ff37502b-fd18-4fc9-a5f8-7c90acbfbf50",
+     "derivatives": []
+    },
+    {
+     "modelId": "litra_beam",
+     "slotPrefix": "litra-beam",
+     "displayName": "LITRA BEAM",
+     "extendedDisplayName": "LITRA BEAM",
+     "type": "ILLUMINATION_LIGHT",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/2b543c89-e8ef-42d1-b05f-d0a48202d6b8",
+     "derivatives": []
+    },
+    {
+     "modelId": "c930s",
+     "slotPrefix": "c930s",
+     "displayName": "C930s",
+     "extendedDisplayName": "Logi WebCam C930s",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/575ea889-270a-4b4f-9595-f8884b9a9cf7",
+     "derivatives": []
+    },
+    {
+     "modelId": "c930n",
+     "slotPrefix": "c930n",
+     "displayName": "C930n",
+     "extendedDisplayName": "罗技高清网络摄像机 C930n",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/5ab4f507-b321-4cbe-a02e-8fef9de07686",
+     "derivatives": []
+    },
+    {
+     "modelId": "g713",
+     "slotPrefix": "g713",
+     "displayName": "G713",
+     "extendedDisplayName": "G713 Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/0573a68d-660a-4100-8cd3-979cbf0519e9",
+     "derivatives": []
+    },
+    {
+     "modelId": "g715",
+     "slotPrefix": "g715",
+     "displayName": "G715",
+     "extendedDisplayName": "G715 Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/2e0b8cc6-a117-4f2e-8329-708a9acfe0d5",
+     "derivatives": []
+    },
+    {
+     "modelId": "g_fits",
+     "slotPrefix": "gfits",
+     "displayName": "G FITS",
+     "extendedDisplayName": "G FITS Dongle",
+     "type": "EARBUDS",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/506e37d7-00f2-4909-b6ca-06bec2eaacc4",
+     "derivatives": []
+    },
+    {
+     "modelId": "g_fits_white",
+     "slotPrefix": "gfits",
+     "displayName": "G FITS",
+     "extendedDisplayName": "G FITS Dongle",
+     "type": "EARBUDS",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/9370d6f0-99a4-423d-9480-84fba539a0af",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_2_wireless_mouse",
+     "slotPrefix": "prox2wirelessmouse",
+     "displayName": "PRO X SUPERLIGHT 2",
+     "extendedDisplayName": "PRO X SUPERLIGHT 2 Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/db6d8a93-0711-4585-8120-c09b9a0f387c",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_2_wireless_mouse_ext1",
+     "slotPrefix": "prox2wirelessmouse",
+     "displayName": "PRO X SUPERLIGHT 2",
+     "extendedDisplayName": "PRO X SUPERLIGHT 2 Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/cd1aca1f-6ea7-47bf-9965-6f08aa63f3b9",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_2_wireless_mouse_ext2",
+     "slotPrefix": "prox2wirelessmouse",
+     "displayName": "PRO X SUPERLIGHT 2",
+     "extendedDisplayName": "PRO X SUPERLIGHT 2 Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/aa92f759-e685-43c7-b264-d6c135c9d372",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_2_wireless_mouse_ext3",
+     "slotPrefix": "prox2wirelessmouse",
+     "displayName": "PRO X SUPERLIGHT 2 SE",
+     "extendedDisplayName": "PRO X SUPERLIGHT 2 Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/db6d8a93-0711-4585-8120-c09b9a0f387c",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_2_wireless_mouse_ext4",
+     "slotPrefix": "prox2wirelessmouse",
+     "displayName": "PRO X SUPERLIGHT 2 SE",
+     "extendedDisplayName": "PRO X SUPERLIGHT 2 Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/7631c550-147a-4a0d-8296-e2e99b7d7313",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_2_wireless_mouse_ext5",
+     "slotPrefix": "prox2wirelessmouse",
+     "displayName": "PRO X SUPERLIGHT 2 SE",
+     "extendedDisplayName": "PRO X SUPERLIGHT 2 Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/cd1aca1f-6ea7-47bf-9965-6f08aa63f3b9",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_2_wireless_mouse_ext1",
+     "slotPrefix": "prox2wirelessmouse",
+     "displayName": "PRO X SUPERLIGHT 2",
+     "extendedDisplayName": "PRO X SUPERLIGHT 2 Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/cd1aca1f-6ea7-47bf-9965-6f08aa63f3b9",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_2_wireless_mouse_ext2",
+     "slotPrefix": "prox2wirelessmouse",
+     "displayName": "PRO X SUPERLIGHT 2",
+     "extendedDisplayName": "PRO X SUPERLIGHT 2 Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/aa92f759-e685-43c7-b264-d6c135c9d372",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_2_wireless_mouse_ext3",
+     "slotPrefix": "prox2wirelessmouse",
+     "displayName": "PRO X SUPERLIGHT 2 SE",
+     "extendedDisplayName": "PRO X SUPERLIGHT 2 Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/db6d8a93-0711-4585-8120-c09b9a0f387c",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_2_wireless_mouse_ext4",
+     "slotPrefix": "prox2wirelessmouse",
+     "displayName": "PRO X SUPERLIGHT 2 SE",
+     "extendedDisplayName": "PRO X SUPERLIGHT 2 Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/7631c550-147a-4a0d-8296-e2e99b7d7313",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_2_wireless_mouse_ext5",
+     "slotPrefix": "prox2wirelessmouse",
+     "displayName": "PRO X SUPERLIGHT 2 SE",
+     "extendedDisplayName": "PRO X SUPERLIGHT 2 Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/cd1aca1f-6ea7-47bf-9965-6f08aa63f3b9",
+     "derivatives": []
+    },
+    {
+     "modelId": "brio_505",
+     "slotPrefix": "brio-505",
+     "displayName": "BRIO 505",
+     "extendedDisplayName": "Logi BRIO 505",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/207281fe-8b82-4837-bd72-d3b66e964191",
+     "derivatives": []
+    },
+    {
+     "modelId": "brio_505_white",
+     "slotPrefix": "brio-505",
+     "displayName": "BRIO 505",
+     "extendedDisplayName": "Logi BRIO 505",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/440075b7-2c74-434e-8617-955fa04dbbcf",
+     "derivatives": []
+    },
+    {
+     "modelId": "brio_505_pink",
+     "slotPrefix": "brio-505",
+     "displayName": "BRIO 505",
+     "extendedDisplayName": "Logi BRIO 505",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/7a20c915-d01d-4292-9b3f-fb6e1428451a",
+     "derivatives": []
+    },
+    {
+     "modelId": "brio_500",
+     "slotPrefix": "brio-500",
+     "displayName": "BRIO 500",
+     "extendedDisplayName": "Logi BRIO 500",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/3d71c50e-40f4-4d00-b18b-743946059457",
+     "derivatives": []
+    },
+    {
+     "modelId": "brio_500_white",
+     "slotPrefix": "brio-500",
+     "displayName": "BRIO 500",
+     "extendedDisplayName": "Logi BRIO 500",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/b5987c3e-15f4-4413-99b4-d179bee62f3a",
+     "derivatives": []
+    },
+    {
+     "modelId": "brio_500_pink",
+     "slotPrefix": "brio-500",
+     "displayName": "BRIO 500",
+     "extendedDisplayName": "Logi BRIO 500",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/b4b9037d-1020-443a-9b2d-274d37f9f1a4",
+     "derivatives": []
+    },
+    {
+     "modelId": "brio_501",
+     "slotPrefix": "brio-501",
+     "displayName": "BRIO 501",
+     "extendedDisplayName": "Logi BRIO 501",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/55e73280-7eac-4c86-97ed-41ee51d32c55",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x2_gaming_wireless_headset",
+     "slotPrefix": "prox2wirelessheadset",
+     "displayName": "PRO X 2 LIGHTSPEED",
+     "extendedDisplayName": "PRO X 2 Lightspeed Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/f86edcd4-e41a-4a42-a045-939e063a884f",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x2_gaming_wireless_headset_ext1",
+     "slotPrefix": "prox2wirelessheadset",
+     "displayName": "PRO X 2 LIGHTSPEED",
+     "extendedDisplayName": "PRO X 2 Lightspeed Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/0ed87f2e-76f0-4b3f-afec-2b2d7340675f",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x2_gaming_wireless_headset_ext2",
+     "slotPrefix": "prox2wirelessheadset",
+     "displayName": "PRO X 2 LIGHTSPEED",
+     "extendedDisplayName": "PRO X 2 Lightspeed Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/221e2bce-1458-4fce-b1b6-eda68e7ce07a",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x2_gaming_wireless_headset_ext1",
+     "slotPrefix": "prox2wirelessheadset",
+     "displayName": "PRO X 2 LIGHTSPEED",
+     "extendedDisplayName": "PRO X 2 Lightspeed Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/0ed87f2e-76f0-4b3f-afec-2b2d7340675f",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x2_gaming_wireless_headset_ext2",
+     "slotPrefix": "prox2wirelessheadset",
+     "displayName": "PRO X 2 LIGHTSPEED",
+     "extendedDisplayName": "PRO X 2 Lightspeed Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/221e2bce-1458-4fce-b1b6-eda68e7ce07a",
+     "derivatives": []
+    },
+    {
+     "modelId": "yeti_orb",
+     "slotPrefix": "yeti-orb",
+     "displayName": "Yeti Orb",
+     "extendedDisplayName": "Yeti Orb",
+     "type": "MICROPHONE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/194b9522-17da-4e68-a353-60371977e7e6",
+     "derivatives": []
+    },
+    {
+     "modelId": "yeti_orb_white",
+     "slotPrefix": "yeti-orb",
+     "displayName": "Yeti Orb",
+     "extendedDisplayName": "Yeti Orb",
+     "type": "MICROPHONE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/ce253e29-e189-4b9d-8790-33798e7502f8",
+     "derivatives": []
+    },
+    {
+     "modelId": "litra_beam_lx",
+     "slotPrefix": "litra-beam-lx",
+     "displayName": "LITRA BEAM LX",
+     "extendedDisplayName": "LITRA BEAM LX",
+     "type": "ILLUMINATION_LIGHT",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/1b67fbee-b20d-46b2-b44b-35f7de1a1b0f",
+     "derivatives": []
+    },
+    {
+     "modelId": "racing_adapter",
+     "slotPrefix": "racingadapter",
+     "displayName": "RACING ADAPTER",
+     "extendedDisplayName": "RACING ADAPTER",
+     "type": "ADAPTER",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/e8f9fd35-f38b-4972-8267-e3fe6e9e6c7c.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_60",
+     "slotPrefix": "pro-x-60",
+     "displayName": "PRO X 60",
+     "extendedDisplayName": "PRO X 60% Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/42c773f9-7083-44fb-9802-898653bd5dc3",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_60_ext1",
+     "slotPrefix": "pro-x-60",
+     "displayName": "PRO X 60",
+     "extendedDisplayName": "PRO X 60% Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/1ae6613f-6132-45c6-9a32-41f332f086c7",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_60_ext2",
+     "slotPrefix": "pro-x-60",
+     "displayName": "PRO X 60",
+     "extendedDisplayName": "PRO X 60% Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4446c8ca-0aaa-403f-aa9e-d50f7a560e8c",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_60_ext1",
+     "slotPrefix": "pro-x-60",
+     "displayName": "PRO X 60",
+     "extendedDisplayName": "PRO X 60% Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/1ae6613f-6132-45c6-9a32-41f332f086c7",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_60_ext2",
+     "slotPrefix": "pro-x-60",
+     "displayName": "PRO X 60",
+     "extendedDisplayName": "PRO X 60% Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4446c8ca-0aaa-403f-aa9e-d50f7a560e8c",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_60_ext1",
+     "slotPrefix": "pro-x-60",
+     "displayName": "PRO X 60",
+     "extendedDisplayName": "PRO X 60% Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/1ae6613f-6132-45c6-9a32-41f332f086c7",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_60_ext2",
+     "slotPrefix": "pro-x-60",
+     "displayName": "PRO X 60",
+     "extendedDisplayName": "PRO X 60% Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4446c8ca-0aaa-403f-aa9e-d50f7a560e8c",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_60_ext1",
+     "slotPrefix": "pro-x-60",
+     "displayName": "PRO X 60",
+     "extendedDisplayName": "PRO X 60% Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/1ae6613f-6132-45c6-9a32-41f332f086c7",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_60_ext2",
+     "slotPrefix": "pro-x-60",
+     "displayName": "PRO X 60",
+     "extendedDisplayName": "PRO X 60% Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4446c8ca-0aaa-403f-aa9e-d50f7a560e8c",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_tkl",
+     "slotPrefix": "proxtkl",
+     "displayName": "PRO X TKL",
+     "extendedDisplayName": "PRO X TKL Wireless Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/f3a59687-a7d7-4d83-a51d-03ef18669129",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_tkl_ext1",
+     "slotPrefix": "proxtkl",
+     "displayName": "PRO X TKL",
+     "extendedDisplayName": "PRO X TKL Wireless Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/87b9dc6b-5015-49e7-a519-f16751240267",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_tkl_ext2",
+     "slotPrefix": "proxtkl",
+     "displayName": "PRO X TKL",
+     "extendedDisplayName": "PRO X TKL Wireless Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/d6acc3ad-ab32-40d1-a4c7-adad194cd2f3",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_tkl_ext1",
+     "slotPrefix": "proxtkl",
+     "displayName": "PRO X TKL",
+     "extendedDisplayName": "PRO X TKL Wireless Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/87b9dc6b-5015-49e7-a519-f16751240267",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_tkl_ext2",
+     "slotPrefix": "proxtkl",
+     "displayName": "PRO X TKL",
+     "extendedDisplayName": "PRO X TKL Wireless Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/d6acc3ad-ab32-40d1-a4c7-adad194cd2f3",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_tkl_ext1",
+     "slotPrefix": "proxtkl",
+     "displayName": "PRO X TKL",
+     "extendedDisplayName": "PRO X TKL Wireless Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/87b9dc6b-5015-49e7-a519-f16751240267",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_tkl_ext2",
+     "slotPrefix": "proxtkl",
+     "displayName": "PRO X TKL",
+     "extendedDisplayName": "PRO X TKL Wireless Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/d6acc3ad-ab32-40d1-a4c7-adad194cd2f3",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_tkl_ext1",
+     "slotPrefix": "proxtkl",
+     "displayName": "PRO X TKL",
+     "extendedDisplayName": "PRO X TKL Wireless Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/87b9dc6b-5015-49e7-a519-f16751240267",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_tkl_ext2",
+     "slotPrefix": "proxtkl",
+     "displayName": "PRO X TKL",
+     "extendedDisplayName": "PRO X TKL Wireless Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/d6acc3ad-ab32-40d1-a4c7-adad194cd2f3",
+     "derivatives": []
+    },
+    {
+     "modelId": "g502x_wl",
+     "slotPrefix": "g502x-wl",
+     "displayName": "G502 X PLUS MILLENNIUM FALCON™",
+     "extendedDisplayName": "G502 X PLUS MILLENNIUM FALCON™ Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/e95a8b70-5185-4292-960a-489989c2e558",
+     "derivatives": []
+    },
+    {
+     "modelId": "a50_x",
+     "slotPrefix": "a50x",
+     "displayName": "A50 X",
+     "extendedDisplayName": "A50 X Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/10148034-555f-45fb-a800-8f3201776ef4",
+     "derivatives": []
+    },
+    {
+     "modelId": "a50_x_white",
+     "slotPrefix": "a50x",
+     "displayName": "A50 X",
+     "extendedDisplayName": "A50 X Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/c6130992-99d4-41a0-a310-074f45b801bd",
+     "derivatives": []
+    },
+    {
+     "modelId": "g309",
+     "slotPrefix": "g309",
+     "displayName": "G309 LIGHTSPEED",
+     "extendedDisplayName": "G309 LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/dfe11bc9-d2ba-4777-9a65-0e4370e7626f",
+     "derivatives": []
+    },
+    {
+     "modelId": "g309_ext1",
+     "slotPrefix": "g309",
+     "displayName": "G309 LIGHTSPEED",
+     "extendedDisplayName": "G309 LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/70ed1207-c37d-4439-87c6-6a037dd0d34b",
+     "derivatives": []
+    },
+    {
+     "modelId": "g309_ext4",
+     "slotPrefix": "g309",
+     "displayName": "G309",
+     "extendedDisplayName": "G309 LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/a4e87936-45d5-472f-ad9b-61371df27747",
+     "derivatives": []
+    },
+    {
+     "modelId": "g309_ext1",
+     "slotPrefix": "g309",
+     "displayName": "G309 LIGHTSPEED",
+     "extendedDisplayName": "G309 LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/70ed1207-c37d-4439-87c6-6a037dd0d34b",
+     "derivatives": []
+    },
+    {
+     "modelId": "g309_ext4",
+     "slotPrefix": "g309",
+     "displayName": "G309",
+     "extendedDisplayName": "G309 LIGHTSPEED Wireless Gaming Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/a4e87936-45d5-472f-ad9b-61371df27747",
+     "derivatives": []
+    },
+    {
+     "modelId": "g515_ls_tkl",
+     "slotPrefix": "g515lstkl",
+     "displayName": "G515 LIGHTSPEED TKL",
+     "extendedDisplayName": "G515 LIGHTSPEED TKL Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/28416f57-8d2e-482d-9f24-4d48115ef570",
+     "derivatives": []
+    },
+    {
+     "modelId": "g515_ls_tkl_ext1",
+     "slotPrefix": "g515lstkl",
+     "displayName": "G515 LIGHTSPEED TKL",
+     "extendedDisplayName": "G515 LIGHTSPEED TKL Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/30a4ca68-2fd8-4ea3-8a4f-5b0bb61e8277",
+     "derivatives": []
+    },
+    {
+     "modelId": "g515_ls_tkl_ext1",
+     "slotPrefix": "g515lstkl",
+     "displayName": "G515 LIGHTSPEED TKL",
+     "extendedDisplayName": "G515 LIGHTSPEED TKL Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/30a4ca68-2fd8-4ea3-8a4f-5b0bb61e8277",
+     "derivatives": []
+    },
+    {
+     "modelId": "g515_ls_tkl_ext1",
+     "slotPrefix": "g515lstkl",
+     "displayName": "G515 LIGHTSPEED TKL",
+     "extendedDisplayName": "G515 LIGHTSPEED TKL Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/30a4ca68-2fd8-4ea3-8a4f-5b0bb61e8277",
+     "derivatives": []
+    },
+    {
+     "modelId": "g515_ls_tkl_ext1",
+     "slotPrefix": "g515lstkl",
+     "displayName": "G515 LIGHTSPEED TKL",
+     "extendedDisplayName": "G515 LIGHTSPEED TKL Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/30a4ca68-2fd8-4ea3-8a4f-5b0bb61e8277",
+     "derivatives": []
+    },
+    {
+     "modelId": "yeti_gx",
+     "slotPrefix": "yeti-gx",
+     "displayName": "Yeti GX",
+     "extendedDisplayName": "Yeti GX",
+     "type": "MICROPHONE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/a1c5b245-49d4-4722-bb68-9a7c55c06b4e",
+     "derivatives": []
+    },
+    {
+     "modelId": "yeti_gx_white",
+     "slotPrefix": "yeti-gx",
+     "displayName": "Yeti GX",
+     "extendedDisplayName": "Yeti GX",
+     "type": "MICROPHONE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/b2420b07-25a6-4b9f-8742-5d0c5c4a90f2",
+     "derivatives": []
+    },
+    {
+     "modelId": "brio_700",
+     "slotPrefix": "brio-700",
+     "displayName": "MX Brio",
+     "extendedDisplayName": "Logi MX Brio 700",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/00f89eaa-95dc-46fb-96e2-fdad1b94d042",
+     "derivatives": []
+    },
+    {
+     "modelId": "brio_700_ext2",
+     "slotPrefix": "brio-700",
+     "displayName": "MX Brio",
+     "extendedDisplayName": "Logi MX Brio 700",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/db621536-d4ab-43f1-9348-cd4cf74e43fd",
+     "derivatives": []
+    },
+    {
+     "modelId": "brio_700_ext7",
+     "slotPrefix": "brio-700",
+     "displayName": "MX Brio",
+     "extendedDisplayName": "Logi MX Brio 700",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/d93bdd40-4f6a-4cde-807f-78c0f7c682fb",
+     "derivatives": []
+    },
+    {
+     "modelId": "brio_705",
+     "slotPrefix": "brio-705",
+     "displayName": "MX Brio 705",
+     "extendedDisplayName": "Logi BRIO 705",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/aa1287f8-86cb-4c23-92d1-7eb0ba938095",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_x_ls",
+     "slotPrefix": "g915xls",
+     "displayName": "G915 X LIGHTSPEED",
+     "extendedDisplayName": "G915 X Lightspeed Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4ed56f49-8e97-4841-86c6-29f0984bae57",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_x_ls_ext1",
+     "slotPrefix": "g915xls",
+     "displayName": "G915 X LIGHTSPEED",
+     "extendedDisplayName": "G915 X Lightspeed Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/9cb9029b-0d0a-49a6-abaa-e0b0ede78335",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_x_ls_ext1",
+     "slotPrefix": "g915xls",
+     "displayName": "G915 X LIGHTSPEED",
+     "extendedDisplayName": "G915 X Lightspeed Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/9cb9029b-0d0a-49a6-abaa-e0b0ede78335",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_x_ls_ext1",
+     "slotPrefix": "g915xls",
+     "displayName": "G915 X LIGHTSPEED",
+     "extendedDisplayName": "G915 X Lightspeed Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/9cb9029b-0d0a-49a6-abaa-e0b0ede78335",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_x_ls_ext1",
+     "slotPrefix": "g915xls",
+     "displayName": "G915 X LIGHTSPEED",
+     "extendedDisplayName": "G915 X Lightspeed Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/9cb9029b-0d0a-49a6-abaa-e0b0ede78335",
+     "derivatives": []
+    },
+    {
+     "modelId": "g515_tkl",
+     "slotPrefix": "g515tkl",
+     "displayName": "G515 TKL",
+     "extendedDisplayName": "G515 TKL Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/7feb8ef7-414c-4eee-868a-37ac92187953",
+     "derivatives": []
+    },
+    {
+     "modelId": "g515_tkl_ext1",
+     "slotPrefix": "g515tkl",
+     "displayName": "G515 TKL",
+     "extendedDisplayName": "G515 TKL Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/40d0a441-9cb3-428d-a038-e18558db2cb6",
+     "derivatives": []
+    },
+    {
+     "modelId": "g515_tkl_ext1",
+     "slotPrefix": "g515tkl",
+     "displayName": "G515 TKL",
+     "extendedDisplayName": "G515 TKL Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/40d0a441-9cb3-428d-a038-e18558db2cb6",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_x_ls_tkl",
+     "slotPrefix": "g915xlstkl",
+     "displayName": "G915 X LIGHTSPEED TKL",
+     "extendedDisplayName": "G915 X Lightspeed TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/7843a2af-0b1e-44e1-9dba-acd639b67505",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_x_ls_tkl_ext1",
+     "slotPrefix": "g915xlstkl",
+     "displayName": "G915 X LIGHTSPEED TKL",
+     "extendedDisplayName": "G915 X Lightspeed TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/3117a894-0af0-4b27-a7d9-84cce8d9e7a4",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_x_ls_tkl_ext1",
+     "slotPrefix": "g915xlstkl",
+     "displayName": "G915 X LIGHTSPEED TKL",
+     "extendedDisplayName": "G915 X Lightspeed TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/3117a894-0af0-4b27-a7d9-84cce8d9e7a4",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_x_ls_tkl_ext1",
+     "slotPrefix": "g915xlstkl",
+     "displayName": "G915 X LIGHTSPEED TKL",
+     "extendedDisplayName": "G915 X Lightspeed TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/3117a894-0af0-4b27-a7d9-84cce8d9e7a4",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_x_ls_tkl_ext1",
+     "slotPrefix": "g915xlstkl",
+     "displayName": "G915 X LIGHTSPEED TKL",
+     "extendedDisplayName": "G915 X Lightspeed TKL Wireless RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/3117a894-0af0-4b27-a7d9-84cce8d9e7a4",
+     "derivatives": []
+    },
+    {
+     "modelId": "a50",
+     "slotPrefix": "a50",
+     "displayName": "A50",
+     "extendedDisplayName": "A50 Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "pipeline://core_assets/thumbnails/fd7303e4-c845-4854-827b-9055e78e45df",
+     "derivatives": []
+    },
+    {
+     "modelId": "a50_white",
+     "slotPrefix": "a50",
+     "displayName": "A50",
+     "extendedDisplayName": "A50 Gaming Headset",
+     "type": "HEADSET",
+     "thumbnail": "pipeline://core_assets/thumbnails/fd7303e4-c845-4854-827b-9055e78e45df",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_tkl_rapid",
+     "slotPrefix": "proxtklrapid",
+     "displayName": "PRO X TKL RAPID",
+     "extendedDisplayName": "PRO X TKL Rapid Analog Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/f4740307-00ec-4b32-a34b-91a9aa979972",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_tkl_rapid_ext1",
+     "slotPrefix": "proxtklrapid",
+     "displayName": "PRO X TKL RAPID",
+     "extendedDisplayName": "PRO X TKL Rapid Analog Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/92b18ba3-1f57-4abe-819d-ea59a44b1c23",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_tkl_rapid_ext2",
+     "slotPrefix": "proxtklrapid",
+     "displayName": "PRO X TKL RAPID",
+     "extendedDisplayName": "PRO X TKL Rapid Analog Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/8e4dc83b-221d-430a-ba52-430cc32f9e16",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_tkl_rapid_ext1",
+     "slotPrefix": "proxtklrapid",
+     "displayName": "PRO X TKL RAPID",
+     "extendedDisplayName": "PRO X TKL Rapid Analog Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/92b18ba3-1f57-4abe-819d-ea59a44b1c23",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_tkl_rapid_ext2",
+     "slotPrefix": "proxtklrapid",
+     "displayName": "PRO X TKL RAPID",
+     "extendedDisplayName": "PRO X TKL Rapid Analog Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/8e4dc83b-221d-430a-ba52-430cc32f9e16",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_2_wireless_mouse",
+     "slotPrefix": "pro2wirelessmouse",
+     "displayName": "PRO 2 LIGHTSPEED",
+     "extendedDisplayName": "PRO 2 Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/76d76d48-ed8b-4d2c-ad60-5f1434c95c83",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_2_wireless_mouse_ext1",
+     "slotPrefix": "pro2wirelessmouse",
+     "displayName": "PRO 2 LIGHTSPEED",
+     "extendedDisplayName": "PRO 2 Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/e0e17af8-eae0-443f-808e-46c6746d2ee8",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_2_wireless_mouse_ext2",
+     "slotPrefix": "pro2wirelessmouse",
+     "displayName": "PRO 2 LIGHTSPEED",
+     "extendedDisplayName": "PRO 2 Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/d4f32743-afa5-444a-a165-bd7ebe67bfa5",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_2_wireless_mouse_ext1",
+     "slotPrefix": "pro2wirelessmouse",
+     "displayName": "PRO 2 LIGHTSPEED",
+     "extendedDisplayName": "PRO 2 Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/e0e17af8-eae0-443f-808e-46c6746d2ee8",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_2_wireless_mouse_ext2",
+     "slotPrefix": "pro2wirelessmouse",
+     "displayName": "PRO 2 LIGHTSPEED",
+     "extendedDisplayName": "PRO 2 Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/d4f32743-afa5-444a-a165-bd7ebe67bfa5",
+     "derivatives": []
+    },
+    {
+     "modelId": "g915_x",
+     "slotPrefix": "g915x",
+     "displayName": "G915 X",
+     "extendedDisplayName": "G915 X RGB Mechanical Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/52880a0f-51c5-446d-a72c-15add1117b4a",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_r_wireless_mouse",
+     "slotPrefix": "proxrwirelessmouse",
+     "displayName": "PRO X SUPERLIGHT 2 DEX",
+     "extendedDisplayName": "PRO X SUPERLIGHT 2 DEX Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/21f254b7-f7a8-4088-a5c8-37e35ca10d07",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_r_wireless_mouse_ext1",
+     "slotPrefix": "proxrwirelessmouse",
+     "displayName": "PRO X SUPERLIGHT 2 DEX",
+     "extendedDisplayName": "PRO X SUPERLIGHT 2 DEX Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/41ca1daa-ba07-4654-b565-f72989d060e4",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_r_wireless_mouse_ext2",
+     "slotPrefix": "proxrwirelessmouse",
+     "displayName": "PRO X SUPERLIGHT 2 DEX",
+     "extendedDisplayName": "PRO X SUPERLIGHT 2 DEX Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4fd5d4b9-c2a7-4483-afa8-c821c487d08b",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_r_wireless_mouse_ext1",
+     "slotPrefix": "proxrwirelessmouse",
+     "displayName": "PRO X SUPERLIGHT 2 DEX",
+     "extendedDisplayName": "PRO X SUPERLIGHT 2 DEX Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/41ca1daa-ba07-4654-b565-f72989d060e4",
+     "derivatives": []
+    },
+    {
+     "modelId": "pro_x_r_wireless_mouse_ext2",
+     "slotPrefix": "proxrwirelessmouse",
+     "displayName": "PRO X SUPERLIGHT 2 DEX",
+     "extendedDisplayName": "PRO X SUPERLIGHT 2 DEX Wireless Mouse",
+     "type": "MOUSE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4fd5d4b9-c2a7-4483-afa8-c821c487d08b",
+     "derivatives": []
+    },
+    {
+     "modelId": "g517_ls_tkl",
+     "slotPrefix": "g517lstkl",
+     "displayName": "G517 LIGHTSPEED TKL",
+     "extendedDisplayName": "G517 Lightspeed TKL Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/79c2a037-84d6-4c4e-8f0a-d32098811b0e",
+     "derivatives": []
+    },
+    {
+     "modelId": "g517_ls_tkl_ext1",
+     "slotPrefix": "g517lstkl",
+     "displayName": "G517 LIGHTSPEED TKL",
+     "extendedDisplayName": "G517 Lightspeed TKL Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/cd3f0f52-0fdf-4872-b92b-ed781f995589",
+     "derivatives": []
+    },
+    {
+     "modelId": "g517_ls_tkl_ext2",
+     "slotPrefix": "g517lstkl",
+     "displayName": "G517",
+     "extendedDisplayName": "G517 Lightspeed TKL Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/232ec1cc-4b33-4c10-837e-d7d8db97a76e",
+     "derivatives": []
+    },
+    {
+     "modelId": "g517_ls_tkl_ext1",
+     "slotPrefix": "g517lstkl",
+     "displayName": "G517 LIGHTSPEED TKL",
+     "extendedDisplayName": "G517 Lightspeed TKL Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/cd3f0f52-0fdf-4872-b92b-ed781f995589",
+     "derivatives": []
+    },
+    {
+     "modelId": "g517_ls_tkl_ext2",
+     "slotPrefix": "g517lstkl",
+     "displayName": "G517",
+     "extendedDisplayName": "G517 Lightspeed TKL Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/232ec1cc-4b33-4c10-837e-d7d8db97a76e",
+     "derivatives": []
+    },
+    {
+     "modelId": "g517_ls_tkl_ext1",
+     "slotPrefix": "g517lstkl",
+     "displayName": "G517 LIGHTSPEED TKL",
+     "extendedDisplayName": "G517 Lightspeed TKL Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/cd3f0f52-0fdf-4872-b92b-ed781f995589",
+     "derivatives": []
+    },
+    {
+     "modelId": "g517_ls_tkl_ext2",
+     "slotPrefix": "g517lstkl",
+     "displayName": "G517",
+     "extendedDisplayName": "G517 Lightspeed TKL Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/232ec1cc-4b33-4c10-837e-d7d8db97a76e",
+     "derivatives": []
+    },
+    {
+     "modelId": "g517_ls_tkl_ext1",
+     "slotPrefix": "g517lstkl",
+     "displayName": "G517 LIGHTSPEED TKL",
+     "extendedDisplayName": "G517 Lightspeed TKL Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/cd3f0f52-0fdf-4872-b92b-ed781f995589",
+     "derivatives": []
+    },
+    {
+     "modelId": "g517_ls_tkl_ext2",
+     "slotPrefix": "g517lstkl",
+     "displayName": "G517",
+     "extendedDisplayName": "G517 Lightspeed TKL Wireless Gaming Keyboard",
+     "type": "KEYBOARD",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/232ec1cc-4b33-4c10-837e-d7d8db97a76e",
+     "derivatives": []
+    },
+    {
+     "modelId": "reach",
+     "slotPrefix": "reach",
+     "displayName": "Reach (StreamCam)",
+     "extendedDisplayName": "Logi Reach",
+     "type": "CAMERA",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/fa3e3a7b-6acf-4157-9fc9-f466456c9750",
+     "derivatives": []
+    },
+    {
+     "modelId": "rs_shifter_handbrake",
+     "slotPrefix": "rs-shifter-handbrake",
+     "displayName": "RS SHIFTER & HANDBRAKE",
+     "extendedDisplayName": "RS SHIFTER & HANDBRAKE",
+     "type": "RS_SHIFTER_HANDBRAKE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/7F6BD135-2A7D-47B5-8AD2-3CD3A1286859",
+     "derivatives": []
+    },
+    {
+     "modelId": "g29",
+     "slotPrefix": "g29",
+     "displayName": "G29",
+     "extendedDisplayName": "G29 Driving Force Racing Wheel",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g29.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g920",
+     "slotPrefix": "g920",
+     "displayName": "G920",
+     "extendedDisplayName": "G920 Driving Force Racing Wheel",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g920.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g923",
+     "slotPrefix": "g923",
+     "displayName": "G923",
+     "extendedDisplayName": "G923 Racing Wheel for XBox One and PC",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g923_xbox.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g923_xbox",
+     "slotPrefix": "g923",
+     "displayName": "G923",
+     "extendedDisplayName": "G923 Racing Wheel for XBox One and PC",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g923_xbox.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g923_pc",
+     "slotPrefix": "g923",
+     "displayName": "G923",
+     "extendedDisplayName": "G923 Racing Wheel for PC",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g923_pc.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "g923_ps4",
+     "slotPrefix": "g923-ps4",
+     "displayName": "G923",
+     "extendedDisplayName": "G923 Racing Wheel for PlayStation 4 and PC",
+     "type": "STEERING_WHEEL",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g923_ps4.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "yeti_x",
+     "slotPrefix": "yetix",
+     "displayName": "Yeti X",
+     "extendedDisplayName": "Yeti X",
+     "type": "MICROPHONE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/yetix.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "yeti_x_wow",
+     "slotPrefix": "yetix-wow",
+     "displayName": "Yeti X WoW® Edition",
+     "extendedDisplayName": "Yeti X WoW® Edition",
+     "type": "MICROPHONE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/yetix_wow.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "yeti_classic",
+     "slotPrefix": "yeti-classic",
+     "displayName": "Yeti",
+     "extendedDisplayName": "Yeti",
+     "type": "MICROPHONE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/yeti_classic.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "yeti_nano",
+     "slotPrefix": "yeti-nano",
+     "displayName": "Yeti Nano",
+     "extendedDisplayName": "Yeti Nano",
+     "type": "MICROPHONE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/yeti_nano.png",
+     "derivatives": []
+    },
+    {
+     "modelId": "yeti_original_nano",
+     "slotPrefix": "yeti-original-nano",
+     "displayName": "Yeti Nano",
+     "extendedDisplayName": "Yeti Nano",
+     "type": "MICROPHONE",
+     "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/yeti_nano.png",
+     "derivatives": []
+    }
+   ]
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

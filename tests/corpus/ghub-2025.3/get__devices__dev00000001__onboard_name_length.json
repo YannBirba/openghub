@@ -1,0 +1,27 @@
+{
+ "id": "get__devices__dev00000001__onboard_name_length",
+ "category": "devices",
+ "kind": "read",
+ "description": "GET /devices/%(id)s/onboard_name_length",
+ "template": "/devices/%(id)s/onboard_name_length",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/devices/dev00000001/onboard_name_length",
+  "msgId": "67"
+ },
+ "response": {
+  "msgId": "67",
+  "verb": "GET",
+  "path": "/devices/dev00000001/onboard_name_length",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/devices/dev00000001/onboard_name_length' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

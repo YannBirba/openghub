@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__input__mstate__changed",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /input/mstate/changed acknowledgement",
+ "template": "/input/mstate/changed",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/input/mstate/changed",
+  "msgId": "241"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

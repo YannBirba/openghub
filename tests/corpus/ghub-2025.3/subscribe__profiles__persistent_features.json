@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__profiles__persistent_features",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /profiles/persistent_features acknowledgement",
+ "template": "/profiles/persistent_features",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/profiles/persistent_features",
+  "msgId": "274"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__audio__dev00000000__headset_tones",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /audio/%(id)s/headset_tones acknowledgement",
+ "template": "/audio/%(id)s/headset_tones",
+ "device": "dev00000000",
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/audio/dev00000000/headset_tones",
+  "msgId": "342"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

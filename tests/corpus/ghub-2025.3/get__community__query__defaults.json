@@ -1,0 +1,134 @@
+{
+ "id": "get__community__query__defaults",
+ "category": "community",
+ "kind": "read",
+ "description": "GET /community/query/defaults",
+ "template": "/community/query/defaults",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/community/query/defaults",
+  "msgId": "55"
+ },
+ "response": {
+  "msgId": "55",
+  "verb": "GET",
+  "path": "/community/query/defaults",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.community.QueryDefaults",
+   "queries": [
+    {
+     "search": "",
+     "categories": [
+      "PROFILE"
+     ],
+     "tags": [],
+     "applicationId": "",
+     "entityId": "",
+     "promoTags": [],
+     "page": 0,
+     "itemsPerPage": 0,
+     "sortBy": "MOST_RECENT",
+     "context": "",
+     "name": "",
+     "hiddenTags": [],
+     "systemTags": []
+    },
+    {
+     "search": "Overwatch",
+     "categories": [
+      "PROFILE"
+     ],
+     "tags": [],
+     "applicationId": "",
+     "entityId": "",
+     "promoTags": [],
+     "page": 0,
+     "itemsPerPage": 0,
+     "sortBy": "MOST_POPULAR",
+     "context": "",
+     "name": "",
+     "hiddenTags": [],
+     "systemTags": []
+    },
+    {
+     "search": "",
+     "categories": [
+      "LIGHTING_EFFECT"
+     ],
+     "tags": [],
+     "applicationId": "",
+     "entityId": "",
+     "promoTags": [],
+     "page": 0,
+     "itemsPerPage": 0,
+     "sortBy": "MOST_RECENT",
+     "context": "",
+     "name": "",
+     "hiddenTags": [],
+     "systemTags": []
+    },
+    {
+     "search": "",
+     "categories": [
+      "AUDIO_EQ"
+     ],
+     "tags": [],
+     "applicationId": "",
+     "entityId": "",
+     "promoTags": [],
+     "page": 0,
+     "itemsPerPage": 0,
+     "sortBy": "MOST_RECENT",
+     "context": "",
+     "name": "",
+     "hiddenTags": [],
+     "systemTags": []
+    },
+    {
+     "search": "",
+     "categories": [
+      "AUDIO_VOICE"
+     ],
+     "tags": [],
+     "applicationId": "",
+     "entityId": "",
+     "promoTags": [],
+     "page": 0,
+     "itemsPerPage": 0,
+     "sortBy": "MOST_RECENT",
+     "context": "",
+     "name": "",
+     "hiddenTags": [],
+     "systemTags": []
+    },
+    {
+     "search": "",
+     "categories": [
+      "AUDIO_EQ_UNIFIED"
+     ],
+     "tags": [],
+     "applicationId": "",
+     "entityId": "",
+     "promoTags": [],
+     "page": 0,
+     "itemsPerPage": 0,
+     "sortBy": "MOST_RECENT",
+     "context": "",
+     "name": "",
+     "hiddenTags": [],
+     "systemTags": []
+    }
+   ]
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

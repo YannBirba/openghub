@@ -1,0 +1,33 @@
+{
+ "id": "get__crash_reporting__status",
+ "category": "crash_reporting",
+ "kind": "read",
+ "description": "GET /crash_reporting/status",
+ "template": "/crash_reporting/status",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/crash_reporting/status",
+  "msgId": "59"
+ },
+ "response": {
+  "msgId": "59",
+  "verb": "GET",
+  "path": "/crash_reporting/status",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.crash_reporting.Status",
+   "enabled": false,
+   "userPrompted": true,
+   "versionNumber": "2020.03"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

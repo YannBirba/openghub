@@ -1,0 +1,27 @@
+{
+ "id": "get__audio__dev00000001__centurion__volume",
+ "category": "audio",
+ "kind": "read",
+ "description": "GET /audio/%(id)s/centurion/volume",
+ "template": "/audio/%(id)s/centurion/volume",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/audio/dev00000001/centurion/volume",
+  "msgId": "15"
+ },
+ "response": {
+  "msgId": "15",
+  "verb": "GET",
+  "path": "/audio/dev00000001/centurion/volume",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/audio/dev00000001/centurion/volume' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

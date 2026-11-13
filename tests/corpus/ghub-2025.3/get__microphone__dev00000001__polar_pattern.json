@@ -1,0 +1,27 @@
+{
+ "id": "get__microphone__dev00000001__polar_pattern",
+ "category": "microphone",
+ "kind": "read",
+ "description": "GET /microphone/%(id)s/polar_pattern",
+ "template": "/microphone/%(id)s/polar_pattern",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/microphone/dev00000001/polar_pattern",
+  "msgId": "148"
+ },
+ "response": {
+  "msgId": "148",
+  "verb": "GET",
+  "path": "/microphone/dev00000001/polar_pattern",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/microphone/dev00000001/polar_pattern' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

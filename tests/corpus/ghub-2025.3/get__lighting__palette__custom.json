@@ -1,0 +1,30 @@
+{
+ "id": "get__lighting__palette__custom",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/palette/custom",
+ "template": "/lighting/palette/custom",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/palette/custom",
+  "msgId": "134"
+ },
+ "response": {
+  "msgId": "134",
+  "verb": "GET",
+  "path": "/lighting/palette/custom",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.lighting_support.Color.Palette"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

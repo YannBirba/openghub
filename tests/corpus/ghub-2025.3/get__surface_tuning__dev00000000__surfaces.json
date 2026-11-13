@@ -1,0 +1,27 @@
+{
+ "id": "get__surface_tuning__dev00000000__surfaces",
+ "category": "surface_tuning",
+ "kind": "read",
+ "description": "GET /surface_tuning/%(id)s/surfaces",
+ "template": "/surface_tuning/%(id)s/surfaces",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/surface_tuning/dev00000000/surfaces",
+  "msgId": "188"
+ },
+ "response": {
+  "msgId": "188",
+  "verb": "GET",
+  "path": "/surface_tuning/dev00000000/surfaces",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/surface_tuning/dev00000000/surfaces' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

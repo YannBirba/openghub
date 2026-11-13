@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__mouse__dev00000000__mode_status",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /mouse/%(id)s/mode_status acknowledgement",
+ "template": "/mouse/%(id)s/mode_status",
+ "device": "dev00000000",
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/mouse/dev00000000/mode_status",
+  "msgId": "264"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "id": "err__get-subscribe-only__devices__driver_info",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "GET on SUBSCRIBE-only /devices/driver_info",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/devices/driver_info",
+  "msgId": "324"
+ },
+ "response": {
+  "msgId": "324",
+  "verb": "GET",
+  "path": "/devices/driver_info",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "no handler for 'GET /devices/driver_info'."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__receivers__state__changed",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /receivers/state/changed acknowledgement",
+ "template": "/receivers/state/changed",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/receivers/state/changed",
+  "msgId": "405"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

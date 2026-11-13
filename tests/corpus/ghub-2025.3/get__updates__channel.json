@@ -1,0 +1,33 @@
+{
+ "id": "get__updates__channel",
+ "category": "updates",
+ "kind": "read",
+ "description": "GET /updates/channel",
+ "template": "/updates/channel",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/updates/channel",
+  "msgId": "194"
+ },
+ "response": {
+  "msgId": "194",
+  "verb": "GET",
+  "path": "/updates/channel",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.updates.Channel",
+   "pipelineHost": "https://updates.ghub.logitechg.com",
+   "name": "public",
+   "accessGroups": []
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

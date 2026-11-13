@@ -1,0 +1,48 @@
+{
+ "id": "get__lighting__palette__gsignature",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/palette/gsignature",
+ "template": "/lighting/palette/gsignature",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/palette/gsignature",
+  "msgId": "135"
+ },
+ "response": {
+  "msgId": "135",
+  "verb": "GET",
+  "path": "/lighting/palette/gsignature",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.lighting_support.Color.Palette",
+   "colors": [
+    {
+     "tag": "",
+     "hex": "#FF009E"
+    },
+    {
+     "tag": "",
+     "hex": "#0BC7FD"
+    },
+    {
+     "tag": "",
+     "hex": "#FD89A9"
+    },
+    {
+     "tag": "",
+     "hex": "#83E6EB"
+    }
+   ]
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

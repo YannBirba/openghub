@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__lighting__effect__delete",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /lighting/effect/delete acknowledgement",
+ "template": "/lighting/effect/delete",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/lighting/effect/delete",
+  "msgId": "249"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

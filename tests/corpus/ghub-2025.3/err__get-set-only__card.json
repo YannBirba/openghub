@@ -1,0 +1,27 @@
+{
+ "id": "err__get-set-only__card",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "GET on SET-only /card",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/card",
+  "msgId": "325"
+ },
+ "response": {
+  "msgId": "325",
+  "verb": "GET",
+  "path": "/card",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Wrong payload format!"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

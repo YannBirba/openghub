@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__updates__periodic_check",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /updates/periodic_check acknowledgement",
+ "template": "/updates/periodic_check",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/updates/periodic_check",
+  "msgId": "285"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

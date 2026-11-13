@@ -1,0 +1,27 @@
+{
+ "id": "get__lighting__effect__info",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/effect/info",
+ "template": "/lighting/effect/info",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/effect/info",
+  "msgId": "129"
+ },
+ "response": {
+  "msgId": "129",
+  "verb": "GET",
+  "path": "/lighting/effect/info",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Wrong payload format!"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

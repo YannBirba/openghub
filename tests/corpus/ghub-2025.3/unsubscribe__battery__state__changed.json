@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__battery__state__changed",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /battery/state/changed acknowledgement",
+ "template": "/battery/state/changed",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/battery/state/changed",
+  "msgId": "349"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

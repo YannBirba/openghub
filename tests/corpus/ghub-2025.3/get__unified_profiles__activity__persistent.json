@@ -1,0 +1,27 @@
+{
+ "id": "get__unified_profiles__activity__persistent",
+ "category": "unified_profiles",
+ "kind": "read",
+ "description": "GET /unified_profiles/activity/persistent",
+ "template": "/unified_profiles/activity/persistent",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/unified_profiles/activity/persistent",
+  "msgId": "192"
+ },
+ "response": {
+  "msgId": "192",
+  "verb": "GET",
+  "path": "/unified_profiles/activity/persistent",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/unified_profiles/activity/persistent' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

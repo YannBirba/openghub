@@ -1,0 +1,18 @@
+{
+ "id": "err__subscribe-get-only__ogh__does__not__exist",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "SUBSCRIBE on GET-only /ogh/does/not/exist",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/ogh/does/not/exist",
+  "msgId": "318"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

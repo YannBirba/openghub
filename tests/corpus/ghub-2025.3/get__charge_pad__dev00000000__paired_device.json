@@ -1,0 +1,27 @@
+{
+ "id": "get__charge_pad__dev00000000__paired_device",
+ "category": "charge_pad",
+ "kind": "read",
+ "description": "GET /charge_pad/%(id)s/paired_device",
+ "template": "/charge_pad/%(id)s/paired_device",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/charge_pad/dev00000000/paired_device",
+  "msgId": "53"
+ },
+ "response": {
+  "msgId": "53",
+  "verb": "GET",
+  "path": "/charge_pad/dev00000000/paired_device",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/charge_pad/dev00000000/paired_device' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

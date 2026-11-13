@@ -1,0 +1,27 @@
+{
+ "id": "get__battery__dev00000001__state",
+ "category": "battery",
+ "kind": "read",
+ "description": "GET /battery/%(id)s/state",
+ "template": "/battery/%(id)s/state",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/battery/dev00000001/state",
+  "msgId": "48"
+ },
+ "response": {
+  "msgId": "48",
+  "verb": "GET",
+  "path": "/battery/dev00000001/state",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/battery/dev00000001/state' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

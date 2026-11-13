@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__unified_profiles__activities",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /unified_profiles/activities acknowledgement",
+ "template": "/unified_profiles/activities",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/unified_profiles/activities",
+  "msgId": "282"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

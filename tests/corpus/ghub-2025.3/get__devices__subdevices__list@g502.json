@@ -1,0 +1,33 @@
+{
+ "id": "get__devices__subdevices__list@g502",
+ "category": "devices",
+ "kind": "read-variant",
+ "description": "GET /devices/subdevices/list with the payload the UI sends (g502)",
+ "template": "/devices/subdevices/list",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/devices/subdevices/list",
+  "payload": {
+   "id": "dev00000000"
+  },
+  "msgId": "78"
+ },
+ "response": {
+  "msgId": "78",
+  "verb": "GET",
+  "path": "/devices/subdevices/list",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.devices.Subdevice.List"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

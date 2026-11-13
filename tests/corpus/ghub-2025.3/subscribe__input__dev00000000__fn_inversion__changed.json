@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__input__dev00000000__fn_inversion__changed",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /input/%(id)s/fn_inversion/changed acknowledgement",
+ "template": "/input/%(id)s/fn_inversion/changed",
+ "device": "dev00000000",
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/input/dev00000000/fn_inversion/changed",
+  "msgId": "240"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

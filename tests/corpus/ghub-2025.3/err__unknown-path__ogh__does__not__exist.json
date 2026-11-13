@@ -1,0 +1,27 @@
+{
+ "id": "err__unknown-path__ogh__does__not__exist",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "GET on an unknown path '/ogh/does/not/exist'",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/ogh/does/not/exist",
+  "msgId": "291"
+ },
+ "response": {
+  "msgId": "291",
+  "verb": "GET",
+  "path": "/ogh/does/not/exist",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/ogh/does/not/exist' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

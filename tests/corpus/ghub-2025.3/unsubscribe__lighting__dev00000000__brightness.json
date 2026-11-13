@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__lighting__dev00000000__brightness",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /lighting/%(id)s/brightness acknowledgement",
+ "template": "/lighting/%(id)s/brightness",
+ "device": "dev00000000",
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/lighting/dev00000000/brightness",
+  "msgId": "372"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

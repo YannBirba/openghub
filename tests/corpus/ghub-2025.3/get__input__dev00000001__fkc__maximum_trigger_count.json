@@ -1,0 +1,27 @@
+{
+ "id": "get__input__dev00000001__fkc__maximum_trigger_count",
+ "category": "input",
+ "kind": "read",
+ "description": "GET /input/%(id)s/fkc/maximum_trigger_count",
+ "template": "/input/%(id)s/fkc/maximum_trigger_count",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/input/dev00000001/fkc/maximum_trigger_count",
+  "msgId": "97"
+ },
+ "response": {
+  "msgId": "97",
+  "verb": "GET",
+  "path": "/input/dev00000001/fkc/maximum_trigger_count",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/input/dev00000001/fkc/maximum_trigger_count' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

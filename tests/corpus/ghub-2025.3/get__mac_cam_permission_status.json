@@ -1,0 +1,27 @@
+{
+ "id": "get__mac_cam_permission_status",
+ "category": "mac_cam_permission_status",
+ "kind": "read",
+ "description": "GET /mac_cam_permission_status",
+ "template": "/mac_cam_permission_status",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/mac_cam_permission_status",
+  "msgId": "142"
+ },
+ "response": {
+  "msgId": "142",
+  "verb": "GET",
+  "path": "/mac_cam_permission_status",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/mac_cam_permission_status' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

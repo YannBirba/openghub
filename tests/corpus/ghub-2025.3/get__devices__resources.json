@@ -1,0 +1,27 @@
+{
+ "id": "get__devices__resources",
+ "category": "devices",
+ "kind": "read",
+ "description": "GET /devices/resources",
+ "template": "/devices/resources",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/devices/resources",
+  "msgId": "74"
+ },
+ "response": {
+  "msgId": "74",
+  "verb": "GET",
+  "path": "/devices/resources",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Invalid payload"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

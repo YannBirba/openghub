@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__audio__dev00000000__centurion__volume",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /audio/%(id)s/centurion/volume acknowledgement",
+ "template": "/audio/%(id)s/centurion/volume",
+ "device": "dev00000000",
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/audio/dev00000000/centurion/volume",
+  "msgId": "340"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

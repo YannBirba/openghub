@@ -1,0 +1,27 @@
+{
+ "id": "get__mouse__dev00000000__angle_snapping",
+ "category": "mouse",
+ "kind": "read",
+ "description": "GET /mouse/%(id)s/angle_snapping",
+ "template": "/mouse/%(id)s/angle_snapping",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/mouse/dev00000000/angle_snapping",
+  "msgId": "151"
+ },
+ "response": {
+  "msgId": "151",
+  "verb": "GET",
+  "path": "/mouse/dev00000000/angle_snapping",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/mouse/dev00000000/angle_snapping' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

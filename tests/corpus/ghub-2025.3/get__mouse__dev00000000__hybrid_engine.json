@@ -1,0 +1,27 @@
+{
+ "id": "get__mouse__dev00000000__hybrid_engine",
+ "category": "mouse",
+ "kind": "read",
+ "description": "GET /mouse/%(id)s/hybrid_engine",
+ "template": "/mouse/%(id)s/hybrid_engine",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/mouse/dev00000000/hybrid_engine",
+  "msgId": "159"
+ },
+ "response": {
+  "msgId": "159",
+  "verb": "GET",
+  "path": "/mouse/dev00000000/hybrid_engine",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/mouse/dev00000000/hybrid_engine' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "id": "err__unknown-device__mouse__dev99999999__info",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "GET /mouse/%(id)s/info with an unknown device id",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/mouse/dev99999999/info",
+  "msgId": "297"
+ },
+ "response": {
+  "msgId": "297",
+  "verb": "GET",
+  "path": "/mouse/dev99999999/info",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/mouse/dev99999999/info' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

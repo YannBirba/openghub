@@ -1,0 +1,27 @@
+{
+ "id": "get__macros__validate",
+ "category": "macros",
+ "kind": "read",
+ "description": "GET /macros/validate",
+ "template": "/macros/validate",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/macros/validate",
+  "msgId": "144"
+ },
+ "response": {
+  "msgId": "144",
+  "verb": "GET",
+  "path": "/macros/validate",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Wrong payload format!"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

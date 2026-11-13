@@ -1,0 +1,27 @@
+{
+ "id": "get__lighting__dev00000001__firmware__startup",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/%(id)s/firmware/startup",
+ "template": "/lighting/%(id)s/firmware/startup",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/dev00000001/firmware/startup",
+  "msgId": "118"
+ },
+ "response": {
+  "msgId": "118",
+  "verb": "GET",
+  "path": "/lighting/dev00000001/firmware/startup",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/lighting/dev00000001/firmware/startup' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

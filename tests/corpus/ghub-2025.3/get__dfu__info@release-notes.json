@@ -1,0 +1,65 @@
+{
+ "id": "get__dfu__info@release-notes",
+ "category": "dfu",
+ "kind": "read-variant",
+ "description": "GET /dfu/info with the payload the UI sends (release-notes)",
+ "template": "/dfu/info",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/dfu/info",
+  "payload": {
+   "includeReleaseNotes": true
+  },
+  "msgId": "81"
+ },
+ "response": {
+  "msgId": "81",
+  "verb": "GET",
+  "path": "/dfu/info",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.dfu.Info.Map",
+   "infoMap": {
+    "dev00000001": {
+     "entityId": "dev00000001",
+     "isReceiver": false,
+     "state": "STATE_NONE",
+     "isRequired": false,
+     "startBlocker": "BLOCKER_INVALID",
+     "startWarnings": [],
+     "version": "",
+     "isDismissed": false,
+     "releaseNotes": "",
+     "downloadUrl": "",
+     "dependencies": [],
+     "updates": [],
+     "entityVersion": ""
+    },
+    "dev00000000": {
+     "entityId": "dev00000000",
+     "isReceiver": false,
+     "state": "STATE_NONE",
+     "isRequired": false,
+     "startBlocker": "BLOCKER_INVALID",
+     "startWarnings": [],
+     "version": "",
+     "isDismissed": false,
+     "releaseNotes": "﻿<!-- G502 HERO -->\n<ul>\n    <li>Amélioration de l'algorithme anti-rebond de clic</li>\n</ul>",
+     "downloadUrl": "",
+     "dependencies": [],
+     "updates": [],
+     "entityVersion": ""
+    }
+   }
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

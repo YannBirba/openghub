@@ -1,0 +1,27 @@
+{
+ "id": "err__get-subscribe-only__cards__updated",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "GET on SUBSCRIBE-only /cards/updated",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/cards/updated",
+  "msgId": "321"
+ },
+ "response": {
+  "msgId": "321",
+  "verb": "GET",
+  "path": "/cards/updated",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "no handler for 'GET /cards/updated'."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

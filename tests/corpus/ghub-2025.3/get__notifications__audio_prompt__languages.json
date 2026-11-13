@@ -1,0 +1,40 @@
+{
+ "id": "get__notifications__audio_prompt__languages",
+ "category": "notifications",
+ "kind": "read",
+ "description": "GET /notifications/audio_prompt/languages",
+ "template": "/notifications/audio_prompt/languages",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/notifications/audio_prompt/languages",
+  "msgId": "165"
+ },
+ "response": {
+  "msgId": "165",
+  "verb": "GET",
+  "path": "/notifications/audio_prompt/languages",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.notifications.Audio.Languages",
+   "languageList": [
+    "ENGLISH_US",
+    "ENGLISH_UK",
+    "SPANISH_ES",
+    "GERMAN_DE",
+    "FRENCH_FR",
+    "JAPANESE_JP",
+    "KOREAN_KR",
+    "CHINESE_CN"
+   ]
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

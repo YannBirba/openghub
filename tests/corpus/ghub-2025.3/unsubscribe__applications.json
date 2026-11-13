@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__applications",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /applications acknowledgement",
+ "template": "/applications",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/applications",
+  "msgId": "336"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

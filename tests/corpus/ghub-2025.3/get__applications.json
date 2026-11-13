@@ -1,0 +1,3459 @@
+{
+ "id": "get__applications",
+ "category": "applications",
+ "kind": "read",
+ "description": "GET /applications",
+ "template": "/applications",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/applications",
+  "msgId": "5"
+ },
+ "response": {
+  "msgId": "5",
+  "verb": "GET",
+  "path": "/applications",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.applications.Applications",
+   "applications": [
+    {
+     "databaseId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+     "name": "Counter-Strike 2",
+     "bundleId": "",
+     "version": 2,
+     "installTime": "",
+     "lastRunTime": "20240309T224026.436239",
+     "applicationPath": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\",
+     "applicationFolder": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\",
+     "poster": "",
+     "background": "",
+     "themeMusic": "",
+     "processId": 13896,
+     "commandLine": "",
+     "applicationId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+     "commands": [
+      {
+       "name": "Toggle Inventory Display",
+       "category": "Interface",
+       "cardId": "197e22d4-097e-4294-a27c-c244218398bf"
+      },
+      {
+       "name": "Move Forward",
+       "category": "Movement",
+       "cardId": "a7f70e3a-22d3-40d8-9633-96e0a891c83f"
+      },
+      {
+       "name": "Move Backward",
+       "category": "Movement",
+       "cardId": "3871fae3-a266-4e52-9125-80c71448545f"
+      },
+      {
+       "name": "Strafe Left",
+       "category": "Movement",
+       "cardId": "0d13d5bb-02d8-4da1-8d1e-4866dadef6ef"
+      },
+      {
+       "name": "Strafe Right",
+       "category": "Movement",
+       "cardId": "352f2e44-1d38-403d-8a54-e743d5408e50"
+      },
+      {
+       "name": "Walk",
+       "category": "Movement",
+       "cardId": "be787072-5553-4570-908b-6fbf496702b8"
+      },
+      {
+       "name": "Jump",
+       "category": "Movement",
+       "cardId": "d58bbe84-039b-4408-88e6-f75098db685c"
+      },
+      {
+       "name": "Duck",
+       "category": "Movement",
+       "cardId": "dd0035a2-e474-45a7-a4c9-c47ffa546378"
+      },
+      {
+       "name": "Reload",
+       "category": "Weapons",
+       "cardId": "db6701f3-1102-44c4-b38c-ebfa16b71d51"
+      },
+      {
+       "name": "Drop Weapon",
+       "category": "Weapons",
+       "cardId": "db6d282e-9056-494c-bf18-5cac0063c9b6"
+      },
+      {
+       "name": "Use",
+       "category": "Skills",
+       "cardId": "5acae669-ecef-4250-a2ed-6a22b910f3dc"
+      },
+      {
+       "name": "Command Radio Message",
+       "category": "Comms",
+       "cardId": "7c95fca3-3b7b-479d-af50-0bb409f81315"
+      },
+      {
+       "name": "Standard Radio Message",
+       "category": "Comms",
+       "cardId": "21f4687b-382f-4ef2-8ace-abab2a0f5225"
+      },
+      {
+       "name": "Report Radio Message",
+       "category": "Comms",
+       "cardId": "1c76d797-7565-4ae9-b04c-5853b3e37040"
+      },
+      {
+       "name": "Team Message",
+       "category": "Comms",
+       "cardId": "b911b9d4-045a-44cb-98e3-71ca0fa58fae"
+      },
+      {
+       "name": "Chat Message",
+       "category": "Comms",
+       "cardId": "b44c4627-e1b2-48b8-ba78-4fccabb8efc3"
+      },
+      {
+       "name": "Use Mic",
+       "category": "Comms",
+       "cardId": "f01b9c35-6d0d-497b-b550-05f4ebf6a63c"
+      },
+      {
+       "name": "Buy Menu",
+       "category": "Interface",
+       "cardId": "697de3fe-684d-4c3f-918d-0bb19fcc50e4"
+      },
+      {
+       "name": "Autobuy",
+       "category": "Interface",
+       "cardId": "6627ef6c-53d3-4714-aa0f-6e9a060e331a"
+      },
+      {
+       "name": "Rebuy",
+       "category": "Interface",
+       "cardId": "35b206c9-234f-4ad1-b1fe-35bbe2173fa3"
+      },
+      {
+       "name": "Scoreboard",
+       "category": "Interface",
+       "cardId": "5e5028a0-7efe-4c2d-bf16-fc9d87d99ebf"
+      },
+      {
+       "name": "Primary Weapon",
+       "category": "Weapons",
+       "cardId": "fe5237d2-1fec-4732-9a93-539b842b7cfa"
+      },
+      {
+       "name": "Secondary",
+       "category": "Weapons",
+       "cardId": "c1da60b8-0525-419e-b9df-d746171778fa"
+      },
+      {
+       "name": "Knife",
+       "category": "Weapons",
+       "cardId": "4d5b7ee6-1ca1-47f3-9f1a-2ef0cf9b5ac2"
+      },
+      {
+       "name": "Cycle Grenades",
+       "category": "Weapons",
+       "cardId": "953e4ed4-2509-4bf3-be2c-6d9aa4149c2a"
+      },
+      {
+       "name": "Bomb",
+       "category": "Weapons",
+       "cardId": "a19f72ba-7670-4680-8a12-ee63935e9934"
+      },
+      {
+       "name": "HE Grenade",
+       "category": "Weapons",
+       "cardId": "10025b7d-e19f-4f06-b53a-7b0b79693e82"
+      },
+      {
+       "name": "Flashbang",
+       "category": "Weapons",
+       "cardId": "50394ed7-aa27-4e95-8e62-8db6b8adc84d"
+      },
+      {
+       "name": "Smoke Grenade",
+       "category": "Weapons",
+       "cardId": "61548365-b5aa-4729-bcbc-655181eef820"
+      },
+      {
+       "name": "Decoy Grenade",
+       "category": "Weapons",
+       "cardId": "63fa07f3-8959-4c5c-ae3e-7f4ccceb2f28"
+      },
+      {
+       "name": "Molotov Cocktail",
+       "category": "Weapons",
+       "cardId": "2f0ec9a8-be5b-459c-be3c-6489309a1388"
+      },
+      {
+       "name": "Choose Team",
+       "category": "Interface",
+       "cardId": "9cf282be-a4a4-415d-b64e-5e1bdc633d76"
+      },
+      {
+       "name": "Toggle Console",
+       "category": "Interface",
+       "cardId": "80c1b8f5-a4e0-4574-b573-ae4d03dce8c9"
+      }
+     ],
+     "categoryColors": [],
+     "isCustom": false,
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/counter_strike_2_poster.jpg",
+     "posterTitlePosition": "0",
+     "isDisabled": false,
+     "isInstalled": true,
+     "userPaths": [
+      "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\csgo.exe"
+     ],
+     "posterPath": ""
+    },
+    {
+     "databaseId": "420fd454-0c36-499d-bde4-146823b16147",
+     "name": "APPLICATION_NAME_DESKTOP",
+     "bundleId": "",
+     "version": 6,
+     "installTime": "",
+     "lastRunTime": "20231101T131935.670437",
+     "applicationPath": "",
+     "applicationFolder": "",
+     "poster": "",
+     "background": "",
+     "themeMusic": "",
+     "processId": 0,
+     "commandLine": "",
+     "applicationId": "420fd454-0c36-499d-bde4-146823b16147",
+     "commands": [
+      {
+       "name": "Cut",
+       "category": "Editing",
+       "cardId": "7208ddb0-c7dc-44e9-b226-f40fe29227e5"
+      },
+      {
+       "name": "Copy",
+       "category": "Editing",
+       "cardId": "1abc3b68-084a-43b4-8f10-6afcce76be3e"
+      },
+      {
+       "name": "Paste",
+       "category": "Editing",
+       "cardId": "7d0e2f2d-4577-4d98-8986-30cb3029477c"
+      },
+      {
+       "name": "Undo",
+       "category": "Editing",
+       "cardId": "00cb72f2-ee08-4255-82a8-b5b5c1d99559"
+      },
+      {
+       "name": "Redo",
+       "category": "Editing",
+       "cardId": "b37589d8-2582-414f-bf4f-515db9a907b7"
+      },
+      {
+       "name": "Select All",
+       "category": "Editing",
+       "cardId": "18352a9c-eaaf-43f5-a089-23dbfd5e4222"
+      },
+      {
+       "name": "Save",
+       "category": "Editing",
+       "cardId": "64de229c-8484-428d-b79c-1c40cbc208c4"
+      },
+      {
+       "name": "New",
+       "category": "Editing",
+       "cardId": "f393c6d8-7039-4810-82e2-65b132c59d63"
+      },
+      {
+       "name": "Open",
+       "category": "Editing",
+       "cardId": "4bedb599-0d84-409e-b7f2-a69bf867a5db"
+      },
+      {
+       "name": "New tab",
+       "category": "Editing",
+       "cardId": "40ddcfa2-3878-48d9-b7e6-d08ec3c4f2b6"
+      },
+      {
+       "name": "Close tab",
+       "category": "Editing",
+       "cardId": "0e8633ac-8590-47a6-b771-bda0957efa5a"
+      },
+      {
+       "name": "Zoom In",
+       "category": "Editing",
+       "cardId": "0c4928da-06e8-4223-86af-be384bbdb11c"
+      },
+      {
+       "name": "Zoom Out",
+       "category": "Editing",
+       "cardId": "365c6ce5-32c6-4b4f-8bba-570985e10d64"
+      },
+      {
+       "name": "Zoom Reset",
+       "category": "Editing",
+       "cardId": "d5b4ff48-035c-4fa0-afb2-3e5934877a1a"
+      },
+      {
+       "name": "Switch Between Apps",
+       "category": "Productivity",
+       "cardId": "c143290e-a685-4913-97ad-360b824e3cff"
+      },
+      {
+       "name": "Exit Active App",
+       "category": "Productivity",
+       "cardId": "d1e7d42e-b2fa-4242-a750-f8067c5d5239"
+      },
+      {
+       "name": "Cycle Through Apps",
+       "category": "Productivity",
+       "cardId": "1f84f5f2-8862-4d8d-8126-95ebd13c51f7"
+      },
+      {
+       "name": "Open Task Manager",
+       "category": "Productivity",
+       "cardId": "4484a948-0e19-4e80-9629-589b067fc9c1"
+      },
+      {
+       "name": "Open Start",
+       "category": "Productivity",
+       "cardId": "9cec4678-c707-4939-84f9-198c058fa4d1"
+      },
+      {
+       "name": "Lock PC",
+       "category": "Windows",
+       "cardId": "e72b35b4-2db0-4da2-967f-06343596aa58"
+      },
+      {
+       "name": "Hide/Show Desktop",
+       "category": "Windows",
+       "cardId": "231066b4-7737-4be0-ab51-7a105d6c9754"
+      },
+      {
+       "name": "Open Action Center",
+       "category": "Windows",
+       "cardId": "e3512136-0d6d-48e8-a5a9-0adb4287c6d2"
+      },
+      {
+       "name": "Set Focus in Notification Area",
+       "category": "Windows",
+       "cardId": "1bc8c963-5ea9-4db4-a689-5588d7474c03"
+      },
+      {
+       "name": "Open File Explorer",
+       "category": "Windows",
+       "cardId": "08ef26c8-9f0d-4793-9640-6690d2369ec9"
+      },
+      {
+       "name": "Open Windows Game Bar",
+       "category": "Windows",
+       "cardId": "08d28ff6-1e20-4e69-b255-b675f5554b6b"
+      },
+      {
+       "name": "Open Windows Setting",
+       "category": "Windows",
+       "cardId": "ee30742a-0444-4834-a935-d0dea51ee9fe"
+      },
+      {
+       "name": "Open Connect Quick Action",
+       "category": "Windows",
+       "cardId": "c5508533-2bd5-4521-8704-f4a4731aedef"
+      },
+      {
+       "name": "Minimize All Windows",
+       "category": "Windows",
+       "cardId": "25d62856-e9dc-457d-8806-a901707a9537"
+      },
+      {
+       "name": "Run dialog",
+       "category": "Windows",
+       "cardId": "42b5f08c-971b-456e-b7ce-80f04723b58e"
+      },
+      {
+       "name": "Open Search",
+       "category": "Windows",
+       "cardId": "895812dc-7c63-4032-bb40-a0852511d2f8"
+      },
+      {
+       "name": "Cycle Task Bar Apps",
+       "category": "Windows",
+       "cardId": "df1b0156-ad05-42e4-bc58-425fad59ae8f"
+      },
+      {
+       "name": "Open Ease of Access Center",
+       "category": "Windows",
+       "cardId": "271d5e31-1c1c-4c3b-af5d-1de5de0e4439"
+      },
+      {
+       "name": "Open Quick Links",
+       "category": "Windows",
+       "cardId": "83c6921e-d545-4512-999d-0a5669d31604"
+      },
+      {
+       "name": "Open Emoji Panel",
+       "category": "Windows",
+       "cardId": "affe7a2b-9196-4419-99fc-6f19bca5edbc"
+      },
+      {
+       "name": "Open Task View",
+       "category": "Windows",
+       "cardId": "5c100a87-2496-4c47-b7d8-13ccc8e6c77a"
+      },
+      {
+       "name": "Open Narrator",
+       "category": "Windows",
+       "cardId": "1dab40e9-e768-4191-9dcc-cd5792efebd2"
+      },
+      {
+       "name": "Open Magnifier",
+       "category": "Windows",
+       "cardId": "12193cda-dca1-452d-bf12-e5a7d4a74666"
+      },
+      {
+       "name": "Open Copilot",
+       "category": "Windows",
+       "cardId": "10303815-7b15-4440-a3fe-341fbb34e530"
+      },
+      {
+       "name": "Go Back",
+       "category": "Navigation",
+       "cardId": "e4cfd621-d460-4fc7-b640-0836c42b2ea6"
+      },
+      {
+       "name": "Go Forward",
+       "category": "Navigation",
+       "cardId": "d9c6c9e8-7a98-4cee-9836-a143de847176"
+      }
+     ],
+     "categoryColors": [
+      {
+       "tag": "Editing",
+       "hex": "#ff43ee"
+      },
+      {
+       "tag": "Productivity",
+       "hex": "#eeff43"
+      },
+      {
+       "tag": "Windows",
+       "hex": "#43eeff"
+      },
+      {
+       "tag": "Navigation",
+       "hex": "#ff4390"
+      },
+      {
+       "tag": "Editing",
+       "hex": "#ff43ee"
+      },
+      {
+       "tag": "Productivity",
+       "hex": "#eeff43"
+      },
+      {
+       "tag": "Windows",
+       "hex": "#43eeff"
+      },
+      {
+       "tag": "Navigation",
+       "hex": "#ff4390"
+      },
+      {
+       "tag": "Editing",
+       "hex": "#ff43ee"
+      },
+      {
+       "tag": "Productivity",
+       "hex": "#eeff43"
+      },
+      {
+       "tag": "Windows",
+       "hex": "#43eeff"
+      },
+      {
+       "tag": "Navigation",
+       "hex": "#ff4390"
+      }
+     ],
+     "isCustom": false,
+     "posterUrl": "",
+     "posterTitlePosition": "",
+     "isDisabled": false,
+     "isInstalled": false,
+     "userPaths": [],
+     "posterPath": ""
+    },
+    {
+     "databaseId": "16db3096-8f5d-4006-b844-4149838a61db",
+     "name": "Hogwarts Legacy",
+     "bundleId": "",
+     "version": 1,
+     "installTime": "",
+     "lastRunTime": "",
+     "applicationPath": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Hogwarts Legacy\\",
+     "applicationFolder": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Hogwarts Legacy\\",
+     "poster": "",
+     "background": "",
+     "themeMusic": "",
+     "processId": 0,
+     "commandLine": "",
+     "applicationId": "16db3096-8f5d-4006-b844-4149838a61db",
+     "commands": [
+      {
+       "name": "Enable Menu Reader/Jump/Flu Up/Take Off/Fast Travel/Confirm Secondary/Hide Beast Detail Screen/Start/Option 1/Slap Key/Mash Button/Confirm",
+       "category": "Controls",
+       "cardId": "e7b9d972-5182-4785-86de-1b4103dcafdd"
+      },
+      {
+       "name": "Reset To Defaults/Revelio/Rename Beast",
+       "category": "Controls",
+       "cardId": "4ad4bb14-209e-40b1-bc58-b7c133adec34"
+      },
+      {
+       "name": "Continue/Interact/Wait/Further/Confirm Rescue/Add Beast To Inventory/Collect Byproduct/Select Breeding Pair/Collect Potion/Herb/View Traits/Toggle Colour/Transform/Auto Solve Story Difficulty Only/Option 2",
+       "category": "Controls",
+       "cardId": "838caa8b-8b57-4c0e-b8ae-2d78287aa70a"
+      },
+      {
+       "name": "Back/Field Guide/Cancel/Cancel Rescue",
+       "category": "Controls",
+       "cardId": "2a07873b-4d5d-4220-9803-c736b19bcfc9"
+      },
+      {
+       "name": "Unbind/Activate Ancient Magic/Next Map/Scale Up",
+       "category": "Controls",
+       "cardId": "9beac041-10bb-48bc-a20a-12ba8db84390"
+      },
+      {
+       "name": "Show Controls/Protego/Rotate Left/Action Bar Left/Rotate Outer Ring Left/Move Top Ring Left",
+       "category": "Controls",
+       "cardId": "18ad5727-7324-4af6-a5db-3459f1be0508"
+      },
+      {
+       "name": "Gear",
+       "category": "Controls",
+       "cardId": "0835f20a-3b0b-4fc0-854c-0302abbd8240"
+      },
+      {
+       "name": "Challenges",
+       "category": "Controls",
+       "cardId": "83c92f62-a2c8-411a-b69b-19d6f6252f38"
+      },
+      {
+       "name": "Quests",
+       "category": "Controls",
+       "cardId": "455456ab-a47b-411a-a8fc-eaf7a7215629"
+      },
+      {
+       "name": "Map",
+       "category": "Controls",
+       "cardId": "04629095-b5d0-43b6-85e2-2e2c5c854fd5"
+      },
+      {
+       "name": "Collections",
+       "category": "Controls",
+       "cardId": "ebf6239b-8551-456e-8498-610cb1d8685f"
+      },
+      {
+       "name": "Owl Post",
+       "category": "Controls",
+       "cardId": "e4545bef-115e-4c91-a863-a081ca6872b1"
+      },
+      {
+       "name": "Spell Selection/Summon Beast",
+       "category": "Controls",
+       "cardId": "a124e654-df15-4523-b0bb-f40fb5026271"
+      },
+      {
+       "name": "Talents",
+       "category": "Controls",
+       "cardId": "da191d8f-442f-4533-b483-b95e9911f4cb"
+      },
+      {
+       "name": "Settings Primary",
+       "category": "Controls",
+       "cardId": "0009baed-6493-4b14-9b29-574da657bf33"
+      },
+      {
+       "name": "Settings Secondary",
+       "category": "Controls",
+       "cardId": "aa38662b-9280-4002-958b-3aef3eebb1e7"
+      },
+      {
+       "name": "Beast Management",
+       "category": "Controls",
+       "cardId": "09300901-b85e-4ceb-8dbe-d23578bfe334"
+      },
+      {
+       "name": "Confirm Primary",
+       "category": "Controls",
+       "cardId": "8763cf5d-654b-48d2-a7fa-dcf42f889ceb"
+      },
+      {
+       "name": "Rotate Right/Action Bar Right/Rotate Outer Ring Right/Move Top Ring Right",
+       "category": "Controls",
+       "cardId": "d09cfe89-04d6-4021-8435-f2456858293c"
+      },
+      {
+       "name": "Expand Rules",
+       "category": "Controls",
+       "cardId": "3eaf19fb-c1c6-4237-9096-7c5b60353730"
+      },
+      {
+       "name": "Undo",
+       "category": "Controls",
+       "cardId": "3d3b17a9-9108-4796-ae83-695c4f1f2839"
+      },
+      {
+       "name": "Dismount",
+       "category": "Gameplay",
+       "cardId": "8d6dbb0f-ca62-42f6-be17-ec4e98dce301"
+      },
+      {
+       "name": "Heal",
+       "category": "Gameplay",
+       "cardId": "3f48b4de-954d-4d90-a806-47dbf57294d9"
+      },
+      {
+       "name": "Compass Path To Objective/Nearer",
+       "category": "Gameplay",
+       "cardId": "a70367e7-d55d-40bd-b3ff-9205ec5ce8e2"
+      },
+      {
+       "name": "Lock On",
+       "category": "Gameplay",
+       "cardId": "33f6d4cb-4fe9-4811-8e48-b0c7ae6ec8f5"
+      },
+      {
+       "name": "Dodge",
+       "category": "Gameplay",
+       "cardId": "46502adb-e46a-4f12-ba8d-6b782959dded"
+      },
+      {
+       "name": "Ancient Magic Throw/Previous Map/Scale Down",
+       "category": "Gameplay",
+       "cardId": "93a90baa-26ad-42fa-a889-6d4d655b50ab"
+      },
+      {
+       "name": "Zoom In",
+       "category": "Gameplay",
+       "cardId": "bf7d7093-523f-4d43-a29a-f88221b486d1"
+      },
+      {
+       "name": "Zoom Out",
+       "category": "Gameplay",
+       "cardId": "da97ca04-b0df-46fe-8541-6c595aac91ee"
+      },
+      {
+       "name": "Tool Wheel",
+       "category": "Gameplay",
+       "cardId": "4beb2955-2da2-481b-84a4-01cfef6913e8"
+      },
+      {
+       "name": "Inventory",
+       "category": "Gameplay",
+       "cardId": "1eab12ba-b039-477f-9325-e16fecdc85ea"
+      },
+      {
+       "name": "Look Up/Navigate Up Primary",
+       "category": "General",
+       "cardId": "0adc3733-a2ab-442b-b5f1-9210d2c046c9"
+      },
+      {
+       "name": "Look Down",
+       "category": "General",
+       "cardId": "0bceeff4-33cf-495d-bcf9-ee715382d846"
+      },
+      {
+       "name": "Look Left",
+       "category": "General",
+       "cardId": "a953cd9e-7843-458f-b3fb-83ac88d854d9"
+      },
+      {
+       "name": "Look Right",
+       "category": "General",
+       "cardId": "edfc187f-1d0b-4f01-846e-5efb46e829ad"
+      },
+      {
+       "name": "Fly Down/Disable Snapping",
+       "category": "General",
+       "cardId": "ee3cd29d-813f-403f-93ef-ffe6a04e320c"
+      },
+      {
+       "name": "Cast Spell 1/Select Ground Mount",
+       "category": "General",
+       "cardId": "ec800ea9-2604-40b5-b281-1eee2b6dc707"
+      },
+      {
+       "name": "Cast Spell 2/Select Flying Mount",
+       "category": "General",
+       "cardId": "40ba21b3-fc6f-432c-9073-00b427644a00"
+      },
+      {
+       "name": "Cast Spell 3/Select Broom",
+       "category": "General",
+       "cardId": "698491b4-d6f9-4242-8b41-0f4798aadb02"
+      },
+      {
+       "name": "Cast Spell 4",
+       "category": "General",
+       "cardId": "1f5d2722-88ac-4e69-aca9-a84b74e4b1b5"
+      },
+      {
+       "name": "Spell Set 1 Primary",
+       "category": "General",
+       "cardId": "e3a2e771-2421-4881-819a-72033b676582"
+      },
+      {
+       "name": "Spell Set 1 Secondary",
+       "category": "General",
+       "cardId": "b231a366-a405-47bb-a338-3922e3cc33b5"
+      },
+      {
+       "name": "Spell Set 2 Primary",
+       "category": "General",
+       "cardId": "f67467c2-a4d8-463c-a27e-eb88254dcfa4"
+      },
+      {
+       "name": "Spell Set 2 Secondary",
+       "category": "General",
+       "cardId": "077d293a-f12a-4cc0-8d79-00a66bb0d72f"
+      },
+      {
+       "name": "Spell Set 3 Primary",
+       "category": "General",
+       "cardId": "05d6a0ec-31ab-4aa8-84ae-ed82c1d62b8a"
+      },
+      {
+       "name": "Spell Set 3 Secondary",
+       "category": "General",
+       "cardId": "e29bb6f7-61a7-431f-9a66-313cc0e84c24"
+      },
+      {
+       "name": "Spell Set 4 Primary",
+       "category": "General",
+       "cardId": "279fd12d-a089-4471-b3eb-cc497bc9374b"
+      },
+      {
+       "name": "Spell Set 4 Secondary",
+       "category": "General",
+       "cardId": "e474c799-fef4-4ffb-8aac-25494650173e"
+      },
+      {
+       "name": "Move Forward",
+       "category": "Movement",
+       "cardId": "aa158b59-a7e5-4718-9479-239ac3db4cbb"
+      },
+      {
+       "name": "Move Back",
+       "category": "Movement",
+       "cardId": "6e79086f-7ba2-418f-8054-73c267dd6179"
+      },
+      {
+       "name": "Move Left/Previous Beast",
+       "category": "Movement",
+       "cardId": "db837498-30ca-45b9-b865-57521381b477"
+      },
+      {
+       "name": "Move Right/Next Beast",
+       "category": "Movement",
+       "cardId": "09e94958-aeb1-4e20-9388-44ff9406bf11"
+      },
+      {
+       "name": "Sprint/Fly Faster",
+       "category": "Movement",
+       "cardId": "35dd7ba7-87a2-4ddc-8587-cba5583b6b54"
+      },
+      {
+       "name": "Walk/Release Beast/Destroy Potion/Herb/Compare",
+       "category": "Movement",
+       "cardId": "3cfdf343-f08a-49c8-8152-e67ed59eb7de"
+      }
+     ],
+     "categoryColors": [
+      {
+       "tag": "Controls",
+       "hex": "#e10e0e"
+      },
+      {
+       "tag": "Gameplay",
+       "hex": "#3113c3"
+      },
+      {
+       "tag": "General",
+       "hex": "#dad416"
+      },
+      {
+       "tag": "Movement",
+       "hex": "#0cbb40"
+      }
+     ],
+     "isCustom": false,
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/hogwarts_legacy_poster.jpg",
+     "posterTitlePosition": "50",
+     "isDisabled": false,
+     "isInstalled": true,
+     "userPaths": [],
+     "posterPath": ""
+    },
+    {
+     "databaseId": "",
+     "name": "javaw",
+     "bundleId": "",
+     "version": 0,
+     "installTime": "",
+     "lastRunTime": "",
+     "applicationPath": "C:\\Users\\user\\.lunarclient\\jre\\4dcd188552ce8876d5e55e1f6d22505109bfa4cb\\zulu17.34.19-ca-jre17.0.3-win_x64\\bin\\javaw.exe",
+     "applicationFolder": "",
+     "poster": "",
+     "background": "",
+     "themeMusic": "",
+     "processId": 0,
+     "commandLine": "",
+     "applicationId": "1cffb50f-5c57-4ab5-a522-143a6969fe4e",
+     "commands": [],
+     "categoryColors": [],
+     "isCustom": true,
+     "posterUrl": "",
+     "posterTitlePosition": "",
+     "isDisabled": false,
+     "isInstalled": false,
+     "userPaths": [],
+     "posterPath": "C:\\Users\\user\\AppData\\Local\\LGHUB\\icon_cache\\d5b3d2ca2aa0be9bc1a57eae38be0e9bbe9638b0731935df3e9d6c0ea35004c3.bmp"
+    },
+    {
+     "databaseId": "b804cee1-5270-4e6d-ac24-63ed112f3724",
+     "name": "It Takes Two",
+     "bundleId": "",
+     "version": 1,
+     "installTime": "",
+     "lastRunTime": "",
+     "applicationPath": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ItTakesTwo\\",
+     "applicationFolder": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ItTakesTwo\\",
+     "poster": "",
+     "background": "",
+     "themeMusic": "",
+     "processId": 0,
+     "commandLine": "",
+     "applicationId": "b804cee1-5270-4e6d-ac24-63ed112f3724",
+     "commands": [
+      {
+       "name": "Move Forward",
+       "category": "Controls",
+       "cardId": "35b0dcb7-d5a4-4950-8e69-b061f7a25210"
+      },
+      {
+       "name": "Move Backward",
+       "category": "Controls",
+       "cardId": "0f29fbe3-b806-41cc-b6c8-5d36aae34dc3"
+      },
+      {
+       "name": "Move Left",
+       "category": "Controls",
+       "cardId": "ce9ec1cd-2c94-47fc-a27a-5c59fcadcb45"
+      },
+      {
+       "name": "Move Right",
+       "category": "Controls",
+       "cardId": "d69b9d13-e3cc-4bb0-a739-6b943753258a"
+      },
+      {
+       "name": "Jump",
+       "category": "Controls",
+       "cardId": "82b1707d-f4ec-4eed-882f-f5fa4b256c97"
+      },
+      {
+       "name": "Dash",
+       "category": "Controls",
+       "cardId": "1768cc0b-624f-40a7-80b3-e00a4d51032b"
+      },
+      {
+       "name": "Ground Pound, Crouch",
+       "category": "Controls",
+       "cardId": "668b5bd4-d478-4d3a-b289-6d70647976bf"
+      },
+      {
+       "name": "Swing, Grind Grapple",
+       "category": "Controls",
+       "cardId": "7567514b-3158-4bcf-8b51-020ef2c162cc"
+      },
+      {
+       "name": "Toggle Sprint",
+       "category": "Controls",
+       "cardId": "af1aab17-d758-4e82-9737-30914becd013"
+      },
+      {
+       "name": "Interact",
+       "category": "Controls",
+       "cardId": "ee0b4ad2-6a9b-4a3b-8c78-2b13095ae508"
+      },
+      {
+       "name": "Cancel",
+       "category": "Controls",
+       "cardId": "5de1ee37-747e-4767-8cda-853063895fa8"
+      }
+     ],
+     "categoryColors": [
+      {
+       "tag": "Controls",
+       "hex": "#ff8800"
+      }
+     ],
+     "isCustom": false,
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/it_takes_two_poster.jpg",
+     "posterTitlePosition": "6",
+     "isDisabled": false,
+     "isInstalled": true,
+     "userPaths": [],
+     "posterPath": ""
+    },
+    {
+     "databaseId": "48d560c4-fcf1-4a68-ac64-6f6e8a9aa7ae",
+     "name": "The Last Of Us Part 1",
+     "bundleId": "",
+     "version": 1,
+     "installTime": "",
+     "lastRunTime": "",
+     "applicationPath": "",
+     "applicationFolder": "",
+     "poster": "",
+     "background": "",
+     "themeMusic": "",
+     "processId": 0,
+     "commandLine": "",
+     "applicationId": "48d560c4-fcf1-4a68-ac64-6f6e8a9aa7ae",
+     "commands": [
+      {
+       "name": "Shoulder Swap",
+       "category": "Aiming",
+       "cardId": "2ec79b6a-4736-4291-ab8f-a0022ee3de49"
+      },
+      {
+       "name": "Move Forward",
+       "category": "General",
+       "cardId": "916f4a3f-47d4-43c4-abd8-4d7d1bda2eb5"
+      },
+      {
+       "name": "Move Backward",
+       "category": "General",
+       "cardId": "80215c6d-996e-4063-9b43-26b8d9324b6d"
+      },
+      {
+       "name": "Move Left",
+       "category": "General",
+       "cardId": "88942780-d1a7-48b8-a60d-df87131946e5"
+      },
+      {
+       "name": "Move Right",
+       "category": "General",
+       "cardId": "4b2414ea-9539-41fa-84f4-a9aad7a23d55"
+      },
+      {
+       "name": "Jump/Climb/Customize/Crafting",
+       "category": "General",
+       "cardId": "9089325a-1c3a-4dc8-a818-d7e804a97461"
+      },
+      {
+       "name": "Sprint",
+       "category": "General",
+       "cardId": "ac24f8cc-761e-4412-be6e-110b61efb6f2"
+      },
+      {
+       "name": "Crouch",
+       "category": "General",
+       "cardId": "387e8b83-8798-4c8b-b1ea-9d3ff2d55316"
+      },
+      {
+       "name": "Interact/Grab/Scope",
+       "category": "General",
+       "cardId": "34c0a1a2-5f39-4edb-adf6-0a90077c1f0a"
+      },
+      {
+       "name": "Weapon Swap/Listen",
+       "category": "General",
+       "cardId": "680fa667-7cc2-4840-a14b-ebfe4b983dac"
+      },
+      {
+       "name": "Look At/Navigation Assistance",
+       "category": "General",
+       "cardId": "69ed7cfd-ad43-4a09-85b9-0f8ac6896c40"
+      },
+      {
+       "name": "Melee",
+       "category": "General",
+       "cardId": "c1ea455f-6154-479f-9cc5-32952a6ec029"
+      },
+      {
+       "name": "Flashlight",
+       "category": "General",
+       "cardId": "932f0edb-bd19-4f67-b9b4-54fe0b69725d"
+      },
+      {
+       "name": "Shake Flashlight",
+       "category": "General",
+       "cardId": "b448fb5b-c960-4cb3-ad92-4547f1614c8e"
+      },
+      {
+       "name": "Backpack",
+       "category": "General",
+       "cardId": "cbbcc82b-86af-48ed-87d4-4484e44b7f58"
+      },
+      {
+       "name": "Pause Game",
+       "category": "General",
+       "cardId": "1c37d6b7-613a-4b30-8cfa-acec7da3d3e3"
+      },
+      {
+       "name": "Slow Move",
+       "category": "General",
+       "cardId": "b9e0e255-f15c-4143-98c0-79a5f5607baf"
+      },
+      {
+       "name": "Reset To Defaults",
+       "category": "General",
+       "cardId": "27bdffad-8fe0-4cf8-a32b-4b0b0d33aec1"
+      },
+      {
+       "name": "Holstered Long Gun",
+       "category": "Weapon Cross",
+       "cardId": "bcb493ad-9938-4100-8eb6-c8ab2260f4ff"
+      },
+      {
+       "name": "Long Gun",
+       "category": "Weapon Cross",
+       "cardId": "b24858fb-1d5a-482f-b18d-e2d1254ff5d3"
+      },
+      {
+       "name": "Short Gun",
+       "category": "Weapon Cross",
+       "cardId": "40fa76d3-6c57-42ca-9ed1-fb920e648578"
+      },
+      {
+       "name": "Holstered Short Gun",
+       "category": "Weapon Cross",
+       "cardId": "f8b79371-6764-48a2-b537-9b875bc00c9b"
+      },
+      {
+       "name": "Bomb",
+       "category": "Weapon Cross",
+       "cardId": "87c2f7b3-01fa-4ca8-8206-6c3819ffbe04"
+      },
+      {
+       "name": "Smoke Bomb",
+       "category": "Weapon Cross",
+       "cardId": "86e55fe5-0ff5-441a-945b-fba487852834"
+      },
+      {
+       "name": "Health Kit",
+       "category": "Weapon Cross",
+       "cardId": "27c0d6cd-6a47-45fa-9d09-5460faf16ad3"
+      },
+      {
+       "name": "Brick/Bottle",
+       "category": "Weapon Cross",
+       "cardId": "727cdcca-8de6-4dcb-abd3-b8ff345999b2"
+      },
+      {
+       "name": "Molotov",
+       "category": "Weapon Cross",
+       "cardId": "1088e9e8-5190-4668-ab8c-468dd460bd1e"
+      }
+     ],
+     "categoryColors": [
+      {
+       "tag": "Aiming",
+       "hex": "#e72323"
+      },
+      {
+       "tag": "General",
+       "hex": "#176dde"
+      },
+      {
+       "tag": "Weapon Cross",
+       "hex": "#30e40c"
+      },
+      {
+       "tag": "Aiming",
+       "hex": "#e72323"
+      },
+      {
+       "tag": "General",
+       "hex": "#176dde"
+      },
+      {
+       "tag": "Weapon Cross",
+       "hex": "#30e40c"
+      }
+     ],
+     "isCustom": false,
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/the_last_of_us_part_1_poster.jpg",
+     "posterTitlePosition": "50",
+     "isDisabled": false,
+     "isInstalled": false,
+     "userPaths": [],
+     "posterPath": ""
+    },
+    {
+     "databaseId": "14bb5db3-19ba-444d-80d8-0d049a7003ec",
+     "name": "Grand Theft Auto V",
+     "bundleId": "",
+     "version": 1,
+     "installTime": "",
+     "lastRunTime": "",
+     "applicationPath": "E:\\SteamLibrary\\steamapps\\common\\Grand Theft Auto V\\",
+     "applicationFolder": "E:\\SteamLibrary\\steamapps\\common\\Grand Theft Auto V\\",
+     "poster": "",
+     "background": "",
+     "themeMusic": "",
+     "processId": 0,
+     "commandLine": "",
+     "applicationId": "14bb5db3-19ba-444d-80d8-0d049a7003ec",
+     "commands": [
+      {
+       "name": "Pause",
+       "category": "Game",
+       "cardId": "19de8909-aab8-496d-874c-3038d1d3a4d5"
+      },
+      {
+       "name": "Radar Zoom/Multiplayer Information",
+       "category": "Interface",
+       "cardId": "34afa9f7-1a0e-4156-8f06-bb657e43f11f"
+      },
+      {
+       "name": "Cycle Camera",
+       "category": "Camera",
+       "cardId": "db5dafba-e642-4644-a53e-9eb1a8ec84cf"
+      },
+      {
+       "name": "Toggle Special Ability",
+       "category": "Skills",
+       "cardId": "08262bd4-9a07-410f-b8a1-495addfc2bdb"
+      },
+      {
+       "name": "Character Selector",
+       "category": "Interface",
+       "cardId": "f86208d2-f27b-4dca-b45d-0192aed3c39e"
+      },
+      {
+       "name": "Switch to Michael",
+       "category": "Interface",
+       "cardId": "58935959-31e5-46aa-846e-717f4ffeb888"
+      },
+      {
+       "name": "Switch to Franklin",
+       "category": "Interface",
+       "cardId": "64d3be82-dacb-4d7e-a803-718c71da857f"
+      },
+      {
+       "name": "Switch to Trevor",
+       "category": "Interface",
+       "cardId": "f6335bae-b8be-411b-b957-09f0cc818cf4"
+      },
+      {
+       "name": "Switch to GTA Online",
+       "category": "Interface",
+       "cardId": "c71eb6a1-3d58-4a6b-97cb-d5c1362cf430"
+      },
+      {
+       "name": "Interaction Menu",
+       "category": "Interface",
+       "cardId": "6513594c-0a48-4486-a63c-99dd32dc727c"
+      },
+      {
+       "name": "Start/Stop Recording",
+       "category": "Interface",
+       "cardId": "516a9d51-301e-42b8-8802-8d41f5773e3f"
+      },
+      {
+       "name": "Cancel Recording",
+       "category": "Interface",
+       "cardId": "908a4cb4-2a48-4875-8713-ca067738b302"
+      },
+      {
+       "name": "Move Back",
+       "category": "Movement",
+       "cardId": "5beee23d-61d0-4d31-bedf-9843fe291cd2"
+      },
+      {
+       "name": "Move Forward",
+       "category": "Movement",
+       "cardId": "da70d725-3a97-4788-ba1a-13473f2be16f"
+      },
+      {
+       "name": "Move Left",
+       "category": "Movement",
+       "cardId": "8eb87095-9cf1-4f6b-976f-5b4e2d523f3c"
+      },
+      {
+       "name": "Move Right",
+       "category": "Movement",
+       "cardId": "bb2fe825-3aac-4673-9f51-185e144e0d3f"
+      },
+      {
+       "name": "Jump/Dive",
+       "category": "Movement",
+       "cardId": "8e4395f2-3a8e-42d1-b149-3bc892a64d1b"
+      },
+      {
+       "name": "Sprint",
+       "category": "Movement",
+       "cardId": "4fe37f95-c36b-4cb8-9ac6-0fcdb61f1db0"
+      },
+      {
+       "name": "Stealth Mode",
+       "category": "Movement",
+       "cardId": "1f86e3b0-dd22-4514-be65-da065753c74e"
+      },
+      {
+       "name": "Look Be - on foot",
+       "category": "Camera",
+       "cardId": "ac2cfded-bfae-4091-bd71-6de9833f32ec"
+      },
+      {
+       "name": "Throw Grenade/Detonate Sticky Bombs",
+       "category": "Weapons",
+       "cardId": "703ddb80-8235-4b6e-a0b8-541064ecde7a"
+      },
+      {
+       "name": "Reload/Light Melee Attack",
+       "category": "Weapons",
+       "cardId": "2caf5172-6876-420a-bfbd-d6b2a78db15e"
+      },
+      {
+       "name": "Take Cover/Heavy Melee Attack",
+       "category": "Weapons",
+       "cardId": "a792007b-fd94-4502-898e-53b157519b36"
+      },
+      {
+       "name": "Context Action/Toggle Weapon Accessory",
+       "category": "Weapons",
+       "cardId": "bfdd14c7-b78d-450c-970a-b0ddb59fb9a3"
+      },
+      {
+       "name": "Sniper/Camera Zoom In",
+       "category": "Camera",
+       "cardId": "780551cd-8e01-4c48-b578-4ee2444f11e6"
+      },
+      {
+       "name": "Sniper/Camera Zoom Out",
+       "category": "Camera",
+       "cardId": "1e84e999-8f84-4c1a-8092-99a75f5d8533"
+      },
+      {
+       "name": "Weapon Wheel",
+       "category": "Weapons",
+       "cardId": "a2fa6a46-1e55-4ba9-9119-7c8740254f3c"
+      },
+      {
+       "name": "Select Unarmed",
+       "category": "Weapons",
+       "cardId": "4a7802be-82d8-4009-a439-a888710f05af"
+      },
+      {
+       "name": "Select Melee",
+       "category": "Weapons",
+       "cardId": "e0ea1399-d1bf-46ba-a4bd-f84b6a8d362d"
+      },
+      {
+       "name": "Select Shotgun",
+       "category": "Weapons",
+       "cardId": "624626b7-70d2-4569-b9d4-c7ab52339a6f"
+      },
+      {
+       "name": "Select Heavy Weapon",
+       "category": "Weapons",
+       "cardId": "235a516c-a798-4000-be21-c1070d0a2f06"
+      },
+      {
+       "name": "Select Special Weapon",
+       "category": "Weapons",
+       "cardId": "b1ebdd3d-4ffe-4b07-a443-76aa1e6f1ac2"
+      },
+      {
+       "name": "Select Pistol",
+       "category": "Weapons",
+       "cardId": "e470ed24-432e-4214-a0dc-8b56ceb0233c"
+      },
+      {
+       "name": "Select SMG",
+       "category": "Weapons",
+       "cardId": "15cb87a5-d05e-4385-a070-8e5b1fde1788"
+      },
+      {
+       "name": "Select Assault Rifle",
+       "category": "Weapons",
+       "cardId": "2b61e115-51e8-4e30-8218-01ea5e36cb05"
+      },
+      {
+       "name": "Select Sniper Rifle",
+       "category": "Weapons",
+       "cardId": "15bb0432-79ba-4ffc-867c-9c412d65570c"
+      },
+      {
+       "name": "Enter/Exit Vehicle",
+       "category": "Vehicle",
+       "cardId": "a29727d1-5559-4028-a8ca-5fc7041873ef"
+      },
+      {
+       "name": "Next Radio Station",
+       "category": "Vehicle",
+       "cardId": "45385620-910e-49a0-86d1-2415dce7f00b"
+      },
+      {
+       "name": "Previous Radio Station",
+       "category": "Vehicle",
+       "cardId": "ae542d48-cd72-4866-bc44-6ba1dce61f0d"
+      },
+      {
+       "name": "Next Custom Radio Track",
+       "category": "Vehicle",
+       "cardId": "b1c37098-dd8b-4127-a2e8-904034440c0a"
+      },
+      {
+       "name": "Previous Custom Radio Track",
+       "category": "Vehicle",
+       "cardId": "7f96a2bc-50db-4af5-8fac-9bbc33208b35"
+      },
+      {
+       "name": "Cinematic Slowmo",
+       "category": "Camera",
+       "cardId": "32043d8d-3353-42e8-94e0-26ffce0516d8"
+      },
+      {
+       "name": "Duck",
+       "category": "Movement",
+       "cardId": "118ae6a8-384a-4828-9851-725d8431e1d6"
+      },
+      {
+       "name": "Stunt Jump Slow Motion Speed Down",
+       "category": "Camera",
+       "cardId": "1f02ea8f-191b-4c9a-9b15-31defe8423e3"
+      },
+      {
+       "name": "Stunt Jump Slow Motion Speed Up",
+       "category": "Camera",
+       "cardId": "f0e31565-2f10-4c7c-82e7-0aba66e9b28c"
+      }
+     ],
+     "categoryColors": [
+      {
+       "tag": "Movement",
+       "hex": "#d20f0f"
+      },
+      {
+       "tag": "Game",
+       "hex": "#c816d4"
+      },
+      {
+       "tag": "Interface",
+       "hex": "#1d19e6"
+      },
+      {
+       "tag": "Camera",
+       "hex": "#14dee1"
+      },
+      {
+       "tag": "Skills",
+       "hex": "#14e121"
+      },
+      {
+       "tag": "Weapons",
+       "hex": "#e7e023"
+      },
+      {
+       "tag": "Vehicle",
+       "hex": "#c96d22"
+      }
+     ],
+     "isCustom": false,
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/grand_theft_auto_v_poster.jpg",
+     "posterTitlePosition": "38",
+     "isDisabled": false,
+     "isInstalled": true,
+     "userPaths": [],
+     "posterPath": ""
+    },
+    {
+     "databaseId": "cbf9e475-a387-451c-9486-6d6256ac8e3e",
+     "name": "Cities Skylines",
+     "bundleId": "",
+     "version": 1,
+     "installTime": "",
+     "lastRunTime": "",
+     "applicationPath": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Cities_Skylines\\",
+     "applicationFolder": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Cities_Skylines\\",
+     "poster": "",
+     "background": "",
+     "themeMusic": "",
+     "processId": 0,
+     "commandLine": "",
+     "applicationId": "cbf9e475-a387-451c-9486-6d6256ac8e3e",
+     "commands": [
+      {
+       "name": "Activate / Deactivate Bulldoze tool",
+       "category": "Controls",
+       "cardId": "f80fa004-0646-4ad4-ab53-253b4ee437f4"
+      },
+      {
+       "name": "Scroll up",
+       "category": "Controls",
+       "cardId": "65dd5cbc-4ba4-44e7-97c3-c48e371e70ca"
+      },
+      {
+       "name": "Scroll left",
+       "category": "Controls",
+       "cardId": "1d52439a-509c-44e7-acba-84fd5c94ff21"
+      },
+      {
+       "name": "Scroll down",
+       "category": "Controls",
+       "cardId": "bcee328a-b784-43d9-8b56-5bedd3a7a8ab"
+      },
+      {
+       "name": "Scroll right",
+       "category": "Controls",
+       "cardId": "bff6065a-bc04-4f33-a647-c444b59ae175"
+      },
+      {
+       "name": "Zoom in",
+       "category": "Controls",
+       "cardId": "fa50f198-869a-4c55-9b6e-dc6efdaaeb4e"
+      },
+      {
+       "name": "Zoom out",
+       "category": "Controls",
+       "cardId": "9a9f89d1-c999-4b78-a60e-43e6065ed8c0"
+      },
+      {
+       "name": "Rotate counter-clockwise",
+       "category": "Controls",
+       "cardId": "142a7483-cde3-4a8e-8854-08b19ff6e96d"
+      },
+      {
+       "name": "Rotate clockwise",
+       "category": "Controls",
+       "cardId": "50866d9e-0928-4f03-beaa-eb2857476ba5"
+      },
+      {
+       "name": "Pan camera upwards",
+       "category": "Controls",
+       "cardId": "ac3ffa79-4185-45ff-b381-146a864b2672"
+      },
+      {
+       "name": "Pan camera downwards",
+       "category": "Controls",
+       "cardId": "2ce50d65-c97a-4dc6-a38f-40b9c7b1ea87"
+      },
+      {
+       "name": "Timeflow speed: pause",
+       "category": "Controls",
+       "cardId": "c7b92e09-4104-48a5-bd2e-368327b76089"
+      },
+      {
+       "name": "Timeflow speed: normal",
+       "category": "Controls",
+       "cardId": "8802fd95-6a6a-4f32-819b-6b5ba02eae4f"
+      },
+      {
+       "name": "Timeflow speed: faster",
+       "category": "Controls",
+       "cardId": "0f8a1ae6-25ad-4f2b-9ad1-a03dbaf10749"
+      },
+      {
+       "name": "Timeflow speed: fastest",
+       "category": "Controls",
+       "cardId": "72691bf7-ecf1-4139-b705-c33a94bd91d9"
+      },
+      {
+       "name": "Exit tool/Pause Menu",
+       "category": "Controls",
+       "cardId": "80666d41-b251-40e4-915c-41617abb7bd5"
+      },
+      {
+       "name": "Low residential zoning",
+       "category": "Controls",
+       "cardId": "f5fccb68-815c-4104-8e57-7181e6e07ad6"
+      },
+      {
+       "name": "High residential zoning",
+       "category": "Controls",
+       "cardId": "65fdb64b-29f5-4619-8690-f5f8678871d1"
+      },
+      {
+       "name": "Low commercial zoning",
+       "category": "Controls",
+       "cardId": "57a59805-5641-4c71-a1da-13452788e47b"
+      },
+      {
+       "name": "High commercial zoning",
+       "category": "Controls",
+       "cardId": "b3761b67-6082-49b7-b792-a6e0e57474fa"
+      },
+      {
+       "name": "Industrial zoning",
+       "category": "Controls",
+       "cardId": "e6d4c369-212c-4f08-9409-77d646d2b536"
+      },
+      {
+       "name": "Office zoning",
+       "category": "Controls",
+       "cardId": "32583fb4-1c2d-4452-99ab-194d9e0f9f58"
+      },
+      {
+       "name": "De-zoning",
+       "category": "Controls",
+       "cardId": "e040dbc5-a432-4f84-899f-e708f9d190b1"
+      },
+      {
+       "name": "Screenshot",
+       "category": "Controls",
+       "cardId": "6daa88fb-8770-44f9-b4f6-3b387503b906"
+      },
+      {
+       "name": "Steam screenshot",
+       "category": "Controls",
+       "cardId": "0e8c47ae-ba0d-4743-8035-ebe551e1d203"
+      },
+      {
+       "name": "High resolution Screenshot",
+       "category": "Controls",
+       "cardId": "d8b518d2-e3ac-4fdb-8517-f69b2a3acd0c"
+      },
+      {
+       "name": "Build elevation up",
+       "category": "Controls",
+       "cardId": "3f5042c9-0cac-4ef2-8c7f-2d9a8c8455c3"
+      },
+      {
+       "name": "Build elevation down",
+       "category": "Controls",
+       "cardId": "729ae8f4-937c-4989-b829-b5c5f0d4055f"
+      },
+      {
+       "name": "Quicksave",
+       "category": "Controls",
+       "cardId": "ba5e3b8a-3b5c-42fe-9345-7b2239c572c9"
+      },
+      {
+       "name": "Select game areas",
+       "category": "Controls",
+       "cardId": "fc47dab6-bfc6-4416-93d1-7757682b2ab9"
+      },
+      {
+       "name": "Unlocking panel",
+       "category": "Controls",
+       "cardId": "c5abcc18-650c-43df-8905-cb16ac887f6d"
+      },
+      {
+       "name": "Info views",
+       "category": "Controls",
+       "cardId": "4f322864-151d-4963-b926-7304f6955059"
+      }
+     ],
+     "categoryColors": [
+      {
+       "tag": "Controls",
+       "hex": "#ff0000"
+      }
+     ],
+     "isCustom": false,
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/cities_skylines_poster.jpg",
+     "posterTitlePosition": "72",
+     "isDisabled": false,
+     "isInstalled": true,
+     "userPaths": [],
+     "posterPath": ""
+    },
+    {
+     "databaseId": "9405271e-c147-4c15-8a8f-d72ecf90e15a",
+     "name": "Counter Strike",
+     "bundleId": "",
+     "version": 1,
+     "installTime": "",
+     "lastRunTime": "",
+     "applicationPath": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life\\",
+     "applicationFolder": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life\\",
+     "poster": "",
+     "background": "",
+     "themeMusic": "",
+     "processId": 0,
+     "commandLine": "",
+     "applicationId": "9405271e-c147-4c15-8a8f-d72ecf90e15a",
+     "commands": [
+      {
+       "name": "Reload weapon",
+       "category": "Combat",
+       "cardId": "e637b8fb-0e24-47cc-9f26-9afaf0182bc0"
+      },
+      {
+       "name": "Drop current weapon",
+       "category": "Combat",
+       "cardId": "63818812-03c1-45d3-bd73-c6efa0726722"
+      },
+      {
+       "name": "Use voice communication",
+       "category": "Communications",
+       "cardId": "a6ab095f-59ce-4861-a5f8-d09949efe215"
+      },
+      {
+       "name": "Standard radio messages",
+       "category": "Communications",
+       "cardId": "11a28870-496b-4335-ad7b-0beb06631a12"
+      },
+      {
+       "name": "Group radio messages",
+       "category": "Communications",
+       "cardId": "5cbb21fd-e5f9-4f9d-a087-4c8d0bf1a4b3"
+      },
+      {
+       "name": "Report radio messages",
+       "category": "Communications",
+       "cardId": "56b56e49-d3cd-46ae-8aed-cd1af8c6e2cc"
+      },
+      {
+       "name": "Activate in-game GUI",
+       "category": "Communications",
+       "cardId": "f7773c9d-c0f7-426c-9aef-da46b9d8beb9"
+      },
+      {
+       "name": "Chat message",
+       "category": "Communications",
+       "cardId": "1fd06e19-04bf-4268-b86c-f7dfb8fa9421"
+      },
+      {
+       "name": "Team message",
+       "category": "Communications",
+       "cardId": "6c921f91-87bd-43d2-a550-69956c8ede49"
+      },
+      {
+       "name": "Buy menu",
+       "category": "Menu",
+       "cardId": "a2fdc52f-0a47-42e5-9bc4-58d2b171783f"
+      },
+      {
+       "name": "Buy equipment menu (optional)",
+       "category": "Menu",
+       "cardId": "b75c93b6-7227-41fb-8aec-13e286e4033f"
+      },
+      {
+       "name": "Automatically buy equipment",
+       "category": "Menu",
+       "cardId": "446b5ed4-ebd9-4429-930c-7ee185f6385b"
+      },
+      {
+       "name": "Re-buy previous equipment",
+       "category": "Menu",
+       "cardId": "c431e9ec-c780-4d79-b52c-4be96cfdd7a1"
+      },
+      {
+       "name": "Display multiplayer scores",
+       "category": "Menu",
+       "cardId": "60bbf250-a6f4-4815-b546-63d3867d3547"
+      },
+      {
+       "name": "Recap mission briefing",
+       "category": "Menu",
+       "cardId": "bf0a66cd-8e4c-4c7a-98aa-6957eff9e6a9"
+      },
+      {
+       "name": "Select team",
+       "category": "Menu",
+       "cardId": "a6bc905f-a1cd-426b-a679-ad8525206e4a"
+      },
+      {
+       "name": "Menu item 0",
+       "category": "Menu",
+       "cardId": "a46ff75d-2b91-4c7b-922c-9bb3577d7739"
+      },
+      {
+       "name": "Menu item 1",
+       "category": "Menu",
+       "cardId": "aff48548-507e-4bc0-9903-e8abc5beb7b9"
+      },
+      {
+       "name": "Menu item 2",
+       "category": "Menu",
+       "cardId": "d5437495-6a44-47d5-9b16-2f37a69381df"
+      },
+      {
+       "name": "Menu item 3",
+       "category": "Menu",
+       "cardId": "708124a9-0840-46ac-a499-e03775826607"
+      },
+      {
+       "name": "Menu item 4",
+       "category": "Menu",
+       "cardId": "ca6be3f1-c7a9-4fb5-87d2-3a9c5d615762"
+      },
+      {
+       "name": "Menu item 5",
+       "category": "Menu",
+       "cardId": "c83d06d7-dfbf-4312-b816-bffd8733575e"
+      },
+      {
+       "name": "Menu item 6",
+       "category": "Menu",
+       "cardId": "aa4d3a70-9313-4865-aa13-26d915b56a42"
+      },
+      {
+       "name": "Menu item 7",
+       "category": "Menu",
+       "cardId": "c4de2482-512c-43dd-8cdd-215e922bb89d"
+      },
+      {
+       "name": "Menu item 8",
+       "category": "Menu",
+       "cardId": "c079afb3-e4e3-4711-94bb-37bf3dc16216"
+      },
+      {
+       "name": "Menu item 9",
+       "category": "Menu",
+       "cardId": "2a26dd31-eb2d-4a79-81e1-195cefc4b0a2"
+      },
+      {
+       "name": "Turn nightvision on/off",
+       "category": "Miscellaneous",
+       "cardId": "c05fa5d9-90c5-4076-a796-eb304dbfee51"
+      },
+      {
+       "name": "Use items",
+       "category": "Miscellaneous",
+       "cardId": "0ed553c1-6b00-4ed4-bbc9-dae567f961d1"
+      },
+      {
+       "name": "Flashlight",
+       "category": "Miscellaneous",
+       "cardId": "571cbc0b-c653-48a5-902c-9ac650be54c3"
+      },
+      {
+       "name": "Spray logo",
+       "category": "Miscellaneous",
+       "cardId": "83f6ec3c-a239-4ba7-a882-c089b2308deb"
+      },
+      {
+       "name": "Take screenshot",
+       "category": "Miscellaneous",
+       "cardId": "78491213-099a-4077-9bb2-4656ecb79472"
+      },
+      {
+       "name": "Cheer",
+       "category": "Miscellaneous",
+       "cardId": "4c58850b-0938-4b11-98c8-075b26aa0e16"
+      },
+      {
+       "name": "Report bug",
+       "category": "Miscellaneous",
+       "cardId": "260aeddf-7e74-47dc-a57a-7288df8c46ba"
+      },
+      {
+       "name": "Move forward",
+       "category": "Movement",
+       "cardId": "6c6d5fb2-c3c5-4d5d-b4c5-bcb27f786f80"
+      },
+      {
+       "name": "Move back",
+       "category": "Movement",
+       "cardId": "b20a0c57-35b0-4352-b14e-c4ab080b3004"
+      },
+      {
+       "name": "Move left",
+       "category": "Movement",
+       "cardId": "d7105470-53f9-4981-91af-495ffe943f29"
+      },
+      {
+       "name": "Move right",
+       "category": "Movement",
+       "cardId": "70451cd7-7730-4e17-9e6f-6453de69b6f9"
+      },
+      {
+       "name": "Walk",
+       "category": "Movement",
+       "cardId": "4cd62b98-b689-40a4-85e1-1667877049bf"
+      },
+      {
+       "name": "Jump",
+       "category": "Movement",
+       "cardId": "8d0cca58-41c2-4f16-aac1-9698c64d73ff"
+      },
+      {
+       "name": "Duck",
+       "category": "Movement",
+       "cardId": "c7b87712-22e2-41c3-a9f9-acee62d5dfeb"
+      },
+      {
+       "name": "Look up",
+       "category": "Movement",
+       "cardId": "81267884-41e3-4651-833c-552ab4e48c60"
+      },
+      {
+       "name": "Look down",
+       "category": "Movement",
+       "cardId": "727534f4-5a15-42a1-a14d-b1506fb13b41"
+      },
+      {
+       "name": "Reset View",
+       "category": "Movement",
+       "cardId": "4220f44a-8f2d-4d1c-998b-8b1d5533df7b"
+      },
+      {
+       "name": "Strafe modifier",
+       "category": "Movement",
+       "cardId": "3ae4e23c-5c98-4594-96b6-f601d58ba2dc"
+      },
+      {
+       "name": "Mouse look",
+       "category": "Movement",
+       "cardId": "38cb45da-838a-4e4a-8aa2-0d88b5c9a9b9"
+      },
+      {
+       "name": "Keyboard look",
+       "category": "Movement",
+       "cardId": "14d19a85-1c38-41a6-82d4-98dea6335932"
+      }
+     ],
+     "categoryColors": [
+      {
+       "tag": "Combat",
+       "hex": "#ff0000"
+      },
+      {
+       "tag": "Communications",
+       "hex": "#ff00f7"
+      },
+      {
+       "tag": "Menu",
+       "hex": "#0004ff"
+      },
+      {
+       "tag": "Miscellaneous",
+       "hex": "#00ffb7"
+      },
+      {
+       "tag": "Movement",
+       "hex": "#ffdd00"
+      }
+     ],
+     "isCustom": false,
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/counter_strike_poster.jpg",
+     "posterTitlePosition": "100",
+     "isDisabled": false,
+     "isInstalled": true,
+     "userPaths": [],
+     "posterPath": ""
+    },
+    {
+     "databaseId": "ca6ea478-88bf-4103-82bf-eebc17a9c2ca",
+     "name": "Counter-Strike: Condition Zero",
+     "bundleId": "",
+     "version": 1,
+     "installTime": "",
+     "lastRunTime": "",
+     "applicationPath": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life\\",
+     "applicationFolder": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life\\",
+     "poster": "",
+     "background": "",
+     "themeMusic": "",
+     "processId": 0,
+     "commandLine": "",
+     "applicationId": "ca6ea478-88bf-4103-82bf-eebc17a9c2ca",
+     "commands": [
+      {
+       "name": "Fire",
+       "category": "Combat",
+       "cardId": "53b85f6b-0a5f-4d8b-997d-f0b1f876b597"
+      },
+      {
+       "name": "Reload Weapon",
+       "category": "Combat",
+       "cardId": "f832a933-415f-478d-8f81-d2230180285c"
+      },
+      {
+       "name": "Previous Weapon",
+       "category": "Combat",
+       "cardId": "4b4d1a20-9b90-4c64-973e-c2f51d6e814c"
+      },
+      {
+       "name": "Next Weapon",
+       "category": "Combat",
+       "cardId": "1b9a1950-27b7-4117-8b00-ed108eec24d4"
+      },
+      {
+       "name": "Last Weapon Used",
+       "category": "Combat",
+       "cardId": "52d10de4-6a5d-4ac4-98fe-a02336a03adb"
+      },
+      {
+       "name": "Turn Night Vision On/Off",
+       "category": "Combat",
+       "cardId": "247406eb-4359-46c9-84d4-54e130a2167c"
+      },
+      {
+       "name": "Drop Current Weapon",
+       "category": "Combat",
+       "cardId": "10293589-92b3-4b33-a800-fef92ea23bf1"
+      },
+      {
+       "name": "Use Voice Communication",
+       "category": "Communication",
+       "cardId": "f175418a-60a7-4693-a388-7ea8ab07c170"
+      },
+      {
+       "name": "Standard Radio Messages",
+       "category": "Communication",
+       "cardId": "daf4a141-b0ec-4c23-8e4a-41a3fecc1ab5"
+      },
+      {
+       "name": "Group Radio Messages",
+       "category": "Communication",
+       "cardId": "3c695b70-1651-4617-b647-9ec8dd1ac8e4"
+      },
+      {
+       "name": "Report Radio Messages",
+       "category": "Communication",
+       "cardId": "6a785879-d24b-4ece-b9c6-dabaa3345d47"
+      },
+      {
+       "name": "Activate In Game GUI",
+       "category": "Communication",
+       "cardId": "cf626f8d-2815-4302-827c-f253cb8131cf"
+      },
+      {
+       "name": "Chat Message",
+       "category": "Communication",
+       "cardId": "741bb1af-d9a5-4e91-891c-9a164e230a2d"
+      },
+      {
+       "name": "Team Message",
+       "category": "Communication",
+       "cardId": "154fd17f-2634-4650-8661-a08e811abae9"
+      },
+      {
+       "name": "Buy Menu",
+       "category": "Menu",
+       "cardId": "c6fb5499-2975-48e4-95dc-83c39f27b9ae"
+      },
+      {
+       "name": "Buy Primary Ammo (Optional)",
+       "category": "Menu",
+       "cardId": "30cbd1c2-a5f3-4aeb-a4ab-b0d637886a34"
+      },
+      {
+       "name": "Buy Secondary Ammo (Optional)",
+       "category": "Menu",
+       "cardId": "31d6ec21-9348-4715-bace-b813f7e5000c"
+      },
+      {
+       "name": "Buy Equipment Menu (Optional)",
+       "category": "Menu",
+       "cardId": "8583050d-3b0a-446d-8477-55120b7a3030"
+      },
+      {
+       "name": "Automatically Buy Equipment",
+       "category": "Menu",
+       "cardId": "79f6e6cf-7fe8-4e2f-87de-44a3df681274"
+      },
+      {
+       "name": "Re Buy Previous Equipment",
+       "category": "Menu",
+       "cardId": "5d85e96e-5d95-4b6a-9410-867eb5c81d5a"
+      },
+      {
+       "name": "Select Team",
+       "category": "Menu",
+       "cardId": "f84222b5-d6f5-4581-b57d-ee7a8de763d0"
+      },
+      {
+       "name": "Menu Item 0",
+       "category": "Menu",
+       "cardId": "bd700682-48b9-45a7-b192-860237297721"
+      },
+      {
+       "name": "Menu Item 1",
+       "category": "Menu",
+       "cardId": "2f558569-9037-478c-bf70-bc56d027325b"
+      },
+      {
+       "name": "Menu Item 2",
+       "category": "Menu",
+       "cardId": "5db676a8-12c6-4316-afe1-195bb3c1b93c"
+      },
+      {
+       "name": "Menu Item 3",
+       "category": "Menu",
+       "cardId": "9fe227b6-4ab6-485c-9b99-7ec8b7a92853"
+      },
+      {
+       "name": "Menu Item 4",
+       "category": "Menu",
+       "cardId": "a0b4dad3-d940-4a04-bdc3-3bd3a1af07a0"
+      },
+      {
+       "name": "Menu Item 5",
+       "category": "Menu",
+       "cardId": "6799885d-5986-442a-882d-4f770ad60a3f"
+      },
+      {
+       "name": "Menu Item 6",
+       "category": "Menu",
+       "cardId": "6e4c94bd-dc5a-41af-aefd-8b231b57e1bb"
+      },
+      {
+       "name": "Menu Item 7",
+       "category": "Menu",
+       "cardId": "73885823-d702-4f71-8463-c25cdf9ea181"
+      },
+      {
+       "name": "Menu Item 8",
+       "category": "Menu",
+       "cardId": "7e8ed99f-5ff2-4345-b370-e839f5775880"
+      },
+      {
+       "name": "Menu Item 9",
+       "category": "Menu",
+       "cardId": "e4ad1af3-ba79-4ddb-90db-2866f6ff1114"
+      },
+      {
+       "name": "Display Multiplayer Scores",
+       "category": "Menu",
+       "cardId": "bd4931fc-9856-4d07-b12c-803042a725af"
+      },
+      {
+       "name": "Recap Mission Briefing",
+       "category": "Menu",
+       "cardId": "a0b680e5-eefd-4f90-9d74-44b241dd3e5d"
+      },
+      {
+       "name": "Toggle Tutor",
+       "category": "Miscellaneous",
+       "cardId": "fa6db32d-3db4-4774-b140-0a9ea0942c84"
+      },
+      {
+       "name": "Use Items",
+       "category": "Miscellaneous",
+       "cardId": "1f8ecdbb-d74f-4cb8-959a-931232bb99ef"
+      },
+      {
+       "name": "Flashlight",
+       "category": "Miscellaneous",
+       "cardId": "ee5144ce-1a27-4c5f-833c-db09dba083b8"
+      },
+      {
+       "name": "Spray Logo",
+       "category": "Miscellaneous",
+       "cardId": "00c2f3e5-557a-4ea4-a662-f65064d5faf4"
+      },
+      {
+       "name": "Take Screen Shot",
+       "category": "Miscellaneous",
+       "cardId": "a94da1a9-4f4d-42a8-900e-5f6558ff0556"
+      },
+      {
+       "name": "Cheer",
+       "category": "Miscellaneous",
+       "cardId": "e27f342d-6c11-402d-a29b-bbcdcd210468"
+      },
+      {
+       "name": "Pause Game",
+       "category": "Miscellaneous",
+       "cardId": "ea7fd51f-1d15-4c34-8fc5-31d528f13a4f"
+      },
+      {
+       "name": "Move Forward Primary",
+       "category": "Movement",
+       "cardId": "8b23eb5b-e22f-4d96-b7b8-875bcec245f5"
+      },
+      {
+       "name": "Move Forward Secondary",
+       "category": "Movement",
+       "cardId": "849f8136-bb67-4fbf-ac2c-4b1c3db1687b"
+      },
+      {
+       "name": "Move Back Primary",
+       "category": "Movement",
+       "cardId": "1a797c8b-e0ba-409e-b628-ccf26683ba51"
+      },
+      {
+       "name": "Move Back Secondary",
+       "category": "Movement",
+       "cardId": "8e357156-e2f4-4049-b28e-b3a9c51bdf2b"
+      },
+      {
+       "name": "Turn Left",
+       "category": "Movement",
+       "cardId": "8df41860-b2d1-4064-ab79-c769c7b0c528"
+      },
+      {
+       "name": "Turn Right",
+       "category": "Movement",
+       "cardId": "05820736-f60f-4eb9-97f6-3541dac97ca9"
+      },
+      {
+       "name": "Move Left (Strafe)",
+       "category": "Movement",
+       "cardId": "4447c67e-3794-4ff1-9ea0-75069c1e75d3"
+      },
+      {
+       "name": "Move Right (Strafe)",
+       "category": "Movement",
+       "cardId": "f8a433d4-246f-4554-b355-65cce44f6474"
+      },
+      {
+       "name": "Walk",
+       "category": "Movement",
+       "cardId": "13cc77c9-4c54-47c9-a07c-dd116460415a"
+      },
+      {
+       "name": "Jump",
+       "category": "Movement",
+       "cardId": "b533c522-c5b1-4322-abd6-625de4bf0e0d"
+      },
+      {
+       "name": "Duck",
+       "category": "Movement",
+       "cardId": "8747624b-3c90-4040-b5cb-7c76a835bded"
+      },
+      {
+       "name": "Swim Up",
+       "category": "Movement",
+       "cardId": "613991bd-ec50-4147-b0db-d6b9d8817480"
+      },
+      {
+       "name": "Swim Down",
+       "category": "Movement",
+       "cardId": "0ece5496-ce93-45a5-b2d2-464ea14237b4"
+      },
+      {
+       "name": "Look Up",
+       "category": "Movement",
+       "cardId": "3e89c5ef-612b-4b2e-bb11-574ed1728ac2"
+      },
+      {
+       "name": "Look Down",
+       "category": "Movement",
+       "cardId": "fad4f153-507f-48b1-9e35-6a3244916fd1"
+      },
+      {
+       "name": "Reset View",
+       "category": "Movement",
+       "cardId": "627af362-83cc-4bd7-9a51-7052d184598c"
+      },
+      {
+       "name": "Strafe Modifier",
+       "category": "Movement",
+       "cardId": "aaf2c46a-77a8-458b-aabb-ecdd3353d296"
+      },
+      {
+       "name": "Mouse Look",
+       "category": "Movement",
+       "cardId": "0b13422c-84e7-4190-ae27-e6d98dc69f98"
+      },
+      {
+       "name": "Keyboard Look",
+       "category": "Movement",
+       "cardId": "9363bc63-7878-4819-b5e3-19e7a04d82d5"
+      }
+     ],
+     "categoryColors": [
+      {
+       "tag": "Combat",
+       "hex": "#f80d0d"
+      },
+      {
+       "tag": "Communication",
+       "hex": "#1bd317"
+      },
+      {
+       "tag": "Menu",
+       "hex": "#0da2d3"
+      },
+      {
+       "tag": "Miscellaneous",
+       "hex": "#d300d6"
+      },
+      {
+       "tag": "Movement",
+       "hex": "#1724d9"
+      }
+     ],
+     "isCustom": false,
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/counter_strike_condition_zero_poster.jpg",
+     "posterTitlePosition": "0",
+     "isDisabled": false,
+     "isInstalled": true,
+     "userPaths": [],
+     "posterPath": ""
+    },
+    {
+     "databaseId": "14c40abd-9323-4d2e-abbd-c3ead0cf67b8",
+     "name": "Counter-Strike: Condition Zero Deleted Scenes",
+     "bundleId": "",
+     "version": 1,
+     "installTime": "",
+     "lastRunTime": "",
+     "applicationPath": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life\\",
+     "applicationFolder": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life\\",
+     "poster": "",
+     "background": "",
+     "themeMusic": "",
+     "processId": 0,
+     "commandLine": "",
+     "applicationId": "14c40abd-9323-4d2e-abbd-c3ead0cf67b8",
+     "commands": [
+      {
+       "name": "Primary Attack",
+       "category": "Combat",
+       "cardId": "994652ee-0809-44dc-a6b9-9e26ed418cd7"
+      },
+      {
+       "name": "Reload Weapon",
+       "category": "Combat",
+       "cardId": "ca2a1d25-8bf6-4135-a79d-551e4000edcf"
+      },
+      {
+       "name": "Weapon Category 1",
+       "category": "Combat",
+       "cardId": "574daf54-cbcb-43fc-a238-375f024c952b"
+      },
+      {
+       "name": "Weapon Category 2",
+       "category": "Combat",
+       "cardId": "4fec77c9-9d21-4518-9a16-d8ffbc803620"
+      },
+      {
+       "name": "Weapon Category 3",
+       "category": "Combat",
+       "cardId": "5d6dc0ca-fc11-46ce-bd8f-9e30ab23266a"
+      },
+      {
+       "name": "Weapon Category 4",
+       "category": "Combat",
+       "cardId": "bee0f681-bc1b-4f85-bbd9-0174d5430a80"
+      },
+      {
+       "name": "Weapon Category 5",
+       "category": "Combat",
+       "cardId": "8dcb1b78-59e6-499a-8a49-e001a2e36346"
+      },
+      {
+       "name": "Previous Weapon",
+       "category": "Combat",
+       "cardId": "64b8fc9e-8573-4446-bfc0-4063f2c859f0"
+      },
+      {
+       "name": "Next Weapon",
+       "category": "Combat",
+       "cardId": "85c07766-58b3-463a-b441-ba9065ddd227"
+      },
+      {
+       "name": "Last Weapon Used",
+       "category": "Combat",
+       "cardId": "85c11847-fe99-4ada-a797-fdc847cb7c43"
+      },
+      {
+       "name": "Use Item",
+       "category": "Miscellaneous",
+       "cardId": "6b3a4da7-ac73-4221-9f50-33449722daa6"
+      },
+      {
+       "name": "Night Vision",
+       "category": "Miscellaneous",
+       "cardId": "5b54eaa8-905f-45fe-8ab4-d47ff3ce3f3f"
+      },
+      {
+       "name": "List Objectives",
+       "category": "Miscellaneous",
+       "cardId": "d0f057b8-84ce-42e3-abae-f6b9bdee60e3"
+      },
+      {
+       "name": "Take Screen Shot",
+       "category": "Miscellaneous",
+       "cardId": "d326ff99-7810-4855-8480-efb73cfa8332"
+      },
+      {
+       "name": "Quick Save",
+       "category": "Miscellaneous",
+       "cardId": "91947806-eee0-4ee8-ab2a-6832f2aeb209"
+      },
+      {
+       "name": "Quick Load",
+       "category": "Miscellaneous",
+       "cardId": "15a8ee58-feb8-42cf-a84b-83fa4ca3114f"
+      },
+      {
+       "name": "Pause Game",
+       "category": "Miscellaneous",
+       "cardId": "5c7c69c4-aad1-4065-95f9-b0d7e6ce90c6"
+      },
+      {
+       "name": "Move Forward Primary",
+       "category": "Movement",
+       "cardId": "5d43ed49-6fad-44dc-a158-e6dd5a5befb5"
+      },
+      {
+       "name": "Move Forward Secondary",
+       "category": "Movement",
+       "cardId": "f48c72cb-24ec-4419-8e39-83d809927541"
+      },
+      {
+       "name": "Move Back Primary",
+       "category": "Movement",
+       "cardId": "766371fd-3dde-4826-b65c-94856e685e8e"
+      },
+      {
+       "name": "Move Back Secondary",
+       "category": "Movement",
+       "cardId": "d7a53874-3edc-4c28-91e3-2585a8d6b388"
+      },
+      {
+       "name": "Turn Left",
+       "category": "Movement",
+       "cardId": "f408d049-f54e-47b1-adfb-6fca2b86f87e"
+      },
+      {
+       "name": "Turn Right",
+       "category": "Movement",
+       "cardId": "02db1f1a-91c3-410f-a169-a772a79dd5a9"
+      },
+      {
+       "name": "Move Left (Strafe) Primary",
+       "category": "Movement",
+       "cardId": "88dec244-771c-4c0c-b860-e59378f0369d"
+      },
+      {
+       "name": "Move Left (Strafe) Secondary",
+       "category": "Movement",
+       "cardId": "62cbe443-5b10-4323-843b-875e908ce54c"
+      },
+      {
+       "name": "Move Right (Strafe) Primary",
+       "category": "Movement",
+       "cardId": "d1315f8e-0866-4166-93ee-d7a93e92764b"
+      },
+      {
+       "name": "Move Right (Strafe) Secondary",
+       "category": "Movement",
+       "cardId": "336af3b1-bb1d-42f0-ae07-1e0a47a93c62"
+      },
+      {
+       "name": "Walk",
+       "category": "Movement",
+       "cardId": "6402e092-36e1-454d-9399-ecdfadf69d7c"
+      },
+      {
+       "name": "Jump",
+       "category": "Movement",
+       "cardId": "4133282f-9925-4d46-809a-c300cfd1d8b4"
+      },
+      {
+       "name": "Duck",
+       "category": "Movement",
+       "cardId": "dc66c746-c395-46bb-a1b6-24a099786452"
+      },
+      {
+       "name": "Swim Up Primary",
+       "category": "Movement",
+       "cardId": "68bae005-84e1-4d86-9bb0-2254c877a57d"
+      },
+      {
+       "name": "Swim Up Secondary",
+       "category": "Movement",
+       "cardId": "98f7b5d1-9159-47cf-ba89-87872ef49a23"
+      },
+      {
+       "name": "Swim Down Primary",
+       "category": "Movement",
+       "cardId": "7161ba3d-b195-4c4a-bf8a-a452155f803c"
+      },
+      {
+       "name": "Swim Down Secondary",
+       "category": "Movement",
+       "cardId": "90663df1-8ce6-489b-afdf-44d58b5895ba"
+      },
+      {
+       "name": "Look Up",
+       "category": "Movement",
+       "cardId": "497275de-ad33-4bbb-8c99-64e7a561b748"
+      },
+      {
+       "name": "Look Down",
+       "category": "Movement",
+       "cardId": "35c12088-9e11-4a80-9d4f-a9ded21ee76c"
+      },
+      {
+       "name": "Look Straight Ahead",
+       "category": "Movement",
+       "cardId": "58089789-4432-42e1-afc6-ef652deb65ad"
+      },
+      {
+       "name": "Strafe Modifier",
+       "category": "Movement",
+       "cardId": "dec36aed-1d1a-4d03-96bc-81671e2fb210"
+      },
+      {
+       "name": "Mouse Look Modifier",
+       "category": "Movement",
+       "cardId": "61f2f795-7301-43cd-9faf-2584d4322672"
+      },
+      {
+       "name": "Keyboard Look Modifier",
+       "category": "Movement",
+       "cardId": "7af39055-ba9a-4f06-aab3-56146cc435d3"
+      }
+     ],
+     "categoryColors": [
+      {
+       "tag": "Combat",
+       "hex": "#e10e0e"
+      },
+      {
+       "tag": "Miscellaneous",
+       "hex": "#d9dc18"
+      },
+      {
+       "tag": "Movement",
+       "hex": "#1f12d9"
+      }
+     ],
+     "isCustom": false,
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/counter_strike_condition_zero_deleted_scenes_poster.jpg",
+     "posterTitlePosition": "0",
+     "isDisabled": false,
+     "isInstalled": true,
+     "userPaths": [],
+     "posterPath": ""
+    },
+    {
+     "databaseId": "b65d1acf-eb7d-418c-8c38-b84301df251e",
+     "name": "Counter-Strike: Source",
+     "bundleId": "",
+     "version": 1,
+     "installTime": "",
+     "lastRunTime": "",
+     "applicationPath": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Source\\",
+     "applicationFolder": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Source\\",
+     "poster": "",
+     "background": "",
+     "themeMusic": "",
+     "processId": 0,
+     "commandLine": "",
+     "applicationId": "b65d1acf-eb7d-418c-8c38-b84301df251e",
+     "commands": [
+      {
+       "name": "Reload Weapon",
+       "category": "Combat",
+       "cardId": "3777329f-b613-4738-bbb2-d1c25888da73"
+      },
+      {
+       "name": "Last Weapon Used",
+       "category": "Combat",
+       "cardId": "2e14bf3e-01f1-4a2a-87a6-aa74d70eac65"
+      },
+      {
+       "name": "Drop Current Weapon",
+       "category": "Combat",
+       "cardId": "16a895c5-651a-4eaa-9762-55a4a3a906df"
+      },
+      {
+       "name": "Use Voice Communication",
+       "category": "Communications",
+       "cardId": "5bd723f9-ecdf-4e53-8f4b-8ebb2e73d40c"
+      },
+      {
+       "name": "Standard Radio Messages",
+       "category": "Communications",
+       "cardId": "c6aea529-c0e1-4351-85eb-7ae8f519675a"
+      },
+      {
+       "name": "Group Radio Messages",
+       "category": "Communications",
+       "cardId": "86fbaf9a-5bb7-4c90-a0d3-e1ec259f7b43"
+      },
+      {
+       "name": "Report Radio Messages",
+       "category": "Communications",
+       "cardId": "e598d64a-9f77-4e39-a1b4-c3ce247591d5"
+      },
+      {
+       "name": "Chat Message",
+       "category": "Communications",
+       "cardId": "07359361-7de7-429f-865e-5b9c790c46fc"
+      },
+      {
+       "name": "Team Message",
+       "category": "Communications",
+       "cardId": "a1d4cb9d-8b37-459c-889a-f9dbd695d9d0"
+      },
+      {
+       "name": "Buy Menu",
+       "category": "Menu",
+       "cardId": "f60a727a-89a8-4c4e-9f39-cd4cc64ce883"
+      },
+      {
+       "name": "Menu Equipment Menu (optional)",
+       "category": "Menu",
+       "cardId": "6d2a9fe7-fe6a-49c3-93d7-43400540960a"
+      },
+      {
+       "name": "Automatically Buy Equipment",
+       "category": "Menu",
+       "cardId": "6e813e89-5de1-4601-8f9d-6950f41e0f2b"
+      },
+      {
+       "name": "Re-Buy Previous Equipment",
+       "category": "Menu",
+       "cardId": "c1aaa17a-48b8-4dfa-bc57-c7dc94a7d6a5"
+      },
+      {
+       "name": "Select Team",
+       "category": "Menu",
+       "cardId": "0fd3d983-5df4-4377-afbb-a9dd154ea161"
+      },
+      {
+       "name": "Display Multiplayer Scores",
+       "category": "Menu",
+       "cardId": "b41d9a7d-3396-4f40-ba05-9c9f609f1ec6"
+      },
+      {
+       "name": "Recap Mission Briefing",
+       "category": "Menu",
+       "cardId": "4fb09366-b08b-4b48-8819-19680d45e6a5"
+      },
+      {
+       "name": "Menu Item 0",
+       "category": "Menu",
+       "cardId": "34451335-fc57-483d-a796-f717db67afed"
+      },
+      {
+       "name": "Menu Item 1",
+       "category": "Menu",
+       "cardId": "2205fb9c-9fb4-47a6-aa6f-22dcaf9c509a"
+      },
+      {
+       "name": "Menu Item 2",
+       "category": "Menu",
+       "cardId": "ca94f1cf-6d61-4646-b8bc-bc2db1d6d18f"
+      },
+      {
+       "name": "Menu Item 3",
+       "category": "Menu",
+       "cardId": "b6029821-6f64-48d8-b5e2-de36498901f7"
+      },
+      {
+       "name": "Menu Item 4",
+       "category": "Menu",
+       "cardId": "75340aa3-7958-43b0-b46b-aaa045ba3290"
+      },
+      {
+       "name": "Menu Item 5",
+       "category": "Menu",
+       "cardId": "eec9ccc1-c4d4-4cf3-8cbf-184cda712991"
+      },
+      {
+       "name": "Menu Item 6",
+       "category": "Menu",
+       "cardId": "5669b6b8-3687-4104-9507-249aa04abdd5"
+      },
+      {
+       "name": "Menu Item 7",
+       "category": "Menu",
+       "cardId": "cb1a0c78-945c-481a-bdee-b8705dd29993"
+      },
+      {
+       "name": "Menu Item 8",
+       "category": "Menu",
+       "cardId": "f32fb9b1-fba5-42ce-9392-745aa3bc1b25"
+      },
+      {
+       "name": "Menu Item 9",
+       "category": "Menu",
+       "cardId": "4f103c55-fe34-45bf-9e8b-be17c5af12e1"
+      },
+      {
+       "name": "Use Item ",
+       "category": "Miscellaneous",
+       "cardId": "a66ec7eb-793e-4e29-8686-69ed32cb5e37"
+      },
+      {
+       "name": "Flashlight",
+       "category": "Miscellaneous",
+       "cardId": "1b4dd159-67b3-494f-950d-6433b83ab3bf"
+      },
+      {
+       "name": "Turn Nightvision On/Off",
+       "category": "Miscellaneous",
+       "cardId": "2a669658-4758-442b-9952-32eda63e635b"
+      },
+      {
+       "name": "Spray Logo",
+       "category": "Miscellaneous",
+       "cardId": "df19943c-b580-489d-a4bb-0a1b610dc224"
+      },
+      {
+       "name": "Take Screen Shot",
+       "category": "Miscellaneous",
+       "cardId": "588838b9-1266-4313-bc5a-0d9fc78b2584"
+      },
+      {
+       "name": "Cheer",
+       "category": "Miscellaneous",
+       "cardId": "a3779e2c-c8cd-410f-ac36-352a96cb70f4"
+      },
+      {
+       "name": "Report Bug",
+       "category": "Miscellaneous",
+       "cardId": "1e35c60b-a84c-414a-93ea-48ef73144fb0"
+      },
+      {
+       "name": "Accept Redirect To Another Server",
+       "category": "Miscellaneous",
+       "cardId": "d575ddfe-f194-48fb-bca4-829facdf8e53"
+      },
+      {
+       "name": "Move Forward",
+       "category": "Movement",
+       "cardId": "6f48a403-cd47-41c6-9a90-d6c66a29217e"
+      },
+      {
+       "name": "Move Back",
+       "category": "Movement",
+       "cardId": "2f173033-3b37-435e-b334-32bc9e5e8cfd"
+      },
+      {
+       "name": "Move Left (Strafe)",
+       "category": "Movement",
+       "cardId": "61c80d81-4056-4b3c-a29a-d17dbfdac256"
+      },
+      {
+       "name": "Move Right (Strafe)",
+       "category": "Movement",
+       "cardId": "aed1204f-2fe9-4ace-87e7-79c8ba82f98e"
+      },
+      {
+       "name": "Walk (Move Slowly)",
+       "category": "Movement",
+       "cardId": "fe967154-571b-404d-b37b-8469a849bd72"
+      },
+      {
+       "name": "Jump",
+       "category": "Movement",
+       "cardId": "da523b49-787b-42bb-9e47-7aa546fcd34d"
+      },
+      {
+       "name": "Duck",
+       "category": "Movement",
+       "cardId": "db856785-f357-4669-ab83-aa12cac4153b"
+      }
+     ],
+     "categoryColors": [
+      {
+       "tag": "Combat",
+       "hex": "#e01010"
+      },
+      {
+       "tag": "Communications",
+       "hex": "#c80e97"
+      },
+      {
+       "tag": "Menu",
+       "hex": "#f5b60a"
+      },
+      {
+       "tag": "Miscellaneous",
+       "hex": "#18cda0"
+      },
+      {
+       "tag": "Movement",
+       "hex": "#3610f4"
+      }
+     ],
+     "isCustom": false,
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/counter_strike_source_poster.jpg",
+     "posterTitlePosition": "0",
+     "isDisabled": false,
+     "isInstalled": true,
+     "userPaths": [],
+     "posterPath": ""
+    },
+    {
+     "databaseId": "b2fd8db8-b15c-49f0-91a8-7839ee611aaa",
+     "name": "Fortnite",
+     "bundleId": "",
+     "version": 3,
+     "installTime": "",
+     "lastRunTime": "",
+     "applicationPath": "E:\\Programmes\\Epic Games\\Fortnite\\",
+     "applicationFolder": "E:\\Programmes\\Epic Games\\Fortnite\\",
+     "poster": "",
+     "background": "",
+     "themeMusic": "",
+     "processId": 0,
+     "commandLine": "",
+     "applicationId": "b2fd8db8-b15c-49f0-91a8-7839ee611aaa",
+     "commands": [
+      {
+       "name": "Move forward",
+       "category": "Movement",
+       "cardId": "ccab5f81-6b17-44e3-9e0b-34adb0b74b2c"
+      },
+      {
+       "name": "Move backwards",
+       "category": "Movement",
+       "cardId": "3f38d553-466f-4b24-b502-95e8bd402f1b"
+      },
+      {
+       "name": "Move left",
+       "category": "Movement",
+       "cardId": "92236dfe-3f96-4722-88ab-38b889e4d977"
+      },
+      {
+       "name": "Move right",
+       "category": "Movement",
+       "cardId": "2b772ba8-560a-402f-85de-da187f2dd825"
+      },
+      {
+       "name": "Crouch",
+       "category": "Movement",
+       "cardId": "91037bae-2e40-41b6-b64e-b5d5950a2451"
+      },
+      {
+       "name": "Sprint",
+       "category": "Movement",
+       "cardId": "d87229af-7b22-453c-8746-65f594a565c7"
+      },
+      {
+       "name": "Auto Run",
+       "category": "Movement",
+       "cardId": "f9de9696-f6ab-4c53-b727-345140b312b5"
+      },
+      {
+       "name": "Reload",
+       "category": "Weapons",
+       "cardId": "d453859f-9e4e-4bbe-a1ec-7f5ca540b0d2"
+      },
+      {
+       "name": "Use",
+       "category": "Movement",
+       "cardId": "1ba45ef2-1e34-4328-935f-3bdc570dae26"
+      },
+      {
+       "name": "Harvesting Tool",
+       "category": "Inventory",
+       "cardId": "7a352b00-eaa5-47aa-be2c-86df5e206a60"
+      },
+      {
+       "name": "Weapon Slot 1",
+       "category": "Weapons",
+       "cardId": "63b34a2a-eb95-4f83-8e97-a01732e0c9a9"
+      },
+      {
+       "name": "Weapon Slot 2",
+       "category": "Weapons",
+       "cardId": "fa99c54c-f7ca-4dd2-8c0f-ed21aac3195b"
+      },
+      {
+       "name": "Weapon Slot 4",
+       "category": "Weapons",
+       "cardId": "b30a56a4-c069-4b07-a391-703513724f69"
+      },
+      {
+       "name": "Weapon Slot 5",
+       "category": "Weapons",
+       "cardId": "961cb231-f3d0-44d9-b541-e540361b3787"
+      },
+      {
+       "name": "Weapon Slot 6",
+       "category": "Weapons",
+       "cardId": "b3141f54-93c1-4274-8902-e59d7f29f30e"
+      },
+      {
+       "name": "Toggle Pick Axe",
+       "category": "Inventory",
+       "cardId": "6bbcc3a1-cd2e-477a-9d2b-71654d92e7d5"
+      },
+      {
+       "name": "Wall",
+       "category": "Building",
+       "cardId": "3c30844c-733f-461a-8d7e-1120c9f38bff"
+      },
+      {
+       "name": "Floor",
+       "category": "Building",
+       "cardId": "3f80467d-c560-4edf-a0d9-9d09b6ed98bc"
+      },
+      {
+       "name": "Stairs",
+       "category": "Building",
+       "cardId": "ae4ebef2-936e-4539-9753-ca10ba679c79"
+      },
+      {
+       "name": "Roof",
+       "category": "Building",
+       "cardId": "94552911-7a34-42ba-965d-4a844f857a17"
+      },
+      {
+       "name": "Trap",
+       "category": "Building",
+       "cardId": "d347a0a0-a161-467c-b2dd-86dd9dc467d3"
+      },
+      {
+       "name": "Repair / Upgrade",
+       "category": "Building",
+       "cardId": "c27b3e9b-4244-4765-9ceb-f8c3461d8896"
+      },
+      {
+       "name": "Rotate Building",
+       "category": "Building",
+       "cardId": "c5f21f2f-3761-49f0-b010-b367c56ad711"
+      },
+      {
+       "name": "Selected Building Type",
+       "category": "Building",
+       "cardId": "5974b785-ac59-4407-b551-a25cdb140826"
+      },
+      {
+       "name": "Vehicle Exit",
+       "category": "Movement",
+       "cardId": "68602de4-e1a2-4d6d-9ec3-b09ff251da11"
+      },
+      {
+       "name": "Trap Equip / Picker",
+       "category": "Building",
+       "cardId": "65e014a2-bcbe-40ff-9498-a7d91b0ee49e"
+      },
+      {
+       "name": "Cursor Mode",
+       "category": "Building",
+       "cardId": "1279dfc5-4570-4361-a98b-a88418e237ea"
+      },
+      {
+       "name": "Switch Quickbar",
+       "category": "Building",
+       "cardId": "b7659a8f-6fa8-43ce-b3cb-298c4b0a5716"
+      },
+      {
+       "name": "Chat",
+       "category": "Communication",
+       "cardId": "1c02eda1-d8ad-47e5-a4df-4445a6cdd4fb"
+      },
+      {
+       "name": "Emote",
+       "category": "Communication",
+       "cardId": "0109d8bf-d484-478d-b0de-b59a642e7fb3"
+      },
+      {
+       "name": "Squad Comms",
+       "category": "Communication",
+       "cardId": "181b06c4-0117-4f62-a5ef-7566cae71af5"
+      },
+      {
+       "name": "Toggle Map",
+       "category": "Interface",
+       "cardId": "3018020d-ff1e-4262-b578-1dcd2df6d7c6"
+      },
+      {
+       "name": "Toggle Inventory",
+       "category": "Inventory",
+       "cardId": "082f5921-123f-4696-8ed8-2f1ceb6397ef"
+      },
+      {
+       "name": "Push To Talk",
+       "category": "Communication",
+       "cardId": "d1bc467f-00ba-4ac0-a78b-9898558b1131"
+      },
+      {
+       "name": "Building Edit",
+       "category": "Building",
+       "cardId": "2260fafe-5121-412e-8b11-76e2c9b9c31b"
+      }
+     ],
+     "categoryColors": [
+      {
+       "tag": "Movement",
+       "hex": "#00a9e0"
+      },
+      {
+       "tag": "Weapons",
+       "hex": "#ff003e"
+      },
+      {
+       "tag": "Communication",
+       "hex": "#8d40ff"
+      },
+      {
+       "tag": "Building",
+       "hex": "#00a9e0"
+      },
+      {
+       "tag": "Interface",
+       "hex": "#00a9e0"
+      },
+      {
+       "tag": "Inventory",
+       "hex": "#00a9e0"
+      }
+     ],
+     "isCustom": false,
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/fortnite_poster.jpg",
+     "posterTitlePosition": "0",
+     "isDisabled": false,
+     "isInstalled": true,
+     "userPaths": [],
+     "posterPath": ""
+    },
+    {
+     "databaseId": "3b944c9d-4fca-4f69-bbf3-156d429627ca",
+     "name": "Ready or Not",
+     "bundleId": "",
+     "version": 1,
+     "installTime": "",
+     "lastRunTime": "",
+     "applicationPath": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Ready Or Not\\",
+     "applicationFolder": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Ready Or Not\\",
+     "poster": "",
+     "background": "",
+     "themeMusic": "",
+     "processId": 0,
+     "commandLine": "",
+     "applicationId": "3b944c9d-4fca-4f69-bbf3-156d429627ca",
+     "commands": [
+      {
+       "name": "Equip Primary Weapon/Equip CS Gas/Command Key One",
+       "category": "Equipment",
+       "cardId": "a9b92aad-ef25-4210-bc71-075acc4ad112"
+      },
+      {
+       "name": "Equip Secondary Weapon/Equip Flashbang/Command Key Two",
+       "category": "Equipment",
+       "cardId": "d3f8edd1-3d51-4994-9856-4e523b09d1c7"
+      },
+      {
+       "name": "Equip Grenade/Equip Optiwand/Command Key Three",
+       "category": "Equipment",
+       "cardId": "f23604bc-0681-446e-803f-94e468ad6ef1"
+      },
+      {
+       "name": "Equip Tactical Device/Equip Breaching Shotgun/Command Key Four",
+       "category": "Equipment",
+       "cardId": "e879cc58-6eb3-4bff-9519-653fee9c26f2"
+      },
+      {
+       "name": "Equip Long Tactical/Equip Wedge/Command Key Five",
+       "category": "Equipment",
+       "cardId": "2dc89d1d-302e-45b6-9898-6f3b2641499b"
+      },
+      {
+       "name": "Equip Miscellaneous/Equip C2/Command Key Six",
+       "category": "Equipment",
+       "cardId": "126b9759-c16c-4722-8c33-8b64f5916294"
+      },
+      {
+       "name": "Equip Nightvision",
+       "category": "Equipment",
+       "cardId": "479099ad-1e7c-45e5-810b-c281507bdff9"
+      },
+      {
+       "name": "Drop Chemlight",
+       "category": "Equipment",
+       "cardId": "3285a018-becf-433a-b3a6-a8b7f2fdd35f"
+      },
+      {
+       "name": "Equip Multitool/Command Key Nine",
+       "category": "Equipment",
+       "cardId": "2135aee5-6f92-453e-8b2d-2e98ad432abf"
+      },
+      {
+       "name": "Equip Pepper Spray/Command Key Eight",
+       "category": "Equipment",
+       "cardId": "82dff833-ccda-4123-94ad-3057ff001928"
+      },
+      {
+       "name": "Equip Tablet/Command Key Seven",
+       "category": "Equipment",
+       "cardId": "b67a7756-9236-471e-868a-8cb46e9cfe09"
+      },
+      {
+       "name": "Equip Stinger",
+       "category": "Equipment",
+       "cardId": "0f98a4a4-c827-455c-89cc-508cca41c9e7"
+      },
+      {
+       "name": "Toggle Secondary Sight",
+       "category": "Interaction",
+       "cardId": "4524c1e8-135a-4b41-ba26-901b08dd7730"
+      },
+      {
+       "name": "Toggle Canted Sight",
+       "category": "Interaction",
+       "cardId": "eccd2a21-2713-4e1f-827f-7862c8e88f67"
+      },
+      {
+       "name": "Quick Throw",
+       "category": "Interaction",
+       "cardId": "a114f71e-ebcd-4769-a2a4-3604bb134b56"
+      },
+      {
+       "name": "Interact/Yell For Compliance",
+       "category": "Interaction",
+       "cardId": "9396e3b3-e683-4c24-8d06-54cc63ccc0da"
+      },
+      {
+       "name": "Melee",
+       "category": "Interaction",
+       "cardId": "ef1358e1-7a84-4ad6-8f8c-13fca9c4eab4"
+      },
+      {
+       "name": "Fire Select",
+       "category": "Interaction",
+       "cardId": "84c9c9b9-da88-4f4d-b6ce-ef6d0f9e881d"
+      },
+      {
+       "name": "Switch Ammo Type",
+       "category": "Interaction",
+       "cardId": "d12d7b75-d79d-429e-a0e8-699fd727e433"
+      },
+      {
+       "name": "Reload Or Check Magazine",
+       "category": "Interaction",
+       "cardId": "9f833c12-8e51-4c10-bd3d-230af29e7b3e"
+      },
+      {
+       "name": "Hold Low Ready",
+       "category": "Interaction",
+       "cardId": "6cf601ae-08c7-4d97-b46f-b7ef4602cbd9"
+      },
+      {
+       "name": "Toggle Low Ready",
+       "category": "Interaction",
+       "cardId": "dc8cc086-34ff-4683-930a-83d32970ab5c"
+      },
+      {
+       "name": "Toggle HUD",
+       "category": "Interaction",
+       "cardId": "54bdc4ae-67ea-47bc-b1ce-7252837796a6"
+      },
+      {
+       "name": "Pause Menu",
+       "category": "MISC",
+       "cardId": "997dc343-181e-40ab-b1d1-adb59935ca61"
+      },
+      {
+       "name": "Spectate Next Player",
+       "category": "MISC",
+       "cardId": "4e34d563-c9b8-4f25-8153-d5602d30a37f"
+      },
+      {
+       "name": "Spectate Previous Player",
+       "category": "MISC",
+       "cardId": "217d1147-6d79-4392-90d8-a0e61d4513c6"
+      },
+      {
+       "name": "Multiplayer Menu",
+       "category": "MISC",
+       "cardId": "1a62ea63-d844-410d-893d-70364a515184"
+      },
+      {
+       "name": "Vote Yes",
+       "category": "MISC",
+       "cardId": "33fe84e4-45ae-4c88-97b4-72580e379d85"
+      },
+      {
+       "name": "Vote No",
+       "category": "MISC",
+       "cardId": "8186f9d1-0c72-43d6-8556-583c53430320"
+      },
+      {
+       "name": "Move Forward",
+       "category": "Movement",
+       "cardId": "2dd61d1c-e70d-4a9b-8575-6c1b1e0c1606"
+      },
+      {
+       "name": "Move Backward",
+       "category": "Movement",
+       "cardId": "8bb58cd9-b508-4249-8553-401a9521d9b4"
+      },
+      {
+       "name": "Move Left",
+       "category": "Movement",
+       "cardId": "531a719e-b9b5-4a9d-b554-2c575b5448c0"
+      },
+      {
+       "name": "Move Right",
+       "category": "Movement",
+       "cardId": "96cfe4b9-7dcb-4519-873c-57574b4ff319"
+      },
+      {
+       "name": "Jump",
+       "category": "Movement",
+       "cardId": "b454846f-3787-44d7-b118-1f167305c534"
+      },
+      {
+       "name": "Crouch",
+       "category": "Movement",
+       "cardId": "84b2f72a-7e9f-4c19-a4b0-922310ca159a"
+      },
+      {
+       "name": "Walk/Hold Command",
+       "category": "Movement",
+       "cardId": "9a1c61cb-929b-4999-a1b7-8cc18f59fa49"
+      },
+      {
+       "name": "Lean Left",
+       "category": "Movement",
+       "cardId": "27b14093-0877-4804-b9f2-45bf91588a62"
+      },
+      {
+       "name": "Lean Right",
+       "category": "Movement",
+       "cardId": "30654910-f522-456e-ac25-54ab60e3b402"
+      },
+      {
+       "name": "Free Lean",
+       "category": "Movement",
+       "cardId": "c25dff3b-17ee-4848-b8fc-4b2326610b72"
+      },
+      {
+       "name": "Free Look",
+       "category": "Movement",
+       "cardId": "6d88d91c-8383-4458-aadc-e7ee282965df"
+      },
+      {
+       "name": "Issue Default Command",
+       "category": "Teamwork",
+       "cardId": "39064de2-514d-41d6-91ce-56e875227fc9"
+      },
+      {
+       "name": "Select Gold Element",
+       "category": "Teamwork",
+       "cardId": "53e78d95-75d2-437c-9d2f-305d12b7d8c3"
+      },
+      {
+       "name": "Select Blue Element",
+       "category": "Teamwork",
+       "cardId": "0f91b98f-bbdc-4ced-8467-c4250d855e3c"
+      },
+      {
+       "name": "Select Red Element",
+       "category": "Teamwork",
+       "cardId": "16ade202-bd76-465f-aa53-ca8adae2730f"
+      },
+      {
+       "name": "Command Key Back",
+       "category": "Teamwork",
+       "cardId": "6f55a5b0-d522-46ef-bd2b-d37c3600ce21"
+      },
+      {
+       "name": "Team View Cam",
+       "category": "Teamwork",
+       "cardId": "ebaf014d-8540-4f36-ae19-7a6e4fa7555f"
+      },
+      {
+       "name": "Push To Talk VOIP",
+       "category": "Teamwork",
+       "cardId": "fb234fde-70ea-4a2e-a260-5bcf411fb8e4"
+      },
+      {
+       "name": "Cycle Voice Channels",
+       "category": "Teamwork",
+       "cardId": "ceaa17a4-a175-4eee-a4d7-a877058d0659"
+      },
+      {
+       "name": "Chat",
+       "category": "Teamwork",
+       "cardId": "662f071a-d755-4471-abd2-ec309675aa7c"
+      },
+      {
+       "name": "Team Chat",
+       "category": "Teamwork",
+       "cardId": "77fcab4a-0fd5-4180-88e3-3ac0711004aa"
+      }
+     ],
+     "categoryColors": [
+      {
+       "tag": "Equipment",
+       "hex": "#e51010"
+      },
+      {
+       "tag": "Interaction",
+       "hex": "#ca07ba"
+      },
+      {
+       "tag": "MISC",
+       "hex": "#1a40db"
+      },
+      {
+       "tag": "Movement",
+       "hex": "#20d9a2"
+      },
+      {
+       "tag": "Teamwork",
+       "hex": "#e9bc1c"
+      }
+     ],
+     "isCustom": false,
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/ready_or_not_poster.jpg",
+     "posterTitlePosition": "60",
+     "isDisabled": false,
+     "isInstalled": true,
+     "userPaths": [],
+     "posterPath": ""
+    },
+    {
+     "databaseId": "48574816-5d5d-4e5b-b616-9c3af2c15bbf",
+     "name": "Valorant",
+     "bundleId": "",
+     "version": 1,
+     "installTime": "",
+     "lastRunTime": "",
+     "applicationPath": "C:\\Riot Games\\VALORANT\\live\\",
+     "applicationFolder": "C:\\Riot Games\\VALORANT\\live\\",
+     "poster": "",
+     "background": "",
+     "themeMusic": "",
+     "processId": 0,
+     "commandLine": "",
+     "applicationId": "48574816-5d5d-4e5b-b616-9c3af2c15bbf",
+     "commands": [
+      {
+       "name": "Party Voice Push to Talk Key",
+       "category": "Communications",
+       "cardId": "7dd79c61-16f5-4e8b-81fe-92c7626fa981"
+      },
+      {
+       "name": "Team Voice Push to Talk Key",
+       "category": "Communications",
+       "cardId": "a13112b5-4ee3-4b72-bb00-e8da0728fe7a"
+      },
+      {
+       "name": "Ping/Ping Wheel",
+       "category": "Communications",
+       "cardId": "0ed2fcf1-b251-4b3d-abde-cb94bc910e08"
+      },
+      {
+       "name": "Radio Commands Menu Index",
+       "category": "Communications",
+       "cardId": "4e24b9fb-bbee-4780-a254-3db5bb927a51"
+      },
+      {
+       "name": "Radio Command Wheel Index",
+       "category": "Communications",
+       "cardId": "f5579dba-b6a5-4a50-8b1d-bef0f5b94b65"
+      },
+      {
+       "name": "Reload",
+       "category": "Equipment",
+       "cardId": "d143e676-919d-494c-88c2-b25ec5cc0e4f"
+      },
+      {
+       "name": "Equip Primary Weapon",
+       "category": "Equipment",
+       "cardId": "ebc9e991-6e5b-4c31-99c6-8c87e5ed3367"
+      },
+      {
+       "name": "Equip Secondary Weapon",
+       "category": "Equipment",
+       "cardId": "bf59269a-2516-42ff-b9e4-a43d349635a2"
+      },
+      {
+       "name": "Equip Melee Weapon",
+       "category": "Equipment",
+       "cardId": "ae83ba4d-e61f-4ef2-8e75-577cd5451a0a"
+      },
+      {
+       "name": "Equip Spike",
+       "category": "Equipment",
+       "cardId": "7ce3e793-62ff-410c-ae9e-c41789800ee0"
+      },
+      {
+       "name": "Drop Equipped Item",
+       "category": "Equipment",
+       "cardId": "a27356c3-c0cb-48e8-aabd-c588114d0808"
+      },
+      {
+       "name": "Inspect Weapon",
+       "category": "Equipment",
+       "cardId": "c294cdcd-a41b-44fe-a715-c6afe544affd"
+      },
+      {
+       "name": "Use Object",
+       "category": "Equipment",
+       "cardId": "a1984d4a-c390-4388-94e5-09c56f7d9682"
+      },
+      {
+       "name": "Use/Equip Ability: 1",
+       "category": "Equipment",
+       "cardId": "0a427793-9b59-4240-85b2-cb05792019ca"
+      },
+      {
+       "name": "Use/Equip Ability: 2",
+       "category": "Equipment",
+       "cardId": "b21fe6ad-fec7-4871-b215-b51b6ff1293a"
+      },
+      {
+       "name": "Use/Equip Ability: 3",
+       "category": "Equipment",
+       "cardId": "eb3ebe7f-78ac-4bda-b152-40a6e36ecfd6"
+      },
+      {
+       "name": "Use/Equip Ability: Ultimate",
+       "category": "Equipment",
+       "cardId": "f238d716-a897-4a6f-a566-bf6b55bd19dd"
+      },
+      {
+       "name": "Use Spray",
+       "category": "Equipment",
+       "cardId": "1d8a1ce4-ae02-4288-b87b-b71e874b8b89"
+      },
+      {
+       "name": "Show Teammate Loadouts",
+       "category": "Interface",
+       "cardId": "6e2ff53d-7d7c-434d-a978-afdf687fba8c"
+      },
+      {
+       "name": "Combat Report",
+       "category": "Interface",
+       "cardId": "cd60b599-7a54-426f-8b08-edfc12a6149e"
+      },
+      {
+       "name": "Agent Ability Tooltip",
+       "category": "Interface",
+       "cardId": "85f8e77f-05ff-4d79-8a21-0912615f9d9f"
+      },
+      {
+       "name": "Open Armory",
+       "category": "Interface",
+       "cardId": "289b6903-24b5-4481-94c4-06f10ce78444"
+      },
+      {
+       "name": "Open Map",
+       "category": "Interface",
+       "cardId": "2208249a-5583-4e28-a355-de35a60f16ef"
+      },
+      {
+       "name": "Show Scoreboard",
+       "category": "Interface",
+       "cardId": "8d7f99c9-1892-4523-addd-bbc3e3bf1206"
+      },
+      {
+       "name": "Vote Option 1",
+       "category": "Interface",
+       "cardId": "2b5e88ff-7ce6-4748-b905-a0e38a1c488e"
+      },
+      {
+       "name": "Vote Option 2",
+       "category": "Interface",
+       "cardId": "c37d8a05-4401-4744-9585-2d3d90ace8c5"
+      },
+      {
+       "name": "Toggle Free Camera",
+       "category": "Interface",
+       "cardId": "4030eeeb-c48b-4e45-8fca-05618a575a3b"
+      },
+      {
+       "name": "Forward",
+       "category": "Movement",
+       "cardId": "97f2f992-0853-40d5-8b69-feeacb84817e"
+      },
+      {
+       "name": "Back",
+       "category": "Movement",
+       "cardId": "31b8fa4d-0ef4-4e17-b25e-52d04f9c8268"
+      },
+      {
+       "name": "Strafe Left",
+       "category": "Movement",
+       "cardId": "831fd429-3a97-480e-b100-543ed8427164"
+      },
+      {
+       "name": "Strafe Right",
+       "category": "Movement",
+       "cardId": "0807c66b-cf41-4031-8ed7-99949f4a4d5e"
+      },
+      {
+       "name": "Walk",
+       "category": "Movement",
+       "cardId": "3842886d-8197-4cbf-9d94-650d6df5d283"
+      },
+      {
+       "name": "Jump",
+       "category": "Movement",
+       "cardId": "3f02f411-dfb7-48e2-a84e-c2b4d22f43f3"
+      },
+      {
+       "name": "Crouch",
+       "category": "Movement",
+       "cardId": "fac0623b-85ad-4b7a-be20-a1010cc9cb2b"
+      }
+     ],
+     "categoryColors": [
+      {
+       "tag": "Communications",
+       "hex": "#ffea00"
+      },
+      {
+       "tag": "Equipment",
+       "hex": "#00ff33"
+      },
+      {
+       "tag": "Interface",
+       "hex": "#2d04fb"
+      },
+      {
+       "tag": "Movement",
+       "hex": "#fa0000"
+      },
+      {
+       "tag": "Communications",
+       "hex": "#ffea00"
+      },
+      {
+       "tag": "Equipment",
+       "hex": "#00ff33"
+      },
+      {
+       "tag": "Interface",
+       "hex": "#2d04fb"
+      },
+      {
+       "tag": "Movement",
+       "hex": "#fa0000"
+      },
+      {
+       "tag": "Communications",
+       "hex": "#ffea00"
+      },
+      {
+       "tag": "Equipment",
+       "hex": "#00ff33"
+      },
+      {
+       "tag": "Interface",
+       "hex": "#2d04fb"
+      },
+      {
+       "tag": "Movement",
+       "hex": "#fa0000"
+      }
+     ],
+     "isCustom": false,
+     "posterUrl": "http://127.0.0.1:9180/core_apps/images/valorant_poster.jpg",
+     "posterTitlePosition": "29",
+     "isDisabled": false,
+     "isInstalled": true,
+     "userPaths": [],
+     "posterPath": ""
+    }
+   ]
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "id": "get__lighting__dev00000000__firmware__shutdown",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/%(id)s/firmware/shutdown",
+ "template": "/lighting/%(id)s/firmware/shutdown",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/dev00000000/firmware/shutdown",
+  "msgId": "115"
+ },
+ "response": {
+  "msgId": "115",
+  "verb": "GET",
+  "path": "/lighting/dev00000000/firmware/shutdown",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/lighting/dev00000000/firmware/shutdown' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

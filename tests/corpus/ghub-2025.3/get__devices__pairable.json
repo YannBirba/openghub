@@ -1,0 +1,1340 @@
+{
+ "id": "get__devices__pairable",
+ "category": "devices",
+ "kind": "read",
+ "description": "GET /devices/pairable",
+ "template": "/devices/pairable",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/devices/pairable",
+  "msgId": "73"
+ },
+ "response": {
+  "msgId": "73",
+  "verb": "GET",
+  "path": "/devices/pairable",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.pairing.Pairing.Device.List",
+   "list": [
+    {
+     "modelInfo": {
+      "modelId": "g903_hero",
+      "slotPrefix": "g903hero",
+      "displayName": "G903 LIGHTSPEED",
+      "extendedDisplayName": "G903 LIGHTSPEED Wireless Gaming Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g900.png",
+      "derivatives": []
+     },
+     "pairingInfo": {
+      "receiverType": "LS1",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g915",
+      "slotPrefix": "g915",
+      "displayName": "G915",
+      "extendedDisplayName": "G915 Wireless RGB Mechanical Gaming Keyboard",
+      "type": "KEYBOARD",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915.png",
+      "derivatives": [
+       {
+        "extendedModel": 3,
+        "modelId": "g913",
+        "displayName": "G913",
+        "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 4,
+        "modelId": "g913",
+        "displayName": "G913",
+        "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 5,
+        "modelId": "g913",
+        "displayName": "G913",
+        "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915.png",
+        "depot": "",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_LONG_PRESS_LIGHTSPEED",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g915_tkl",
+      "slotPrefix": "g915tkl",
+      "displayName": "G915 TKL",
+      "extendedDisplayName": "G915 TKL Wireless RGB Mechanical Gaming Keyboard",
+      "type": "KEYBOARD",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl.png",
+      "derivatives": [
+       {
+        "extendedModel": 3,
+        "modelId": "g913_tkl",
+        "displayName": "G913 TKL",
+        "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 4,
+        "modelId": "g913_tkl",
+        "displayName": "G913 TKL",
+        "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 5,
+        "modelId": "g913_tkl",
+        "displayName": "G913 TKL",
+        "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 6,
+        "modelId": "g915_tkl_white",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 7,
+        "modelId": "g913_tkl_white",
+        "displayName": "G913 TKL",
+        "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 8,
+        "modelId": "g915_tkl_white",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 9,
+        "modelId": "g915_tkl_white",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 10,
+        "modelId": "g913_tkl_white",
+        "displayName": "G913 TKL",
+        "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 11,
+        "modelId": "g913_tkl_white",
+        "displayName": "G913 TKL",
+        "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g915_tkl_white.png",
+        "depot": "",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_LONG_PRESS_LIGHTSPEED",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "pro_wireless_mouse",
+      "slotPrefix": "prowirelessmouse",
+      "displayName": "PRO WIRELESS",
+      "extendedDisplayName": "Pro Wireless Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_wireless_mouse_black.png",
+      "derivatives": [
+       {
+        "extendedModel": 15,
+        "modelId": "pro_wireless_mouse_ext15",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_wireless_mouse_shroud.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 16,
+        "modelId": "pro_wireless_mouse_ext16",
+        "displayName": "PRO WIRELESS LOL",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_wireless_mouse_lol.png",
+        "depot": "",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS1",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "pro_x_wireless_mouse",
+      "slotPrefix": "proxwirelessmouse",
+      "displayName": "PRO X SUPERLIGHT",
+      "extendedDisplayName": "PRO X SUPERLIGHT Wireless Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_x_wireless_mouse.png",
+      "derivatives": [
+       {
+        "extendedModel": 1,
+        "modelId": "pro_x_wireless_mouse_ext1",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_x_wireless_mouse_white.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 2,
+        "modelId": "pro_x_wireless_mouse_ext2",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/pro_x_wireless_mouse_magenta.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 3,
+        "modelId": "pro_x_wireless_mouse_ext3",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/7631c550-147a-4a0d-8296-e2e99b7d7313",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 4,
+        "modelId": "pro_x_wireless_mouse_ext4",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/a8f8fb21-3ae0-4ed3-be75-415e0f58bdf2",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 5,
+        "modelId": "pro_x_wireless_mouse_ext5",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/a1377f71-e10e-4d26-ab4e-5c34761bc6fa",
+        "depot": "",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": true
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g305",
+      "slotPrefix": "g305",
+      "displayName": "G305",
+      "extendedDisplayName": "G305 Lightspeed Wireless Gaming Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_black.png",
+      "derivatives": [
+       {
+        "extendedModel": 1,
+        "modelId": "g305_ext1",
+        "displayName": "G304",
+        "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse",
+        "thumbnail": "",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 2,
+        "modelId": "g305_ext2",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_white.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 3,
+        "modelId": "g305_ext3",
+        "displayName": "G304",
+        "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_white.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 4,
+        "modelId": "g305_ext4",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_blue.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 5,
+        "modelId": "g305_ext5",
+        "displayName": "G304",
+        "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_blue.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 6,
+        "modelId": "g305_ext6",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_lilac.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 7,
+        "modelId": "g305_ext7",
+        "displayName": "G304",
+        "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_lilac.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 8,
+        "modelId": "g305_ext8",
+        "displayName": "G304 K/DA",
+        "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_lol.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 9,
+        "modelId": "g305_ext9",
+        "displayName": "G305 K/DA",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_lol.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 10,
+        "modelId": "g305_ext10",
+        "displayName": "G305",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_mint.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 11,
+        "modelId": "g305_ext11",
+        "displayName": "G304",
+        "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_mint.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 12,
+        "modelId": "g305_ext12",
+        "displayName": "G305 SE",
+        "extendedDisplayName": "G305 SE Lightspeed Wireless Gaming Mouse",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_white_se.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 13,
+        "modelId": "g305_ext13",
+        "displayName": "G304 SE",
+        "extendedDisplayName": "G304 SE Lightspeed Wireless Gaming Mouse",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_white_se.png",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 14,
+        "modelId": "g305_ext14",
+        "displayName": "G305",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_thoma.webp",
+        "depot": "g305_mihoyo",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 15,
+        "modelId": "g305_ext15",
+        "displayName": "G304",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_thoma.webp",
+        "depot": "g305_mihoyo",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 16,
+        "modelId": "g305_ext16",
+        "displayName": "G305",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_heizou.webp",
+        "depot": "g305_mihoyo",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 17,
+        "modelId": "g305_ext17",
+        "displayName": "G304",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_heizou.webp",
+        "depot": "g305_mihoyo",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 18,
+        "modelId": "g305_ext18",
+        "displayName": "G305",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_sayu.webp",
+        "depot": "g305_mihoyo",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 19,
+        "modelId": "g305_ext19",
+        "displayName": "G304",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g305_sayu.webp",
+        "depot": "g305_mihoyo",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS1",
+      "receiverPid": 50495,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g403_wireless",
+      "slotPrefix": "g403",
+      "displayName": "G403",
+      "extendedDisplayName": "G403 Prodigy Gaming Mouse Wireless",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g403_wireless.png",
+      "derivatives": []
+     },
+     "pairingInfo": {
+      "receiverType": "LS1",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g502_wireless",
+      "slotPrefix": "g502wireless",
+      "displayName": "G502 LIGHTSPEED",
+      "extendedDisplayName": "G502 LIGHTSPEED Wireless Gaming Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g502_wireless.png",
+      "derivatives": [
+       {
+        "extendedModel": 1,
+        "modelId": "g502_wireless_ext1",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/c432f657-4f1c-45a9-a5eb-6c37a2803c9e",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 2,
+        "modelId": "g502_wireless_ext2",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/c5a11e9d-4adc-4a9c-a2d1-b94112751f76",
+        "depot": "",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS1",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g603",
+      "slotPrefix": "g603",
+      "displayName": "G603",
+      "extendedDisplayName": "G603 Lightspeed Wireless Gaming Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g603.png",
+      "derivatives": []
+     },
+     "pairingInfo": {
+      "receiverType": "LS1",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g604",
+      "slotPrefix": "g604",
+      "displayName": "G604 LIGHTSPEED",
+      "extendedDisplayName": "G604 Lightspeed Wireless Gaming Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g604.png",
+      "derivatives": []
+     },
+     "pairingInfo": {
+      "receiverType": "LS1",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g613",
+      "slotPrefix": "g613",
+      "displayName": "G613",
+      "extendedDisplayName": "G613 Wireless Gaming Keyboard",
+      "type": "KEYBOARD",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g613.png",
+      "derivatives": []
+     },
+     "pairingInfo": {
+      "receiverType": "LS1",
+      "receiverPid": 50493,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g703",
+      "slotPrefix": "g703",
+      "displayName": "G703",
+      "extendedDisplayName": "G703 LIGHTSPEED Wireless Gaming Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g703.png",
+      "derivatives": [
+       {
+        "extendedModel": 1,
+        "modelId": "g703_ext1",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g703_ext1.png",
+        "depot": "",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS1",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g703_hero",
+      "slotPrefix": "g703hero",
+      "displayName": "G703 LIGHTSPEED",
+      "extendedDisplayName": "G703 LIGHTSPEED Wireless Gaming Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g703.png",
+      "derivatives": []
+     },
+     "pairingInfo": {
+      "receiverType": "LS1",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g900",
+      "slotPrefix": "g900",
+      "displayName": "G900",
+      "extendedDisplayName": "G900 Chaos Spectrum Wireless Gaming Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g900.png",
+      "derivatives": []
+     },
+     "pairingInfo": {
+      "receiverType": "LS1",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g903",
+      "slotPrefix": "g903",
+      "displayName": "G903",
+      "extendedDisplayName": "G903 LIGHTSPEED Wireless Gaming Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g900.png",
+      "derivatives": []
+     },
+     "pairingInfo": {
+      "receiverType": "LS1",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g502x_plus",
+      "slotPrefix": "g502x-plus",
+      "displayName": "G502 X PLUS",
+      "extendedDisplayName": "G502 X PLUS Wireless Gaming Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4ddb767f-eed0-416b-acef-2ac8050c374a",
+      "derivatives": [
+       {
+        "extendedModel": 1,
+        "modelId": "g502x_plus_ext1",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/8af88374-4965-4e00-8565-d1b97962b4c0",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 2,
+        "modelId": "g502x_plus_ext2",
+        "displayName": "G502 X PLUS 10 YEAR EDITION",
+        "extendedDisplayName": "G502 X PLUS 10 YEAR EDITION",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/5a7597de-1add-4dbd-8bf9-e90e4db11184",
+        "depot": "",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": true
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g502x_lightspeed",
+      "slotPrefix": "g502x-lightspeed",
+      "displayName": "G502 X LIGHTSPEED",
+      "extendedDisplayName": "G502 X LIGHTSPEED Wireless Gaming Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/22ba471d-63e8-4a6c-befc-befdb6069778",
+      "derivatives": [
+       {
+        "extendedModel": 1,
+        "modelId": "g502x_lightspeed_ext1",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4dcf1005-04a8-4636-90e2-f1b9f4319db4",
+        "depot": "",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": true
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g303_wireless",
+      "slotPrefix": "g303wireless",
+      "displayName": "G303 SHROUD EDITION",
+      "extendedDisplayName": "G303 Shroud Edition Wireless Gaming Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/g303_wireless.png",
+      "derivatives": []
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": true
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g705",
+      "slotPrefix": "g705",
+      "displayName": "G705",
+      "extendedDisplayName": "G705 Garnet",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4da092d7-4d4d-4662-8e3d-775bf64abdb9",
+      "derivatives": []
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_LONG_PRESS_CONNECTIVITY",
+      "hasForcePairing": true
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g715",
+      "slotPrefix": "g715",
+      "displayName": "G715",
+      "extendedDisplayName": "G715 Wireless Gaming Keyboard",
+      "type": "KEYBOARD",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/2e0b8cc6-a117-4f2e-8329-708a9acfe0d5",
+      "derivatives": []
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_LONG_PRESS_CONNECTIVITY",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "pro_x_2_wireless_mouse",
+      "slotPrefix": "prox2wirelessmouse",
+      "displayName": "PRO X SUPERLIGHT 2",
+      "extendedDisplayName": "PRO X SUPERLIGHT 2 Wireless Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/db6d8a93-0711-4585-8120-c09b9a0f387c",
+      "derivatives": [
+       {
+        "extendedModel": 1,
+        "modelId": "pro_x_2_wireless_mouse_ext1",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/cd1aca1f-6ea7-47bf-9965-6f08aa63f3b9",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 2,
+        "modelId": "pro_x_2_wireless_mouse_ext2",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/aa92f759-e685-43c7-b264-d6c135c9d372",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 3,
+        "modelId": "pro_x_2_wireless_mouse_ext3",
+        "displayName": "PRO X SUPERLIGHT 2 SE",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/db6d8a93-0711-4585-8120-c09b9a0f387c",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 4,
+        "modelId": "pro_x_2_wireless_mouse_ext4",
+        "displayName": "PRO X SUPERLIGHT 2 SE",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/7631c550-147a-4a0d-8296-e2e99b7d7313",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 5,
+        "modelId": "pro_x_2_wireless_mouse_ext5",
+        "displayName": "PRO X SUPERLIGHT 2 SE",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/cd1aca1f-6ea7-47bf-9965-6f08aa63f3b9",
+        "depot": "",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": true
+     },
+     "wirelessInfo": {
+      "supports2khz": true,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "pro_x_60",
+      "slotPrefix": "pro-x-60",
+      "displayName": "PRO X 60",
+      "extendedDisplayName": "PRO X 60% Wireless Gaming Keyboard",
+      "type": "KEYBOARD",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/42c773f9-7083-44fb-9802-898653bd5dc3",
+      "derivatives": [
+       {
+        "extendedModel": 1,
+        "modelId": "pro_x_60_ext1",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/1ae6613f-6132-45c6-9a32-41f332f086c7",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 2,
+        "modelId": "pro_x_60_ext2",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4446c8ca-0aaa-403f-aa9e-d50f7a560e8c",
+        "depot": "",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_LONG_PRESS_CONNECTIVITY",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "pro_x_tkl",
+      "slotPrefix": "proxtkl",
+      "displayName": "PRO X TKL",
+      "extendedDisplayName": "PRO X TKL Wireless Keyboard",
+      "type": "KEYBOARD",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/f3a59687-a7d7-4d83-a51d-03ef18669129",
+      "derivatives": [
+       {
+        "extendedModel": 1,
+        "modelId": "pro_x_tkl_ext1",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/87b9dc6b-5015-49e7-a519-f16751240267",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 2,
+        "modelId": "pro_x_tkl_ext2",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/d6acc3ad-ab32-40d1-a4c7-adad194cd2f3",
+        "depot": "",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_LONG_PRESS_LIGHTSPEED",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g502x_wl",
+      "slotPrefix": "g502x-wl",
+      "displayName": "G502 X PLUS MILLENNIUM FALCON™",
+      "extendedDisplayName": "G502 X PLUS MILLENNIUM FALCON™ Wireless Gaming Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/e95a8b70-5185-4292-960a-489989c2e558",
+      "derivatives": []
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": true
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g309",
+      "slotPrefix": "g309",
+      "displayName": "G309 LIGHTSPEED",
+      "extendedDisplayName": "G309 LIGHTSPEED Wireless Gaming Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/dfe11bc9-d2ba-4777-9a65-0e4370e7626f",
+      "derivatives": [
+       {
+        "extendedModel": 1,
+        "modelId": "g309_ext1",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/70ed1207-c37d-4439-87c6-6a037dd0d34b",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 4,
+        "modelId": "g309_ext4",
+        "displayName": "G309",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/a4e87936-45d5-472f-ad9b-61371df27747",
+        "depot": "3c285600-e8a9-410a-9872-e4da3297d197",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_LONG_PRESS_CONNECTIVITY",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g515_ls_tkl",
+      "slotPrefix": "g515lstkl",
+      "displayName": "G515 LIGHTSPEED TKL",
+      "extendedDisplayName": "G515 LIGHTSPEED TKL Gaming Keyboard",
+      "type": "KEYBOARD",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/28416f57-8d2e-482d-9f24-4d48115ef570",
+      "derivatives": [
+       {
+        "extendedModel": 1,
+        "modelId": "g515_ls_tkl_ext1",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/30a4ca68-2fd8-4ea3-8a4f-5b0bb61e8277",
+        "depot": "",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_LONG_PRESS_CONNECTIVITY",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g915_x_ls",
+      "slotPrefix": "g915xls",
+      "displayName": "G915 X LIGHTSPEED",
+      "extendedDisplayName": "G915 X Lightspeed Wireless RGB Mechanical Gaming Keyboard",
+      "type": "KEYBOARD",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4ed56f49-8e97-4841-86c6-29f0984bae57",
+      "derivatives": [
+       {
+        "extendedModel": 1,
+        "modelId": "g915_x_ls_ext1",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/9cb9029b-0d0a-49a6-abaa-e0b0ede78335",
+        "depot": "",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_LONG_PRESS_LIGHTSPEED",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g915_x_ls_tkl",
+      "slotPrefix": "g915xlstkl",
+      "displayName": "G915 X LIGHTSPEED TKL",
+      "extendedDisplayName": "G915 X Lightspeed TKL Wireless RGB Mechanical Gaming Keyboard",
+      "type": "KEYBOARD",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/7843a2af-0b1e-44e1-9dba-acd639b67505",
+      "derivatives": [
+       {
+        "extendedModel": 1,
+        "modelId": "g915_x_ls_tkl_ext1",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/3117a894-0af0-4b27-a7d9-84cce8d9e7a4",
+        "depot": "",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_LONG_PRESS_LIGHTSPEED",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "pro_2_wireless_mouse",
+      "slotPrefix": "pro2wirelessmouse",
+      "displayName": "PRO 2 LIGHTSPEED",
+      "extendedDisplayName": "PRO 2 Wireless Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/76d76d48-ed8b-4d2c-ad60-5f1434c95c83",
+      "derivatives": [
+       {
+        "extendedModel": 1,
+        "modelId": "pro_2_wireless_mouse_ext1",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/e0e17af8-eae0-443f-808e-46c6746d2ee8",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 2,
+        "modelId": "pro_2_wireless_mouse_ext2",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/d4f32743-afa5-444a-a165-bd7ebe67bfa5",
+        "depot": "",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": true
+     },
+     "wirelessInfo": {
+      "supports2khz": true,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "pro_x_r_wireless_mouse",
+      "slotPrefix": "proxrwirelessmouse",
+      "displayName": "PRO X SUPERLIGHT 2 DEX",
+      "extendedDisplayName": "PRO X SUPERLIGHT 2 DEX Wireless Mouse",
+      "type": "MOUSE",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/21f254b7-f7a8-4088-a5c8-37e35ca10d07",
+      "derivatives": [
+       {
+        "extendedModel": 1,
+        "modelId": "pro_x_r_wireless_mouse_ext1",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/41ca1daa-ba07-4654-b565-f72989d060e4",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 2,
+        "modelId": "pro_x_r_wireless_mouse_ext2",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/4fd5d4b9-c2a7-4483-afa8-c821c487d08b",
+        "depot": "",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_POWER_CYCLE",
+      "hasForcePairing": true
+     },
+     "wirelessInfo": {
+      "supports2khz": true,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    },
+    {
+     "modelInfo": {
+      "modelId": "g517_ls_tkl",
+      "slotPrefix": "g517lstkl",
+      "displayName": "G517 LIGHTSPEED TKL",
+      "extendedDisplayName": "G517 Lightspeed TKL Wireless Gaming Keyboard",
+      "type": "KEYBOARD",
+      "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/79c2a037-84d6-4c4e-8f0a-d32098811b0e",
+      "derivatives": [
+       {
+        "extendedModel": 1,
+        "modelId": "g517_ls_tkl_ext1",
+        "displayName": "",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/cd3f0f52-0fdf-4872-b92b-ed781f995589",
+        "depot": "",
+        "slotPrefix": ""
+       },
+       {
+        "extendedModel": 2,
+        "modelId": "g517_ls_tkl_ext2",
+        "displayName": "G517",
+        "extendedDisplayName": "",
+        "thumbnail": "http://127.0.0.1:9180/core_assets/thumbnails/232ec1cc-4b33-4c10-837e-d7d8db97a76e",
+        "depot": "e6491c2d-bfc2-4409-b0df-b7ba0240a59f",
+        "slotPrefix": ""
+       }
+      ]
+     },
+     "pairingInfo": {
+      "receiverType": "LS2",
+      "receiverPid": 0,
+      "pairingAction": "ACTION_LONG_PRESS_CONNECTIVITY",
+      "hasForcePairing": false
+     },
+     "wirelessInfo": {
+      "supports2khz": false,
+      "supportsBluetooth": false,
+      "wirelessDfu": false,
+      "btHostInfo": false
+     }
+    }
+   ]
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

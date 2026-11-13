@@ -1,0 +1,34 @@
+{
+ "id": "get__updates__status",
+ "category": "updates",
+ "kind": "read",
+ "description": "GET /updates/status",
+ "template": "/updates/status",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/updates/status",
+  "msgId": "197"
+ },
+ "response": {
+  "msgId": "197",
+  "verb": "GET",
+  "path": "/updates/status",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.updates.Status",
+   "state": "NO_UPDATES",
+   "errorCode": 0,
+   "errorMessage": "",
+   "retryCountdown": 0
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,30 @@
+{
+ "id": "get__mouse__dev00000000__dpi_shift",
+ "category": "mouse",
+ "kind": "read",
+ "description": "GET /mouse/%(id)s/dpi_shift",
+ "template": "/mouse/%(id)s/dpi_shift",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/mouse/dev00000000/dpi_shift",
+  "msgId": "157"
+ },
+ "response": {
+  "msgId": "157",
+  "verb": "GET",
+  "path": "/mouse/dev00000000/dpi_shift",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.mouse.Dpi.Shift.State"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

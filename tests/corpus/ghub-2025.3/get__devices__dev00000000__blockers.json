@@ -1,0 +1,30 @@
+{
+ "id": "get__devices__dev00000000__blockers",
+ "category": "devices",
+ "kind": "read",
+ "description": "GET /devices/%(id)s/blockers",
+ "template": "/devices/%(id)s/blockers",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/devices/dev00000000/blockers",
+  "msgId": "60"
+ },
+ "response": {
+  "msgId": "60",
+  "verb": "GET",
+  "path": "/devices/dev00000000/blockers",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.devices.Blockers"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

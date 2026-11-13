@@ -1,0 +1,27 @@
+{
+ "id": "get__lighting__dev00000001__brightness",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/%(id)s/brightness",
+ "template": "/lighting/%(id)s/brightness",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/dev00000001/brightness",
+  "msgId": "106"
+ },
+ "response": {
+  "msgId": "106",
+  "verb": "GET",
+  "path": "/lighting/dev00000001/brightness",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/lighting/dev00000001/brightness' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

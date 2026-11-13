@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__surface_tuning__dev00000000__event",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /surface_tuning/%(id)s/event acknowledgement",
+ "template": "/surface_tuning/%(id)s/event",
+ "device": "dev00000000",
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/surface_tuning/dev00000000/event",
+  "msgId": "281"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

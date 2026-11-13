@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__api__v1__integrations__active__instances",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /api/v1/integrations/active/instances acknowledgement",
+ "template": "/api/v1/integrations/active/instances",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/api/v1/integrations/active/instances",
+  "msgId": "335"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

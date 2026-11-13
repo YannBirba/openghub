@@ -1,0 +1,31 @@
+{
+ "id": "err__envelope-extra-member",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "unknown envelope member",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/feature_flags",
+  "msgIdStyle": "extra",
+  "msgId": "330"
+ },
+ "response": {
+  "msgId": "330",
+  "verb": "GET",
+  "path": "/feature_flags",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.application.FeatureFlags"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

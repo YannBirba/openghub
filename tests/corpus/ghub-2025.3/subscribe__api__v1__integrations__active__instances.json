@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__api__v1__integrations__active__instances",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /api/v1/integrations/active/instances acknowledgement",
+ "template": "/api/v1/integrations/active/instances",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/api/v1/integrations/active/instances",
+  "msgId": "207"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

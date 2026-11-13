@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__lighting__palette__mono",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /lighting/palette/mono acknowledgement",
+ "template": "/lighting/palette/mono",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/lighting/palette/mono",
+  "msgId": "382"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "id": "err__unknown-device__lighting__dev99999999__state",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "GET /lighting/%(id)s/state with an unknown device id",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/dev99999999/state",
+  "msgId": "298"
+ },
+ "response": {
+  "msgId": "298",
+  "verb": "GET",
+  "path": "/lighting/dev99999999/state",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/lighting/dev99999999/state' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__overwolf__extensions",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /overwolf/extensions acknowledgement",
+ "template": "/overwolf/extensions",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/overwolf/extensions",
+  "msgId": "399"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

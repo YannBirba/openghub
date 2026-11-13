@@ -1,0 +1,27 @@
+{
+ "id": "get__microphone__dev00000001__test__get_state",
+ "category": "microphone",
+ "kind": "read",
+ "description": "GET /microphone/%(id)s/test/get_state",
+ "template": "/microphone/%(id)s/test/get_state",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/microphone/dev00000001/test/get_state",
+  "msgId": "150"
+ },
+ "response": {
+  "msgId": "150",
+  "verb": "GET",
+  "path": "/microphone/dev00000001/test/get_state",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/microphone/dev00000001/test/get_state' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

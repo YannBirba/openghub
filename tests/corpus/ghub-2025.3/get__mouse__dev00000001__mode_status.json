@@ -1,0 +1,27 @@
+{
+ "id": "get__mouse__dev00000001__mode_status",
+ "category": "mouse",
+ "kind": "read",
+ "description": "GET /mouse/%(id)s/mode_status",
+ "template": "/mouse/%(id)s/mode_status",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/mouse/dev00000001/mode_status",
+  "msgId": "164"
+ },
+ "response": {
+  "msgId": "164",
+  "verb": "GET",
+  "path": "/mouse/dev00000001/mode_status",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/mouse/dev00000001/mode_status' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

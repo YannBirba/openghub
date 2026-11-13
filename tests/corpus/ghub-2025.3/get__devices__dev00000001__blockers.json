@@ -1,0 +1,39 @@
+{
+ "id": "get__devices__dev00000001__blockers",
+ "category": "devices",
+ "kind": "read",
+ "description": "GET /devices/%(id)s/blockers",
+ "template": "/devices/%(id)s/blockers",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/devices/dev00000001/blockers",
+  "msgId": "61"
+ },
+ "response": {
+  "msgId": "61",
+  "verb": "GET",
+  "path": "/devices/dev00000001/blockers",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.devices.Blockers",
+   "deviceBlockers": [
+    {
+     "id": "AUDIO_046d_0893",
+     "blocker": {
+      "type": "DEVICE_DISABLED",
+      "recoverable": true
+     }
+    }
+   ]
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "id": "err__resources-payload-empty__devices__resources",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "GET /devices/resources with payload empty",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/devices/resources",
+  "payload": {},
+  "msgId": "309"
+ },
+ "response": {
+  "msgId": "309",
+  "verb": "GET",
+  "path": "/devices/resources",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Failed to get depot"
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.devices.Device.Info.Basic"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

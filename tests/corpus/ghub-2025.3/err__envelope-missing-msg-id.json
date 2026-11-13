@@ -1,0 +1,18 @@
+{
+ "id": "err__envelope-missing-msg-id",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "msg_id omitted (Electron main process style)",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/feature_flags",
+  "msgIdStyle": "missing"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

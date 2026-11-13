@@ -1,0 +1,30 @@
+{
+ "id": "get__api__v1__integrations__active__instances",
+ "category": "api",
+ "kind": "read",
+ "description": "GET /api/v1/integrations/active/instances",
+ "template": "/api/v1/integrations/active/instances",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/api/v1/integrations/active/instances",
+  "msgId": "3"
+ },
+ "response": {
+  "msgId": "3",
+  "verb": "GET",
+  "path": "/api/v1/integrations/active/instances",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.integrations.ActiveIntegrations"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

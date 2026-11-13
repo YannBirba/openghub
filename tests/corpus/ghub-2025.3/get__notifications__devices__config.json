@@ -1,0 +1,27 @@
+{
+ "id": "get__notifications__devices__config",
+ "category": "notifications",
+ "kind": "read",
+ "description": "GET /notifications/devices/config",
+ "template": "/notifications/devices/config",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/notifications/devices/config",
+  "msgId": "167"
+ },
+ "response": {
+  "msgId": "167",
+  "verb": "GET",
+  "path": "/notifications/devices/config",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Could not parse new device notification settings"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

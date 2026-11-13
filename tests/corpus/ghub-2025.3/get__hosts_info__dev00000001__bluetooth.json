@@ -1,0 +1,27 @@
+{
+ "id": "get__hosts_info__dev00000001__bluetooth",
+ "category": "hosts_info",
+ "kind": "read",
+ "description": "GET /hosts_info/%(id)s/bluetooth",
+ "template": "/hosts_info/%(id)s/bluetooth",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/hosts_info/dev00000001/bluetooth",
+  "msgId": "89"
+ },
+ "response": {
+  "msgId": "89",
+  "verb": "GET",
+  "path": "/hosts_info/dev00000001/bluetooth",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/hosts_info/dev00000001/bluetooth' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

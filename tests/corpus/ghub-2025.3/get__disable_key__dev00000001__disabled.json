@@ -1,0 +1,27 @@
+{
+ "id": "get__disable_key__dev00000001__disabled",
+ "category": "disable_key",
+ "kind": "read",
+ "description": "GET /disable_key/%(id)s/disabled",
+ "template": "/disable_key/%(id)s/disabled",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/disable_key/dev00000001/disabled",
+  "msgId": "83"
+ },
+ "response": {
+  "msgId": "83",
+  "verb": "GET",
+  "path": "/disable_key/dev00000001/disabled",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/disable_key/dev00000001/disabled' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__lighting__palette__mono",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /lighting/palette/mono acknowledgement",
+ "template": "/lighting/palette/mono",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/lighting/palette/mono",
+  "msgId": "254"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

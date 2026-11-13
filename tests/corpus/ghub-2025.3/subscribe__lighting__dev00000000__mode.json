@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__lighting__dev00000000__mode",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /lighting/%(id)s/mode acknowledgement",
+ "template": "/lighting/%(id)s/mode",
+ "device": "dev00000000",
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/lighting/dev00000000/mode",
+  "msgId": "248"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

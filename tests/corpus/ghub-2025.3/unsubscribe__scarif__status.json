@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__scarif__status",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /scarif/status acknowledgement",
+ "template": "/scarif/status",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/scarif/status",
+  "msgId": "406"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

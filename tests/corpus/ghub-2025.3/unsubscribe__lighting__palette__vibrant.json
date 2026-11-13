@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__lighting__palette__vibrant",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /lighting/palette/vibrant acknowledgement",
+ "template": "/lighting/palette/vibrant",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/lighting/palette/vibrant",
+  "msgId": "384"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

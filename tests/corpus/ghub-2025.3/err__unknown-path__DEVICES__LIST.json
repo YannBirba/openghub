@@ -1,0 +1,27 @@
+{
+ "id": "err__unknown-path__DEVICES__LIST",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "GET on an unknown path '/DEVICES/LIST'",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/DEVICES/LIST",
+  "msgId": "294"
+ },
+ "response": {
+  "msgId": "294",
+  "verb": "GET",
+  "path": "/DEVICES/LIST",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/DEVICES/LIST' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

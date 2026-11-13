@@ -1,0 +1,27 @@
+{
+ "id": "get__applications__all",
+ "category": "applications",
+ "kind": "read",
+ "description": "GET /applications/all",
+ "template": "/applications/all",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/applications/all",
+  "msgId": "6"
+ },
+ "response": {
+  "msgId": "6",
+  "verb": "GET",
+  "path": "/applications/all",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Wrong payload format!"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

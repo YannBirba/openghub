@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__lighting__effect__save",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /lighting/effect/save acknowledgement",
+ "template": "/lighting/effect/save",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/lighting/effect/save",
+  "msgId": "250"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

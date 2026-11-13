@@ -1,0 +1,27 @@
+{
+ "id": "err__get-subscribe-only__profiles__update",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "GET on SUBSCRIBE-only /profiles/update",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/profiles/update",
+  "msgId": "323"
+ },
+ "response": {
+  "msgId": "323",
+  "verb": "GET",
+  "path": "/profiles/update",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "no handler for 'GET /profiles/update'."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

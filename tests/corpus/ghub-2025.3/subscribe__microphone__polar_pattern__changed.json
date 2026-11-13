@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__microphone__polar_pattern__changed",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /microphone/polar_pattern/changed acknowledgement",
+ "template": "/microphone/polar_pattern/changed",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/microphone/polar_pattern/changed",
+  "msgId": "260"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

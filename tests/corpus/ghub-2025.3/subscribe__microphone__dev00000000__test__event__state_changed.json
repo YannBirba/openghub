@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__microphone__dev00000000__test__event__state_changed",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /microphone/%(id)s/test/event/state_changed acknowledgement",
+ "template": "/microphone/%(id)s/test/event/state_changed",
+ "device": "dev00000000",
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/microphone/dev00000000/test/event/state_changed",
+  "msgId": "258"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

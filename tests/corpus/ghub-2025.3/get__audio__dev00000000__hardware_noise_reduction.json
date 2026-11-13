@@ -1,0 +1,27 @@
+{
+ "id": "get__audio__dev00000000__hardware_noise_reduction",
+ "category": "audio",
+ "kind": "read",
+ "description": "GET /audio/%(id)s/hardware_noise_reduction",
+ "template": "/audio/%(id)s/hardware_noise_reduction",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/audio/dev00000000/hardware_noise_reduction",
+  "msgId": "22"
+ },
+ "response": {
+  "msgId": "22",
+  "verb": "GET",
+  "path": "/audio/dev00000000/hardware_noise_reduction",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/audio/dev00000000/hardware_noise_reduction' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

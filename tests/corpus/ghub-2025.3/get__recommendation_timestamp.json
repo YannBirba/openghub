@@ -1,0 +1,36 @@
+{
+ "id": "get__recommendation_timestamp",
+ "category": "recommendation_timestamp",
+ "kind": "read",
+ "description": "GET /recommendation_timestamp",
+ "template": "/recommendation_timestamp",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/recommendation_timestamp",
+  "msgId": "183"
+ },
+ "response": {
+  "msgId": "183",
+  "verb": "GET",
+  "path": "/recommendation_timestamp",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.util.Time",
+   "milliseconds": 0,
+   "seconds": 0,
+   "minutes": 0,
+   "hours": 0,
+   "days": 0,
+   "dateTime": "1770109124"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

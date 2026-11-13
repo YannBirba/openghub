@@ -1,0 +1,33 @@
+{
+ "id": "get__devices__subdevices__list@streamcam",
+ "category": "devices",
+ "kind": "read-variant",
+ "description": "GET /devices/subdevices/list with the payload the UI sends (streamcam)",
+ "template": "/devices/subdevices/list",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/devices/subdevices/list",
+  "payload": {
+   "id": "dev00000001"
+  },
+  "msgId": "79"
+ },
+ "response": {
+  "msgId": "79",
+  "verb": "GET",
+  "path": "/devices/subdevices/list",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.devices.Subdevice.List"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

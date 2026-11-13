@@ -1,0 +1,18 @@
+{
+ "id": "err__subscribe-get-only__mouse__dev00000000__info",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "SUBSCRIBE on GET-only /mouse/dev00000000/info",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/mouse/dev00000000/info",
+  "msgId": "315"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

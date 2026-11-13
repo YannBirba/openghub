@@ -1,0 +1,30 @@
+{
+ "id": "get__devices__dev00000000__driver_info",
+ "category": "devices",
+ "kind": "read",
+ "description": "GET /devices/%(id)s/driver_info",
+ "template": "/devices/%(id)s/driver_info",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/devices/dev00000000/driver_info",
+  "msgId": "64"
+ },
+ "response": {
+  "msgId": "64",
+  "verb": "GET",
+  "path": "/devices/dev00000000/driver_info",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.devices.Driver.Info"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

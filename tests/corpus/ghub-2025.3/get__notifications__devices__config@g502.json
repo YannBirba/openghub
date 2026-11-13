@@ -1,0 +1,34 @@
+{
+ "id": "get__notifications__devices__config@g502",
+ "category": "notifications",
+ "kind": "read-variant",
+ "description": "GET /notifications/devices/config with the payload the UI sends (g502)",
+ "template": "/notifications/devices/config",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/notifications/devices/config",
+  "payload": {
+   "deviceModel": "g502_hero"
+  },
+  "msgId": "168"
+ },
+ "response": {
+  "msgId": "168",
+  "verb": "GET",
+  "path": "/notifications/devices/config",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Unknown device, unknown notification settings"
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.notifications.Settings.Device",
+   "deviceModel": "g502_hero"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

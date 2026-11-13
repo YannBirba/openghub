@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__onboard_profiles__dev00000000__profiles",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /onboard_profiles/%(id)s/profiles acknowledgement",
+ "template": "/onboard_profiles/%(id)s/profiles",
+ "device": "dev00000000",
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/onboard_profiles/dev00000000/profiles",
+  "msgId": "270"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

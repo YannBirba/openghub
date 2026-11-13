@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__uvc__showmode__notification",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /uvc/showmode/notification acknowledgement",
+ "template": "/uvc/showmode/notification",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/uvc/showmode/notification",
+  "msgId": "289"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

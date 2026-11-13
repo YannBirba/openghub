@@ -1,0 +1,30 @@
+{
+ "id": "get__profile__persistent",
+ "category": "profile",
+ "kind": "read",
+ "description": "GET /profile/persistent",
+ "template": "/profile/persistent",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/profile/persistent",
+  "msgId": "178"
+ },
+ "response": {
+  "msgId": "178",
+  "verb": "GET",
+  "path": "/profile/persistent",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.profiles.ProfileId"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

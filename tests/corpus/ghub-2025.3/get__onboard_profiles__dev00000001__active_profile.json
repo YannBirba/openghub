@@ -1,0 +1,27 @@
+{
+ "id": "get__onboard_profiles__dev00000001__active_profile",
+ "category": "onboard_profiles",
+ "kind": "read",
+ "description": "GET /onboard_profiles/%(id)s/active_profile",
+ "template": "/onboard_profiles/%(id)s/active_profile",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/onboard_profiles/dev00000001/active_profile",
+  "msgId": "171"
+ },
+ "response": {
+  "msgId": "171",
+  "verb": "GET",
+  "path": "/onboard_profiles/dev00000001/active_profile",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/onboard_profiles/dev00000001/active_profile' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

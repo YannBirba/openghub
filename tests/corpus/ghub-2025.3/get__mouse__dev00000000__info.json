@@ -1,0 +1,49 @@
+{
+ "id": "get__mouse__dev00000000__info",
+ "category": "mouse",
+ "kind": "read",
+ "description": "GET /mouse/%(id)s/info",
+ "template": "/mouse/%(id)s/info",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/mouse/dev00000000/info",
+  "msgId": "161"
+ },
+ "response": {
+  "msgId": "161",
+  "verb": "GET",
+  "path": "/mouse/dev00000000/info",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.mouse.Info",
+   "reportRates": {
+    "rates": [
+     1000,
+     500,
+     250,
+     125
+    ],
+    "wirelessRates": []
+   },
+   "dpiInfo": {
+    "range": {
+     "min": 100,
+     "max": 25600,
+     "steps": 50,
+     "maxLevels": 0
+    },
+    "defaultDpi": 1000
+   },
+   "isBunnyHoppingSupported": false
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

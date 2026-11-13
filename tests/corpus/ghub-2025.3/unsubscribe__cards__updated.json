@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__cards__updated",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /cards/updated acknowledgement",
+ "template": "/cards/updated",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/cards/updated",
+  "msgId": "350"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

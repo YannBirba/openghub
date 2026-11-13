@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__devices__driver_info",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /devices/driver_info acknowledgement",
+ "template": "/devices/driver_info",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/devices/driver_info",
+  "msgId": "230"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__receivers__pair",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /receivers/pair acknowledgement",
+ "template": "/receivers/pair",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/receivers/pair",
+  "msgId": "404"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

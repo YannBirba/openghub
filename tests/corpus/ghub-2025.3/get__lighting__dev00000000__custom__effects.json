@@ -1,0 +1,27 @@
+{
+ "id": "get__lighting__dev00000000__custom__effects",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/%(id)s/custom/effects",
+ "template": "/lighting/%(id)s/custom/effects",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/dev00000000/custom/effects",
+  "msgId": "107"
+ },
+ "response": {
+  "msgId": "107",
+  "verb": "GET",
+  "path": "/lighting/dev00000000/custom/effects",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/lighting/dev00000000/custom/effects' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

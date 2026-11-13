@@ -1,0 +1,27 @@
+{
+ "id": "get__resources__localized_packages",
+ "category": "resources",
+ "kind": "read",
+ "description": "GET /resources/localized_packages",
+ "template": "/resources/localized_packages",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/resources/localized_packages",
+  "msgId": "184"
+ },
+ "response": {
+  "msgId": "184",
+  "verb": "GET",
+  "path": "/resources/localized_packages",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Wrong payload format!"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

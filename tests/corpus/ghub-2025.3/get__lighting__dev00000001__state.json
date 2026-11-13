@@ -1,0 +1,27 @@
+{
+ "id": "get__lighting__dev00000001__state",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/%(id)s/state",
+ "template": "/lighting/%(id)s/state",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/dev00000001/state",
+  "msgId": "128"
+ },
+ "response": {
+  "msgId": "128",
+  "verb": "GET",
+  "path": "/lighting/dev00000001/state",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/lighting/dev00000001/state' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,61 @@
+{
+ "id": "get__devices__resources@streamcam",
+ "category": "devices",
+ "kind": "read-variant",
+ "description": "GET /devices/resources with the payload the UI sends (streamcam)",
+ "template": "/devices/resources",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/devices/resources",
+  "payload": {
+   "deviceModel": "streamcam_ext1",
+   "id": "dev00000001",
+   "deviceType": "CAMERA"
+  },
+  "msgId": "76"
+ },
+ "response": {
+  "msgId": "76",
+  "verb": "GET",
+  "path": "/devices/resources",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.devices.Resource.List",
+   "resources": [
+    {
+     "key": "device_image",
+     "contentType": "",
+     "asDataUri": false,
+     "url": "http://127.0.0.1:9180/streamcam/front_ext1.webp"
+    },
+    {
+     "key": "image_metadata",
+     "contentType": "text/json",
+     "asDataUri": true,
+     "url": "data:text/json;base64,ewogICJpbWFnZXMiOiBbCiAgICB7CiAgICAgICJrZXkiOiAiZGV2aWNlX2ltYWdlIiwKICAgICAgIm9yaWdpbiI6IHsKICAgICAgICAid2lkdGgiOiAxMjgwLAogICAgICAgICJoZWlnaHQiOiAxMjgwCiAgICAgIH0KICAgIH0KICBdCn0KCg=="
+    },
+    {
+     "key": "defaults_override",
+     "contentType": "text/json",
+     "asDataUri": false,
+     "url": "http://127.0.0.1:9180/streamcam/defaults_override.json"
+    },
+    {
+     "key": "manifest",
+     "contentType": "text/json",
+     "asDataUri": false,
+     "url": "http://127.0.0.1:9180/streamcam/manifest.json"
+    }
+   ]
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "id": "get__devices__subdevices__list",
+ "category": "devices",
+ "kind": "read",
+ "description": "GET /devices/subdevices/list",
+ "template": "/devices/subdevices/list",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/devices/subdevices/list",
+  "msgId": "77"
+ },
+ "response": {
+  "msgId": "77",
+  "verb": "GET",
+  "path": "/devices/subdevices/list",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Wrong payload format!"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

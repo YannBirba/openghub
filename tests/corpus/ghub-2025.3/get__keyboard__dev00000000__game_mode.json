@@ -1,0 +1,27 @@
+{
+ "id": "get__keyboard__dev00000000__game_mode",
+ "category": "keyboard",
+ "kind": "read",
+ "description": "GET /keyboard/%(id)s/game_mode",
+ "template": "/keyboard/%(id)s/game_mode",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/keyboard/dev00000000/game_mode",
+  "msgId": "103"
+ },
+ "response": {
+  "msgId": "103",
+  "verb": "GET",
+  "path": "/keyboard/dev00000000/game_mode",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/keyboard/dev00000000/game_mode' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

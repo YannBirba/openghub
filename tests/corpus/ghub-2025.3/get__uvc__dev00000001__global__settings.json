@@ -1,0 +1,30 @@
+{
+ "id": "get__uvc__dev00000001__global__settings",
+ "category": "uvc",
+ "kind": "read",
+ "description": "GET /uvc/%(id)s/global/settings",
+ "template": "/uvc/%(id)s/global/settings",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/uvc/dev00000001/global/settings",
+  "msgId": "201"
+ },
+ "response": {
+  "msgId": "201",
+  "verb": "GET",
+  "path": "/uvc/dev00000001/global/settings",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.webcam.Webcam.BroadcastMode"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

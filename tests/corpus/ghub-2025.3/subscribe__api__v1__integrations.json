@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__api__v1__integrations",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /api/v1/integrations acknowledgement",
+ "template": "/api/v1/integrations",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/api/v1/integrations",
+  "msgId": "206"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

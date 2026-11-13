@@ -1,0 +1,28 @@
+{
+ "id": "err__cards-payload-null__cards",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "GET /cards with a malformed payload (null)",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/cards",
+  "payload": null,
+  "msgId": "306"
+ },
+ "response": {
+  "msgId": "",
+  "verb": "OPTIONS",
+  "path": "INVALID_MESSAGE_RECEIVED",
+  "origin": "",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "{\"msg_id\":\"306\",\"verb\":\"GET\",\"path\":\"/cards\",\"payload\":null}"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

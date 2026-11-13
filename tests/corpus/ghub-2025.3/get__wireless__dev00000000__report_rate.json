@@ -1,0 +1,27 @@
+{
+ "id": "get__wireless__dev00000000__report_rate",
+ "category": "wireless",
+ "kind": "read",
+ "description": "GET /wireless/%(id)s/report_rate",
+ "template": "/wireless/%(id)s/report_rate",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/wireless/dev00000000/report_rate",
+  "msgId": "202"
+ },
+ "response": {
+  "msgId": "202",
+  "verb": "GET",
+  "path": "/wireless/dev00000000/report_rate",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/wireless/dev00000000/report_rate' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

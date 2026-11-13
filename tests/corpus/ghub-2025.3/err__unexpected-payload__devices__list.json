@@ -1,0 +1,864 @@
+{
+ "id": "err__unexpected-payload__devices__list",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "GET /devices/list with an unexpected payload",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/devices/list",
+  "payload": {
+   "id": "dev00000000"
+  },
+  "msgId": "314"
+ },
+ "response": {
+  "msgId": "314",
+  "verb": "GET",
+  "path": "/devices/list",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.devices.Device.Info.List",
+   "deviceInfos": [
+    {
+     "id": "dev00000000",
+     "pid": 49291,
+     "firmwareName": "U127",
+     "isSubdevice": false,
+     "parentId": "",
+     "state": "ACTIVE",
+     "onboardMode": false,
+     "individualMode": false,
+     "resourcesAvailable": true,
+     "connectionType": "USB",
+     "hasWirelessInterface": false,
+     "displayConnectionType": "USB",
+     "deviceType": "MOUSE",
+     "deviceFamily": "",
+     "deviceModel": "g502_hero",
+     "deviceBaseModel": "g502_hero",
+     "displayName": "G502 HERO",
+     "extendedDisplayName": "G502 Hero Gaming Mouse",
+     "slotPrefix": "g502hero",
+     "thumbnail": "pipeline://core_assets/thumbnails/g502_hero.png",
+     "stringPackage": "",
+     "deviceExt": 0,
+     "deviceUnitId": "100000001",
+     "deviceSignature": "MOUSE.g502_hero.0.100000001",
+     "givenName": "",
+     "capabilities": {
+      "lightingSupport": {
+       "deviceCategory": "MOUSE_RGB_ZONAL",
+       "typeMap": {
+        "ZONE_PRIMARY": "PRIMARY",
+        "ZONE_BRANDING": "LOGO"
+       },
+       "zones": [
+        {
+         "zoneType": "ZONE_PRIMARY",
+         "supportedEffects": [
+          {
+           "id": "OFF",
+           "syncable": true,
+           "fixedIntensity": false,
+           "signature": false,
+           "inactivityOnly": false,
+           "name": "",
+           "fixedRate": false,
+           "fixedSaturation": false,
+           "derivativeOverrides": {}
+          },
+          {
+           "id": "FIXED",
+           "syncable": true,
+           "fixedIntensity": false,
+           "signature": false,
+           "inactivityOnly": false,
+           "name": "",
+           "fixedRate": false,
+           "fixedSaturation": false,
+           "derivativeOverrides": {}
+          },
+          {
+           "id": "CYCLE",
+           "syncable": true,
+           "fixedIntensity": false,
+           "signature": false,
+           "inactivityOnly": false,
+           "name": "",
+           "fixedRate": false,
+           "fixedSaturation": false,
+           "derivativeOverrides": {}
+          },
+          {
+           "id": "BREATHING",
+           "syncable": true,
+           "fixedIntensity": false,
+           "signature": false,
+           "inactivityOnly": false,
+           "name": "",
+           "fixedRate": false,
+           "fixedSaturation": false,
+           "derivativeOverrides": {}
+          }
+         ],
+         "onboardCluster": "CLUSTER_DEFAULT"
+        },
+        {
+         "zoneType": "ZONE_BRANDING",
+         "supportedEffects": [
+          {
+           "id": "OFF",
+           "syncable": true,
+           "fixedIntensity": false,
+           "signature": false,
+           "inactivityOnly": false,
+           "name": "",
+           "fixedRate": false,
+           "fixedSaturation": false,
+           "derivativeOverrides": {}
+          },
+          {
+           "id": "FIXED",
+           "syncable": true,
+           "fixedIntensity": false,
+           "signature": false,
+           "inactivityOnly": false,
+           "name": "",
+           "fixedRate": false,
+           "fixedSaturation": false,
+           "derivativeOverrides": {}
+          },
+          {
+           "id": "CYCLE",
+           "syncable": true,
+           "fixedIntensity": false,
+           "signature": false,
+           "inactivityOnly": false,
+           "name": "",
+           "fixedRate": false,
+           "fixedSaturation": false,
+           "derivativeOverrides": {}
+          },
+          {
+           "id": "BREATHING",
+           "syncable": true,
+           "fixedIntensity": false,
+           "signature": false,
+           "inactivityOnly": false,
+           "name": "",
+           "fixedRate": false,
+           "fixedSaturation": false,
+           "derivativeOverrides": {}
+          }
+         ],
+         "onboardCluster": "CLUSTER_DEFAULT"
+        }
+       ],
+       "isMonochrome": false,
+       "isPerKey": false,
+       "brightnessLevels": [],
+       "powerSavingEffect": false,
+       "lowBatteryEffect": false,
+       "brightnessPercentage": false,
+       "gamma": false,
+       "firmwareOnly": false,
+       "offRamp": false,
+       "activeDimming": false,
+       "hasPositionalEffect": false,
+       "hasPastelPalette": false,
+       "hasRingLeds": false,
+       "hasMasterSwitch": false,
+       "needKeepAliveSignal": false,
+       "hasPcStateSync": false,
+       "btSoftwareEffects": false,
+       "overallBrightness": false,
+       "combinedLightingSettings": false,
+       "hasLowSmoothSpeed": false,
+       "defaultSmoothSpeed": 0,
+       "hasLimitedLowBatteryEffects": false,
+       "hasReportRateLimitedLighting": false,
+       "useFwInactivityLighting": false
+      },
+      "sleepTimer": false,
+      "mstateSupport": {
+       "count": 1,
+       "timeOut": 0
+      },
+      "fnInversion": false,
+      "presentSplashScreen": false,
+      "customizableColor": false,
+      "wirelessReportRate": false,
+      "hybridEngine": false,
+      "advancedSleepTimer": false,
+      "onboardProfiles": {
+       "disableProfileNaming": false,
+       "profilesAlwaysActive": false,
+       "supportsOnboardMode": true,
+       "useFileSystem": false,
+       "prioritizeSoftwareDefaults": false
+      },
+      "angleSnapping": false,
+      "excludeGShift": false,
+      "hostRemovalSupport": false,
+      "hostInfos": false,
+      "gkeyLayout": "INVALID_GKEY_LAYOUT",
+      "hasBatteryStatus": false,
+      "powerOffTimer": false,
+      "requiresBackupForDfu": true,
+      "unifiedBattery": false,
+      "dpiLighting": true,
+      "hasGlobalDamping": false,
+      "nonInteractive": false,
+      "chargepadCompatible": false,
+      "individuality": false,
+      "defaultSlotFormat": "INVALID_FORMAT",
+      "fnToggle": false,
+      "isFullHidppWheel": false,
+      "hasConfigurationProfiles": false,
+      "disableCenterSpring": false,
+      "hasOnboardDeviceName": false,
+      "systemTraySupport": false,
+      "cidBasedGameModeSupport": false,
+      "depotNotRequired": false,
+      "ledBrightness": false,
+      "autoSleep": false,
+      "hasFactoryReset": false,
+      "disableLightingViewMenu": false,
+      "dpiVersion": 0,
+      "hasWiredReportRate": false,
+      "keyboardSize": "UNKNOWN",
+      "uiThemeVersion": 0,
+      "deviceNameMaxLength": 0,
+      "hasBatteryEcoMode": false,
+      "hasTotalUsageTime": false,
+      "iprofileDatasyncSupport": false,
+      "modeMatchingAlgorithm": "DEFAULT",
+      "useRealSoc": false,
+      "hasEuPowerModeControl": false,
+      "hasBunnyHoppingSupport": false
+     },
+     "activeInterfaces": [
+      {
+       "type": "DEVIO",
+       "id": "046d_c08b",
+       "pid": 49291,
+       "modelId": 0,
+       "extendedModel": 0,
+       "serialNumber": "100000001",
+       "path": "usb\\vid_046d&pid_c08b&mi_01\\0&00000000&0&0000",
+       "containerId": "adda8da8-06eb-5267-9bfa-2f0d6e964d84",
+       "deviceType": "MOUSE",
+       "deviceName": "G502 HERO Gaming Mouse",
+       "keyboardLayout": "INVALID_LAYOUT",
+       "firmwareVersion": "127.3.10",
+       "firmwareName": "U127",
+       "firmwareRevision": 3,
+       "hardwareRevision": 0,
+       "unitId": "100000001",
+       "fwEntities": {},
+       "connectionType": "USB",
+       "hasOnboardMode": true,
+       "parentPath": "",
+       "hashedSerialNumber": "",
+       "hashedUnitId": "e74890a74031d82d1be6f95ca567ef86e696b2171f1788a4c6d0d7c18912156d"
+      }
+     ],
+     "slots": {
+      "g502hero_g8_m1": {
+       "id": "g502hero_g8_m1",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-040100000000"
+      },
+      "g502hero_lighting_setting_firmware": {
+       "id": "g502hero_lighting_setting_firmware",
+       "attribute": "FIRMWARE_LIGHTING_SETTINGS",
+       "disabled": false,
+       "defaultCard": "9b85425b-8c71-4b15-808c-1206c08b0000"
+      },
+      "g502hero_g1_m1": {
+       "id": "g502hero_g1_m1",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-020100000000"
+      },
+      "g502hero_mouse_settings": {
+       "id": "g502hero_mouse_settings",
+       "attribute": "MOUSE_SETTINGS",
+       "disabled": false,
+       "defaultCard": "9b85425b-8c71-4b15-808c-1204c08b0000"
+      },
+      "g502hero_g2_m1_shifted": {
+       "id": "g502hero_g2_m1_shifted",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+      },
+      "g502hero_g10_m1_shifted": {
+       "id": "g502hero_g10_m1_shifted",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+      },
+      "g502hero_g4_m1": {
+       "id": "g502hero_g4_m1",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-020400000000"
+      },
+      "g502hero_g11_m1": {
+       "id": "g502hero_g11_m1",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-040b00000000"
+      },
+      "g502hero_g3_m1_shifted": {
+       "id": "g502hero_g3_m1_shifted",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+      },
+      "g502hero_g7_m1_shifted": {
+       "id": "g502hero_g7_m1_shifted",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+      },
+      "g502hero_g9_m1": {
+       "id": "g502hero_g9_m1",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-090100000000"
+      },
+      "g502hero_g10_m1": {
+       "id": "g502hero_g10_m1",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-040c00000000"
+      },
+      "g502hero_g11_m1_shifted": {
+       "id": "g502hero_g11_m1_shifted",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+      },
+      "g502hero_g4_m1_shifted": {
+       "id": "g502hero_g4_m1_shifted",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+      },
+      "g502hero_g5_m1": {
+       "id": "g502hero_g5_m1",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-020500000000"
+      },
+      "g502hero_g8_m1_shifted": {
+       "id": "g502hero_g8_m1_shifted",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+      },
+      "g502hero_g7_m1": {
+       "id": "g502hero_g7_m1",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-040200000000"
+      },
+      "g502hero_g6_m1": {
+       "id": "g502hero_g6_m1",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-040300000000"
+      },
+      "g502hero_g1_m1_shifted": {
+       "id": "g502hero_g1_m1_shifted",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+      },
+      "g502hero_g6_m1_shifted": {
+       "id": "g502hero_g6_m1_shifted",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+      },
+      "g502hero_g9_m1_shifted": {
+       "id": "g502hero_g9_m1_shifted",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+      },
+      "g502hero_g2_m1": {
+       "id": "g502hero_g2_m1",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-020200000000"
+      },
+      "g502hero_g5_m1_shifted": {
+       "id": "g502hero_g5_m1_shifted",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+      },
+      "g502hero_g3_m1": {
+       "id": "g502hero_g3_m1",
+       "attribute": "MACRO_PLAYBACK",
+       "disabled": false,
+       "defaultCard": "0f82f693-5b78-4cf5-867e-020300000000"
+      }
+     },
+     "path": "usb\\vid_046d&pid_c08b&mi_01\\0&00000000&0&0000",
+     "parentPath": ""
+    },
+    {
+     "id": "dev00000001",
+     "pid": 2195,
+     "firmwareName": "",
+     "isSubdevice": false,
+     "parentId": "",
+     "state": "ACTIVE",
+     "onboardMode": false,
+     "individualMode": true,
+     "resourcesAvailable": true,
+     "connectionType": "USB",
+     "hasWirelessInterface": false,
+     "displayConnectionType": "USB",
+     "deviceType": "CAMERA",
+     "deviceFamily": "",
+     "deviceModel": "streamcam_ext1",
+     "deviceBaseModel": "streamcam",
+     "displayName": "StreamCam",
+     "extendedDisplayName": "StreamCam",
+     "slotPrefix": "streamcam",
+     "thumbnail": "pipeline://core_assets/thumbnails/streamcam_ext1.webp",
+     "stringPackage": "",
+     "deviceExt": 1,
+     "deviceUnitId": "ABCD0001",
+     "deviceSignature": "CAMERA.streamcam.1.ABCD0001",
+     "givenName": "",
+     "capabilities": {
+      "sleepTimer": false,
+      "mstateSupport": {
+       "count": 1,
+       "timeOut": 0
+      },
+      "fnInversion": false,
+      "presentSplashScreen": false,
+      "customizableColor": false,
+      "wirelessReportRate": false,
+      "hybridEngine": false,
+      "advancedSleepTimer": false,
+      "angleSnapping": false,
+      "excludeGShift": false,
+      "hostRemovalSupport": false,
+      "hostInfos": false,
+      "gkeyLayout": "INVALID_GKEY_LAYOUT",
+      "hasBatteryStatus": false,
+      "powerOffTimer": false,
+      "requiresBackupForDfu": false,
+      "unifiedBattery": false,
+      "dpiLighting": false,
+      "hasGlobalDamping": false,
+      "nonInteractive": false,
+      "chargepadCompatible": false,
+      "individuality": true,
+      "defaultSlotFormat": "UNIQUE",
+      "fnToggle": false,
+      "isFullHidppWheel": false,
+      "hasConfigurationProfiles": false,
+      "disableCenterSpring": false,
+      "hasOnboardDeviceName": false,
+      "systemTraySupport": false,
+      "cidBasedGameModeSupport": false,
+      "depotNotRequired": false,
+      "ledBrightness": false,
+      "autoSleep": false,
+      "hasFactoryReset": false,
+      "disableLightingViewMenu": false,
+      "dpiVersion": 0,
+      "hasWiredReportRate": false,
+      "keyboardSize": "UNKNOWN",
+      "uiThemeVersion": 0,
+      "webcamSupport": {
+       "crop": {
+        "pan": {
+         "default": 0,
+         "mode": "MANUAL",
+         "range": {
+          "minimum": -72000,
+          "maximum": 72000,
+          "value": 0,
+          "step": 3600
+         }
+        },
+        "tilt": {
+         "default": 0,
+         "mode": "MANUAL",
+         "range": {
+          "minimum": -72000,
+          "maximum": 72000,
+          "value": 0,
+          "step": 3600
+         }
+        },
+        "zoom": {
+         "default": 100,
+         "mode": "MANUAL",
+         "range": {
+          "minimum": 100,
+          "maximum": 400,
+          "value": 0,
+          "step": 1
+         }
+        },
+        "hasPanAndTiltOnMinZoom": false
+       },
+       "exposure": {
+        "exposure": {
+         "default": 60,
+         "mode": "AUTO",
+         "valueMap": {
+          "customValues": [
+           {
+            "value": 2000,
+            "mac": 5,
+            "win": -11
+           },
+           {
+            "value": 800,
+            "mac": 10,
+            "win": -10
+           },
+           {
+            "value": 400,
+            "mac": 20,
+            "win": -9
+           },
+           {
+            "value": 200,
+            "mac": 39,
+            "win": -8
+           },
+           {
+            "value": 120,
+            "mac": 78,
+            "win": -7
+           },
+           {
+            "value": 60,
+            "mac": 156,
+            "win": -6
+           },
+           {
+            "value": 30,
+            "mac": 312,
+            "win": -5
+           },
+           {
+            "value": 24,
+            "mac": 625,
+            "win": -4
+           },
+           {
+            "value": 20,
+            "mac": 1250,
+            "win": -3
+           },
+           {
+            "value": 17,
+            "mac": 2047,
+            "win": -2
+           }
+          ]
+         }
+        },
+        "gain": {
+         "default": 100,
+         "mode": "MANUAL",
+         "valueMap": {
+          "customValues": [
+           {
+            "value": 100,
+            "mac": 0,
+            "win": 0
+           },
+           {
+            "value": 200,
+            "mac": 16,
+            "win": 16
+           },
+           {
+            "value": 300,
+            "mac": 32,
+            "win": 32
+           },
+           {
+            "value": 400,
+            "mac": 48,
+            "win": 48
+           },
+           {
+            "value": 500,
+            "mac": 64,
+            "win": 64
+           },
+           {
+            "value": 600,
+            "mac": 80,
+            "win": 80
+           },
+           {
+            "value": 700,
+            "mac": 96,
+            "win": 96
+           },
+           {
+            "value": 800,
+            "mac": 112,
+            "win": 112
+           },
+           {
+            "value": 900,
+            "mac": 128,
+            "win": 128
+           },
+           {
+            "value": 1000,
+            "mac": 144,
+            "win": 144
+           },
+           {
+            "value": 1100,
+            "mac": 160,
+            "win": 160
+           },
+           {
+            "value": 1200,
+            "mac": 176,
+            "win": 176
+           },
+           {
+            "value": 1300,
+            "mac": 192,
+            "win": 192
+           },
+           {
+            "value": 1400,
+            "mac": 208,
+            "win": 208
+           },
+           {
+            "value": 1500,
+            "mac": 224,
+            "win": 224
+           },
+           {
+            "value": 1600,
+            "mac": 240,
+            "win": 240
+           }
+          ]
+         }
+        },
+        "hdr": {
+         "default": 0,
+         "mode": "MANUAL",
+         "range": {
+          "minimum": 0,
+          "maximum": 1,
+          "value": 0,
+          "step": 1
+         }
+        },
+        "priority": {
+         "default": 1,
+         "mode": "MANUAL"
+        }
+       },
+       "image": {
+        "brightness": {
+         "default": 128,
+         "mode": "MANUAL",
+         "range": {
+          "minimum": 0,
+          "maximum": 255,
+          "value": 0,
+          "step": 1
+         }
+        },
+        "contrast": {
+         "default": 128,
+         "mode": "MANUAL",
+         "range": {
+          "minimum": 0,
+          "maximum": 255,
+          "value": 0,
+          "step": 1
+         }
+        },
+        "saturation": {
+         "default": 128,
+         "mode": "MANUAL",
+         "range": {
+          "minimum": 0,
+          "maximum": 255,
+          "value": 0,
+          "step": 1
+         }
+        },
+        "sharpness": {
+         "default": 128,
+         "mode": "MANUAL",
+         "range": {
+          "minimum": 0,
+          "maximum": 255,
+          "value": 0,
+          "step": 1
+         }
+        },
+        "whiteBalance": {
+         "default": 4000,
+         "mode": "BOTH",
+         "range": {
+          "minimum": 2000,
+          "maximum": 7500,
+          "value": 0,
+          "step": 1
+         }
+        }
+       },
+       "focus": {
+        "focus": {
+         "default": 1,
+         "mode": "BOTH",
+         "range": {
+          "minimum": 0,
+          "maximum": 255,
+          "value": 0,
+          "step": 1
+         }
+        }
+       },
+       "deep": {
+        "antiFlicker": {
+         "default": 60,
+         "mode": "MANUAL",
+         "list": {
+          "values": [
+           50,
+           60
+          ]
+         }
+        },
+        "videoStabilization": {
+         "default": 1,
+         "mode": "MANUAL"
+        }
+       },
+       "microphone": {
+        "audioMode": {
+         "default": 2,
+         "mode": "MANUAL",
+         "list": {
+          "values": [
+           1,
+           2
+          ]
+         }
+        },
+        "hasMicrophoneDisableSupport": false,
+        "hasVolumeFeature": true
+       },
+       "orientation": {
+        "previewStatus": {
+         "default": 1,
+         "mode": "AUTO"
+        }
+       }
+      },
+      "deviceNameMaxLength": 0,
+      "hasBatteryEcoMode": false,
+      "hasTotalUsageTime": false,
+      "iprofileDatasyncSupport": false,
+      "modeMatchingAlgorithm": "DEFAULT",
+      "useRealSoc": false,
+      "hasEuPowerModeControl": false,
+      "hasBunnyHoppingSupport": false
+     },
+     "activeInterfaces": [
+      {
+       "type": "UVC",
+       "id": "046d_0893",
+       "pid": 2195,
+       "modelId": 0,
+       "extendedModel": 1,
+       "serialNumber": "ABCD0001",
+       "path": "\\\\?\\usb#vid_046d&pid_0893&mi_00#0&00000000&0&0000#{e5323777-f976-4f5b-9b55-b94699c46e44}\\global",
+       "containerId": "a7c29906-cc3c-5e51-aae0-a251ed4d45ac",
+       "deviceType": "CAMERA",
+       "deviceName": "Logitech StreamCam",
+       "keyboardLayout": "INVALID_LAYOUT",
+       "firmwareVersion": "1.0.214",
+       "firmwareName": "",
+       "firmwareRevision": 0,
+       "hardwareRevision": 0,
+       "unitId": "ABCD0001",
+       "fwEntities": {},
+       "connectionType": "USB",
+       "hasOnboardMode": false,
+       "parentPath": "",
+       "hashedSerialNumber": "ad3d80fa91e06ed2d0cfd4b15972b48c2c8e2638317c230f567234eebf66aa82",
+       "hashedUnitId": "ad3d80fa91e06ed2d0cfd4b15972b48c2c8e2638317c230f567234eebf66aa82"
+      }
+     ],
+     "slots": {
+      "CAMERA.streamcam.1.ABCD0001:WEBCAM_MICROPHONE_SETTINGS": {
+       "id": "CAMERA.streamcam.1.ABCD0001:WEBCAM_MICROPHONE_SETTINGS",
+       "attribute": "WEBCAM_MICROPHONE_SETTINGS",
+       "disabled": false,
+       "defaultCard": "a36e83e8-ae2e-4314-9404-e58f7ee10a87"
+      },
+      "CAMERA.streamcam.1.ABCD0001:EXPOSURE_SETTINGS": {
+       "id": "CAMERA.streamcam.1.ABCD0001:EXPOSURE_SETTINGS",
+       "attribute": "EXPOSURE_SETTINGS",
+       "disabled": false,
+       "defaultCard": "f88c71cf-06a0-40ff-bfae-c8d99ce82187"
+      },
+      "CAMERA.streamcam.1.ABCD0001:IMAGE_SETTINGS": {
+       "id": "CAMERA.streamcam.1.ABCD0001:IMAGE_SETTINGS",
+       "attribute": "IMAGE_SETTINGS",
+       "disabled": false,
+       "defaultCard": "2d6da722-69c9-496b-8132-6d9a7557c29d"
+      },
+      "CAMERA.streamcam.1.ABCD0001:FOCUS_SETTINGS": {
+       "id": "CAMERA.streamcam.1.ABCD0001:FOCUS_SETTINGS",
+       "attribute": "FOCUS_SETTINGS",
+       "disabled": false,
+       "defaultCard": "3b5b6b0e-acba-475d-9068-2dae48147761"
+      },
+      "CAMERA.streamcam.1.ABCD0001:CROP_SETTINGS": {
+       "id": "CAMERA.streamcam.1.ABCD0001:CROP_SETTINGS",
+       "attribute": "CROP_SETTINGS",
+       "disabled": false,
+       "defaultCard": "3bb81b2d-4a69-4c4e-9d9f-bfb9b8ad64dd"
+      }
+     },
+     "path": "\\\\?\\usb#vid_046d&pid_0893&mi_00#0&00000000&0&0000#{e5323777-f976-4f5b-9b55-b94699c46e44}\\global",
+     "parentPath": ""
+    }
+   ]
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

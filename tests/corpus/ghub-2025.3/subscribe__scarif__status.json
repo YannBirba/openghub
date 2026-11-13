@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__scarif__status",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /scarif/status acknowledgement",
+ "template": "/scarif/status",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/scarif/status",
+  "msgId": "278"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

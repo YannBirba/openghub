@@ -1,0 +1,27 @@
+{
+ "id": "get__mouse__dev00000001__dpi_always_on",
+ "category": "mouse",
+ "kind": "read",
+ "description": "GET /mouse/%(id)s/dpi_always_on",
+ "template": "/mouse/%(id)s/dpi_always_on",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/mouse/dev00000001/dpi_always_on",
+  "msgId": "154"
+ },
+ "response": {
+  "msgId": "154",
+  "verb": "GET",
+  "path": "/mouse/dev00000001/dpi_always_on",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/mouse/dev00000001/dpi_always_on' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

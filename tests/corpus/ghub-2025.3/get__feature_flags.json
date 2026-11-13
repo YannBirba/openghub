@@ -1,0 +1,30 @@
+{
+ "id": "get__feature_flags",
+ "category": "feature_flags",
+ "kind": "read",
+ "description": "GET /feature_flags",
+ "template": "/feature_flags",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/feature_flags",
+  "msgId": "84"
+ },
+ "response": {
+  "msgId": "84",
+  "verb": "GET",
+  "path": "/feature_flags",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.application.FeatureFlags"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

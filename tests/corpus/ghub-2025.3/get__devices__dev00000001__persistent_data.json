@@ -1,0 +1,30 @@
+{
+ "id": "get__devices__dev00000001__persistent_data",
+ "category": "devices",
+ "kind": "read",
+ "description": "GET /devices/%(id)s/persistent_data",
+ "template": "/devices/%(id)s/persistent_data",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/devices/dev00000001/persistent_data",
+  "msgId": "69"
+ },
+ "response": {
+  "msgId": "69",
+  "verb": "GET",
+  "path": "/devices/dev00000001/persistent_data",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.devices.PersistentData"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

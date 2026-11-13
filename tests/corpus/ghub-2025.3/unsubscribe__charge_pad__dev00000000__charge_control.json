@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__charge_pad__dev00000000__charge_control",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /charge_pad/%(id)s/charge_control acknowledgement",
+ "template": "/charge_pad/%(id)s/charge_control",
+ "device": "dev00000000",
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/charge_pad/dev00000000/charge_control",
+  "msgId": "352"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

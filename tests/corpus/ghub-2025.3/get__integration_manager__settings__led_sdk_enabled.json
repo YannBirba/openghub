@@ -1,0 +1,31 @@
+{
+ "id": "get__integration_manager__settings__led_sdk_enabled",
+ "category": "integration_manager",
+ "kind": "read",
+ "description": "GET /integration_manager/settings/led_sdk_enabled",
+ "template": "/integration_manager/settings/led_sdk_enabled",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/integration_manager/settings/led_sdk_enabled",
+  "msgId": "102"
+ },
+ "response": {
+  "msgId": "102",
+  "verb": "GET",
+  "path": "/integration_manager/settings/led_sdk_enabled",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.integrations.IntegrationManagerSettings",
+   "allowLedSdk": true
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

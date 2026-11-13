@@ -1,0 +1,18 @@
+{
+ "id": "err__subscribe-get-only__devices__list",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "SUBSCRIBE on GET-only /devices/list",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/devices/list",
+  "msgId": "316"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

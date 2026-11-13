@@ -1,0 +1,60 @@
+{
+ "id": "get__lighting__palette__vibrant",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/palette/vibrant",
+ "template": "/lighting/palette/vibrant",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/palette/vibrant",
+  "msgId": "138"
+ },
+ "response": {
+  "msgId": "138",
+  "verb": "GET",
+  "path": "/lighting/palette/vibrant",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.lighting_support.Color.Palette",
+   "colors": [
+    {
+     "tag": "",
+     "hex": "#F82F25"
+    },
+    {
+     "tag": "",
+     "hex": "#00A9E0"
+    },
+    {
+     "tag": "",
+     "hex": "#6AFF00"
+    },
+    {
+     "tag": "",
+     "hex": "#8D40FF"
+    },
+    {
+     "tag": "",
+     "hex": "#FD7600"
+    },
+    {
+     "tag": "",
+     "hex": "#7ED321"
+    },
+    {
+     "tag": "",
+     "hex": "#F8E71C"
+    }
+   ]
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

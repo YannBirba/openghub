@@ -1,0 +1,31 @@
+{
+ "id": "get__lighting__turn_off_for_inactivity",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/turn_off_for_inactivity",
+ "template": "/lighting/turn_off_for_inactivity",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/turn_off_for_inactivity",
+  "msgId": "139"
+ },
+ "response": {
+  "msgId": "139",
+  "verb": "GET",
+  "path": "/lighting/turn_off_for_inactivity",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.util.Enable",
+   "enabled": true
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

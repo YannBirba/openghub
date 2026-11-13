@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__profiles__persistent_features",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /profiles/persistent_features acknowledgement",
+ "template": "/profiles/persistent_features",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/profiles/persistent_features",
+  "msgId": "402"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

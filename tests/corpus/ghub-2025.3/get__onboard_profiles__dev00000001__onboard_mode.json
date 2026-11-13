@@ -1,0 +1,27 @@
+{
+ "id": "get__onboard_profiles__dev00000001__onboard_mode",
+ "category": "onboard_profiles",
+ "kind": "read",
+ "description": "GET /onboard_profiles/%(id)s/onboard_mode",
+ "template": "/onboard_profiles/%(id)s/onboard_mode",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/onboard_profiles/dev00000001/onboard_mode",
+  "msgId": "173"
+ },
+ "response": {
+  "msgId": "173",
+  "verb": "GET",
+  "path": "/onboard_profiles/dev00000001/onboard_mode",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/onboard_profiles/dev00000001/onboard_mode' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

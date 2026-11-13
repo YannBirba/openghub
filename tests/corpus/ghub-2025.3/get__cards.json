@@ -1,0 +1,27 @@
+{
+ "id": "get__cards",
+ "category": "cards",
+ "kind": "read",
+ "description": "GET /cards",
+ "template": "/cards",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/cards",
+  "msgId": "49"
+ },
+ "response": {
+  "msgId": "49",
+  "verb": "GET",
+  "path": "/cards",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Wrong payload format!"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

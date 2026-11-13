@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__lighting__palette__gsignature",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /lighting/palette/gsignature acknowledgement",
+ "template": "/lighting/palette/gsignature",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/lighting/palette/gsignature",
+  "msgId": "253"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

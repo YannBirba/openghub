@@ -1,0 +1,18 @@
+{
+ "id": "err__unsubscribe-never-subscribed__mouse__dev00000000__info",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "UNSUBSCRIBE /mouse/dev00000000/info never subscribed",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/mouse/dev00000000/info",
+  "msgId": "320"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

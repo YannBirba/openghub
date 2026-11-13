@@ -1,0 +1,35 @@
+{
+ "id": "get__updates__periodic_check",
+ "category": "updates",
+ "kind": "read",
+ "description": "GET /updates/periodic_check",
+ "template": "/updates/periodic_check",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/updates/periodic_check",
+  "msgId": "195"
+ },
+ "response": {
+  "msgId": "195",
+  "verb": "GET",
+  "path": "/updates/periodic_check",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.updates.PeriodicCheck",
+   "checkPeriodically": true,
+   "intervalInSeconds": 86400,
+   "nextCheckDueDate": "",
+   "downloadAutomatically": true,
+   "nextCheckDueTimestamp": "1807512460"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

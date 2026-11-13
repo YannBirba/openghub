@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__keyboard__dev00000000__game_mode",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /keyboard/%(id)s/game_mode acknowledgement",
+ "template": "/keyboard/%(id)s/game_mode",
+ "device": "dev00000000",
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/keyboard/dev00000000/game_mode",
+  "msgId": "243"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

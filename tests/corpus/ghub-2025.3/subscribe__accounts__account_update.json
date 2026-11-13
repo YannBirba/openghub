@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__accounts__account_update",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /accounts/account_update acknowledgement",
+ "template": "/accounts/account_update",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/accounts/account_update",
+  "msgId": "204"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

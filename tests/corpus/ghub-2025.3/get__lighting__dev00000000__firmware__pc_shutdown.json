@@ -1,0 +1,27 @@
+{
+ "id": "get__lighting__dev00000000__firmware__pc_shutdown",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/%(id)s/firmware/pc_shutdown",
+ "template": "/lighting/%(id)s/firmware/pc_shutdown",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/dev00000000/firmware/pc_shutdown",
+  "msgId": "113"
+ },
+ "response": {
+  "msgId": "113",
+  "verb": "GET",
+  "path": "/lighting/dev00000000/firmware/pc_shutdown",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/lighting/dev00000000/firmware/pc_shutdown' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

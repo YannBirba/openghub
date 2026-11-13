@@ -1,0 +1,27 @@
+{
+ "id": "err__get-subscribe-only__devices__state__changed",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "GET on SUBSCRIBE-only /devices/state/changed",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/devices/state/changed",
+  "msgId": "322"
+ },
+ "response": {
+  "msgId": "322",
+  "verb": "GET",
+  "path": "/devices/state/changed",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "no handler for 'GET /devices/state/changed'."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

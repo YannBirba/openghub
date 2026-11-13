@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__lighting__palette__vibrant",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /lighting/palette/vibrant acknowledgement",
+ "template": "/lighting/palette/vibrant",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/lighting/palette/vibrant",
+  "msgId": "256"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

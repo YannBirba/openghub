@@ -1,0 +1,27 @@
+{
+ "id": "get__battery__dev00000000__sleep_timer",
+ "category": "battery",
+ "kind": "read",
+ "description": "GET /battery/%(id)s/sleep_timer",
+ "template": "/battery/%(id)s/sleep_timer",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/battery/dev00000000/sleep_timer",
+  "msgId": "45"
+ },
+ "response": {
+  "msgId": "45",
+  "verb": "GET",
+  "path": "/battery/dev00000000/sleep_timer",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/battery/dev00000000/sleep_timer' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

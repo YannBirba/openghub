@@ -1,0 +1,30 @@
+{
+ "id": "get__notifications__config",
+ "category": "notifications",
+ "kind": "read",
+ "description": "GET /notifications/config",
+ "template": "/notifications/config",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/notifications/config",
+  "msgId": "166"
+ },
+ "response": {
+  "msgId": "166",
+  "verb": "GET",
+  "path": "/notifications/config",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.notifications.Settings"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

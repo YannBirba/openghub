@@ -1,0 +1,27 @@
+{
+ "id": "get__charge_pad__dev00000001__charge_control",
+ "category": "charge_pad",
+ "kind": "read",
+ "description": "GET /charge_pad/%(id)s/charge_control",
+ "template": "/charge_pad/%(id)s/charge_control",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/charge_pad/dev00000001/charge_control",
+  "msgId": "52"
+ },
+ "response": {
+  "msgId": "52",
+  "verb": "GET",
+  "path": "/charge_pad/dev00000001/charge_control",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/charge_pad/dev00000001/charge_control' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

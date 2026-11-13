@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__dfu__progress",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /dfu/progress acknowledgement",
+ "template": "/dfu/progress",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/dfu/progress",
+  "msgId": "361"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

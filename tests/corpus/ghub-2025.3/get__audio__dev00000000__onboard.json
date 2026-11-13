@@ -1,0 +1,27 @@
+{
+ "id": "get__audio__dev00000000__onboard",
+ "category": "audio",
+ "kind": "read",
+ "description": "GET /audio/%(id)s/onboard",
+ "template": "/audio/%(id)s/onboard",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/audio/dev00000000/onboard",
+  "msgId": "32"
+ },
+ "response": {
+  "msgId": "32",
+  "verb": "GET",
+  "path": "/audio/dev00000000/onboard",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/audio/dev00000000/onboard' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

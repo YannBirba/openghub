@@ -1,0 +1,35 @@
+{
+ "id": "get__lighting__dev00000000__mode",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/%(id)s/mode",
+ "template": "/lighting/%(id)s/mode",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/dev00000000/mode",
+  "msgId": "121"
+ },
+ "response": {
+  "msgId": "121",
+  "verb": "GET",
+  "path": "/lighting/dev00000000/mode",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.lighting_support.Lighting.Mode",
+   "control": "LAMPARRAY",
+   "enabled": true,
+   "sources": [
+    "LAMPARRAY_LIGHTING"
+   ]
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

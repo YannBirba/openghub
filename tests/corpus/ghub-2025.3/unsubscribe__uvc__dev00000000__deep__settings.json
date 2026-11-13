@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__uvc__dev00000000__deep__settings",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /uvc/%(id)s/deep/settings acknowledgement",
+ "template": "/uvc/%(id)s/deep/settings",
+ "device": "dev00000000",
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/uvc/dev00000000/deep/settings",
+  "msgId": "415"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

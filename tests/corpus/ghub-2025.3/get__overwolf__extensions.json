@@ -1,0 +1,30 @@
+{
+ "id": "get__overwolf__extensions",
+ "category": "overwolf",
+ "kind": "read",
+ "description": "GET /overwolf/extensions",
+ "template": "/overwolf/extensions",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/overwolf/extensions",
+  "msgId": "176"
+ },
+ "response": {
+  "msgId": "176",
+  "verb": "GET",
+  "path": "/overwolf/extensions",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.overwolf.Extensions"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

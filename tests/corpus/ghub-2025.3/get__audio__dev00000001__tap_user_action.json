@@ -1,0 +1,27 @@
+{
+ "id": "get__audio__dev00000001__tap_user_action",
+ "category": "audio",
+ "kind": "read",
+ "description": "GET /audio/%(id)s/tap_user_action",
+ "template": "/audio/%(id)s/tap_user_action",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/audio/dev00000001/tap_user_action",
+  "msgId": "41"
+ },
+ "response": {
+  "msgId": "41",
+  "verb": "GET",
+  "path": "/audio/dev00000001/tap_user_action",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/audio/dev00000001/tap_user_action' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "id": "err__cards-payload-string__cards",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "GET /cards with a malformed payload (string)",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/cards",
+  "payload": "hello",
+  "msgId": "303"
+ },
+ "response": {
+  "msgId": "",
+  "verb": "OPTIONS",
+  "path": "INVALID_MESSAGE_RECEIVED",
+  "origin": "",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "{\"msg_id\":\"303\",\"verb\":\"GET\",\"path\":\"/cards\",\"payload\":\"hello\"}"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "id": "get__lighting__viewer__state",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/viewer/state",
+ "template": "/lighting/viewer/state",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/viewer/state",
+  "msgId": "140"
+ },
+ "response": {
+  "msgId": "140",
+  "verb": "GET",
+  "path": "/lighting/viewer/state",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Wrong payload format!"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

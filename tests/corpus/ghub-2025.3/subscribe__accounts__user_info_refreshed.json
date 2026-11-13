@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__accounts__user_info_refreshed",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /accounts/user_info_refreshed acknowledgement",
+ "template": "/accounts/user_info_refreshed",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/accounts/user_info_refreshed",
+  "msgId": "205"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

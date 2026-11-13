@@ -1,0 +1,27 @@
+{
+ "id": "get__devices__dev00000001__donotdisturb_state",
+ "category": "devices",
+ "kind": "read",
+ "description": "GET /devices/%(id)s/donotdisturb_state",
+ "template": "/devices/%(id)s/donotdisturb_state",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/devices/dev00000001/donotdisturb_state",
+  "msgId": "63"
+ },
+ "response": {
+  "msgId": "63",
+  "verb": "GET",
+  "path": "/devices/dev00000001/donotdisturb_state",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/devices/dev00000001/donotdisturb_state' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

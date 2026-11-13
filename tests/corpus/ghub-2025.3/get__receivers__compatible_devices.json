@@ -1,0 +1,27 @@
+{
+ "id": "get__receivers__compatible_devices",
+ "category": "receivers",
+ "kind": "read",
+ "description": "GET /receivers/compatible_devices",
+ "template": "/receivers/compatible_devices",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/receivers/compatible_devices",
+  "msgId": "181"
+ },
+ "response": {
+  "msgId": "181",
+  "verb": "GET",
+  "path": "/receivers/compatible_devices",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Invalid Compatible Devices Request"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

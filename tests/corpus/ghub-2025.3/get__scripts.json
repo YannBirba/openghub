@@ -1,0 +1,30 @@
+{
+ "id": "get__scripts",
+ "category": "scripts",
+ "kind": "read",
+ "description": "GET /scripts",
+ "template": "/scripts",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/scripts",
+  "msgId": "187"
+ },
+ "response": {
+  "msgId": "187",
+  "verb": "GET",
+  "path": "/scripts",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.scripting.Scripts"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

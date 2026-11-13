@@ -1,0 +1,29 @@
+{
+ "id": "err__envelope-truncated-json",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "truncated JSON text",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/feature_flags",
+  "msgIdStyle": "truncated",
+  "raw": "{\"msg_id\":\"331\",\"verb\":\"GET\",\"path\":\"/feature_flags\"",
+  "msgId": "331"
+ },
+ "response": {
+  "msgId": "",
+  "verb": "OPTIONS",
+  "path": "INVALID_MESSAGE_RECEIVED",
+  "origin": "",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "{\"msg_id\":\"331\",\"verb\":\"GET\",\"path\":\"/feature_flags\""
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

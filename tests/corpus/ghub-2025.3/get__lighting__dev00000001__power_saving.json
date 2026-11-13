@@ -1,0 +1,27 @@
+{
+ "id": "get__lighting__dev00000001__power_saving",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/%(id)s/power_saving",
+ "template": "/lighting/%(id)s/power_saving",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/dev00000001/power_saving",
+  "msgId": "124"
+ },
+ "response": {
+  "msgId": "124",
+  "verb": "GET",
+  "path": "/lighting/dev00000001/power_saving",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/lighting/dev00000001/power_saving' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

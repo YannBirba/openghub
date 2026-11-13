@@ -1,0 +1,27 @@
+{
+ "id": "get__dfu__info",
+ "category": "dfu",
+ "kind": "read",
+ "description": "GET /dfu/info",
+ "template": "/dfu/info",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/dfu/info",
+  "msgId": "80"
+ },
+ "response": {
+  "msgId": "80",
+  "verb": "GET",
+  "path": "/dfu/info",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Invalid payload"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

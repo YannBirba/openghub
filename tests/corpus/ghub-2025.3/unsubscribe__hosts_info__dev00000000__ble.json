@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__hosts_info__dev00000000__ble",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /hosts_info/%(id)s/ble acknowledgement",
+ "template": "/hosts_info/%(id)s/ble",
+ "device": "dev00000000",
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/hosts_info/dev00000000/ble",
+  "msgId": "364"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

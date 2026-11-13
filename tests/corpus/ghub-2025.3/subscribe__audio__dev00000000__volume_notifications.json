@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__audio__dev00000000__volume_notifications",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /audio/%(id)s/volume_notifications acknowledgement",
+ "template": "/audio/%(id)s/volume_notifications",
+ "device": "dev00000000",
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/audio/dev00000000/volume_notifications",
+  "msgId": "218"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

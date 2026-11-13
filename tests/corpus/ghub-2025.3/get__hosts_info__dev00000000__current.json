@@ -1,0 +1,27 @@
+{
+ "id": "get__hosts_info__dev00000000__current",
+ "category": "hosts_info",
+ "kind": "read",
+ "description": "GET /hosts_info/%(id)s/current",
+ "template": "/hosts_info/%(id)s/current",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/hosts_info/dev00000000/current",
+  "msgId": "90"
+ },
+ "response": {
+  "msgId": "90",
+  "verb": "GET",
+  "path": "/hosts_info/dev00000000/current",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/hosts_info/dev00000000/current' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

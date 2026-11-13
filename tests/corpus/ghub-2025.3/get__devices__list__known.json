@@ -1,0 +1,50 @@
+{
+ "id": "get__devices__list__known",
+ "category": "devices",
+ "kind": "read",
+ "description": "GET /devices/list/known",
+ "template": "/devices/list/known",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/devices/list/known",
+  "msgId": "71"
+ },
+ "response": {
+  "msgId": "71",
+  "verb": "GET",
+  "path": "/devices/list/known",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.devices.Device.Known.List",
+   "knownList": [
+    {
+     "modelId": "streamcam_ext1",
+     "type": "CAMERA",
+     "deviceExt": 1,
+     "serialNumber": "ABCD0001",
+     "timestamp": "1794524383339",
+     "signature": "",
+     "reportedToAnalytics": true
+    },
+    {
+     "modelId": "g502_hero",
+     "type": "MOUSE",
+     "deviceExt": 0,
+     "serialNumber": "100000001",
+     "timestamp": "1794524386422",
+     "signature": "",
+     "reportedToAnalytics": true
+    }
+   ]
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

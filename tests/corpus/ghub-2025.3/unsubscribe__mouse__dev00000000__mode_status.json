@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__mouse__dev00000000__mode_status",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /mouse/%(id)s/mode_status acknowledgement",
+ "template": "/mouse/%(id)s/mode_status",
+ "device": "dev00000000",
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/mouse/dev00000000/mode_status",
+  "msgId": "392"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

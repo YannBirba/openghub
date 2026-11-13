@@ -1,0 +1,27 @@
+{
+ "id": "err__unknown-path__mouse",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "GET on an unknown path '/mouse'",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/mouse",
+  "msgId": "296"
+ },
+ "response": {
+  "msgId": "296",
+  "verb": "GET",
+  "path": "/mouse",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/mouse' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

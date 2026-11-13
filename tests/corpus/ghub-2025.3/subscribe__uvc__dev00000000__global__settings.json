@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__uvc__dev00000000__global__settings",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /uvc/%(id)s/global/settings acknowledgement",
+ "template": "/uvc/%(id)s/global/settings",
+ "device": "dev00000000",
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/uvc/dev00000000/global/settings",
+  "msgId": "288"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

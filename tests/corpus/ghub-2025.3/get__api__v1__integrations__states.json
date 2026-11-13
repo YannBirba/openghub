@@ -1,0 +1,27 @@
+{
+ "id": "get__api__v1__integrations__states",
+ "category": "api",
+ "kind": "read",
+ "description": "GET /api/v1/integrations/states",
+ "template": "/api/v1/integrations/states",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/api/v1/integrations/states",
+  "msgId": "4"
+ },
+ "response": {
+  "msgId": "4",
+  "verb": "GET",
+  "path": "/api/v1/integrations/states",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Wrong payload format!"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

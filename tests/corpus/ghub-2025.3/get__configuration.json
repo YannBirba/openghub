@@ -1,0 +1,54 @@
+{
+ "id": "get__configuration",
+ "category": "configuration",
+ "kind": "read",
+ "description": "GET /configuration",
+ "template": "/configuration",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/configuration",
+  "msgId": "56"
+ },
+ "response": {
+  "msgId": "56",
+  "verb": "GET",
+  "path": "/configuration",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.application.Configuration",
+   "autolaunch": true,
+   "language": "fr-FR",
+   "onboardingShown": true,
+   "migrationShown": false,
+   "seenCoachMarks": [
+    "coach-mark-logo",
+    "coach-mark-panel-persistent-lock"
+   ],
+   "blueVoiceAdvancedControlsEnabled": false,
+   "brand": "Logitech",
+   "notificationsEnabled": true,
+   "settingsLoadedFromBackup": false,
+   "keyValue": [],
+   "lowBatteryNotificationsEnabled": false,
+   "lockNotificationsEnabled": false,
+   "nonInteractivePrompted": [],
+   "mouseButtonsSwapped": false,
+   "homeLayout": "grid",
+   "webcamInUse": false,
+   "marketingEmailsOptinShown": true,
+   "profileSetupPopupShown": false,
+   "deviceRecommendation": true,
+   "countryOrRegion": "FR",
+   "showCloseRecommendationPopup": true
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

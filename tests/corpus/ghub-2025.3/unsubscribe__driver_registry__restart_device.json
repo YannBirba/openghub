@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__driver_registry__restart_device",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /driver_registry/restart_device acknowledgement",
+ "template": "/driver_registry/restart_device",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/driver_registry/restart_device",
+  "msgId": "362"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

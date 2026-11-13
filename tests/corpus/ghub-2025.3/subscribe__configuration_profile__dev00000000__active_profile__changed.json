@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__configuration_profile__dev00000000__active_profile__changed",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /configuration_profile/%(id)s/active_profile/changed acknowledgement",
+ "template": "/configuration_profile/%(id)s/active_profile/changed",
+ "device": "dev00000000",
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/configuration_profile/dev00000000/active_profile/changed",
+  "msgId": "228"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

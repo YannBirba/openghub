@@ -1,0 +1,27 @@
+{
+ "id": "get__illumination_light__dev00000000__color_range",
+ "category": "illumination_light",
+ "kind": "read",
+ "description": "GET /illumination_light/%(id)s/color_range",
+ "template": "/illumination_light/%(id)s/color_range",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/illumination_light/dev00000000/color_range",
+  "msgId": "92"
+ },
+ "response": {
+  "msgId": "92",
+  "verb": "GET",
+  "path": "/illumination_light/dev00000000/color_range",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/illumination_light/dev00000000/color_range' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

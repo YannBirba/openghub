@@ -1,0 +1,18 @@
+{
+ "id": "err__unsubscribe-never-subscribed__devices__list",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "UNSUBSCRIBE /devices/list never subscribed",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/devices/list",
+  "msgId": "319"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

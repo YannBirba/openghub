@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__lighting__turn_off_for_inactivity",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /lighting/turn_off_for_inactivity acknowledgement",
+ "template": "/lighting/turn_off_for_inactivity",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/lighting/turn_off_for_inactivity",
+  "msgId": "257"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

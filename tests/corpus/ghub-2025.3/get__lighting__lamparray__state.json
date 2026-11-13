@@ -1,0 +1,27 @@
+{
+ "id": "get__lighting__lamparray__state",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/lamparray/state",
+ "template": "/lighting/lamparray/state",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/lamparray/state",
+  "msgId": "132"
+ },
+ "response": {
+  "msgId": "132",
+  "verb": "GET",
+  "path": "/lighting/lamparray/state",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Wrong payload format!"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

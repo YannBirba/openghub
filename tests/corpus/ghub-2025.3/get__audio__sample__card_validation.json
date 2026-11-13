@@ -1,0 +1,27 @@
+{
+ "id": "get__audio__sample__card_validation",
+ "category": "audio",
+ "kind": "read",
+ "description": "GET /audio/sample/card_validation",
+ "template": "/audio/sample/card_validation",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/audio/sample/card_validation",
+  "msgId": "44"
+ },
+ "response": {
+  "msgId": "44",
+  "verb": "GET",
+  "path": "/audio/sample/card_validation",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/audio/sample/card_validation' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

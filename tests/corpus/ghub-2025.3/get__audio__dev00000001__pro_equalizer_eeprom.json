@@ -1,0 +1,27 @@
+{
+ "id": "get__audio__dev00000001__pro_equalizer_eeprom",
+ "category": "audio",
+ "kind": "read",
+ "description": "GET /audio/%(id)s/pro_equalizer_eeprom",
+ "template": "/audio/%(id)s/pro_equalizer_eeprom",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/audio/dev00000001/pro_equalizer_eeprom",
+  "msgId": "35"
+ },
+ "response": {
+  "msgId": "35",
+  "verb": "GET",
+  "path": "/audio/dev00000001/pro_equalizer_eeprom",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/audio/dev00000001/pro_equalizer_eeprom' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

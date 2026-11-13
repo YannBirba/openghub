@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__centurion__dev00000000__start_pairing",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /centurion/%(id)s/start_pairing acknowledgement",
+ "template": "/centurion/%(id)s/start_pairing",
+ "device": "dev00000000",
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/centurion/dev00000000/start_pairing",
+  "msgId": "351"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

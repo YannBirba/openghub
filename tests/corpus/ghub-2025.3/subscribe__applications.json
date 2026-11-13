@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__applications",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /applications acknowledgement",
+ "template": "/applications",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/applications",
+  "msgId": "208"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

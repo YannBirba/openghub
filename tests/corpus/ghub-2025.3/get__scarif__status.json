@@ -1,0 +1,40 @@
+{
+ "id": "get__scarif__status",
+ "category": "scarif",
+ "kind": "read",
+ "description": "GET /scarif/status",
+ "template": "/scarif/status",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/scarif/status",
+  "msgId": "186"
+ },
+ "response": {
+  "msgId": "186",
+  "verb": "GET",
+  "path": "/scarif/status",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.scarif.Status",
+   "enabled": false,
+   "needsUpdating": false,
+   "userPrompted": false,
+   "versionNumber": "2018.4",
+   "archiveSuccessfulRequests": false,
+   "indentJson": false,
+   "delayRequestsMsecs": 0,
+   "pendingUserPrompt": {
+    "type": "new_user_prompt"
+   }
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

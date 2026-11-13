@@ -1,0 +1,27 @@
+{
+ "id": "get__audio__dev00000000__mixing_matrix__state",
+ "category": "audio",
+ "kind": "read",
+ "description": "GET /audio/%(id)s/mixing_matrix/state",
+ "template": "/audio/%(id)s/mixing_matrix/state",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/audio/dev00000000/mixing_matrix/state",
+  "msgId": "28"
+ },
+ "response": {
+  "msgId": "28",
+  "verb": "GET",
+  "path": "/audio/dev00000000/mixing_matrix/state",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/audio/dev00000000/mixing_matrix/state' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

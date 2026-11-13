@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__hosts_info__dev00000000__current",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /hosts_info/%(id)s/current acknowledgement",
+ "template": "/hosts_info/%(id)s/current",
+ "device": "dev00000000",
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/hosts_info/dev00000000/current",
+  "msgId": "238"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__receivers__pair",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /receivers/pair acknowledgement",
+ "template": "/receivers/pair",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/receivers/pair",
+  "msgId": "276"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

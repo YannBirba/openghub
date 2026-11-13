@@ -1,0 +1,27 @@
+{
+ "id": "get__configuration_profile__dev00000000__info",
+ "category": "configuration_profile",
+ "kind": "read",
+ "description": "GET /configuration_profile/%(id)s/info",
+ "template": "/configuration_profile/%(id)s/info",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/configuration_profile/dev00000000/info",
+  "msgId": "57"
+ },
+ "response": {
+  "msgId": "57",
+  "verb": "GET",
+  "path": "/configuration_profile/dev00000000/info",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/configuration_profile/dev00000000/info' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

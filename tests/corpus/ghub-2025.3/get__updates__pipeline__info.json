@@ -1,0 +1,37 @@
+{
+ "id": "get__updates__pipeline__info",
+ "category": "updates",
+ "kind": "read",
+ "description": "GET /updates/pipeline/info",
+ "template": "/updates/pipeline/info",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/updates/pipeline/info",
+  "msgId": "196"
+ },
+ "response": {
+  "msgId": "196",
+  "verb": "GET",
+  "path": "/updates/pipeline/info",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.updates.Depository",
+   "version": "2025.3.696161",
+   "buildId": "489832",
+   "branch": "staging/2025_3",
+   "accessGroup": "",
+   "region": "",
+   "depots": [],
+   "lockdownName": ""
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

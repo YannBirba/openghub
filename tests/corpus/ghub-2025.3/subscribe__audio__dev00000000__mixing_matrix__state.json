@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__audio__dev00000000__mixing_matrix__state",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /audio/%(id)s/mixing_matrix/state acknowledgement",
+ "template": "/audio/%(id)s/mixing_matrix/state",
+ "device": "dev00000000",
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/audio/dev00000000/mixing_matrix/state",
+  "msgId": "216"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

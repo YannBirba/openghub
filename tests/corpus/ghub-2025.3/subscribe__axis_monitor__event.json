@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__axis_monitor__event",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /axis_monitor/event acknowledgement",
+ "template": "/axis_monitor/event",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/axis_monitor/event",
+  "msgId": "219"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

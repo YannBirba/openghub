@@ -1,0 +1,32 @@
+{
+ "id": "get__lighting__dev00000000__firmware__startup",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/%(id)s/firmware/startup",
+ "template": "/lighting/%(id)s/firmware/startup",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/dev00000000/firmware/startup",
+  "msgId": "117"
+ },
+ "response": {
+  "msgId": "117",
+  "verb": "GET",
+  "path": "/lighting/dev00000000/firmware/startup",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.firmware_lighting.Boot.Effect",
+   "enabled": true,
+   "intensity": 0
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

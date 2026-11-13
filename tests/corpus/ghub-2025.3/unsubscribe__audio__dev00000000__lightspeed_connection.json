@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__audio__dev00000000__lightspeed_connection",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /audio/%(id)s/lightspeed_connection acknowledgement",
+ "template": "/audio/%(id)s/lightspeed_connection",
+ "device": "dev00000000",
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/audio/dev00000000/lightspeed_connection",
+  "msgId": "343"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

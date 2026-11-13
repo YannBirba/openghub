@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__battery__state__changed",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /battery/state/changed acknowledgement",
+ "template": "/battery/state/changed",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/battery/state/changed",
+  "msgId": "221"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

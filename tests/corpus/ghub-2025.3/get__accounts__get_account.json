@@ -1,0 +1,30 @@
+{
+ "id": "get__accounts__get_account",
+ "category": "accounts",
+ "kind": "read",
+ "description": "GET /accounts/get_account",
+ "template": "/accounts/get_account",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/accounts/get_account",
+  "msgId": "1"
+ },
+ "response": {
+  "msgId": "1",
+  "verb": "GET",
+  "path": "/accounts/get_account",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.accounts.LogiAccount"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

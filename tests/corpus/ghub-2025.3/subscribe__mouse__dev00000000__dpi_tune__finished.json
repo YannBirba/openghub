@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__mouse__dev00000000__dpi_tune__finished",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /mouse/%(id)s/dpi_tune/finished acknowledgement",
+ "template": "/mouse/%(id)s/dpi_tune/finished",
+ "device": "dev00000000",
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/mouse/dev00000000/dpi_tune/finished",
+  "msgId": "262"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

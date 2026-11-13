@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__dfu__info",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /dfu/info acknowledgement",
+ "template": "/dfu/info",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/dfu/info",
+  "msgId": "360"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

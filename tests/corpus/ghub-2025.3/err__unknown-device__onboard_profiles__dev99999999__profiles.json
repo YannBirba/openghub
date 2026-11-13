@@ -1,0 +1,27 @@
+{
+ "id": "err__unknown-device__onboard_profiles__dev99999999__profiles",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "GET /onboard_profiles/%(id)s/profiles with an unknown device id",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/onboard_profiles/dev99999999/profiles",
+  "msgId": "300"
+ },
+ "response": {
+  "msgId": "300",
+  "verb": "GET",
+  "path": "/onboard_profiles/dev99999999/profiles",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/onboard_profiles/dev99999999/profiles' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

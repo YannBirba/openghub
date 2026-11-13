@@ -1,0 +1,31 @@
+{
+ "id": "get__profile__active",
+ "category": "profile",
+ "kind": "read",
+ "description": "GET /profile/active",
+ "template": "/profile/active",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/profile/active",
+  "msgId": "177"
+ },
+ "response": {
+  "msgId": "177",
+  "verb": "GET",
+  "path": "/profile/active",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.profiles.ProfileId",
+   "id": "420fd454-0c36-499d-bde4-146823b16147"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

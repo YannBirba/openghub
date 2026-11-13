@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__audio__dev00000000__centurion__onboard_equalizer__save",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /audio/%(id)s/centurion/onboard_equalizer/save acknowledgement",
+ "template": "/audio/%(id)s/centurion/onboard_equalizer/save",
+ "device": "dev00000000",
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/audio/dev00000000/centurion/onboard_equalizer/save",
+  "msgId": "210"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

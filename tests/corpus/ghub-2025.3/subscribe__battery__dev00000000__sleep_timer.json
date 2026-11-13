@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__battery__dev00000000__sleep_timer",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /battery/%(id)s/sleep_timer acknowledgement",
+ "template": "/battery/%(id)s/sleep_timer",
+ "device": "dev00000000",
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/battery/dev00000000/sleep_timer",
+  "msgId": "220"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

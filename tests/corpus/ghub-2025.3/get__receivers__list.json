@@ -1,0 +1,30 @@
+{
+ "id": "get__receivers__list",
+ "category": "receivers",
+ "kind": "read",
+ "description": "GET /receivers/list",
+ "template": "/receivers/list",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/receivers/list",
+  "msgId": "182"
+ },
+ "response": {
+  "msgId": "182",
+  "verb": "GET",
+  "path": "/receivers/list",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.devices.Receiver.Info.List"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

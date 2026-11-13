@@ -1,0 +1,27 @@
+{
+ "id": "get__unified_profiles__activities",
+ "category": "unified_profiles",
+ "kind": "read",
+ "description": "GET /unified_profiles/activities",
+ "template": "/unified_profiles/activities",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/unified_profiles/activities",
+  "msgId": "190"
+ },
+ "response": {
+  "msgId": "190",
+  "verb": "GET",
+  "path": "/unified_profiles/activities",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/unified_profiles/activities' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

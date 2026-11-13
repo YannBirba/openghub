@@ -1,0 +1,31 @@
+{
+ "id": "get__lighting__dev00000000__brightness",
+ "category": "lighting",
+ "kind": "read",
+ "description": "GET /lighting/%(id)s/brightness",
+ "template": "/lighting/%(id)s/brightness",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/dev00000000/brightness",
+  "msgId": "105"
+ },
+ "response": {
+  "msgId": "105",
+  "verb": "GET",
+  "path": "/lighting/dev00000000/brightness",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.util.Number",
+   "value": 1
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

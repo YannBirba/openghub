@@ -1,0 +1,35 @@
+{
+ "id": "get__lighting__lamparray__state@g502",
+ "category": "lighting",
+ "kind": "read-variant",
+ "description": "GET /lighting/lamparray/state with the payload the UI sends (g502)",
+ "template": "/lighting/lamparray/state",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/lamparray/state",
+  "payload": {
+   "deviceId": "dev00000000"
+  },
+  "msgId": "133"
+ },
+ "response": {
+  "msgId": "133",
+  "verb": "GET",
+  "path": "/lighting/lamparray/state",
+  "origin": "backend",
+  "result": {
+   "code": "SUCCESS",
+   "what": ""
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.software_lighting.Lamparray.Device",
+   "status": "ACTIVE",
+   "deviceId": "dev00000000"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

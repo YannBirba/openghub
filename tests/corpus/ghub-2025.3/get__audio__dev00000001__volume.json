@@ -1,0 +1,27 @@
+{
+ "id": "get__audio__dev00000001__volume",
+ "category": "audio",
+ "kind": "read",
+ "description": "GET /audio/%(id)s/volume",
+ "template": "/audio/%(id)s/volume",
+ "device": "dev00000001",
+ "request": {
+  "verb": "GET",
+  "path": "/audio/dev00000001/volume",
+  "msgId": "43"
+ },
+ "response": {
+  "msgId": "43",
+  "verb": "GET",
+  "path": "/audio/dev00000001/volume",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Wrong payload format!"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "id": "err__get-set-only__assignment",
+ "category": "errors",
+ "kind": "error-probe",
+ "description": "GET on SET-only /assignment",
+ "template": null,
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/assignment",
+  "msgId": "326"
+ },
+ "response": {
+  "msgId": "326",
+  "verb": "GET",
+  "path": "/assignment",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Wrong payload format!"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

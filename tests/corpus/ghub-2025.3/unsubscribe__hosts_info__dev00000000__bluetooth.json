@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__hosts_info__dev00000000__bluetooth",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /hosts_info/%(id)s/bluetooth acknowledgement",
+ "template": "/hosts_info/%(id)s/bluetooth",
+ "device": "dev00000000",
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/hosts_info/dev00000000/bluetooth",
+  "msgId": "365"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

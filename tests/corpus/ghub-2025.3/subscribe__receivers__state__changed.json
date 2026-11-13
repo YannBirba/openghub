@@ -1,0 +1,18 @@
+{
+ "id": "subscribe__receivers__state__changed",
+ "category": "subscribe",
+ "kind": "subscribe",
+ "description": "SUBSCRIBE /receivers/state/changed acknowledgement",
+ "template": "/receivers/state/changed",
+ "device": null,
+ "request": {
+  "verb": "SUBSCRIBE",
+  "path": "/receivers/state/changed",
+  "msgId": "277"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

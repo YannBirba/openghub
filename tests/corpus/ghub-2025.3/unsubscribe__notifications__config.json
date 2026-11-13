@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__notifications__config",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /notifications/config acknowledgement",
+ "template": "/notifications/config",
+ "device": null,
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/notifications/config",
+  "msgId": "395"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

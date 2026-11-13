@@ -1,0 +1,27 @@
+{
+ "id": "get__input__dev00000000__fkc__enabled",
+ "category": "input",
+ "kind": "read",
+ "description": "GET /input/%(id)s/fkc/enabled",
+ "template": "/input/%(id)s/fkc/enabled",
+ "device": "dev00000000",
+ "request": {
+  "verb": "GET",
+  "path": "/input/dev00000000/fkc/enabled",
+  "msgId": "94"
+ },
+ "response": {
+  "msgId": "94",
+  "verb": "GET",
+  "path": "/input/dev00000000/fkc/enabled",
+  "origin": "backend",
+  "result": {
+   "code": "NO_SUCH_PATH",
+   "what": "message path '/input/dev00000000/fkc/enabled' not found."
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

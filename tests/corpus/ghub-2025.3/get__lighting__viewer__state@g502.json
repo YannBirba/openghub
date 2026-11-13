@@ -1,0 +1,39 @@
+{
+ "id": "get__lighting__viewer__state@g502",
+ "category": "lighting",
+ "kind": "read-variant",
+ "description": "GET /lighting/viewer/state with the payload the UI sends (g502)",
+ "template": "/lighting/viewer/state",
+ "device": null,
+ "request": {
+  "verb": "GET",
+  "path": "/lighting/viewer/state",
+  "payload": {
+   "devices": [
+    "dev00000000"
+   ]
+  },
+  "msgId": "141"
+ },
+ "response": {
+  "msgId": "141",
+  "verb": "GET",
+  "path": "/lighting/viewer/state",
+  "origin": "backend",
+  "result": {
+   "code": "INVALID_ARG",
+   "what": "Effect Viewer does not exist containing the requested device(s)."
+  },
+  "payload": {
+   "@type": "type.googleapis.com/logi.protocol.software_lighting.Effect.Viewer",
+   "devices": [
+    "dev00000000"
+   ],
+   "actionType": "INVALID_ACTION"
+  }
+ },
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}

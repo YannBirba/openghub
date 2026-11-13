@@ -1,0 +1,18 @@
+{
+ "id": "unsubscribe__input__dev00000000__fkc__enabled",
+ "category": "subscribe",
+ "kind": "unsubscribe",
+ "description": "UNSUBSCRIBE /input/%(id)s/fkc/enabled acknowledgement",
+ "template": "/input/%(id)s/fkc/enabled",
+ "device": "dev00000000",
+ "request": {
+  "verb": "UNSUBSCRIBE",
+  "path": "/input/dev00000000/fkc/enabled",
+  "msgId": "367"
+ },
+ "response": null,
+ "recorded": {
+  "agent": "G HUB 2025.3.696161",
+  "date": "2026-11-13"
+ }
+}
