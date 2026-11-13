@@ -11,7 +11,7 @@
 //! (`src/hidpp20.c`) and Solaar (`lib/logitech_receiver/hidpp20.py`).
 
 use crate::error::{Error, Result};
-use crate::hidpp::Channel;
+use crate::hidpp::{Channel, Report};
 
 pub mod color_led;
 pub mod device_name;
@@ -114,6 +114,6 @@ pub(crate) fn byte(p: &[u8], i: usize) -> Result<u8> {
 }
 
 /// Helper used by feature functions: `ch.request(idx, function, params)`.
-pub(crate) fn call(ch: &mut Channel, idx: u8, function: u8, params: &[u8]) -> Result<Vec<u8>> {
+pub(crate) fn call(ch: &mut Channel, idx: u8, function: u8, params: &[u8]) -> Result<Report> {
     ch.request(idx, function, params)
 }

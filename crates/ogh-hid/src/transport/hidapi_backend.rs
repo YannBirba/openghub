@@ -1,10 +1,16 @@
-//! Windows backend over the `hidapi` crate (`windows-native` feature, which
-//! uses hid.dll / SetupAPI directly; no C toolchain or driver needed).
+//! Windows and macOS backend over the `hidapi` crate.
 //!
-//! On Windows each HID top-level collection is a distinct device path. Logitech
-//! exposes HID++ as two vendor collections on usage page `0xFF00`: usage
-//! `0x0001` (short, report 0x10) and usage `0x0002` (long, report 0x11). We
-//! open the long one and send every request as a long report.
+//! * Windows: `windows-native` feature (hid.dll / SetupAPI, no C toolchain).
+//!   Each HID top-level collection is a distinct device path; Logitech exposes
+//!   HID++ as two vendor collections on usage page `0xFF00`: usage `0x0001`
+//!   (short, report 0x10) and `0x0002` (long, report 0x11). We open the long
+//!   one and send every request as a long report.
+//! * macOS: hidapi's IOKit backend, opened non-exclusively
+//!   (`macos-shared-device`); hidapi lists one entry per top-level usage, so
+//!   the same long-collection filter applies. Long reports only as well.
+//!
+//! Reads block in the OS (overlapped I/O on Windows, a run-loop condition on
+//! macOS) until a report arrives or the timeout expires — no polling.
 
 use std::ffi::CString;
 use std::time::Duration;

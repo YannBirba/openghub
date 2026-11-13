@@ -19,5 +19,10 @@ libc = "0.2"
 # Pure-Rust Windows backend of hidapi (hid.dll / SetupAPI), no C toolchain needed.
 hidapi = { version = "2.6", default-features = false, features = ["windows-native"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+# hidapi's IOKit backend (always used on macOS). `macos-shared-device` opens
+# devices non-exclusively so the mouse keeps working for the OS.
+hidapi = { version = "2.6", default-features = false, features = ["macos-shared-device"] }
+
 [dev-dependencies]
 serde_json.workspace = true

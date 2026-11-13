@@ -108,7 +108,8 @@ impl Channel {
     ///
     /// The report size is the smallest that fits `params` (always at least
     /// long when [`Transport::long_reports_only`]).
-    pub fn request(&mut self, feature_index: u8, function: u8, params: &[u8]) -> Result<Vec<u8>> {
+    /// The returned [`Report`] dereferences to the reply parameters.
+    pub fn request(&mut self, feature_index: u8, function: u8, params: &[u8]) -> Result<Report> {
         let mut kind = ReportKind::smallest_for(params.len()).ok_or_else(|| {
             Error::InvalidArgument(format!("{} parameter bytes is too many", params.len()))
         })?;
@@ -117,15 +118,17 @@ impl Channel {
         }
         let sw = self.next_sw_id();
         let req = Report::hidpp20(kind, self.device_index, feature_index, function, sw, params)?;
-        Ok(self.transact(&req)?.params().to_vec())
+        self.transact(&req)
     }
 
     /// Writes `req` and waits for its reply (or matching error reply),
     /// ignoring unrelated reports.
     pub fn transact(&mut self, req: &Report) -> Result<Report> {
-        let raw = req.encode();
-        tracing::trace!(target: "ogh_hid::wire", "-> {}", hex(&raw));
-        self.transport.write(&raw)?;
+        // Fixed stack buffers: no allocation on the request/response path.
+        let mut out = [0u8; VERY_LONG_LEN];
+        let raw = req.encode_into(&mut out);
+        tracing::trace!(target: "ogh_hid::wire", "-> {}", Hex(raw));
+        self.transport.write(raw)?;
         let deadline = Instant::now() + self.timeout;
         let mut buf = [0u8; VERY_LONG_LEN + 8];
         loop {
@@ -137,7 +140,7 @@ impl Channel {
             if n == 0 {
                 continue;
             }
-            tracing::trace!(target: "ogh_hid::wire", "<- {}", hex(&buf[..n]));
+            tracing::trace!(target: "ogh_hid::wire", "<- {}", Hex(&buf[..n]));
             let Ok(rep) = Report::decode(&buf[..n]) else {
                 continue; // non HID++ input report (mouse movement...)
             };
@@ -181,9 +184,17 @@ impl Channel {
     }
 }
 
-fn hex(b: &[u8]) -> String {
-    b.iter()
-        .map(|x| format!("{x:02X}"))
-        .collect::<Vec<_>>()
-        .join(" ")
+/// Lazy hex formatter (only evaluated when the trace level is enabled).
+struct Hex<'a>(&'a [u8]);
+
+impl std::fmt::Display for Hex<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for (i, b) in self.0.iter().enumerate() {
+            if i > 0 {
+                f.write_str(" ")?;
+            }
+            write!(f, "{b:02X}")?;
+        }
+        Ok(())
+    }
 }

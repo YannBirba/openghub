@@ -92,8 +92,12 @@ impl ReportKind {
     }
 }
 
-/// A decoded HID++ report.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Maximum number of parameter bytes (very long report).
+pub const MAX_PARAMS: usize = VERY_LONG_LEN - 4;
+
+/// A decoded HID++ report. Fixed-size and `Copy`: building, encoding and
+/// decoding never allocate. Dereferences to its parameter bytes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Report {
     kind: ReportKind,
     /// Device index (`0xFF` for a corded device).
@@ -102,7 +106,7 @@ pub struct Report {
     pub sub_id: u8,
     /// HID++ 1.0 address / HID++ 2.0 `function << 4 | sw_id`.
     pub address: u8,
-    params: Vec<u8>,
+    params: [u8; MAX_PARAMS],
 }
 
 /// An error reply decoded from a report.
@@ -164,7 +168,7 @@ impl Report {
                 kind
             )));
         }
-        let mut p = vec![0u8; kind.params_len()];
+        let mut p = [0u8; MAX_PARAMS];
         p[..params.len()].copy_from_slice(params);
         Ok(Self {
             kind,
@@ -205,7 +209,7 @@ impl Report {
 
     /// Parameter bytes (always the full, padded length of the report kind).
     pub fn params(&self) -> &[u8] {
-        &self.params
+        &self.params[..self.kind.params_len()]
     }
 
     /// HID++ 2.0 feature index (alias of `sub_id`).
@@ -225,13 +229,19 @@ impl Report {
 
     /// Serializes to raw bytes (report id first), as written to the HID device.
     pub fn encode(&self) -> Vec<u8> {
-        let mut out = Vec::with_capacity(self.kind.len());
-        out.push(self.kind.report_id());
-        out.push(self.device_index);
-        out.push(self.sub_id);
-        out.push(self.address);
-        out.extend_from_slice(&self.params);
-        out
+        let mut buf = [0u8; VERY_LONG_LEN];
+        self.encode_into(&mut buf).to_vec()
+    }
+
+    /// Serializes into `buf` without allocating; returns the written slice.
+    pub fn encode_into<'a>(&self, buf: &'a mut [u8; VERY_LONG_LEN]) -> &'a [u8] {
+        let n = self.kind.len();
+        buf[0] = self.kind.report_id();
+        buf[1] = self.device_index;
+        buf[2] = self.sub_id;
+        buf[3] = self.address;
+        buf[4..n].copy_from_slice(self.params());
+        &buf[..n]
     }
 
     /// Parses raw bytes as read from the HID device (report id first).
@@ -257,7 +267,11 @@ impl Report {
             device_index: buf[1],
             sub_id: buf[2],
             address: buf[3],
-            params: buf[4..kind.len()].to_vec(),
+            params: {
+                let mut p = [0u8; MAX_PARAMS];
+                p[..kind.params_len()].copy_from_slice(&buf[4..kind.len()]);
+                p
+            },
         })
     }
 
@@ -304,6 +318,13 @@ impl Report {
             } => (feature_index, address),
         };
         (sub == request.sub_id && addr == request.address).then_some(err)
+    }
+}
+
+impl std::ops::Deref for Report {
+    type Target = [u8];
+    fn deref(&self) -> &[u8] {
+        self.params()
     }
 }
 

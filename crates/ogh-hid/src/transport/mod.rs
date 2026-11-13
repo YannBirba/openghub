@@ -2,6 +2,7 @@
 //!
 //! * Linux: pure-std `/dev/hidraw*` + sysfs parsing ([`hidraw`]), no libudev.
 //! * Windows: the `hidapi` crate (`windows-native` backend → hid.dll).
+//! * macOS: the `hidapi` crate (IOKit backend), see [`hidapi_backend`].
 //! * Everywhere: an in-memory G502 HERO emulator ([`crate::sim`]), reachable via
 //!   the pseudo path [`crate::sim::SIM_G502_PATH`].
 
@@ -10,10 +11,10 @@ use std::time::Duration;
 use crate::error::Result;
 
 pub mod descriptor;
+#[cfg(any(windows, target_os = "macos"))]
+pub mod hidapi_backend;
 #[cfg(target_os = "linux")]
 pub mod hidraw;
-#[cfg(windows)]
-pub mod windows;
 
 /// Logitech USB vendor id.
 pub const LOGITECH_VID: u16 = 0x046D;
@@ -41,6 +42,7 @@ pub trait Transport {
     /// On Windows every top-level collection is a separate handle and the
     /// HID++ long collection only accepts 20-byte reports, so the channel
     /// sends every request as a long report (HID++ 2.0 devices accept that).
+    /// The hidapi backend (Windows, macOS) always answers `true`.
     fn long_reports_only(&self) -> bool {
         false
     }
@@ -90,11 +92,11 @@ pub fn enumerate() -> Result<Vec<DeviceInfo>> {
     {
         hidraw::enumerate()
     }
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     {
-        windows::enumerate()
+        hidapi_backend::enumerate()
     }
-    #[cfg(not(any(target_os = "linux", windows)))]
+    #[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
     {
         Ok(Vec::new())
     }
@@ -118,11 +120,11 @@ pub fn open(path: &str) -> Result<Box<dyn Transport + Send>> {
     {
         Ok(Box::new(hidraw::HidrawTransport::open(path)?))
     }
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     {
-        Ok(Box::new(windows::HidapiTransport::open(path)?))
+        Ok(Box::new(hidapi_backend::HidapiTransport::open(path)?))
     }
-    #[cfg(not(any(target_os = "linux", windows)))]
+    #[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
     {
         Err(crate::error::Error::NotFound(format!(
             "no HID backend on this OS for {path}"
