@@ -7,3 +7,17 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+serde.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Only used for poll(2) on /dev/hidraw* (no libudev needed).
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+# Pure-Rust Windows backend of hidapi (hid.dll / SetupAPI), no C toolchain needed.
+hidapi = { version = "2.6", default-features = false, features = ["windows-native"] }
+
+[dev-dependencies]
+serde_json.workspace = true

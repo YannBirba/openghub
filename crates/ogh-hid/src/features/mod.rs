@@ -1,0 +1,119 @@
+//! Typed HID++ 2.0 feature APIs.
+//!
+//! Each sub-module exposes free functions taking the [`Channel`] and the
+//! feature *index* (as resolved through the root feature), plus the data types
+//! and pure encoders/decoders for that feature, so they can be unit-tested
+//! without a device.
+//!
+//! Feature ids and function numbers come from Logitech's public "HID++ 2.0
+//! draft specification" feature documents (x0000, x0001, x0003, x0005, x1b04,
+//! x2201, x8060, x8070, x8100) as mirrored and used by libratbag
+//! (`src/hidpp20.c`) and Solaar (`lib/logitech_receiver/hidpp20.py`).
+
+use crate::error::{Error, Result};
+use crate::hidpp::Channel;
+
+pub mod color_led;
+pub mod device_name;
+pub mod dpi;
+pub mod feature_set;
+pub mod fw_version;
+pub mod onboard;
+pub mod report_rate;
+pub mod reprog;
+pub mod root;
+
+/// Well-known feature ids.
+pub mod ids {
+    pub const ROOT: u16 = 0x0000;
+    pub const FEATURE_SET: u16 = 0x0001;
+    pub const DEVICE_FW_VERSION: u16 = 0x0003;
+    pub const DEVICE_NAME: u16 = 0x0005;
+    pub const RESET: u16 = 0x0020;
+    pub const DFU_CONTROL_SIGNED: u16 = 0x00C2;
+    pub const BATTERY_STATUS: u16 = 0x1000;
+    pub const LED_SW_CONTROL: u16 = 0x1300;
+    pub const REPROG_CONTROLS_V4: u16 = 0x1B04;
+    pub const ENABLE_HIDDEN_FEATURES: u16 = 0x1E00;
+    pub const ADJUSTABLE_DPI: u16 = 0x2201;
+    pub const ADJUSTABLE_REPORT_RATE: u16 = 0x8060;
+    pub const COLOR_LED_EFFECTS: u16 = 0x8070;
+    pub const RGB_EFFECTS: u16 = 0x8071;
+    pub const ONBOARD_PROFILES: u16 = 0x8100;
+    pub const MOUSE_BUTTON_SPY: u16 = 0x8110;
+}
+
+/// Human-readable name of a feature id (best effort, for diagnostics).
+pub fn feature_name(id: u16) -> &'static str {
+    match id {
+        0x0000 => "Root",
+        0x0001 => "FeatureSet",
+        0x0002 => "FeatureInfo",
+        0x0003 => "DeviceFwVersion",
+        0x0005 => "DeviceName",
+        0x0007 => "DeviceFriendlyName",
+        0x0020 => "ConfigChange",
+        0x00C2 => "DfuControlSigned",
+        0x00D0 => "Dfu",
+        0x1000 => "BatteryStatus",
+        0x1004 => "UnifiedBattery",
+        0x1300 => "LedSwControl",
+        0x1802..=0x18FF => "Internal",
+        0x1B04 => "ReprogControlsV4",
+        0x1D4B => "WirelessDeviceStatus",
+        0x1E00 => "EnableHiddenFeatures",
+        0x1EB0 => "TdeAccessToNvm",
+        0x2201 => "AdjustableDpi",
+        0x2205 => "PointerMotionScaling",
+        0x8060 => "AdjustableReportRate",
+        0x8070 => "ColorLedEffects",
+        0x8071 => "RgbEffects",
+        0x8100 => "OnboardProfiles",
+        0x8110 => "MouseButtonSpy",
+        _ => "Unknown",
+    }
+}
+
+/// Flags byte of a feature (FeatureSet.getFeatureID / Root.getFeature).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+pub struct FeatureFlags(pub u8);
+
+impl FeatureFlags {
+    pub fn obsolete(self) -> bool {
+        self.0 & 0x80 != 0
+    }
+    pub fn hidden(self) -> bool {
+        self.0 & 0x40 != 0
+    }
+    pub fn engineering(self) -> bool {
+        self.0 & 0x20 != 0
+    }
+}
+
+/// One entry of the device feature table.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct FeatureEntry {
+    pub index: u8,
+    pub id: u16,
+    pub flags: FeatureFlags,
+    pub version: u8,
+}
+
+/// Reads a big-endian `u16` at `i`, failing on short replies.
+pub(crate) fn be16(p: &[u8], i: usize) -> Result<u16> {
+    p.get(i..i + 2)
+        .map(|b| u16::from_be_bytes([b[0], b[1]]))
+        .ok_or_else(|| Error::Protocol(format!("reply too short for u16 at {i}")))
+}
+
+/// Reads a byte at `i`, failing on short replies.
+pub(crate) fn byte(p: &[u8], i: usize) -> Result<u8> {
+    p.get(i)
+        .copied()
+        .ok_or_else(|| Error::Protocol(format!("reply too short for byte at {i}")))
+}
+
+/// Helper used by feature functions: `ch.request(idx, function, params)`.
+pub(crate) fn call(ch: &mut Channel, idx: u8, function: u8, params: &[u8]) -> Result<Vec<u8>> {
+    ch.request(idx, function, params)
+}

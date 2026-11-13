@@ -1,1 +1,26 @@
-//! Device drivers: HID++ 1.0/2.0 transport, features, simulated devices
+//! # ogh-hid — Logitech HID++ device drivers for Open G HUB
+//!
+//! Independent, clean-room implementation of the HID++ 1.0/2.0 protocol
+//! written from public material only: Logitech's published "HID++ 2.0 draft
+//! specification" feature documents and the behaviour documented by the free
+//! software projects libratbag/piper and Solaar (cited per item in the doc
+//! comments). No Logitech code or binary was used.
+//!
+//! Layers:
+//! * [`transport`] — raw HID report pipes: Linux hidraw (pure std), Windows
+//!   hidapi, and the [`sim`] G502 HERO emulator.
+//! * [`hidpp`] — report framing and request/response matching.
+//! * [`features`] — typed APIs for HID++ 2.0 features.
+//! * [`device`] — the high-level [`Device`] facade used by the agent.
+
+pub mod crc;
+pub mod device;
+pub mod error;
+pub mod features;
+pub mod hidpp;
+pub mod sim;
+pub mod transport;
+
+pub use device::{Device, DeviceIdentity, DpiState, LightingZone, ReportRateState};
+pub use error::{Error, Result};
+pub use transport::{DeviceInfo, Transport};

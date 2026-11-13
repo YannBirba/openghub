@@ -1,0 +1,410 @@
+//! High-level device facade: open → discover features → typed accessors.
+//!
+//! The types here are deliberately close to `ogh-model`'s device / onboard
+//! profile structures without depending on that crate; the agent maps them.
+
+use std::collections::BTreeMap;
+use std::time::Duration;
+
+use crate::error::{Error, Result};
+use crate::features::color_led::{self, EffectInfo, LedEffect, LedInfo, ZoneLocation};
+use crate::features::device_name::{self, DeviceKind};
+use crate::features::dpi::{self, DpiList};
+use crate::features::fw_version::{self, FirmwareInfo};
+use crate::features::onboard::{
+    self, OnboardDescription, OnboardMode, OnboardProfile, OnboardProfiles, ProfileDirectory,
+    WriteOptions,
+};
+use crate::features::reprog::{self, ControlInfo};
+use crate::features::{feature_set, ids, report_rate, root, FeatureEntry};
+use crate::hidpp::report::DEVICE_INDEX_WIRED;
+use crate::hidpp::{Channel, ProtocolVersion};
+use crate::sim::{self, SimHandle, SimTransport};
+use crate::transport::{self, DeviceInfo, Transport};
+
+/// Static identity of an opened device.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct DeviceIdentity {
+    pub path: String,
+    pub vid: u16,
+    pub pid: u16,
+    pub device_index: u8,
+    pub protocol: ProtocolVersion,
+    /// Marketing name from feature 0x0005 (falls back to the HID product string).
+    pub name: String,
+    pub kind: Option<DeviceKind>,
+    pub unit_id: Option<String>,
+    pub model_id: Option<String>,
+    pub firmware: Vec<FirmwareInfo>,
+    pub features: Vec<FeatureEntry>,
+}
+
+/// DPI state of sensor 0.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct DpiState {
+    pub current: u16,
+    pub default: u16,
+    pub supported: DpiList,
+}
+
+/// Report rate state.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct ReportRateState {
+    pub current_hz: u32,
+    /// Descending (1000, 500, 250, 125 …).
+    pub supported_hz: Vec<u32>,
+}
+
+/// A LED zone with its capabilities and (when readable) current effect.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct LightingZone {
+    pub index: u8,
+    pub location: ZoneLocation,
+    pub effects: Vec<EffectInfo>,
+    pub current: Option<LedEffect>,
+}
+
+impl LightingZone {
+    /// Effect ids supported by this zone.
+    pub fn supported_effect_ids(&self) -> Vec<u16> {
+        self.effects.iter().map(|e| e.effect_id).collect()
+    }
+}
+
+/// Cached 0x8070 description: info + per-zone (zone info, effect list).
+type LedTables = (LedInfo, Vec<(color_led::ZoneInfo, Vec<EffectInfo>)>);
+
+/// An opened HID++ 2.0 device.
+pub struct Device {
+    ch: Channel,
+    identity: DeviceIdentity,
+    index: BTreeMap<u16, u8>,
+    led: Option<LedTables>,
+}
+
+impl Device {
+    /// Opens an enumerated device.
+    pub fn open(info: &DeviceInfo) -> Result<Self> {
+        let t = transport::open(&info.path)?;
+        Self::from_transport(t, info)
+    }
+
+    /// Opens by path (`/dev/hidrawN`, a Windows HID path, or [`sim::SIM_G502_PATH`]).
+    pub fn open_path(path: &str) -> Result<Self> {
+        let info = if path == sim::SIM_G502_PATH {
+            sim::sim_device_info()
+        } else {
+            transport::enumerate()?
+                .into_iter()
+                .find(|d| d.path == path)
+                .unwrap_or_else(|| DeviceInfo {
+                    vid: 0,
+                    pid: 0,
+                    interface: -1,
+                    usage_page: 0,
+                    usage: 0,
+                    path: path.to_string(),
+                    product: None,
+                    serial: None,
+                })
+        };
+        Self::open(&info)
+    }
+
+    /// Opens a fresh simulated G502 HERO and returns a handle on its state.
+    pub fn open_simulated() -> Result<(Self, SimHandle)> {
+        let t = SimTransport::g502_hero();
+        let h = t.handle();
+        Ok((Self::from_transport(Box::new(t), &sim::sim_device_info())?, h))
+    }
+
+    /// Discovers protocol version and features over an already-open transport.
+    pub fn from_transport(t: Box<dyn Transport + Send>, info: &DeviceInfo) -> Result<Self> {
+        let mut ch = Channel::new(t, DEVICE_INDEX_WIRED);
+        let protocol = match ch.ping(0x5A) {
+            Ok(v) => v,
+            Err(Error::Timeout) => {
+                // Some corded devices answer on index 0x00 instead of 0xFF.
+                ch.set_device_index(0x00);
+                let saved = ch.timeout();
+                ch.set_timeout(Duration::from_millis(300));
+                let r = ch.ping(0x5A);
+                ch.set_timeout(saved);
+                r?
+            }
+            Err(e) => return Err(e),
+        };
+        if !protocol.is_hidpp20() {
+            return Err(Error::Protocol(format!(
+                "HID++ {protocol} device: only HID++ 2.0+ is supported"
+            )));
+        }
+        let features = match root::get_feature(&mut ch, ids::FEATURE_SET)? {
+            Some(fs) => feature_set::enumerate(&mut ch, fs.index)?,
+            None => vec![],
+        };
+        let index: BTreeMap<u16, u8> = features.iter().map(|f| (f.id, f.index)).collect();
+
+        let (name, kind) = match index.get(&ids::DEVICE_NAME) {
+            Some(&i) => (
+                device_name::name(&mut ch, i).ok(),
+                device_name::kind(&mut ch, i).ok(),
+            ),
+            None => (None, None),
+        };
+        let (unit_id, model_id, firmware) = match index.get(&ids::DEVICE_FW_VERSION) {
+            Some(&i) => match fw_version::all(&mut ch, i) {
+                Ok((s, list)) => (Some(s.unit_id), Some(s.model_id), list),
+                Err(e) => {
+                    tracing::warn!("firmware query failed: {e}");
+                    (None, None, vec![])
+                }
+            },
+            None => (None, None, vec![]),
+        };
+        let identity = DeviceIdentity {
+            path: info.path.clone(),
+            vid: info.vid,
+            pid: info.pid,
+            device_index: ch.device_index(),
+            protocol,
+            name: name
+                .or_else(|| info.product.clone())
+                .unwrap_or_else(|| format!("{:04x}:{:04x}", info.vid, info.pid)),
+            kind,
+            unit_id,
+            model_id,
+            firmware,
+            features,
+        };
+        Ok(Self {
+            ch,
+            identity,
+            index,
+            led: None,
+        })
+    }
+
+    /// Identity gathered at open time.
+    pub fn info(&self) -> &DeviceIdentity {
+        &self.identity
+    }
+
+    /// Index of a feature, if present.
+    pub fn feature_index(&self, id: u16) -> Option<u8> {
+        self.index.get(&id).copied()
+    }
+
+    /// Whether the device has a feature.
+    pub fn has_feature(&self, id: u16) -> bool {
+        self.index.contains_key(&id)
+    }
+
+    fn require(&self, id: u16) -> Result<u8> {
+        self.feature_index(id).ok_or(Error::FeatureNotSupported(id))
+    }
+
+    /// Low-level access for features not wrapped here.
+    pub fn channel(&mut self) -> &mut Channel {
+        &mut self.ch
+    }
+
+    // ---- DPI (0x2201) ----------------------------------------------------
+
+    /// Current / default / supported DPI of sensor 0.
+    pub fn dpi(&mut self) -> Result<DpiState> {
+        let i = self.require(ids::ADJUSTABLE_DPI)?;
+        let s = dpi::get_dpi(&mut self.ch, i, 0)?;
+        let supported = dpi::dpi_list(&mut self.ch, i, 0)?;
+        Ok(DpiState {
+            current: s.current,
+            default: s.default,
+            supported,
+        })
+    }
+
+    /// Sets the DPI of sensor 0 (must be exactly supported). Returns the
+    /// value echoed by the device.
+    pub fn set_dpi(&mut self, value: u16) -> Result<u16> {
+        let i = self.require(ids::ADJUSTABLE_DPI)?;
+        let list = dpi::dpi_list(&mut self.ch, i, 0)?;
+        if !list.contains(value) {
+            return Err(Error::InvalidArgument(format!(
+                "{value} DPI not supported (closest: {:?})",
+                list.snap(value)
+            )));
+        }
+        dpi::set_dpi(&mut self.ch, i, 0, value)
+    }
+
+    // ---- Report rate (0x8060) ---------------------------------------------
+
+    /// Current and supported report rates.
+    pub fn report_rate(&mut self) -> Result<ReportRateState> {
+        let i = self.require(ids::ADJUSTABLE_REPORT_RATE)?;
+        let periods = report_rate::supported_periods(&mut self.ch, i)?;
+        let cur = report_rate::get_period(&mut self.ch, i)?;
+        Ok(ReportRateState {
+            current_hz: report_rate::ms_to_hz(cur),
+            supported_hz: periods.into_iter().map(report_rate::ms_to_hz).collect(),
+        })
+    }
+
+    /// Sets the report rate in Hz (must be supported).
+    pub fn set_report_rate(&mut self, hz: u32) -> Result<()> {
+        let i = self.require(ids::ADJUSTABLE_REPORT_RATE)?;
+        let ms = report_rate::hz_to_ms(hz)?;
+        if !report_rate::supported_periods(&mut self.ch, i)?.contains(&ms) {
+            return Err(Error::InvalidArgument(format!("{hz} Hz not supported")));
+        }
+        report_rate::set_period(&mut self.ch, i, ms)
+    }
+
+    // ---- Lighting (0x8070) -------------------------------------------------
+
+    fn led_tables(&mut self) -> Result<&LedTables> {
+        if self.led.is_none() {
+            let i = self.require(ids::COLOR_LED_EFFECTS)?;
+            let info = color_led::info(&mut self.ch, i)?;
+            let mut zones = Vec::new();
+            for z in 0..info.zone_count {
+                let zi = color_led::zone_info(&mut self.ch, i, z)?;
+                let effects = (0..zi.effect_count)
+                    .map(|e| color_led::effect_info(&mut self.ch, i, z, e))
+                    .collect::<Result<Vec<_>>>()?;
+                zones.push((zi, effects));
+            }
+            self.led = Some((info, zones));
+        }
+        self.led
+            .as_ref()
+            .ok_or(Error::FeatureNotSupported(ids::COLOR_LED_EFFECTS))
+    }
+
+    /// LED zones with capabilities and current effect.
+    pub fn lighting_zones(&mut self) -> Result<Vec<LightingZone>> {
+        let i = self.require(ids::COLOR_LED_EFFECTS)?;
+        let (info, zones) = self.led_tables()?.clone();
+        let mut out = Vec::with_capacity(zones.len());
+        for (zi, effects) in zones {
+            let current = if info.can_read_effect() {
+                match color_led::get_zone_effect(&mut self.ch, i, zi.index) {
+                    Ok((eidx, params)) => effects
+                        .get(usize::from(eidx))
+                        .and_then(|e| u8::try_from(e.effect_id).ok())
+                        .map(|id| LedEffect::decode(id, &params)),
+                    Err(e) => {
+                        tracing::debug!("getZoneEffect({}) failed: {e}", zi.index);
+                        None
+                    }
+                }
+            } else {
+                None
+            };
+            out.push(LightingZone {
+                index: zi.index,
+                location: zi.location,
+                effects,
+                current,
+            });
+        }
+        Ok(out)
+    }
+
+    /// Applies an effect to a zone (`persist`: also store it in flash).
+    pub fn set_zone_effect(&mut self, zone: u8, effect: &LedEffect, persist: bool) -> Result<()> {
+        let i = self.require(ids::COLOR_LED_EFFECTS)?;
+        let (_, zones) = self.led_tables()?;
+        let (_, effects) = zones
+            .iter()
+            .find(|(z, _)| z.index == zone)
+            .ok_or_else(|| Error::InvalidArgument(format!("no LED zone {zone}")))?;
+        let want = u16::from(effect.effect_id());
+        let eidx = effects
+            .iter()
+            .find(|e| e.effect_id == want)
+            .map(|e| e.index)
+            .ok_or_else(|| {
+                Error::InvalidArgument(format!("effect 0x{want:02X} not supported by zone {zone}"))
+            })?;
+        color_led::set_zone_effect(&mut self.ch, i, zone, eidx, &effect.params(), persist)
+    }
+
+    // ---- Onboard profiles (0x8100) ------------------------------------------
+
+    /// Onboard memory description.
+    pub fn onboard_description(&mut self) -> Result<OnboardDescription> {
+        let i = self.require(ids::ONBOARD_PROFILES)?;
+        onboard::description(&mut self.ch, i)
+    }
+
+    /// Onboard / host mode.
+    pub fn onboard_mode(&mut self) -> Result<OnboardMode> {
+        let i = self.require(ids::ONBOARD_PROFILES)?;
+        onboard::get_mode(&mut self.ch, i)
+    }
+
+    /// Switches onboard / host mode.
+    pub fn set_onboard_mode(&mut self, mode: OnboardMode) -> Result<()> {
+        let i = self.require(ids::ONBOARD_PROFILES)?;
+        onboard::set_mode(&mut self.ch, i, mode)
+    }
+
+    /// Active onboard profile id (`0x0001..` user, `0x0101..` ROM).
+    pub fn current_profile(&mut self) -> Result<u16> {
+        let i = self.require(ids::ONBOARD_PROFILES)?;
+        onboard::get_current_profile(&mut self.ch, i)
+    }
+
+    /// Activates an onboard profile.
+    pub fn set_current_profile(&mut self, profile: u16) -> Result<()> {
+        let i = self.require(ids::ONBOARD_PROFILES)?;
+        onboard::set_current_profile(&mut self.ch, i, profile)
+    }
+
+    /// Reads all onboard profiles (read-only).
+    pub fn read_onboard_profiles(&mut self) -> Result<OnboardProfiles> {
+        let i = self.require(ids::ONBOARD_PROFILES)?;
+        onboard::read_all(&mut self.ch, i)
+    }
+
+    /// Writes a profile into a *user* sector (never sector 0 / ROM). The
+    /// sector is serialized with a fresh CRC and validated before writing.
+    pub fn write_onboard_profile(&mut self, sector: u16, profile: &OnboardProfile) -> Result<()> {
+        let i = self.require(ids::ONBOARD_PROFILES)?;
+        let desc = onboard::description(&mut self.ch, i)?;
+        if !desc.is_supported_layout() {
+            return Err(Error::Unsafe("unsupported onboard memory layout".into()));
+        }
+        if !desc.is_user_profile_sector(sector) {
+            return Err(Error::Unsafe(format!("sector 0x{sector:04X} is not a user profile sector")));
+        }
+        let data = profile.to_sector(usize::from(desc.sector_size))?;
+        onboard::write_sector(&mut self.ch, i, &desc, sector, &data, WriteOptions::default())
+    }
+
+    /// Rewrites the profile directory (sector 0). Explicit opt-in only.
+    pub fn write_profile_directory(&mut self, dir: &ProfileDirectory) -> Result<()> {
+        let i = self.require(ids::ONBOARD_PROFILES)?;
+        let desc = onboard::description(&mut self.ch, i)?;
+        let data = dir.to_sector(usize::from(desc.sector_size))?;
+        onboard::write_sector(
+            &mut self.ch,
+            i,
+            &desc,
+            onboard::DIRECTORY_SECTOR,
+            &data,
+            WriteOptions {
+                allow_directory: true,
+            },
+        )
+    }
+
+    // ---- Controls (0x1B04) -------------------------------------------------
+
+    /// Enumerates reprogrammable controls (best effort).
+    pub fn controls(&mut self) -> Result<Vec<ControlInfo>> {
+        let i = self.require(ids::REPROG_CONTROLS_V4)?;
+        reprog::all(&mut self.ch, i)
+    }
+}
