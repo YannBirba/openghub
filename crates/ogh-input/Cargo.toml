@@ -7,3 +7,18 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+ogh-model.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+# Raw Win32 bindings from the windows-rs project (no C toolchain needed).
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+serde_json.workspace = true
