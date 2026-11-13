@@ -357,6 +357,8 @@ impl OpenGHubApp {
             (look.h - 2.0 * inset) * 0.56,
         );
         let art_scale = 0.94 + 0.06 * e.min(1.0);
+        let thumb = self.model_art(device, cx).and_then(|a| a.thumbnail.clone());
+        let thumb_box = ((look.w - 2.0 * inset) * 0.8, (look.h - 2.0 * inset) * 0.6);
         let battery = device.battery;
         let charging = device.charging;
         div()
@@ -424,11 +426,20 @@ impl OpenGHubApp {
                             .flex()
                             .items_center()
                             .justify_center()
-                            .child(
-                                img(device_art(device.device_type))
-                                    .w(px(art_w * art_scale))
-                                    .h(px(art_h * art_scale)),
-                            ),
+                            .map(|d| match thumb {
+                                // Official thumbnail (downscaled at load).
+                                Some(t) => d.child(
+                                    img(t)
+                                        .w(px(thumb_box.0 * art_scale))
+                                        .h(px(thumb_box.1 * art_scale))
+                                        .object_fit(ObjectFit::Contain),
+                                ),
+                                None => d.child(
+                                    img(device_art(device.device_type))
+                                        .w(px(art_w * art_scale))
+                                        .h(px(art_h * art_scale)),
+                                ),
+                            }),
                     )
                     .child(
                         div()

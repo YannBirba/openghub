@@ -147,6 +147,23 @@ pub fn poster(app: &Application, display: &str, w: f32, h: f32, emphasis: f32) -
 }
 
 impl OpenGHubApp {
+    /// The official poster when available, else the generated one.
+    fn poster_or_art(&mut self, app: &Application, display: &str, w: f32, h: f32, emphasis: f32, cx: &mut Context<Self>) -> Div {
+        if app.id != DESKTOP_APP {
+            if let Some(image) = self.poster_image(app, display, cx) {
+                return div()
+                    .w(px(w))
+                    .h(px(h))
+                    .flex_none()
+                    .rounded(radius::LG)
+                    .overflow_hidden()
+                    .bg(color::surface_2())
+                    .child(img(image).size_full().object_fit(ObjectFit::Cover));
+            }
+        }
+        poster(app, display, w, h, emphasis)
+    }
+
     // ── state transitions ────────────────────────────────────────────────
 
     pub fn open_apps_overlay(&mut self, cx: &mut Context<Self>) {
@@ -697,7 +714,7 @@ impl OpenGHubApp {
                     .border_2()
                     .border_color(if selected { color::accent() } else { transparent_black() })
                     .when(selected, |d| d.shadow(glow(color::accent(), 0.5)))
-                    .child(poster(&app, &name, CARD_W - 4.0, POSTER_H, hover)),
+                    .child(self.poster_or_art(&app, &name, CARD_W - 4.0, POSTER_H, hover, cx)),
             )
             .child(
                 div()
@@ -749,6 +766,7 @@ impl OpenGHubApp {
         let deletable = app.id != DESKTOP_APP;
         let _ = window;
 
+        let detail_poster = self.poster_or_art(&app, &name, 92.0, 116.0, 0.0, cx);
         let rows = profiles.into_iter().enumerate().map(|(i, (pid, pname))| {
             let is_active = pid == active;
             let is_persistent = persistent.as_deref() == Some(pid.as_str());
@@ -887,7 +905,7 @@ impl OpenGHubApp {
                 div()
                     .flex()
                     .gap(space::LG)
-                    .child(poster(&app, &name, 92.0, 116.0, 0.0))
+                    .child(detail_poster)
                     .child(
                         div()
                             .flex_1()

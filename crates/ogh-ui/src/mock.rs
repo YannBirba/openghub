@@ -147,6 +147,8 @@ pub struct Device {
     pub angle_snapping: bool,
     pub sleep_minutes: u32,
     pub simulated: bool,
+    /// `thumbnail` from the agent (`pipeline://…`), if any.
+    pub thumbnail: Option<String>,
 }
 
 /// Assignment layer: memory state (M1…Mn) and the G-Shift layer, which
@@ -195,6 +197,8 @@ pub struct Application {
     pub is_custom: bool,
     /// `userPaths[0]` / detected executable; `None` for Desktop.
     pub exe_path: Option<String>,
+    /// G HUB poster location (`posterUrl` / `posterPath`), if known.
+    pub poster_url: Option<String>,
 }
 
 /// `Assignment { slotId, cardId }`.
@@ -369,6 +373,7 @@ fn demo_catalog(n: usize) -> (Vec<Application>, Vec<Profile>) {
             name,
             is_custom: false,
             exe_path: Some(format!("C:\\Games\\{file}\\{file}.exe")),
+            poster_url: None,
         });
         profiles.push(Profile {
             id: id.clone(),
@@ -455,18 +460,20 @@ impl MockStore {
         ];
 
         let applications = vec![
-            Application { id: DESKTOP_APP.into(), name: "APPLICATION_NAME_DESKTOP".into(), is_custom: false, exe_path: None },
+            Application { id: DESKTOP_APP.into(), name: "APPLICATION_NAME_DESKTOP".into(), is_custom: false, exe_path: None, poster_url: None },
             Application {
                 id: GAME_APP.into(),
                 name: "Arena Shooter".into(),
                 is_custom: false,
                 exe_path: Some("C:\\Games\\Arena Shooter\\arena.exe".into()),
+                poster_url: None,
             },
             Application {
                 id: EDITOR_APP.into(),
                 name: "Photo Editor".into(),
                 is_custom: true,
                 exe_path: Some("C:\\Program Files\\Photo Editor\\editor.exe".into()),
+                poster_url: None,
             },
         ];
         let demo_count = std::env::var("OGH_DEMO_CATALOG")
@@ -553,6 +560,7 @@ impl MockStore {
                 angle_snapping: false,
                 sleep_minutes: 0,
                 simulated: false,
+                thumbnail: None,
             },
             Device {
                 id: "dev00000001".into(),
@@ -576,6 +584,7 @@ impl MockStore {
                 angle_snapping: false,
                 sleep_minutes: 0,
                 simulated: false,
+                thumbnail: None,
             },
             Device {
                 id: "dev00000002".into(),
@@ -606,6 +615,7 @@ impl MockStore {
                 angle_snapping: false,
                 sleep_minutes: 5,
                 simulated: true,
+                thumbnail: None,
             },
             Device {
                 id: "dev00000003".into(),
@@ -634,6 +644,7 @@ impl MockStore {
                 angle_snapping: false,
                 sleep_minutes: 30,
                 simulated: true,
+                thumbnail: None,
             },
         ];
 
@@ -738,7 +749,7 @@ impl MockStore {
     /// Adds a custom application with its default profile; returns its id.
     pub fn add_application(&mut self, name: String, exe_path: Option<String>) -> String {
         let id = self.new_id();
-        self.applications.push(Application { id: id.clone(), name, is_custom: true, exe_path });
+        self.applications.push(Application { id: id.clone(), name, is_custom: true, exe_path, poster_url: None });
         self.profiles.push(Profile {
             id: id.clone(),
             name: "PROFILE_NAME_DEFAULT".into(),

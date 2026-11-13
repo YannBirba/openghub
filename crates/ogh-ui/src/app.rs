@@ -201,6 +201,8 @@ pub struct OpenGHubApp {
     /// Settings card id per (profile, slot).
     pub cards_by_slot: HashMap<(String, String), String>,
     pub refresh_pending: bool,
+    /// Official images (lazy, background-decoded).
+    pub art: crate::views::official_art::ArtCache,
     pub config_push_pending: bool,
     pub focus: FocusHandle,
     pub subscriptions: Vec<Subscription>,
@@ -247,6 +249,7 @@ impl OpenGHubApp {
             pushed_configs: HashMap::new(),
             cards_by_slot: HashMap::new(),
             refresh_pending: false,
+            art: Default::default(),
             config_push_pending: false,
             focus: cx.focus_handle(),
             subscriptions,

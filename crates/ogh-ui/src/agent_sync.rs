@@ -218,6 +218,7 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
         onboard_active: 0,
         angle_snapping: false,
         sleep_minutes: 0,
+        thumbnail: (!info.thumbnail.is_empty()).then(|| info.thumbnail.clone()),
         simulated: info.active_interfaces.iter().any(|i| i.extra.get("path").and_then(Value::as_str).is_some_and(|p| p.starts_with("sim:"))),
     }
 }
@@ -228,7 +229,11 @@ pub fn map_application(a: &AgentApp) -> Application {
         .first()
         .cloned()
         .or_else(|| (!a.application_path.is_empty()).then(|| a.application_path.clone()));
-    Application { id: a.id().to_string(), name: a.name.clone(), is_custom: a.is_custom, exe_path: path }
+    let poster = [&a.poster_url, &a.poster_path, &a.poster]
+        .into_iter()
+        .find(|s| !s.is_empty())
+        .cloned();
+    Application { id: a.id().to_string(), name: a.name.clone(), is_custom: a.is_custom, exe_path: path, poster_url: poster }
 }
 
 pub fn map_profile(p: &AgentProfile) -> Profile {
