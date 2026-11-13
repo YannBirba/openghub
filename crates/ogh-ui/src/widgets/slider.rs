@@ -1,0 +1,163 @@
+//! Draggable value tracks.
+//!
+//! GPUI has no built-in pointer capture for custom widgets, so dragging is
+//! coordinated by the root view: a track records its painted bounds in a
+//! shared [`BoundsRegistry`], a mouse-down on it starts a drag, and the root
+//! view converts every subsequent mouse move into a normalized position with
+//! [`frac_at`] until the button is released.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use gpui_kit::base::spring;
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use crate::theme::{color, glow, motion, radius};
+
+/// Identifies one draggable track on screen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SliderId {
+    DpiTrack,
+    ShiftDpi,
+    Speed,
+    Brightness,
+    Hue,
+    CamZoom,
+    CamBrightness,
+    CamContrast,
+    CamSaturation,
+}
+
+impl SliderId {
+    fn index(self) -> u64 {
+        self as u64
+    }
+}
+
+/// Painted bounds of every visible track, refreshed each frame.
+pub type BoundsRegistry = Rc<RefCell<HashMap<SliderId, Bounds<Pixels>>>>;
+
+/// An invisible full-size child that records its parent's bounds.
+pub fn bounds_probe(id: SliderId, registry: &BoundsRegistry) -> impl IntoElement {
+    let registry = registry.clone();
+    canvas(
+        move |bounds, _, _| {
+            registry.borrow_mut().insert(id, bounds);
+        },
+        |_, _, _, _| {},
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
+}
+
+/// Horizontal position of `position` along track `id`, in `0..=1`.
+pub fn frac_at(registry: &BoundsRegistry, id: SliderId, position: Point<Pixels>) -> Option<f32> {
+    let bounds = *registry.borrow().get(&id)?;
+    let width = f32::from(bounds.size.width);
+    if width <= 0.0 {
+        return None;
+    }
+    let x = f32::from(position.x - bounds.origin.x);
+    Some((x / width).clamp(0.0, 1.0))
+}
+
+/// How the track itself is painted.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TrackStyle {
+    /// Neutral rail with an accent fill up to the thumb.
+    Fill,
+    /// Full hue spectrum (color picker).
+    Hue,
+}
+
+fn hue_rail() -> Div {
+    const STOPS: usize = 12;
+    div()
+        .flex()
+        .size_full()
+        .rounded(radius::PILL)
+        .overflow_hidden()
+        .children((0..STOPS).map(|i| {
+            let a = i as f32 / STOPS as f32;
+            let b = (i + 1) as f32 / STOPS as f32;
+            div().flex_1().h_full().bg(linear_gradient(
+                90.,
+                linear_color_stop(hsla(a, 0.85, 0.55, 1.0), 0.),
+                linear_color_stop(hsla(b, 0.85, 0.55, 1.0), 1.),
+            ))
+        }))
+}
+
+/// A spring-animated slider thumb on a track.
+///
+/// `frac` is the value in `0..=1`; while `dragging`, the thumb follows the
+/// pointer exactly, otherwise it springs to its new position.
+#[allow(clippy::too_many_arguments)]
+pub fn value_slider(
+    id: SliderId,
+    frac: f32,
+    dragging: bool,
+    style: TrackStyle,
+    thumb_tint: Hsla,
+    registry: &BoundsRegistry,
+    on_down: impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static,
+    window: &mut Window,
+    cx: &mut App,
+) -> Div {
+    let f = spring(
+        ElementId::NamedInteger("slider-thumb".into(), id.index()),
+        frac.clamp(0.0, 1.0),
+        motion::spring_value().with_travel(!dragging),
+        window,
+        cx,
+    )
+    .clamp(0.0, 1.0);
+    let rail_h = if style == TrackStyle::Hue { px(10.) } else { px(4.) };
+    div()
+        .relative()
+        .w_full()
+        .h(px(28.))
+        .cursor(CursorStyle::PointingHand)
+        .on_mouse_down(MouseButton::Left, on_down)
+        .child(bounds_probe(id, registry))
+        .child(
+            div()
+                .absolute()
+                .left_0()
+                .right_0()
+                .top(px(14.) - rail_h / 2.)
+                .h(rail_h)
+                .rounded(radius::PILL)
+                .bg(color::surface_3())
+                .map(|d| match style {
+                    TrackStyle::Hue => d.child(hue_rail()),
+                    TrackStyle::Fill => d.child(
+                        div()
+                            .h_full()
+                            .w(relative(f))
+                            .rounded(radius::PILL)
+                            .bg(color::accent()),
+                    ),
+                }),
+        )
+        .child(
+            div()
+                .absolute()
+                .top(px(6.))
+                .left(relative(f))
+                .ml(px(-8.))
+                .size(px(16.))
+                .rounded(radius::PILL)
+                .bg(thumb_tint)
+                .border_2()
+                .border_color(color::bg())
+                .shadow(glow(
+                    if style == TrackStyle::Hue { thumb_tint } else { color::accent() },
+                    if dragging { 1.0 } else { 0.45 },
+                )),
+        )
+}

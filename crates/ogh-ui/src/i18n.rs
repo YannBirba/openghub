@@ -1,0 +1,197 @@
+//! Minimal localisation layer.
+//!
+//! Strings come from the flat `KEY → text` JSON tables in `assets/locales`
+//! (G HUB's string tables, rebranded "Open G HUB"). `en-US` and `fr-FR` are
+//! embedded; other languages are loaded from disk when the folder is present.
+//! Lookup order: current language → Open G HUB extras → `en-US` → the key
+//! itself (so data values that are plain names pass through unchanged).
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::{Arc, LazyLock, RwLock};
+
+use gpui_kit::SharedString;
+
+const EN_US: &str = include_str!("../../../assets/locales/en-US.json");
+const FR_FR: &str = include_str!("../../../assets/locales/fr-FR.json");
+
+/// Languages offered in the settings screen: (code, native name).
+pub const LANGUAGES: &[(&str, &str)] = &[
+    ("en-US", "English"),
+    ("fr-FR", "Français"),
+    ("de-DE", "Deutsch"),
+    ("es-ES", "Español"),
+    ("it-IT", "Italiano"),
+    ("pt-BR", "Português (Brasil)"),
+    ("nl-NL", "Nederlands"),
+    ("pl-PL", "Polski"),
+    ("ru-RU", "Русский"),
+    ("ja-JP", "日本語"),
+    ("ko-KR", "한국어"),
+    ("zh-CN", "简体中文"),
+    ("zh-TW", "繁體中文"),
+];
+
+/// Strings that G HUB has no key for (Open G HUB specific UI).
+/// Each entry: key, en-US, fr-FR.
+const EXTRAS: &[(&str, &str, &str)] = &[
+    ("OGH_HOME_LAYOUT_GRID", "Grid", "Grille"),
+    ("OGH_HOME_LAYOUT_CAROUSEL", "Carousel", "Carrousel"),
+    ("OGH_EFFECT_OFF", "Off", "Désactivé"),
+    ("OGH_ONBOARD_MEMORY", "On-board memory", "Mémoire intégrée"),
+    ("OGH_DEVICE_SETTINGS", "Device settings", "Paramètres de l'appareil"),
+    ("OGH_ANIMATIONS_HEADER", "Animations", "Animations"),
+    ("OGH_ANIMATIONS_TOGGLE", "Enable interface animations", "Activer les animations de l'interface"),
+    ("OGH_ANIMATIONS_DESCRIPTION", "When disabled, transitions are instant (reduced motion).", "Désactivées, les transitions sont instantanées (mouvements réduits)."),
+    ("OGH_LOW_BATTERY_NOTIFICATIONS", "Low battery notifications", "Notifications de batterie faible"),
+    ("OGH_LOCK_NOTIFICATIONS", "Profile lock notifications", "Notifications de verrouillage du profil"),
+    ("OGH_ABOUT_DESCRIPTION", "Open G HUB is an independent, open-source reimplementation of a gaming peripheral manager. It is not affiliated with Logitech.", "Open G HUB est une réimplémentation indépendante et libre d'un gestionnaire de périphériques de jeu. Il n'est pas affilié à Logitech."),
+    ("OGH_ABOUT_LICENSE", "Licensed under Apache-2.0. Icons: Lucide (ISC). UI toolkit: GPUI / gpui-kit (Apache-2.0).", "Sous licence Apache-2.0. Icônes : Lucide (ISC). Boîte à outils : GPUI / gpui-kit (Apache-2.0)."),
+    ("OGH_SIMULATED_BACKEND", "Simulated devices (no hardware connected)", "Appareils simulés (aucun matériel connecté)"),
+    ("OGH_NO_NOTIFICATIONS", "You're all caught up.", "Aucune nouvelle notification."),
+    ("OGH_CLEAR_ALL", "Clear all", "Tout effacer"),
+    ("OGH_APPLICATION_ADDED", "{NAME} added to Games & Applications", "{NAME} ajouté aux jeux et applications"),
+    ("OGH_NEW_APPLICATION", "New application {N}", "Nouvelle application {N}"),
+    ("OGH_PROFILE_ACTIVATED", "{PROFILE} profile is active", "Le profil {PROFILE} est actif"),
+    ("OGH_SELECT_BUTTON", "Select a button on the device to change its assignment.", "Sélectionnez un bouton de l'appareil pour modifier son assignation."),
+    ("OGH_ASSIGNED_TO", "Assigned to {SLOT}", "Assigné à {SLOT}"),
+    ("OGH_DPI_LEVEL", "Level {N}", "Niveau {N}"),
+    ("OGH_ADD_LEVEL", "Add level", "Ajouter un niveau"),
+    ("OGH_SET_DEFAULT", "Set as default", "Définir par défaut"),
+    ("OGH_HUE", "Hue", "Teinte"),
+    ("OGH_DEVICE_CONNECTED", "{DEVICE} connected", "{DEVICE} connecté"),
+    ("OGH_BATTERY_LEVEL", "{DEVICE} battery at {LEVEL}%", "Batterie de {DEVICE} à {LEVEL} %"),
+    ("OGH_ONBOARD_SLOT", "Profile {N}", "Profil {N}"),
+    ("OGH_DPI_RANGE", "{MIN}–{MAX} DPI, step {STEP}", "{MIN}–{MAX} PPP, pas de {STEP}"),
+    ("OGH_MINUTES", "{N} min", "{N} min"),
+    ("OGH_GENERAL", "General", "Général"),
+    ("OGH_APPLICATION", "Application", "Application"),
+];
+
+type Table = HashMap<String, String>;
+
+struct Catalog {
+    code: String,
+    current: Arc<Table>,
+    english: Arc<Table>,
+    extras_en: HashMap<&'static str, &'static str>,
+    extras_fr: HashMap<&'static str, &'static str>,
+}
+
+fn parse(json: &str) -> Table {
+    serde_json::from_str::<Table>(json).unwrap_or_default()
+}
+
+fn locales_dir() -> PathBuf {
+    std::env::var_os("OGH_LOCALES_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/locales")))
+}
+
+fn load_table(code: &str, english: &Arc<Table>) -> Arc<Table> {
+    match code {
+        "en-US" => english.clone(),
+        "fr-FR" => Arc::new(parse(FR_FR)),
+        other => {
+            let path = locales_dir().join(format!("{other}.json"));
+            match std::fs::read_to_string(&path) {
+                Ok(json) => Arc::new(parse(&json)),
+                Err(_) => english.clone(),
+            }
+        }
+    }
+}
+
+static CATALOG: LazyLock<RwLock<Catalog>> = LazyLock::new(|| {
+    let english = Arc::new(parse(EN_US));
+    RwLock::new(Catalog {
+        code: "en-US".into(),
+        current: english.clone(),
+        english,
+        extras_en: EXTRAS.iter().map(|(k, en, _)| (*k, *en)).collect(),
+        extras_fr: EXTRAS.iter().map(|(k, _, fr)| (*k, *fr)).collect(),
+    })
+});
+
+/// Picks a supported language code from a POSIX locale such as `fr_FR.UTF-8`.
+pub fn system_language() -> String {
+    let raw = ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .filter_map(|var| std::env::var(var).ok())
+        .find(|v| !v.is_empty() && v != "C" && v != "POSIX")
+        .unwrap_or_default();
+    let base = raw.split('.').next().unwrap_or_default().replace('_', "-");
+    if LANGUAGES.iter().any(|(code, _)| *code == base) {
+        return base;
+    }
+    let prefix = base.split('-').next().unwrap_or_default().to_string();
+    LANGUAGES
+        .iter()
+        .find(|(code, _)| code.starts_with(&format!("{prefix}-")))
+        .map(|(code, _)| (*code).to_string())
+        .unwrap_or_else(|| "en-US".into())
+}
+
+/// Switches the active language. Unknown languages fall back to English.
+pub fn set_language(code: &str) {
+    let english = match CATALOG.read() {
+        Ok(cat) => cat.english.clone(),
+        Err(_) => return,
+    };
+    let table = load_table(code, &english);
+    if let Ok(mut cat) = CATALOG.write() {
+        cat.code = code.to_string();
+        cat.current = table;
+    }
+}
+
+/// The active language code.
+pub fn language() -> String {
+    CATALOG
+        .read()
+        .map(|cat| cat.code.clone())
+        .unwrap_or_else(|_| "en-US".into())
+}
+
+/// Translates `key`.
+pub fn t(key: &str) -> SharedString {
+    let Ok(cat) = CATALOG.read() else {
+        return SharedString::from(key.to_string());
+    };
+    if let Some(v) = cat.current.get(key) {
+        return v.clone().into();
+    }
+    let extra = if cat.code.starts_with("fr") {
+        cat.extras_fr.get(key)
+    } else {
+        None
+    };
+    if let Some(v) = extra.or_else(|| cat.extras_en.get(key)) {
+        return SharedString::from(v.to_string());
+    }
+    if let Some(v) = cat.english.get(key) {
+        return v.clone().into();
+    }
+    SharedString::from(key.to_string())
+}
+
+/// Translates `key` and substitutes `{NAME}` placeholders.
+pub fn t_args(key: &str, args: &[(&str, &str)]) -> SharedString {
+    let mut text = t(key).to_string();
+    for (name, value) in args {
+        text = text.replace(&format!("{{{name}}}"), value);
+    }
+    text.into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn falls_back_to_key_and_substitutes() {
+        assert_eq!(t("SOME_UNKNOWN_KEY_FOR_TEST").as_ref(), "SOME_UNKNOWN_KEY_FOR_TEST");
+        assert_eq!(t_args("OGH_DPI_LEVEL", &[("N", "3")]).as_ref(), "Level 3");
+        assert_eq!(t("PROFILE_NAME_DEFAULT").as_ref(), "Default");
+    }
+}

@@ -1,0 +1,724 @@
+//! Local view-model mirroring `docs/data-model.md`, filled with demo data.
+//!
+//! This stands in for the agent until `ogh-model` / `ogh-protocol` are wired
+//! in. Shapes follow G HUB's entities (Application → Profile → Assignment
+//! slot→card, Card, Device + capabilities, Configuration) so the swap is a
+//! mapping exercise rather than a redesign.
+
+use std::collections::HashMap;
+
+/// Device family, as `deviceType` in `/devices/list`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DeviceType {
+    Mouse,
+    Keyboard,
+    Headset,
+    Camera,
+}
+
+/// `displayConnectionType`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ConnectionType {
+    Usb,
+    Lightspeed,
+    Bluetooth,
+}
+
+impl ConnectionType {
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::Usb => "CONNECTION_TYPE_USB",
+            Self::Lightspeed => "CONNECTION_TYPE_LIGHTSPEED",
+            Self::Bluetooth => "CONNECTION_TYPE_BLUETOOTH",
+        }
+    }
+}
+
+/// Lighting zone (`zoneType`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ZoneType {
+    Primary,
+    Branding,
+}
+
+impl ZoneType {
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::Primary => "DEVICE_LIGHTING_ZONE_NAME_PRIMARY",
+            Self::Branding => "DEVICE_LIGHTING_ZONE_NAME_BRANDING",
+        }
+    }
+}
+
+/// Firmware lighting effect (`effects[].id`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Effect {
+    Off,
+    Fixed,
+    Cycle,
+    Breathing,
+}
+
+impl Effect {
+    pub const ALL: [Effect; 4] = [Effect::Off, Effect::Fixed, Effect::Cycle, Effect::Breathing];
+
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::Off => "OGH_EFFECT_OFF",
+            Self::Fixed => "FIXED",
+            Self::Cycle => "CYCLE",
+            Self::Breathing => "BREATHING",
+        }
+    }
+}
+
+/// Which side of the illustration a hotspot label sits on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    Left,
+    Right,
+}
+
+/// A configurable control on the device image, mirroring the per-slot
+/// `marker {x,y}` / `label {x,y}` image metadata. Positions are relative to
+/// the illustration box (0..1).
+#[derive(Clone, Debug)]
+pub struct Hotspot {
+    /// Slot suffix, combined with the device `slot_prefix` (`g502hero_g4_m1`).
+    pub slot: &'static str,
+    pub marker: (f32, f32),
+    pub side: Side,
+    /// Card assigned when the profile has no explicit assignment.
+    pub default_card: &'static str,
+}
+
+/// Where a lighting zone glows on the illustration (relative, 0..1).
+#[derive(Clone, Debug)]
+pub struct ZoneSpot {
+    pub zone: ZoneType,
+    pub center: (f32, f32),
+    pub size: (f32, f32),
+}
+
+#[derive(Clone, Debug)]
+pub struct DpiCaps {
+    pub min: u32,
+    pub max: u32,
+    pub step: u32,
+    pub default_dpi: u32,
+    pub report_rates: Vec<u32>,
+    pub max_levels: usize,
+}
+
+/// Subset of `capabilities`.
+#[derive(Clone, Debug, Default)]
+pub struct Capabilities {
+    pub dpi: Option<DpiCaps>,
+    pub lighting_zones: Vec<ZoneSpot>,
+    pub onboard_profiles: Option<usize>,
+    pub assignments: bool,
+    pub webcam: bool,
+    pub angle_snapping: bool,
+    pub sleep_timer: bool,
+}
+
+/// A connected device (`deviceInfos[]`).
+#[derive(Clone, Debug)]
+pub struct Device {
+    pub id: String,
+    pub pid: u16,
+    pub model_id: &'static str,
+    pub display_name: String,
+    pub device_type: DeviceType,
+    pub connection: ConnectionType,
+    pub slot_prefix: &'static str,
+    pub signature: String,
+    pub firmware: &'static str,
+    pub battery: Option<u8>,
+    pub charging: bool,
+    pub capabilities: Capabilities,
+    pub hotspots: Vec<Hotspot>,
+    pub onboard_mode: bool,
+    pub onboard_active: usize,
+    pub angle_snapping: bool,
+    pub sleep_minutes: u32,
+    pub simulated: bool,
+}
+
+impl Device {
+    pub fn slot_id(&self, slot: &str) -> String {
+        format!("{}_{}_m1", self.slot_prefix, slot)
+    }
+}
+
+/// `Application` (game or desktop).
+#[derive(Clone, Debug)]
+pub struct Application {
+    pub id: String,
+    /// Name or localisation key (`APPLICATION_NAME_DESKTOP`).
+    pub name: String,
+    pub is_custom: bool,
+}
+
+/// `Assignment { slotId, cardId }`.
+#[derive(Clone, Debug)]
+pub struct Assignment {
+    pub slot_id: String,
+    pub card_id: String,
+}
+
+/// `Profile`.
+#[derive(Clone, Debug)]
+pub struct Profile {
+    pub id: String,
+    /// Name or localisation key (`PROFILE_NAME_DEFAULT`).
+    pub name: String,
+    pub application_id: String,
+    pub active_for_application: bool,
+    pub assignments: Vec<Assignment>,
+}
+
+/// Assignment panel tabs (card families).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CardCategory {
+    Commands,
+    Keys,
+    System,
+}
+
+impl CardCategory {
+    pub const ALL: [CardCategory; 3] = [Self::Commands, Self::Keys, Self::System];
+
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::Commands => "DEVICE_ASSIGNMENTS_TAB_LABEL_COMMANDS",
+            Self::Keys => "DEVICE_ASSIGNMENTS_TAB_LABEL_KEYS",
+            Self::System => "DEVICE_ASSIGNMENTS_TAB_LABEL_SYSTEM",
+        }
+    }
+}
+
+/// `Card` restricted to the built-in macro cards.
+#[derive(Clone, Debug)]
+pub struct Card {
+    pub id: String,
+    /// Name or localisation key.
+    pub name: String,
+    pub category: CardCategory,
+}
+
+/// Built-in card id scheme `0f82f693-5b78-4cf5-867e-TTVV00000000`.
+pub fn builtin_card_id(tt: u8, vv: u8) -> String {
+    format!("0f82f693-5b78-4cf5-867e-{tt:02x}{vv:02x}00000000")
+}
+
+/// `MOUSE_SETTINGS` card payload.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MouseSettings {
+    pub report_rate: u32,
+    pub dpi_levels: Vec<u32>,
+    pub default_index: usize,
+    pub shift_dpi: u32,
+}
+
+/// One zone of a `FIRMWARE_LIGHTING_SETTINGS` card.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ZoneLighting {
+    pub zone: ZoneType,
+    pub effect: Effect,
+    /// Hue in degrees (0..360); saturation is fixed for firmware colors.
+    pub hue: f32,
+    /// `cycleParams.periodInMs` / breathing period, 1000–20000.
+    pub period_ms: u32,
+    /// 1–100.
+    pub brightness: u8,
+}
+
+/// Webcam image settings (`IMAGE_SETTINGS` / `CAMERA_SETTINGS`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct CameraSettings {
+    pub zoom: f32,
+    pub brightness: f32,
+    pub contrast: f32,
+    pub saturation: f32,
+    pub auto_focus: bool,
+    pub auto_exposure: bool,
+}
+
+/// Per (profile, device) configuration.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DeviceConfig {
+    pub mouse: Option<MouseSettings>,
+    pub lighting: Vec<ZoneLighting>,
+    pub camera: Option<CameraSettings>,
+}
+
+/// `homeLayout`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HomeLayout {
+    Grid,
+    Carousel,
+}
+
+/// `GET /configuration`.
+#[derive(Clone, Debug)]
+pub struct Configuration {
+    pub autolaunch: bool,
+    pub language: String,
+    pub notifications_enabled: bool,
+    pub low_battery_notifications_enabled: bool,
+    pub lock_notifications_enabled: bool,
+    pub home_layout: HomeLayout,
+    pub animations_enabled: bool,
+}
+
+/// The whole mock backend state.
+pub struct MockStore {
+    pub applications: Vec<Application>,
+    pub profiles: Vec<Profile>,
+    pub cards: Vec<Card>,
+    pub devices: Vec<Device>,
+    pub configs: HashMap<(String, String), DeviceConfig>,
+    pub active_profile: String,
+    pub configuration: Configuration,
+    next_id: u32,
+}
+
+const DESKTOP_APP: &str = "6a1c3b52-0d6c-4c8e-9b2a-1f7d2e4c9a01";
+const GAME_APP: &str = "c2b7e9f4-61a2-4f1d-8e3c-5b9a0d7e2f12";
+const EDITOR_APP: &str = "9e4d2a17-3b8c-4f60-a1d5-7c2e8b9f0a23";
+
+fn mouse_hotspots() -> Vec<Hotspot> {
+    vec![
+        Hotspot { slot: "g1", marker: (0.36, 0.22), side: Side::Left, default_card: "02-01" },
+        Hotspot { slot: "g2", marker: (0.64, 0.22), side: Side::Right, default_card: "02-02" },
+        Hotspot { slot: "g3", marker: (0.50, 0.255), side: Side::Right, default_card: "02-03" },
+        Hotspot { slot: "g7", marker: (0.297, 0.343), side: Side::Left, default_card: "04-01" },
+        Hotspot { slot: "g8", marker: (0.297, 0.419), side: Side::Left, default_card: "04-02" },
+        Hotspot { slot: "g9", marker: (0.50, 0.36), side: Side::Right, default_card: "04-03" },
+        Hotspot { slot: "g6", marker: (0.127, 0.464), side: Side::Left, default_card: "04-04" },
+        Hotspot { slot: "g4", marker: (0.157, 0.564), side: Side::Left, default_card: "02-05" },
+        Hotspot { slot: "g5", marker: (0.163, 0.645), side: Side::Left, default_card: "02-04" },
+    ]
+}
+
+fn keyboard_hotspots() -> Vec<Hotspot> {
+    vec![
+        Hotspot { slot: "g1", marker: (0.07, 0.36), side: Side::Left, default_card: "01-3a" },
+        Hotspot { slot: "g2", marker: (0.07, 0.50), side: Side::Left, default_card: "01-3b" },
+        Hotspot { slot: "g3", marker: (0.07, 0.64), side: Side::Left, default_card: "01-3c" },
+        Hotspot { slot: "g4", marker: (0.89, 0.22), side: Side::Right, default_card: "03-01" },
+        Hotspot { slot: "g5", marker: (0.94, 0.22), side: Side::Right, default_card: "03-02" },
+    ]
+}
+
+impl MockStore {
+    pub fn new(language: String) -> Self {
+        let cards = vec![
+            card("02-01", "ASSIGNMENT_NAME_PRIMARY_CLICK", CardCategory::System),
+            card("02-02", "ASSIGNMENT_NAME_SECONDARY_CLICK", CardCategory::System),
+            card("02-03", "ASSIGNMENT_NAME_MIDDLE_CLICK", CardCategory::System),
+            card("02-04", "ASSIGNMENT_NAME_BACK", CardCategory::System),
+            card("02-05", "ASSIGNMENT_NAME_FORWARD", CardCategory::System),
+            card("02-06", "ASSIGNMENT_NAME_BUTTON_DOUBLE_CLICK", CardCategory::System),
+            card("04-01", "ASSIGNMENT_NAME_DPI_UP", CardCategory::System),
+            card("04-02", "ASSIGNMENT_NAME_DPI_DOWN", CardCategory::System),
+            card("04-03", "ASSIGNMENT_NAME_DPI_CYCLE", CardCategory::System),
+            card("04-04", "ASSIGNMENT_NAME_DPI_SHIFT", CardCategory::System),
+            card("04-05", "ASSIGNMENT_NAME_DPI_DEFAULT", CardCategory::System),
+            card("09-01", "ASSIGNMENT_NAME_G_SHIFT", CardCategory::System),
+            card("09-02", "ASSIGNMENT_NAME_PROFILE_CYCLE", CardCategory::System),
+            card("09-03", "ASSIGNMENT_NAME_BATTERY_LIFE", CardCategory::System),
+            card("08-01", "ASSIGNMENT_NAME_GHUB_CYCLE_GHUB_PROFILE", CardCategory::System),
+            card("08-02", "ASSIGNMENT_NAME_GHUB_DISABLE_GHUB_SLOT", CardCategory::System),
+            card("03-01", "ASSIGNMENT_NAME_MEDIA_PLAY_PAUSE", CardCategory::Commands),
+            card("03-02", "ASSIGNMENT_NAME_NEXT_TRACK", CardCategory::Commands),
+            card("03-03", "ASSIGNMENT_NAME_PREVIOUS_TRACK", CardCategory::Commands),
+            card("03-04", "ASSIGNMENT_NAME_MEDIA_STOP", CardCategory::Commands),
+            card("03-05", "ASSIGNMENT_NAME_MUTE_SPEAKERS", CardCategory::Commands),
+            card("03-06", "ASSIGNMENT_NAME_MUTE_MICROPHONE", CardCategory::Commands),
+            card("06-01", "ASSIGNMENT_NAME_SYSTEM_LOCK_SCREEN", CardCategory::Commands),
+            card("01-3a", "F1", CardCategory::Keys),
+            card("01-3b", "F2", CardCategory::Keys),
+            card("01-3c", "F3", CardCategory::Keys),
+            card("01-3d", "F4", CardCategory::Keys),
+            card("01-43", "F10", CardCategory::Keys),
+            card("01-29", "Esc", CardCategory::Keys),
+            card("01-2b", "Tab", CardCategory::Keys),
+            card("01-2c", "Space", CardCategory::Keys),
+            card("01-04", "A", CardCategory::Keys),
+            card("01-1a", "W", CardCategory::Keys),
+        ];
+
+        let applications = vec![
+            Application { id: DESKTOP_APP.into(), name: "APPLICATION_NAME_DESKTOP".into(), is_custom: false },
+            Application { id: GAME_APP.into(), name: "Arena Shooter".into(), is_custom: true },
+            Application { id: EDITOR_APP.into(), name: "Photo Editor".into(), is_custom: true },
+        ];
+
+        let profiles = vec![
+            Profile {
+                id: DESKTOP_APP.into(),
+                name: "PROFILE_NAME_DEFAULT".into(),
+                application_id: DESKTOP_APP.into(),
+                active_for_application: true,
+                assignments: vec![],
+            },
+            Profile {
+                id: GAME_APP.into(),
+                name: "PROFILE_NAME_DEFAULT".into(),
+                application_id: GAME_APP.into(),
+                active_for_application: true,
+                assignments: vec![Assignment {
+                    slot_id: "g502hero_g6_m1".into(),
+                    card_id: builtin_card_id(0x04, 0x04),
+                }],
+            },
+            Profile {
+                id: "3f0a9b21-7c44-4e2b-9d1e-6a8c5f3b7e34".into(),
+                name: "Sniper".into(),
+                application_id: GAME_APP.into(),
+                active_for_application: false,
+                assignments: vec![],
+            },
+            Profile {
+                id: EDITOR_APP.into(),
+                name: "PROFILE_NAME_DEFAULT".into(),
+                application_id: EDITOR_APP.into(),
+                active_for_application: true,
+                assignments: vec![],
+            },
+        ];
+
+        let devices = vec![
+            Device {
+                id: "dev00000000".into(),
+                pid: 0xc08b,
+                model_id: "g502_hero",
+                display_name: "G502 HERO".into(),
+                device_type: DeviceType::Mouse,
+                connection: ConnectionType::Usb,
+                slot_prefix: "g502hero",
+                signature: "MOUSE.g502hero.00.F1A2B3C4".into(),
+                firmware: "U1 85.4.13",
+                battery: None,
+                charging: false,
+                capabilities: Capabilities {
+                    dpi: Some(DpiCaps {
+                        min: 100,
+                        max: 25600,
+                        step: 50,
+                        default_dpi: 1000,
+                        report_rates: vec![125, 250, 500, 1000],
+                        max_levels: 5,
+                    }),
+                    lighting_zones: vec![
+                        ZoneSpot { zone: ZoneType::Primary, center: (0.5, 0.46), size: (0.16, 0.05) },
+                        ZoneSpot { zone: ZoneType::Branding, center: (0.5, 0.753), size: (0.17, 0.13) },
+                    ],
+                    onboard_profiles: Some(5),
+                    assignments: true,
+                    webcam: false,
+                    angle_snapping: true,
+                    sleep_timer: false,
+                },
+                hotspots: mouse_hotspots(),
+                onboard_mode: false,
+                onboard_active: 0,
+                angle_snapping: false,
+                sleep_minutes: 0,
+                simulated: false,
+            },
+            Device {
+                id: "dev00000001".into(),
+                pid: 0x0893,
+                model_id: "streamcam",
+                display_name: "StreamCam".into(),
+                device_type: DeviceType::Camera,
+                connection: ConnectionType::Usb,
+                slot_prefix: "streamcam",
+                signature: "CAMERA.streamcam.1.ABCD0001".into(),
+                firmware: "2.1.137",
+                battery: None,
+                charging: false,
+                capabilities: Capabilities {
+                    webcam: true,
+                    ..Capabilities::default()
+                },
+                hotspots: vec![],
+                onboard_mode: false,
+                onboard_active: 0,
+                angle_snapping: false,
+                sleep_minutes: 0,
+                simulated: false,
+            },
+            Device {
+                id: "dev00000002".into(),
+                pid: 0xc547,
+                model_id: "demo_keyboard",
+                display_name: "Demo TKL Keyboard".into(),
+                device_type: DeviceType::Keyboard,
+                connection: ConnectionType::Lightspeed,
+                slot_prefix: "demokbd",
+                signature: "KEYBOARD.demokbd.00.5E1D0001".into(),
+                firmware: "0.9.0-sim",
+                battery: Some(76),
+                charging: false,
+                capabilities: Capabilities {
+                    lighting_zones: vec![
+                        ZoneSpot { zone: ZoneType::Primary, center: (0.508, 0.565), size: (0.8, 0.58) },
+                        ZoneSpot { zone: ZoneType::Branding, center: (0.5, 0.16), size: (0.14, 0.06) },
+                    ],
+                    onboard_profiles: Some(3),
+                    assignments: true,
+                    sleep_timer: true,
+                    ..Capabilities::default()
+                },
+                hotspots: keyboard_hotspots(),
+                onboard_mode: false,
+                onboard_active: 0,
+                angle_snapping: false,
+                sleep_minutes: 5,
+                simulated: true,
+            },
+            Device {
+                id: "dev00000003".into(),
+                pid: 0x0af7,
+                model_id: "demo_headset",
+                display_name: "Demo Wireless Headset".into(),
+                device_type: DeviceType::Headset,
+                connection: ConnectionType::Bluetooth,
+                slot_prefix: "demohs",
+                signature: "HEADSET.demohs.00.5E1D0002".into(),
+                firmware: "0.9.0-sim",
+                battery: Some(18),
+                charging: true,
+                capabilities: Capabilities {
+                    lighting_zones: vec![ZoneSpot {
+                        zone: ZoneType::Primary,
+                        center: (0.5, 0.66),
+                        size: (0.82, 0.25),
+                    }],
+                    sleep_timer: true,
+                    ..Capabilities::default()
+                },
+                hotspots: vec![],
+                onboard_mode: false,
+                onboard_active: 0,
+                angle_snapping: false,
+                sleep_minutes: 30,
+                simulated: true,
+            },
+        ];
+
+        let mut cards = cards;
+        for c in &mut cards {
+            // Ids were written as "TT-VV" above for readability.
+            if let Some((tt, vv)) = c.id.split_once('-') {
+                let tt = u8::from_str_radix(tt, 16).unwrap_or(0);
+                let vv = u8::from_str_radix(vv, 16).unwrap_or(0);
+                c.id = builtin_card_id(tt, vv);
+            }
+        }
+
+        Self {
+            applications,
+            profiles,
+            cards,
+            devices,
+            configs: HashMap::new(),
+            active_profile: DESKTOP_APP.into(),
+            configuration: Configuration {
+                autolaunch: true,
+                language,
+                notifications_enabled: true,
+                low_battery_notifications_enabled: true,
+                lock_notifications_enabled: false,
+                home_layout: HomeLayout::Carousel,
+                animations_enabled: true,
+            },
+            next_id: 1,
+        }
+    }
+
+    pub fn device(&self, id: &str) -> Option<&Device> {
+        self.devices.iter().find(|d| d.id == id)
+    }
+
+    pub fn device_mut(&mut self, id: &str) -> Option<&mut Device> {
+        self.devices.iter_mut().find(|d| d.id == id)
+    }
+
+    pub fn active_profile(&self) -> Option<&Profile> {
+        self.profiles.iter().find(|p| p.id == self.active_profile)
+    }
+
+    pub fn application(&self, id: &str) -> Option<&Application> {
+        self.applications.iter().find(|a| a.id == id)
+    }
+
+    pub fn profiles_of(&self, application_id: &str) -> impl Iterator<Item = &Profile> {
+        let application_id = application_id.to_string();
+        self.profiles
+            .iter()
+            .filter(move |p| p.application_id == application_id)
+    }
+
+    pub fn card(&self, id: &str) -> Option<&Card> {
+        self.cards.iter().find(|c| c.id == id)
+    }
+
+    pub fn set_active_profile(&mut self, profile_id: &str) {
+        let Some(app_id) = self
+            .profiles
+            .iter()
+            .find(|p| p.id == profile_id)
+            .map(|p| p.application_id.clone())
+        else {
+            return;
+        };
+        for p in &mut self.profiles {
+            if p.application_id == app_id {
+                p.active_for_application = p.id == profile_id;
+            }
+        }
+        self.active_profile = profile_id.to_string();
+    }
+
+    /// Adds a custom application with its default profile; returns its name.
+    pub fn add_application(&mut self, name: String) -> String {
+        self.next_id += 1;
+        let id = format!("00000000-0000-4000-8000-{:012x}", self.next_id);
+        self.applications.push(Application { id: id.clone(), name: name.clone(), is_custom: true });
+        self.profiles.push(Profile {
+            id: id.clone(),
+            name: "PROFILE_NAME_DEFAULT".into(),
+            application_id: id,
+            active_for_application: true,
+            assignments: vec![],
+        });
+        name
+    }
+
+    /// Card assigned to `slot` (hotspot) on `device` for the active profile.
+    pub fn assigned_card(&self, device: &Device, hotspot: &Hotspot) -> Option<&Card> {
+        let slot_id = device.slot_id(hotspot.slot);
+        let explicit = self
+            .active_profile()
+            .and_then(|p| p.assignments.iter().find(|a| a.slot_id == slot_id))
+            .map(|a| a.card_id.clone());
+        let card_id = explicit.unwrap_or_else(|| {
+            hotspot
+                .default_card
+                .split_once('-')
+                .map(|(tt, vv)| {
+                    builtin_card_id(
+                        u8::from_str_radix(tt, 16).unwrap_or(0),
+                        u8::from_str_radix(vv, 16).unwrap_or(0),
+                    )
+                })
+                .unwrap_or_default()
+        });
+        self.card(&card_id)
+    }
+
+    pub fn assign(&mut self, slot_id: String, card_id: String) {
+        let active = self.active_profile.clone();
+        if let Some(p) = self.profiles.iter_mut().find(|p| p.id == active) {
+            p.assignments.retain(|a| a.slot_id != slot_id);
+            p.assignments.push(Assignment { slot_id, card_id });
+        }
+    }
+
+    /// Configuration of `device` under the active profile (created on demand).
+    pub fn config_mut(&mut self, device_id: &str) -> Option<&mut DeviceConfig> {
+        let device = self.device(device_id)?.clone();
+        let key = (self.active_profile.clone(), device_id.to_string());
+        Some(self.configs.entry(key).or_insert_with(|| default_config(&device)))
+    }
+
+    pub fn config(&self, device_id: &str) -> Option<DeviceConfig> {
+        let device = self.device(device_id)?;
+        let key = (self.active_profile.clone(), device_id.to_string());
+        Some(
+            self.configs
+                .get(&key)
+                .cloned()
+                .unwrap_or_else(|| default_config(device)),
+        )
+    }
+}
+
+fn card(id: &str, name: &str, category: CardCategory) -> Card {
+    Card { id: id.into(), name: name.into(), category }
+}
+
+/// Factory defaults for a device.
+pub fn default_config(device: &Device) -> DeviceConfig {
+    let mouse = device.capabilities.dpi.as_ref().map(|caps| MouseSettings {
+        report_rate: caps.report_rates.iter().copied().max().unwrap_or(1000),
+        dpi_levels: vec![800, 1200, 1600, 2400, 3200],
+        default_index: 1,
+        shift_dpi: 400,
+    });
+    let lighting = device
+        .capabilities
+        .lighting_zones
+        .iter()
+        .map(|z| ZoneLighting {
+            zone: z.zone,
+            effect: match z.zone {
+                ZoneType::Primary => Effect::Cycle,
+                ZoneType::Branding => Effect::Breathing,
+            },
+            hue: 172.0,
+            period_ms: 6000,
+            brightness: 100,
+        })
+        .collect();
+    let camera = device.capabilities.webcam.then_some(CameraSettings {
+        zoom: 0.0,
+        brightness: 0.5,
+        contrast: 0.5,
+        saturation: 0.5,
+        auto_focus: true,
+        auto_exposure: true,
+    });
+    DeviceConfig { mouse, lighting, camera }
+}
+
+/// Snaps a DPI value to the device grid.
+pub fn snap_dpi(value: f32, caps: &DpiCaps) -> u32 {
+    let step = caps.step.max(1) as f32;
+    let snapped = (value / step).round() * step;
+    (snapped as u32).clamp(caps.min, caps.max)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn builtin_ids_follow_scheme() {
+        assert_eq!(builtin_card_id(0x01, 0x43), "0f82f693-5b78-4cf5-867e-014300000000");
+    }
+
+    #[test]
+    fn dpi_snaps_to_step_and_range() {
+        let caps = DpiCaps { min: 100, max: 25600, step: 50, default_dpi: 1000, report_rates: vec![1000], max_levels: 5 };
+        assert_eq!(snap_dpi(1234.0, &caps), 1250);
+        assert_eq!(snap_dpi(10.0, &caps), 100);
+        assert_eq!(snap_dpi(99999.0, &caps), 25600);
+    }
+
+    #[test]
+    fn profile_switch_and_assignment() {
+        let mut store = MockStore::new("en-US".into());
+        store.set_active_profile(GAME_APP);
+        let dev = store.devices[0].clone();
+        let hs = dev.hotspots[6].clone();
+        assert_eq!(store.assigned_card(&dev, &hs).map(|c| c.name.as_str()), Some("ASSIGNMENT_NAME_DPI_SHIFT"));
+        store.assign(dev.slot_id(hs.slot), builtin_card_id(0x03, 0x01));
+        assert_eq!(store.assigned_card(&dev, &hs).map(|c| c.name.as_str()), Some("ASSIGNMENT_NAME_MEDIA_PLAY_PAUSE"));
+    }
+}

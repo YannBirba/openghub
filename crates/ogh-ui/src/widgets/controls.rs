@@ -1,0 +1,220 @@
+//! Small stateless controls: icons, labels, pills, segmented buttons,
+//! toggle rows and panel sections.
+
+use gpui_kit::assets::IconName;
+use gpui_kit::component::switch::Switch;
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use crate::theme::{color, radius, space, text_size};
+
+/// A click handler usable from any element.
+pub type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
+
+/// A tinted Lucide icon.
+pub fn icon(name: IconName, size: Pixels, tint: Hsla) -> Svg {
+    svg().path(name.path()).size(size).flex_none().text_color(tint)
+}
+
+/// Upper-case caption used for section headers.
+pub fn caption(text: impl Into<SharedString>) -> Div {
+    div()
+        .text_size(text_size::CAPTION)
+        .font_weight(FontWeight::SEMIBOLD)
+        .text_color(color::text_muted())
+        .child(text.into().to_uppercase())
+}
+
+/// A rounded badge.
+pub fn pill(text: impl Into<SharedString>, tint: Hsla) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(space::XS)
+        .px(space::SM)
+        .py(px(2.))
+        .rounded(radius::PILL)
+        .bg(tint.opacity(0.12))
+        .border_1()
+        .border_color(tint.opacity(0.28))
+        .text_size(text_size::CAPTION)
+        .font_weight(FontWeight::SEMIBOLD)
+        .text_color(tint)
+        .child(text.into())
+}
+
+/// One option of a [`segmented`] control.
+pub struct Segment {
+    pub label: SharedString,
+    pub selected: bool,
+    pub on_click: ClickHandler,
+}
+
+/// A row of mutually exclusive options.
+pub fn segmented(id: impl Into<SharedString>, segments: Vec<Segment>) -> Div {
+    let id: SharedString = id.into();
+    div()
+        .flex()
+        .w_full()
+        .p(px(3.))
+        .gap(px(3.))
+        .rounded(radius::MD)
+        .bg(color::bg())
+        .border_1()
+        .border_color(color::border())
+        .children(segments.into_iter().enumerate().map(|(i, seg)| {
+            let selected = seg.selected;
+            let on_click = seg.on_click;
+            div()
+                .id(ElementId::NamedInteger(id.clone(), i as u64))
+                .flex_1()
+                .flex()
+                .justify_center()
+                .py(px(6.))
+                .rounded(radius::SM)
+                .cursor_pointer()
+                .text_size(text_size::SMALL)
+                .font_weight(FontWeight::SEMIBOLD)
+                .when(selected, |d| {
+                    d.bg(color::accent_soft())
+                        .text_color(color::accent())
+                        .border_1()
+                        .border_color(color::accent().opacity(0.35))
+                })
+                .when(!selected, |d| {
+                    d.text_color(color::text_secondary())
+                        .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
+                })
+                .on_click(move |ev, window, cx| on_click(ev, window, cx))
+                .child(seg.label)
+        }))
+}
+
+/// A labelled switch with an optional description.
+pub fn toggle_row(
+    id: impl Into<ElementId>,
+    title: impl Into<SharedString>,
+    description: Option<SharedString>,
+    checked: bool,
+    on_change: impl Fn(&bool, &mut Window, &mut App) + 'static,
+) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap(space::LG)
+        .py(space::SM)
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(2.))
+                .child(
+                    div()
+                        .text_size(text_size::BODY)
+                        .text_color(color::text())
+                        .child(title.into()),
+                )
+                .when_some(description, |d, desc| {
+                    d.child(
+                        div()
+                            .text_size(text_size::SMALL)
+                            .text_color(color::text_muted())
+                            .child(desc),
+                    )
+                }),
+        )
+        .child(
+            Switch::new(id)
+                .checked(checked)
+                .color(color::accent())
+                .on_change(on_change),
+        )
+}
+
+/// A titled block inside a side panel or settings page.
+pub fn section(title: impl Into<SharedString>) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .gap(space::SM)
+        .child(caption(title))
+}
+
+/// A small square icon button.
+pub fn icon_button(
+    id: impl Into<ElementId>,
+    name: IconName,
+    active: bool,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .items_center()
+        .justify_center()
+        .size(px(36.))
+        .rounded(radius::MD)
+        .cursor_pointer()
+        .text_color(if active { color::accent() } else { color::text_secondary() })
+        .when(active, |d| d.bg(color::accent_soft()))
+        .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .on_click(on_click)
+        .child(icon(
+            name,
+            px(18.),
+            if active { color::accent() } else { color::text_secondary() },
+        ))
+}
+
+/// Primary call-to-action button.
+pub fn primary_button(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .items_center()
+        .justify_center()
+        .gap(space::SM)
+        .px(space::LG)
+        .py(px(8.))
+        .rounded(radius::MD)
+        .cursor_pointer()
+        .bg(color::accent())
+        .text_color(color::on_accent())
+        .text_size(text_size::SMALL)
+        .font_weight(FontWeight::BOLD)
+        .hover(|s| s.bg(color::accent().opacity(0.88)))
+        .on_click(on_click)
+        .child(label.into())
+}
+
+/// Outline / ghost button.
+pub fn ghost_button(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .items_center()
+        .justify_center()
+        .gap(space::SM)
+        .px(space::LG)
+        .py(px(7.))
+        .rounded(radius::MD)
+        .cursor_pointer()
+        .border_1()
+        .border_color(color::border_strong())
+        .text_color(color::text_secondary())
+        .text_size(text_size::SMALL)
+        .font_weight(FontWeight::SEMIBOLD)
+        .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
+        .on_click(on_click)
+        .child(label.into())
+}

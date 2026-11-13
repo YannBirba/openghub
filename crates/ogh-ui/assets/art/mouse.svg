@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2B3243"/>
+      <stop offset="0.55" stop-color="#191E2A"/>
+      <stop offset="1" stop-color="#0E1118"/>
+    </linearGradient>
+    <linearGradient id="btn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#343C50"/>
+      <stop offset="1" stop-color="#1C2230"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8A95AD" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#8A95AD" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#8A95AD" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="wheel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0B0E14"/>
+      <stop offset="0.5" stop-color="#4A5468"/>
+      <stop offset="1" stop-color="#0B0E14"/>
+    </linearGradient>
+  </defs>
+  <!-- body with left thumb rest -->
+  <path d="M150 26 C 205 26 250 52 258 118 C 266 190 258 290 236 350 C 220 392 188 404 150 404 C 112 404 84 394 66 366 C 52 344 44 318 30 304 C 18 292 16 268 22 246 C 28 222 34 198 36 168 C 40 104 70 26 150 26 Z"
+        fill="url(#body)" stroke="#3A4357" stroke-width="2"/>
+  <path d="M150 26 C 205 26 250 52 258 118 C 266 190 258 290 236 350 C 220 392 188 404 150 404 C 112 404 84 394 66 366 C 52 344 44 318 30 304 C 18 292 16 268 22 246 C 28 222 34 198 36 168 C 40 104 70 26 150 26 Z"
+        fill="none" stroke="url(#rim)" stroke-width="1.5" transform="translate(0 -1)"/>
+  <!-- primary buttons -->
+  <path d="M146 32 C 100 34 66 60 58 118 L 72 150 C 100 156 124 158 146 158 Z" fill="url(#btn)" stroke="#0B0E14" stroke-width="2"/>
+  <path d="M154 32 C 200 34 236 60 244 118 L 232 150 C 204 156 178 158 154 158 Z" fill="url(#btn)" stroke="#0B0E14" stroke-width="2"/>
+  <!-- wheel -->
+  <rect x="139" y="76" width="22" height="62" rx="10" fill="#07090D"/>
+  <rect x="142" y="80" width="16" height="54" rx="8" fill="url(#wheel)"/>
+  <g stroke="#07090D" stroke-width="1.5" opacity="0.8">
+    <line x1="143" y1="88" x2="157" y2="88"/><line x1="143" y1="96" x2="157" y2="96"/>
+    <line x1="143" y1="104" x2="157" y2="104"/><line x1="143" y1="112" x2="157" y2="112"/>
+    <line x1="143" y1="120" x2="157" y2="120"/><line x1="143" y1="128" x2="157" y2="128"/>
+  </g>
+  <!-- wheel mode / dpi cycle -->
+  <rect x="141" y="146" width="18" height="10" rx="4" fill="#232A3A" stroke="#07090D"/>
+  <!-- dpi up/down -->
+  <rect x="80" y="132" width="18" height="24" rx="6" fill="#262D3E" stroke="#07090D" stroke-width="1.5"/>
+  <rect x="80" y="164" width="18" height="24" rx="6" fill="#262D3E" stroke="#07090D" stroke-width="1.5"/>
+  <!-- light strip (primary zone) -->
+  <rect x="132" y="190" width="36" height="6" rx="3" fill="#0B0E14" stroke="#2C3447"/>
+  <!-- sniper + thumb buttons -->
+  <rect x="30" y="182" width="16" height="26" rx="6" fill="#2A3142" stroke="#07090D" stroke-width="1.5"/>
+  <path d="M30 222 C 44 220 58 222 64 226 L 64 248 C 56 252 44 252 32 250 Z" fill="#2A3142" stroke="#07090D" stroke-width="1.5"/>
+  <path d="M32 256 C 46 254 60 256 66 260 L 66 282 C 58 286 46 286 34 284 Z" fill="#2A3142" stroke="#07090D" stroke-width="1.5"/>
+  <!-- palm logo plate (branding zone) -->
+  <path d="M150 290 L 172 303 L 172 329 L 150 342 L 128 329 L 128 303 Z" fill="#0B0E14" stroke="#2C3447" stroke-width="2"/>
+  <circle cx="150" cy="316" r="5" fill="#1F2534"/>
+  <!-- seams -->
+  <path d="M70 360 C 110 376 190 376 228 356" fill="none" stroke="#07090D" stroke-width="2" opacity="0.7"/>
+</svg>

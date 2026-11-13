@@ -1,0 +1,456 @@
+//! Custom title bar (logo, active profile selector, settings, notifications)
+//! plus the overlays it opens and the toast stack.
+
+use gpui_kit::assets::IconName;
+use gpui_kit::base::{Presence, Transition};
+use gpui_kit::component::TitleBar;
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use crate::app::{NoticeKind, OpenGHubApp, Route};
+use crate::i18n::t;
+use crate::theme::{color, elevation, layout, motion, radius, space, text_size};
+use crate::widgets::{caption, icon, icon_button};
+
+fn kind_tint(kind: NoticeKind) -> Hsla {
+    match kind {
+        NoticeKind::Info => color::accent(),
+        NoticeKind::Success => color::success(),
+        NoticeKind::Warning => color::warning(),
+    }
+}
+
+fn kind_icon(kind: NoticeKind) -> IconName {
+    match kind {
+        NoticeKind::Info => IconName::Info,
+        NoticeKind::Success => IconName::Check,
+        NoticeKind::Warning => IconName::TriangleAlert,
+    }
+}
+
+impl OpenGHubApp {
+    pub fn render_top_bar(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let (app_name, profile_name) = self
+            .store
+            .active_profile()
+            .map(|p| {
+                let app = self
+                    .store
+                    .application(&p.application_id)
+                    .map(|a| t(&a.name))
+                    .unwrap_or_default();
+                (app, t(&p.name))
+            })
+            .unwrap_or_default();
+        let on_home = self.route == Route::Home;
+        let menu_open = self.profile_menu_open;
+        let unread = self.unread;
+
+        TitleBar::new()
+            .h(layout::TOP_BAR_HEIGHT)
+            .bg(color::bg())
+            .border_color(color::border())
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(space::MD)
+                    .child(
+                        div()
+                            .id("brand")
+                            .flex()
+                            .items_center()
+                            .gap(space::SM)
+                            .cursor_pointer()
+                            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                            .on_click(cx.listener(|this, _, _, cx| this.navigate(Route::Home, cx)))
+                            .child(img("art/logo.svg").size(px(26.)))
+                            .child(
+                                div()
+                                    .text_size(text_size::LARGE)
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(color::text())
+                                    .child("Open G HUB"),
+                            ),
+                    )
+                    .when(!on_home, |d| {
+                        d.child(icon_button(
+                            "nav-back",
+                            IconName::ArrowLeft,
+                            false,
+                            cx.listener(|this, _, _, cx| this.back(cx)),
+                        ))
+                    }),
+            )
+            .child(
+                div()
+                    .id("profile-selector")
+                    .flex()
+                    .items_center()
+                    .gap(space::MD)
+                    .px(space::MD)
+                    .py(px(6.))
+                    .rounded(radius::LG)
+                    .cursor_pointer()
+                    .border_1()
+                    .border_color(if menu_open { color::accent().opacity(0.5) } else { color::border() })
+                    .bg(if menu_open { color::surface_2() } else { color::surface() })
+                    .hover(|s| s.bg(color::surface_2()))
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.profile_menu_open = !this.profile_menu_open;
+                        this.notifications_open = false;
+                        cx.notify();
+                    }))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .size(px(28.))
+                            .rounded(radius::MD)
+                            .bg(color::accent_soft())
+                            .child(icon(IconName::Gamepad2, px(16.), color::accent())),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .min_w(px(160.))
+                            .child(
+                                div()
+                                    .text_size(text_size::CAPTION)
+                                    .text_color(color::text_muted())
+                                    .child(app_name.to_uppercase()),
+                            )
+                            .child(
+                                div()
+                                    .text_size(text_size::BODY)
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .child(profile_name),
+                            ),
+                    )
+                    .child(icon(
+                        if menu_open { IconName::ChevronUp } else { IconName::ChevronDown },
+                        px(16.),
+                        color::text_secondary(),
+                    )),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(space::XS)
+                    .pr(space::SM)
+                    .child(
+                        div()
+                            .relative()
+                            .child(icon_button(
+                                "notifications",
+                                IconName::Bell,
+                                self.notifications_open,
+                                cx.listener(|this, _, _, cx| {
+                                    this.notifications_open = !this.notifications_open;
+                                    this.profile_menu_open = false;
+                                    this.unread = 0;
+                                    cx.notify();
+                                }),
+                            ))
+                            .when(unread > 0, |d| {
+                                d.child(
+                                    div()
+                                        .absolute()
+                                        .top(px(4.))
+                                        .right(px(4.))
+                                        .min_w(px(16.))
+                                        .h(px(16.))
+                                        .px(px(4.))
+                                        .flex()
+                                        .items_center()
+                                        .justify_center()
+                                        .rounded(radius::PILL)
+                                        .bg(color::accent())
+                                        .text_color(color::on_accent())
+                                        .text_size(px(10.))
+                                        .font_weight(FontWeight::BOLD)
+                                        .child(unread.min(99).to_string()),
+                                )
+                            }),
+                    )
+                    .child(icon_button(
+                        "app-settings",
+                        IconName::Settings,
+                        self.route == Route::Settings,
+                        cx.listener(|this, _, _, cx| this.navigate(Route::Settings, cx)),
+                    )),
+            )
+    }
+
+    /// Dropdown menus with a click-away backdrop, animated with presence.
+    pub fn render_overlays(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let mut out = Vec::new();
+        let profile = Presence::new("profile-menu", self.profile_menu_open)
+            .transition(Transition::new(motion::OVERLAY))
+            .sample(window, cx);
+        let notif = Presence::new("notifications-menu", self.notifications_open)
+            .transition(Transition::new(motion::OVERLAY))
+            .sample(window, cx);
+        if self.profile_menu_open || self.notifications_open {
+            out.push(
+                div()
+                    .id("menu-backdrop")
+                    .absolute()
+                    .top(layout::TOP_BAR_HEIGHT)
+                    .left_0()
+                    .size_full()
+                    .bg(color::scrim())
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|this, _, _, cx| {
+                            this.profile_menu_open = false;
+                            this.notifications_open = false;
+                            cx.notify();
+                        }),
+                    )
+                    .into_any_element(),
+            );
+        }
+        if profile.should_render() {
+            out.push(self.profile_menu(profile.progress, cx).into_any_element());
+        }
+        if notif.should_render() {
+            out.push(self.notifications_menu(notif.progress, cx).into_any_element());
+        }
+        out
+    }
+
+    fn profile_menu(&mut self, p: f32, cx: &mut Context<Self>) -> impl IntoElement {
+        let active = self.store.active_profile.clone();
+        let apps: Vec<_> = self
+            .store
+            .applications
+            .iter()
+            .map(|a| {
+                let profiles: Vec<(String, String)> = self
+                    .store
+                    .profiles_of(&a.id)
+                    .map(|p| (p.id.clone(), p.name.clone()))
+                    .collect();
+                (a.name.clone(), profiles)
+            })
+            .collect();
+        div()
+            .id("profile-menu")
+            .absolute()
+            .top(layout::TOP_BAR_HEIGHT + px(6. - (1. - p) * 8.))
+            .left(relative(0.5))
+            .ml(px(-180.))
+            .w(px(360.))
+            .max_h(px(480.))
+            .overflow_y_scroll()
+            .opacity(p)
+            .p(space::SM)
+            .rounded(radius::LG)
+            .bg(color::surface())
+            .border_1()
+            .border_color(color::border_strong())
+            .shadow(elevation())
+            .child(div().px(space::SM).py(space::SM).child(caption(t("APPLICATION_OVERLAY_APPLICATIONS_TITLE"))))
+            .children(apps.into_iter().enumerate().map(|(ai, (app_name, profiles))| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .pb(space::SM)
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(space::SM)
+                            .px(space::SM)
+                            .py(px(4.))
+                            .text_size(text_size::SMALL)
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(color::text_secondary())
+                            .child(icon(
+                                if ai == 0 { IconName::Monitor } else { IconName::Gamepad2 },
+                                px(14.),
+                                color::text_muted(),
+                            ))
+                            .child(t(&app_name)),
+                    )
+                    .children(profiles.into_iter().map(|(pid, pname)| {
+                        let is_active = pid == active;
+                        let id = pid.clone();
+                        div()
+                            .id(SharedString::from(format!("profile-{pid}")))
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .ml(px(22.))
+                            .px(space::SM)
+                            .py(px(6.))
+                            .rounded(radius::MD)
+                            .cursor_pointer()
+                            .text_size(text_size::BODY)
+                            .when(is_active, |d| d.bg(color::accent_soft()).text_color(color::accent()))
+                            .when(!is_active, |d| d.hover(|s| s.bg(color::surface_2())))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.activate_profile(id.clone(), cx)
+                            }))
+                            .child(t(&pname))
+                            .when(is_active, |d| d.child(icon(IconName::Check, px(14.), color::accent())))
+                    }))
+            }))
+            .child(
+                div()
+                    .id("add-application")
+                    .flex()
+                    .items_center()
+                    .gap(space::SM)
+                    .mt(space::XS)
+                    .px(space::SM)
+                    .py(px(8.))
+                    .rounded(radius::MD)
+                    .cursor_pointer()
+                    .border_1()
+                    .border_dashed()
+                    .border_color(color::border_strong())
+                    .text_size(text_size::SMALL)
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(color::text_secondary())
+                    .hover(|s| s.text_color(color::accent()).border_color(color::accent().opacity(0.5)))
+                    .on_click(cx.listener(|this, _, _, cx| this.add_application(cx)))
+                    .child(icon(IconName::CirclePlus, px(16.), color::accent()))
+                    .child(t("APPLICATION_OVERLAY_APPLICATIONS_ADD_NEW_APPLICATION")),
+            )
+    }
+
+    fn notifications_menu(&mut self, p: f32, cx: &mut Context<Self>) -> impl IntoElement {
+        let empty = self.notices.is_empty();
+        div()
+            .id("notifications-menu")
+            .absolute()
+            .top(layout::TOP_BAR_HEIGHT + px(6. - (1. - p) * 8.))
+            .right(space::LG)
+            .w(px(340.))
+            .max_h(px(420.))
+            .overflow_y_scroll()
+            .opacity(p)
+            .p(space::SM)
+            .rounded(radius::LG)
+            .bg(color::surface())
+            .border_1()
+            .border_color(color::border_strong())
+            .shadow(elevation())
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .px(space::SM)
+                    .py(space::SM)
+                    .child(caption(t("SETTINGS_NOTIFICATIONS_HEADER")))
+                    .when(!empty, |d| {
+                        d.child(
+                            div()
+                                .id("clear-notices")
+                                .cursor_pointer()
+                                .text_size(text_size::CAPTION)
+                                .text_color(color::text_muted())
+                                .hover(|s| s.text_color(color::accent()))
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.notices.clear();
+                                    cx.notify();
+                                }))
+                                .child(t("OGH_CLEAR_ALL")),
+                        )
+                    }),
+            )
+            .when(empty, |d| {
+                d.child(
+                    div()
+                        .px(space::SM)
+                        .py(space::LG)
+                        .text_size(text_size::SMALL)
+                        .text_color(color::text_muted())
+                        .child(t("OGH_NO_NOTIFICATIONS")),
+                )
+            })
+            .children(self.notices.iter().map(|n| {
+                div()
+                    .flex()
+                    .items_start()
+                    .gap(space::SM)
+                    .px(space::SM)
+                    .py(space::SM)
+                    .rounded(radius::MD)
+                    .hover(|s| s.bg(color::surface_2()))
+                    .child(icon(kind_icon(n.kind), px(16.), kind_tint(n.kind)))
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_size(text_size::SMALL)
+                            .text_color(color::text_secondary())
+                            .child(n.text.clone()),
+                    )
+            }))
+    }
+
+    /// Bottom-right toast stack; each toast fades/slides in and out.
+    pub fn render_toasts(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut gone = Vec::new();
+        let mut items = Vec::new();
+        for toast in &self.toasts {
+            let sample = Presence::new(ElementId::NamedInteger("toast".into(), toast.id), toast.visible)
+                .transition(Transition::new(motion::PAGE_ENTER))
+                .sample(window, cx);
+            if !sample.should_render() {
+                gone.push(toast.id);
+                continue;
+            }
+            let p = sample.progress;
+            let id = toast.id;
+            items.push(
+                div()
+                    .id(ElementId::NamedInteger("toast-card".into(), toast.id))
+                    .flex()
+                    .items_center()
+                    .gap(space::MD)
+                    .w(px(320.))
+                    .ml(px((1.0 - p) * 40.0))
+                    .opacity(p)
+                    .px(space::LG)
+                    .py(space::MD)
+                    .rounded(radius::LG)
+                    .bg(color::surface())
+                    .border_1()
+                    .border_color(kind_tint(toast.kind).opacity(0.35))
+                    .shadow(elevation())
+                    .cursor_pointer()
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        if let Some(t) = this.toasts.iter_mut().find(|t| t.id == id) {
+                            t.visible = false;
+                        }
+                        cx.notify();
+                    }))
+                    .child(icon(kind_icon(toast.kind), px(18.), kind_tint(toast.kind)))
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_size(text_size::SMALL)
+                            .text_color(color::text())
+                            .child(toast.text.clone()),
+                    ),
+            );
+        }
+        self.toasts.retain(|t| !gone.contains(&t.id));
+        div()
+            .absolute()
+            .bottom(space::XL)
+            .right(space::XL)
+            .flex()
+            .flex_col()
+            .gap(space::SM)
+            .children(items)
+    }
+}

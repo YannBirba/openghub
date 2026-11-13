@@ -1,0 +1,435 @@
+//! Home screen: connected devices as a carousel (default) or a grid.
+
+use gpui_kit::assets::IconName;
+use gpui_kit::base::{Presence, Stagger, StaggerOrigin, Transition, spring};
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use crate::app::OpenGHubApp;
+use crate::i18n::t;
+use crate::mock::{Device, HomeLayout};
+use crate::theme::{color, glow, motion, radius, space, text_size};
+use crate::widgets::{device_art, device_art_aspect, fit_art, ghost_button, icon, icon_button, pill};
+
+fn lerp(a: f32, b: f32, t: f32) -> f32 {
+    a + (b - a) * t
+}
+
+fn battery_icon(level: u8, charging: bool) -> IconName {
+    if charging {
+        IconName::BatteryCharging
+    } else if level < 20 {
+        IconName::BatteryLow
+    } else if level < 70 {
+        IconName::BatteryMedium
+    } else {
+        IconName::BatteryFull
+    }
+}
+
+/// Geometry and animation inputs of one device card.
+struct CardLook {
+    w: f32,
+    h: f32,
+    /// 0..1 emphasis (hover / carousel focus).
+    emphasis: f32,
+    /// 0..1 entrance progress.
+    entrance: f32,
+    dim: f32,
+}
+
+impl OpenGHubApp {
+    pub fn render_home(&mut self, seq: u64, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let layout = self.store.configuration.home_layout;
+        let count = self.store.devices.len();
+        self.home_focus = self.home_focus.min(count.saturating_sub(1));
+
+        let header = div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .px(space::XXL)
+            .pt(space::XL)
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(space::MD)
+                    .child(
+                        div()
+                            .text_size(text_size::TITLE)
+                            .font_weight(FontWeight::BOLD)
+                            .child(t("NEW_NAVIGATON_HOME")),
+                    )
+                    .when(self.store.devices.iter().any(|d| d.simulated), |d| {
+                        d.child(pill(t("OGH_SIMULATED_BACKEND"), color::text_muted()))
+                    }),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(space::SM)
+                    .child(ghost_button(
+                        "home-add-app",
+                        t("APPLICATION_OVERLAY_APPLICATIONS_ADD_NEW_APPLICATION"),
+                        cx.listener(|this, _, _, cx| this.add_application(cx)),
+                    ))
+                    .child(div().w(px(1.)).h(px(24.)).mx(space::SM).bg(color::border()))
+                    .child(icon_button(
+                        "layout-carousel",
+                        IconName::GalleryHorizontal,
+                        layout == HomeLayout::Carousel,
+                        cx.listener(|this, _, _, cx| {
+                            this.store.configuration.home_layout = HomeLayout::Carousel;
+                            cx.notify();
+                        }),
+                    ))
+                    .child(icon_button(
+                        "layout-grid",
+                        IconName::LayoutGrid,
+                        layout == HomeLayout::Grid,
+                        cx.listener(|this, _, _, cx| {
+                            this.store.configuration.home_layout = HomeLayout::Grid;
+                            cx.notify();
+                        }),
+                    )),
+            );
+
+        let body = match layout {
+            HomeLayout::Carousel => self.render_carousel(seq, window, cx),
+            HomeLayout::Grid => self.render_grid(seq, window, cx),
+        };
+
+        div()
+            .id("home")
+            .size_full()
+            .flex()
+            .flex_col()
+            .child(header)
+            .child(body)
+            .into_any_element()
+    }
+
+    fn entrance(&self, seq: u64, i: usize, n: usize, window: &mut Window, cx: &mut App) -> f32 {
+        let delay = Stagger::new(motion::STAGGER_STEP, StaggerOrigin::First).delay(i, n);
+        Presence::new(
+            ElementId::NamedInteger(SharedString::from(format!("card-in-{seq}")), i as u64),
+            true,
+        )
+        .transition(Transition::new(motion::PAGE_ENTER).delay(delay + motion::STAGGER_STEP))
+        .sample(window, cx)
+        .progress
+    }
+
+    fn hover_spring(&self, seq: u64, i: usize, window: &mut Window, cx: &mut App) -> f32 {
+        let target = if self.hovered_card == Some(i) { 1.0 } else { 0.0 };
+        spring(
+            ElementId::NamedInteger(SharedString::from(format!("card-hover-{seq}")), i as u64),
+            target,
+            motion::spring_card(),
+            window,
+            cx,
+        )
+    }
+
+    fn render_carousel(&mut self, seq: u64, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let devices: Vec<Device> = self.store.devices.clone();
+        let n = devices.len();
+        let viewport = window.viewport_size();
+        let width = f32::from(viewport.width);
+        let stage_h = (f32::from(viewport.height) - 220.0).clamp(380.0, 560.0);
+        let offset = spring(
+            ElementId::NamedInteger("carousel-offset".into(), seq),
+            self.home_focus as f32,
+            motion::spring_panel(),
+            window,
+            cx,
+        );
+        let spacing = (width * 0.26).clamp(260.0, 360.0);
+        let mut cards = Vec::new();
+        for (i, device) in devices.iter().enumerate() {
+            let d = i as f32 - offset;
+            let focus = (1.0 - d.abs()).clamp(0.0, 1.0);
+            let hover = self.hover_spring(seq, i, window, cx);
+            let entrance = self.entrance(seq, i, n, window, cx);
+            let w = lerp(250.0, 330.0, focus);
+            let h = lerp(stage_h * 0.72, stage_h * 0.92, focus);
+            let look = CardLook {
+                w,
+                h,
+                emphasis: (focus * 0.6 + hover * 0.6).min(1.0),
+                entrance,
+                dim: lerp(0.45, 1.0, focus.max(hover * 0.8)),
+            };
+            let x = width / 2.0 + d * spacing - w / 2.0;
+            let y = (stage_h - h) / 2.0;
+            let id = device.id.clone();
+            let card = self
+                .device_card(seq, i, device, look, cx)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if this.home_focus == i {
+                        this.open_device(id.clone(), cx);
+                    } else {
+                        this.home_focus = i;
+                        cx.notify();
+                    }
+                }));
+            cards.push(div().absolute().left(px(x)).top(px(y)).child(card));
+        }
+
+        let focus = self.home_focus;
+        let focused_name = devices
+            .get(focus)
+            .map(|d| d.display_name.clone())
+            .unwrap_or_default();
+        let dots = div().flex().items_center().gap(space::SM).children((0..n).map(|i| {
+            let w = spring(
+                ElementId::NamedInteger("carousel-dot".into(), i as u64),
+                if i == focus { 22.0 } else { 8.0 },
+                motion::spring_control().with_epsilon(0.05),
+                window,
+                cx,
+            );
+            div()
+                .id(ElementId::NamedInteger("dot".into(), i as u64))
+                .h(px(8.))
+                .w(px(w))
+                .rounded(radius::PILL)
+                .cursor_pointer()
+                .bg(if i == focus { color::accent() } else { color::surface_3() })
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.home_focus = i;
+                    cx.notify();
+                }))
+        }));
+
+        div()
+            .flex_1()
+            .flex()
+            .flex_col()
+            .justify_center()
+            .child(
+                div()
+                    .relative()
+                    .w_full()
+                    .h(px(stage_h))
+                    .overflow_hidden()
+                    .children(cards),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .gap(space::XL)
+                    .pt(space::LG)
+                    .child(icon_button(
+                        "carousel-prev",
+                        IconName::ChevronLeft,
+                        false,
+                        cx.listener(|this, _, _, cx| {
+                            this.home_focus = this.home_focus.saturating_sub(1);
+                            cx.notify();
+                        }),
+                    ))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .items_center()
+                            .gap(space::SM)
+                            .min_w(px(220.))
+                            .child(
+                                div()
+                                    .text_size(text_size::SMALL)
+                                    .text_color(color::text_secondary())
+                                    .child(focused_name),
+                            )
+                            .child(dots),
+                    )
+                    .child(icon_button(
+                        "carousel-next",
+                        IconName::ChevronRight,
+                        false,
+                        cx.listener(move |this, _, _, cx| {
+                            this.home_focus = (this.home_focus + 1).min(n.saturating_sub(1));
+                            cx.notify();
+                        }),
+                    )),
+            )
+            .into_any_element()
+    }
+
+    fn render_grid(&mut self, seq: u64, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let devices: Vec<Device> = self.store.devices.clone();
+        let n = devices.len() + 1;
+        let mut tiles: Vec<AnyElement> = Vec::new();
+        for (i, device) in devices.iter().enumerate() {
+            let hover = self.hover_spring(seq, i, window, cx);
+            let entrance = self.entrance(seq, i, n, window, cx);
+            let look = CardLook { w: 260.0, h: 320.0, emphasis: hover, entrance, dim: 1.0 };
+            let id = device.id.clone();
+            tiles.push(
+                self.device_card(seq, i, device, look, cx)
+                    .on_click(cx.listener(move |this, _, _, cx| this.open_device(id.clone(), cx)))
+                    .into_any_element(),
+            );
+        }
+        // "Add game or application" tile.
+        let i = devices.len();
+        let hover = self.hover_spring(seq, i, window, cx);
+        let entrance = self.entrance(seq, i, n, window, cx);
+        tiles.push(
+            div()
+                .id("grid-add-app")
+                .w(px(260.))
+                .h(px(320.))
+                .mt(px((1.0 - entrance) * 24.0 - hover * 4.0))
+                .opacity(entrance)
+                .flex()
+                .flex_col()
+                .items_center()
+                .justify_center()
+                .gap(space::MD)
+                .rounded(radius::XL)
+                .border_2()
+                .border_dashed()
+                .border_color(color::border_strong().blend(color::accent().opacity(0.5 * hover)))
+                .cursor_pointer()
+                .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
+                    this.hovered_card = if *hovered { Some(i) } else { None };
+                    cx.notify();
+                }))
+                .on_click(cx.listener(|this, _, _, cx| this.add_application(cx)))
+                .child(icon(IconName::CirclePlus, px(36. + hover * 4.), color::accent().opacity(0.6 + 0.4 * hover)))
+                .child(
+                    div()
+                        .px(space::XL)
+                        .text_center()
+                        .text_size(text_size::SMALL)
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(color::text_secondary())
+                        .child(t("APPLICATION_OVERLAY_APPLICATIONS_ADD_NEW_APPLICATION")),
+                )
+                .into_any_element(),
+        );
+
+        div()
+            .id("home-grid")
+            .flex_1()
+            .overflow_y_scroll()
+            .px(space::XXL)
+            .py(space::XL)
+            .child(div().flex().flex_wrap().gap(space::XL).children(tiles))
+            .into_any_element()
+    }
+
+    /// A device card. Emphasis grows the card inside its slot (a scale
+    /// without transforms), lifts it and lights its accent glow.
+    fn device_card(&mut self, seq: u64, i: usize, device: &Device, look: CardLook, cx: &mut Context<Self>) -> Stateful<Div> {
+        let e = look.emphasis.clamp(0.0, 1.2);
+        let inset = (1.0 - e.min(1.0)) * 8.0;
+        let (art_w, art_h) = fit_art(
+            device_art_aspect(device.device_type),
+            (look.w - 2.0 * inset) * 0.72,
+            (look.h - 2.0 * inset) * 0.56,
+        );
+        let art_scale = 0.94 + 0.06 * e.min(1.0);
+        let battery = device.battery;
+        let charging = device.charging;
+        div()
+            .id(ElementId::NamedInteger(SharedString::from(format!("device-card-{seq}")), i as u64))
+            .relative()
+            .w(px(look.w))
+            .h(px(look.h))
+            .mt(px((1.0 - look.entrance) * 28.0))
+            .opacity(look.entrance * look.dim)
+            .cursor_pointer()
+            .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
+                if *hovered {
+                    this.hovered_card = Some(i);
+                } else if this.hovered_card == Some(i) {
+                    this.hovered_card = None;
+                }
+                cx.notify();
+            }))
+            .child(
+                div()
+                    .absolute()
+                    .left(px(inset))
+                    .top(px(inset - e * 6.0))
+                    .w(px(look.w - 2.0 * inset))
+                    .h(px(look.h - 2.0 * inset))
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .justify_between()
+                    .p(space::LG)
+                    .rounded(radius::XL)
+                    .bg(linear_gradient(
+                        180.,
+                        linear_color_stop(color::surface_2(), 0.),
+                        linear_color_stop(color::surface(), 1.),
+                    ))
+                    .border_1()
+                    .border_color(color::border().blend(color::accent().opacity(0.55 * e.min(1.0))))
+                    .shadow(glow(color::accent(), 0.7 * e))
+                    .child(
+                        div()
+                            .w_full()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .child(pill(t(device.connection.label_key()), color::text_secondary()))
+                            .when_some(battery, |d, level| {
+                                let tint = if level < 20 && !charging { color::warning() } else { color::text_secondary() };
+                                d.child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(space::XS)
+                                        .text_size(text_size::SMALL)
+                                        .text_color(tint)
+                                        .child(icon(battery_icon(level, charging), px(16.), tint))
+                                        .child(format!("{level}%")),
+                                )
+                            }),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .child(
+                                img(device_art(device.device_type))
+                                    .w(px(art_w * art_scale))
+                                    .h(px(art_h * art_scale)),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .items_center()
+                            .gap(px(2.))
+                            .child(
+                                div()
+                                    .text_size(text_size::LARGE)
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(color::text())
+                                    .child(device.display_name.clone()),
+                            )
+                            .child(
+                                div()
+                                    .h(px(2.))
+                                    .mt(space::SM)
+                                    .w(px(24. + 40. * e.min(1.0)))
+                                    .rounded(radius::PILL)
+                                    .bg(color::accent().opacity(0.25 + 0.75 * e.min(1.0))),
+                            ),
+                    ),
+            )
+    }
+}
