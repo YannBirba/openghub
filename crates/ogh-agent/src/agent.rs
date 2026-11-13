@@ -108,6 +108,8 @@ impl Agent {
             .spawn(move || {
                 let rt = match tokio::runtime::Builder::new_current_thread()
                     .enable_all()
+                    .thread_keep_alive(Duration::from_secs(1))
+                    .max_blocking_threads(4)
                     .build()
                 {
                     Ok(rt) => rt,
@@ -398,6 +400,7 @@ impl Inner {
                     p = rx.recv() => match p {
                         Some(p) => {
                             let exe = p.map(|p| p.exe_path.to_string_lossy().into_owned());
+                            tracing::debug!(?exe, "foreground process");
                             inner.set_foreground(exe.as_deref()).await;
                         }
                         None => break,

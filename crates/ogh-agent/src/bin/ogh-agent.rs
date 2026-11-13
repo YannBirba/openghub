@@ -58,6 +58,10 @@ fn main() -> ExitCode {
     };
     let rt = match tokio::runtime::Builder::new_current_thread()
         .enable_all()
+        // Blocking-pool threads (enumeration, store flush) exit quickly
+        // once idle instead of lingering for tokio's default 10 s.
+        .thread_keep_alive(std::time::Duration::from_secs(1))
+        .max_blocking_threads(4)
         .build()
     {
         Ok(rt) => rt,
