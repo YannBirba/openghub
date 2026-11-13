@@ -25,7 +25,9 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 - ☐ ogh-ui : envoi des macros à l'agent, aperçu éclairage en direct, panneau mémoire et caméra sur données réelles
 - ◐ Conformance G HUB : 418 cas enregistrés, score 26 % → corrections en cours dans ogh-agent
 - ☑ ogh-agent : 26 chemins API G HUB, abonnements, moteur de profils (verrou > manuel > premier plan > Bureau), hotplug événementiel, WebSocket 9110 — repos : 6,6 Mo RSS, 0 % CPU, 0,03 réveil/s, binaire 4,8 Mo
-- ◐ ogh-agent : boutons physiques → macros (0x8110 MouseButtonSpy), icône de zone de notification
+- ☑ ogh-agent : boutons physiques → assignations/macros (0x8110 MouseButtonSpy, simulateur), icône de zone de notification (Windows/Linux SNI/macOS) — repos 8,6 Mo, 0 % CPU
+- ⚠ Test matériel écriture G502 (spy, remap, DPI, LED) — attend l'accord de l'utilisateur
+- ☐ Taille binaire Linux avec tray 8,8 Mo > 8 Mo (zbus) — à réduire
 - ☑ ogh-input : MacroPlayer (simple/répétition/bascule), SendInput / uinput / CGEvent, premier plan événementiel (WinEventHook / X11 / NSWorkspace)
 
 ## Phase 3 — Fonctionnalités (une par une, testées)
