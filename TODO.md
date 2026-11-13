@@ -26,7 +26,9 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 - ◐ Conformance G HUB : 418 cas enregistrés, score 26 % → corrections en cours dans ogh-agent
 - ☑ ogh-agent : 26 chemins API G HUB, abonnements, moteur de profils (verrou > manuel > premier plan > Bureau), hotplug événementiel, WebSocket 9110 — repos : 6,6 Mo RSS, 0 % CPU, 0,03 réveil/s, binaire 4,8 Mo
 - ☑ ogh-agent : boutons physiques → assignations/macros (0x8110 MouseButtonSpy, simulateur), icône de zone de notification (Windows/Linux SNI/macOS) — repos 8,6 Mo, 0 % CPU
-- ⚠ Test matériel écriture G502 (spy, remap, DPI, LED) — attend l'accord de l'utilisateur
+- ☑ Test matériel n°1 (sans clic) : détournement G6–G11 identique à G HUB, écriture DPI relue, profil appliqué, G HUB restauré — docs/evidence/g502-write-test-1.md
+- ☐ Test matériel n°2 (avec l'utilisateur) : ordre des boutons, macros, DPI Shift, G-Shift, tray, arrêt propre
+- ☐ Premier lancement : import automatique du settings.db de G HUB s'il existe
 - ☐ Taille binaire Linux avec tray 8,8 Mo > 8 Mo (zbus) — à réduire
 - ☑ ogh-input : MacroPlayer (simple/répétition/bascule), SendInput / uinput / CGEvent, premier plan événementiel (WinEventHook / X11 / NSWorkspace)
 
