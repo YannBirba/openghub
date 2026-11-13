@@ -83,13 +83,19 @@ impl ForegroundWatcher for ManualForegroundWatcher {
     }
 }
 
-/// The watcher of the current platform: Win32 on Windows, no-op elsewhere.
+/// The pollable watcher of the current platform: Win32 on Windows,
+/// NSWorkspace on macOS, no-op elsewhere (Linux uses X11 events through
+/// [`watch_foreground`]).
 pub fn platform_watcher() -> Box<dyn ForegroundWatcher> {
     #[cfg(windows)]
     {
         Box::new(crate::windows::WindowsForegroundWatcher::new())
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        Box::new(crate::macos::MacForegroundWatcher::new())
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         Box::new(NoopForegroundWatcher)
     }
@@ -182,6 +188,125 @@ impl std::fmt::Debug for ForegroundPoller {
         f.debug_struct("ForegroundPoller")
             .field("running", &self.is_running())
             .finish()
+    }
+}
+
+/// Polling period of the fallback used where no foreground notification
+/// exists (macOS without a run loop on the agent's main thread).
+pub const FALLBACK_POLL_INTERVAL: Duration = Duration::from_secs(1);
+
+/// Callback receiving foreground changes.
+pub type ForegroundCallback = Box<dyn FnMut(Option<ForegroundProcess>) + Send>;
+
+enum MonitorKind {
+    /// Platform notification thread; `stop` wakes it up.
+    #[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+    Thread {
+        stop: Box<dyn FnMut() + Send>,
+        thread: Option<JoinHandle<()>>,
+    },
+    /// Polling fallback.
+    Poller(#[allow(dead_code)] ForegroundPoller),
+    /// Nothing to watch on this system.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    Idle,
+}
+
+/// A running foreground watch started by [`watch_foreground`]. Dropping it
+/// stops the watch.
+pub struct ForegroundMonitor {
+    kind: MonitorKind,
+}
+
+impl ForegroundMonitor {
+    #[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+    pub(crate) fn thread(stop: Box<dyn FnMut() + Send>, thread: JoinHandle<()>) -> Self {
+        Self {
+            kind: MonitorKind::Thread {
+                stop,
+                thread: Some(thread),
+            },
+        }
+    }
+
+    /// Short description of the mechanism in use (`event`, `polling`,
+    /// `none`).
+    pub fn mechanism(&self) -> &'static str {
+        match self.kind {
+            MonitorKind::Thread { .. } => "event",
+            MonitorKind::Poller(_) => "polling",
+            MonitorKind::Idle => "none",
+        }
+    }
+}
+
+impl Drop for ForegroundMonitor {
+    fn drop(&mut self) {
+        if let MonitorKind::Thread { stop, thread } = &mut self.kind {
+            stop();
+            if let Some(t) = thread.take() {
+                if t.join().is_err() {
+                    tracing::warn!("foreground thread panicked");
+                }
+            }
+        }
+    }
+}
+
+impl std::fmt::Debug for ForegroundMonitor {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ForegroundMonitor")
+            .field("mechanism", &self.mechanism())
+            .finish()
+    }
+}
+
+/// Watches the foreground application with the cheapest mechanism of the
+/// platform and calls `on_change` on every change (and once at start):
+///
+/// * Windows: `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)` on a dedicated
+///   message-loop thread (no polling);
+/// * Linux: X11 `_NET_ACTIVE_WINDOW` property notifications when `DISPLAY`
+///   is set (XWayland included); without X11 there is no portable way to
+///   know the focused application and the watch reports nothing;
+/// * macOS: `NSWorkspace.frontmostApplication` polled every second
+///   ([`FALLBACK_POLL_INTERVAL`]).
+pub fn watch_foreground<F>(on_change: F) -> std::io::Result<ForegroundMonitor>
+where
+    F: FnMut(Option<ForegroundProcess>) + Send + 'static,
+{
+    #[allow(unused_mut)]
+    let mut on_change: ForegroundCallback = Box::new(on_change);
+    #[cfg(windows)]
+    {
+        return crate::windows::watch(on_change);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        if std::env::var_os("DISPLAY").is_some() {
+            match crate::linux::watch_x11(on_change) {
+                Ok(m) => return Ok(m),
+                Err((e, cb)) => {
+                    tracing::warn!("X11 foreground watching unavailable: {e}");
+                    on_change = cb;
+                }
+            }
+        }
+        on_change(None);
+        return Ok(ForegroundMonitor {
+            kind: MonitorKind::Idle,
+        });
+    }
+    #[allow(unreachable_code)]
+    {
+        let watcher = platform_watcher();
+        Ok(ForegroundMonitor {
+            kind: MonitorKind::Poller(ForegroundPoller::spawn(
+                watcher,
+                FALLBACK_POLL_INTERVAL,
+                on_change,
+            )?),
+        })
     }
 }
 

@@ -191,13 +191,28 @@ impl InputSynth for RecordingSynth {
 }
 
 /// The injector of the current platform: `SendInput` on Windows,
-/// [`NullSynth`] elsewhere.
+/// `CGEventPost` on macOS, uinput on Linux — or [`NullSynth`] when the OS
+/// refuses (no `/dev/uinput` access, unsupported OS).
 pub fn platform_synth() -> Box<dyn InputSynth> {
     #[cfg(windows)]
     {
         Box::new(crate::windows::SendInputSynth::new())
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        Box::new(crate::macos::CgEventSynth::new())
+    }
+    #[cfg(target_os = "linux")]
+    {
+        match crate::linux::UinputSynth::open() {
+            Ok(s) => Box::new(s),
+            Err(e) => {
+                tracing::warn!("uinput unavailable ({e}): macros will not produce input");
+                Box::new(NullSynth)
+            }
+        }
+    }
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     {
         Box::new(NullSynth)
     }

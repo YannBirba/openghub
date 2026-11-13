@@ -11,6 +11,14 @@ ogh-model.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+x11rb = { version = "0.13", default-features = false }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+objc2 = "0.6"
+
 [target.'cfg(windows)'.dependencies]
 # Raw Win32 bindings from the windows-rs project (no C toolchain needed).
 windows-sys = { version = "0.61", features = [
@@ -18,6 +26,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_Threading",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Accessibility",
 ] }
 
 [dev-dependencies]

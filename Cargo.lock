@@ -4479,6 +4479,17 @@ dependencies = [
 [[package]]
 name = "ogh-conformance"
 version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "glob",
+ "ogh-protocol",
+ "pico-args",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "toml 0.8.23",
+ "tungstenite",
+]
 
 [[package]]
 name = "ogh-hid"
@@ -4496,11 +4507,14 @@ dependencies = [
 name = "ogh-input"
 version = "0.1.0"
 dependencies = [
+ "libc",
+ "objc2 0.6.5",
  "ogh-model",
  "serde_json",
  "thiserror 2.0.21",
  "tracing",
  "windows-sys 0.61.2",
+ "x11rb",
 ]
 
 [[package]]

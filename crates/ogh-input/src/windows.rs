@@ -190,3 +190,118 @@ impl ForegroundWatcher for WindowsForegroundWatcher {
         image_path(pid).map(|exe_path| ForegroundProcess { pid, exe_path })
     }
 }
+
+// ------------------------------------------------------------ foreground hook
+
+mod hook {
+    use std::cell::RefCell;
+
+    use windows_sys::Win32::Foundation::HWND;
+    use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+    use windows_sys::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, GetMessageW, GetWindowThreadProcessId, PostThreadMessageW,
+        EVENT_SYSTEM_FOREGROUND, MSG, WINEVENT_OUTOFCONTEXT, WM_QUIT,
+    };
+
+    use crate::foreground::{ForegroundCallback, ForegroundMonitor, ForegroundProcess};
+
+    struct State {
+        callback: ForegroundCallback,
+        last: Option<Option<ForegroundProcess>>,
+    }
+
+    thread_local! {
+        static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
+    }
+
+    fn process_of(hwnd: HWND) -> Option<ForegroundProcess> {
+        if hwnd.is_null() {
+            return None;
+        }
+        let mut pid = 0u32;
+        // SAFETY: `pid` is a valid out pointer.
+        unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
+        if pid == 0 {
+            return None;
+        }
+        super::image_path(pid).map(|exe_path| ForegroundProcess { pid, exe_path })
+    }
+
+    fn report(hwnd: HWND) {
+        let now = process_of(hwnd);
+        STATE.with(|s| {
+            if let Some(state) = s.borrow_mut().as_mut() {
+                if state.last.as_ref() != Some(&now) {
+                    state.last = Some(now.clone());
+                    (state.callback)(now);
+                }
+            }
+        });
+    }
+
+    unsafe extern "system" fn on_event(
+        _hook: HWINEVENTHOOK,
+        _event: u32,
+        hwnd: HWND,
+        _id_object: i32,
+        _id_child: i32,
+        _thread: u32,
+        _time: u32,
+    ) {
+        report(hwnd);
+    }
+
+    pub fn watch(callback: ForegroundCallback) -> std::io::Result<ForegroundMonitor> {
+        let (tx, rx) = std::sync::mpsc::channel::<u32>();
+        let thread = std::thread::Builder::new()
+            .name("ogh-foreground".into())
+            .stack_size(128 * 1024)
+            .spawn(move || {
+                STATE.with(|s| {
+                    *s.borrow_mut() = Some(State {
+                        callback,
+                        last: None,
+                    })
+                });
+                // SAFETY: plain Win32 calls; the hook is removed before the
+                // thread exits and the callback only runs on this thread
+                // (out-of-context hooks are delivered through its message
+                // loop).
+                unsafe {
+                    let hook = SetWinEventHook(
+                        EVENT_SYSTEM_FOREGROUND,
+                        EVENT_SYSTEM_FOREGROUND,
+                        std::ptr::null_mut(),
+                        Some(on_event),
+                        0,
+                        0,
+                        WINEVENT_OUTOFCONTEXT,
+                    );
+                    // The thread now has a message queue: WM_QUIT can be posted.
+                    let _ = tx.send(GetCurrentThreadId());
+                    report(GetForegroundWindow());
+                    if hook.is_null() {
+                        tracing::warn!("SetWinEventHook failed: no automatic profile switching");
+                    }
+                    let mut msg: MSG = std::mem::zeroed();
+                    while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {}
+                    if !hook.is_null() {
+                        UnhookWinEvent(hook);
+                    }
+                }
+            })?;
+        let tid = rx
+            .recv()
+            .map_err(|_| std::io::Error::other("foreground thread died"))?;
+        let stop = Box::new(move || {
+            // SAFETY: posting WM_QUIT to our own message-loop thread.
+            unsafe {
+                PostThreadMessageW(tid, WM_QUIT, 0, 0);
+            }
+        });
+        Ok(ForegroundMonitor::thread(stop, thread))
+    }
+}
+
+pub(crate) use hook::watch;
