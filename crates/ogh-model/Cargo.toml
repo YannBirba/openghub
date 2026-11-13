@@ -1,0 +1,9 @@
+[package]
+name = "ogh-model"
+description = "Domain model: applications, profiles, assignments, cards, devices, business rules"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]

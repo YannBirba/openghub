@@ -1,0 +1,9 @@
+[package]
+name = "ogh-store"
+description = "SQLite persistence and G HUB settings.db import/export"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]

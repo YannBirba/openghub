@@ -1,0 +1,9 @@
+[package]
+name = "ogh-agent"
+description = "Agent service: API router, subscriptions, profile engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]

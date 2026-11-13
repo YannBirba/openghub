@@ -1,0 +1,9 @@
+[package]
+name = "ogh-ui"
+description = "Open G HUB desktop UI (GPUI + gpui-kit)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]

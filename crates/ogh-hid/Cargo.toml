@@ -1,0 +1,9 @@
+[package]
+name = "ogh-hid"
+description = "Device drivers: HID++ 1.0/2.0 transport, features, simulated devices"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
