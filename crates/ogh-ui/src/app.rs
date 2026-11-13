@@ -192,6 +192,16 @@ pub struct OpenGHubApp {
     pub macro_inputs: Option<crate::views::macro_editor::MacroInputs>,
     pub confirm: Option<Confirm>,
     pub link: crate::views::connection::AgentLink,
+    /// Live agent connection (`None` while connecting or disconnected).
+    pub agent: Option<crate::agent_link::AgentClient>,
+    /// Bundled device illustrations / geometry, matched to agent devices.
+    pub templates: Vec<crate::mock::Device>,
+    /// Device configs as last written to (or read from) the agent.
+    pub pushed_configs: HashMap<(String, String), crate::mock::DeviceConfig>,
+    /// Settings card id per (profile, slot).
+    pub cards_by_slot: HashMap<(String, String), String>,
+    pub refresh_pending: bool,
+    pub config_push_pending: bool,
     pub focus: FocusHandle,
     pub subscriptions: Vec<Subscription>,
 }
@@ -232,12 +242,22 @@ impl OpenGHubApp {
             macro_inputs: None,
             confirm: None,
             link: crate::views::connection::AgentLink { connected: true, ..Default::default() },
+            agent: None,
+            templates: Vec::new(),
+            pushed_configs: HashMap::new(),
+            cards_by_slot: HashMap::new(),
+            refresh_pending: false,
+            config_push_pending: false,
             focus: cx.focus_handle(),
             subscriptions,
         };
         window.focus(&app.focus, cx);
+        app.templates = app.store.devices.clone();
         if std::env::var("OGH_DEMO_DISCONNECTED").is_ok_and(|v| v != "0") {
+            app.link.simulate_outage = true;
             app.agent_disconnected(cx);
+        } else if std::env::var("OGH_NO_AGENT").is_err() {
+            app.start_agent(cx);
         }
         let greetings: Vec<(SharedString, NoticeKind)> = app
             .store
@@ -455,6 +475,7 @@ impl OpenGHubApp {
 
     pub fn activate_profile(&mut self, profile_id: String, cx: &mut Context<Self>) {
         self.store.set_active_profile(&profile_id);
+        self.agent_call(ogh_protocol::Verb::Set, "/profile/active", serde_json::json!({ "id": profile_id }), cx);
         self.profile_menu_open = false;
         if let Some(name) = self.store.active_profile().map(|p| t(&p.name)) {
             self.push_toast(
@@ -501,12 +522,19 @@ impl OpenGHubApp {
                     .map(|p| t(&p.name))
                     .unwrap_or_default();
                 if self.store.delete_profile(&id) {
+                    self.agent_call(ogh_protocol::Verb::Remove, "/profile", serde_json::json!({ "id": id }), cx);
                     self.push_toast(t_args("OGH_PROFILE_DELETED", &[("NAME", &name)]), NoticeKind::Info, cx);
                 }
             }
             ConfirmAction::DeleteApplication(id) => {
                 let name = self.store.application(&id).map(|a| t(&a.name)).unwrap_or_default();
                 if self.store.delete_application(&id) {
+                    self.agent_call(
+                        ogh_protocol::Verb::Remove,
+                        "/application",
+                        serde_json::json!({ "applicationId": id }),
+                        cx,
+                    );
                     self.apps.selected = crate::mock::DESKTOP_APP.into();
                     self.push_toast(t_args("OGH_APPLICATION_REMOVED", &[("NAME", &name)]), NoticeKind::Info, cx);
                 }
@@ -792,6 +820,7 @@ fn cx_easing_enter(cx: &App) -> gpui_kit::base::Easing {
 impl Render for OpenGHubApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Page transitions: the leaving page keeps rendering until it faded out.
+        self.sync_configs(cx);
         let route = self.route.clone();
         let seq = self.route_seq;
         let current = self.page(&route, seq, true, window, cx);

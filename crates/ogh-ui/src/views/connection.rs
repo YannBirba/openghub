@@ -10,7 +10,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use crate::app::{NoticeKind, OpenGHubApp};
+use crate::app::OpenGHubApp;
 use crate::i18n::{t, t_args};
 use crate::theme::{color, radius, space, text_size};
 use crate::widgets::{ButtonKind, button, icon};
@@ -29,6 +29,10 @@ pub struct AgentLink {
     /// Seconds until the next automatic attempt.
     pub countdown: u64,
     pub reconnecting: bool,
+    /// At least one successful connection happened (for the toast).
+    pub ever_connected: bool,
+    /// `OGH_DEMO_DISCONNECTED`: automatic attempts fail on purpose.
+    pub simulate_outage: bool,
     /// Bumped on every state change so stale timers stop.
     pub generation: u64,
 }
@@ -72,28 +76,48 @@ impl OpenGHubApp {
         .detach();
     }
 
-    /// One reconnection attempt. The simulated agent only answers manual
-    /// retries, so the automatic back-off stays visible in the demo.
+    /// One reconnection attempt: reconnects to (or restarts) the agent
+    /// process, or starts one in-process as a last resort. With
+    /// `OGH_DEMO_DISCONNECTED`, automatic attempts fail on purpose so the
+    /// back-off stays visible; "retry now" connects for real.
     pub fn try_reconnect(&mut self, manual: bool, cx: &mut Context<Self>) {
         if self.link.connected || self.link.reconnecting {
             return;
         }
         self.link.reconnecting = true;
         let generation = self.link.generation;
+        let simulate_failure = self.link.simulate_outage && !manual;
+        let was_ws = self.link.ever_connected && !self.link.simulate_outage;
         cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(Duration::from_millis(1200)).await;
+            let started = std::time::Instant::now();
+            let res = if simulate_failure {
+                Err("simulated outage".to_string())
+            } else if was_ws {
+                cx.background_spawn(async { crate::agent_link::AgentClient::reconnect_ws() }).await
+            } else {
+                cx.background_spawn(async { crate::agent_link::AgentClient::connect() }).await
+            };
+            // Keep the spinner visible long enough to be read.
+            let min = Duration::from_millis(600);
+            if let Some(rest) = min.checked_sub(started.elapsed()) {
+                cx.background_executor().timer(rest).await;
+            }
             let _ = this.update(cx, |this, cx| {
                 if this.link.generation != generation {
                     return;
                 }
                 this.link.reconnecting = false;
-                if manual {
-                    this.link.connected = true;
-                    this.link.generation += 1;
-                    this.push_toast(t("OGH_AGENT_RECONNECTED"), NoticeKind::Success, cx);
-                } else {
-                    this.link.attempt += 1;
-                    this.link.countdown = backoff(this.link.attempt);
+                match res {
+                    Ok(client) => {
+                        this.link.simulate_outage = false;
+                        this.link.ever_connected = true;
+                        this.on_agent_connected(client, cx);
+                    }
+                    Err(e) => {
+                        tracing::debug!("reconnect failed: {e}");
+                        this.link.attempt += 1;
+                        this.link.countdown = backoff(this.link.attempt);
+                    }
                 }
                 cx.notify();
             });

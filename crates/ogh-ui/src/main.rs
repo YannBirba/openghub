@@ -1,5 +1,7 @@
 //! Open G HUB desktop UI (GPUI + gpui-kit).
 
+mod agent_link;
+mod agent_sync;
 mod app;
 mod assets;
 mod fonts;

@@ -52,13 +52,29 @@ fn category_icon(c: CardCategory) -> IconName {
 }
 
 impl OpenGHubApp {
+    /// `SET /assignment` on the active profile (empty card = default).
+    /// Macros are still local-only, so their assignments are not sent.
+    pub fn push_assignment(&mut self, slot_id: String, card_id: String, cx: &mut Context<Self>) {
+        if self.store.macros.iter().any(|m| m.id == card_id) {
+            return;
+        }
+        let profile = self.store.active_profile.clone();
+        self.agent_call(
+            ogh_protocol::Verb::Set,
+            "/assignment",
+            serde_json::json!({ "profileId": profile, "slotId": slot_id, "cardId": card_id }),
+            cx,
+        );
+    }
+
     /// Assigns `card_id` to `slot` of `device_id` on the panel's current layer.
     pub fn assign_card(&mut self, device_id: &str, slot: &'static str, card_id: String, cx: &mut Context<Self>) {
         let layer = self.device_ui(device_id).map(|u| u.layer).unwrap_or_default();
         let Some(slot_id) = self.store.device(device_id).map(|d| d.slot_id_in(slot, layer)) else {
             return;
         };
-        self.store.assign(slot_id, card_id);
+        self.store.assign(slot_id.clone(), card_id.clone());
+        self.push_assignment(slot_id, card_id, cx);
         if let Some(ui) = self.device_ui_mut(device_id) {
             ui.selected_slot = Some(slot);
         }
@@ -194,6 +210,7 @@ impl OpenGHubApp {
                                         .on_click(cx.listener(move |this, _, _, cx| {
                                             if let Some(slot) = &restore_slot {
                                                 this.store.unassign(slot);
+                                                this.push_assignment(slot.clone(), String::new(), cx);
                                             }
                                             cx.notify();
                                         }))

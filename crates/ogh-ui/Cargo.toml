@@ -8,6 +8,14 @@ license.workspace = true
 
 [dependencies]
 gpui-kit = "0.9.1"
+serde = { workspace = true }
 serde_json = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+ogh-agent = { workspace = true }
+ogh-protocol = { workspace = true }
+ogh-model = { workspace = true }
+# WebSocket client to an agent running in its own process.
+tokio = { version = "1", features = ["rt", "sync", "net", "time", "macros"] }
+tokio-tungstenite = "0.30"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }

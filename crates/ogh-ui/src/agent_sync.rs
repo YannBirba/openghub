@@ -1,0 +1,750 @@
+//! Agent ⇄ view-model synchronisation.
+//!
+//! * **Read**: a [`Snapshot`] of the agent's collections (devices, mouse
+//!   capabilities, applications, profiles, active / persistent profile and
+//!   the settings cards they use) is fetched in the background, then mapped
+//!   onto the view-model types the screens already render ([`apply`]).
+//!   Broadcasts (`/devices/state/changed`, `/profiles/update`,
+//!   `/applications`, `/profile/active`) trigger a coalesced refresh.
+//! * **Write**: user actions are applied optimistically to the view-model
+//!   and sent to the agent (`SET /profile/active`, `/profile`,
+//!   `/application`, `/assignment`, `/profile/persistent`, settings cards);
+//!   a failure shows a notification and reloads the agent's truth.
+//!
+//! Features the agent does not implement yet stay local: macros, camera,
+//! lighting palettes / sync, the demo devices it does not simulate.
+
+use std::collections::{HashMap, HashSet};
+use std::sync::{LazyLock, Mutex};
+use std::time::Duration;
+
+use gpui_kit::*;
+use ogh_model::{Application as AgentApp, Card as AgentCard, DeviceInfo, DeviceInfoList, MouseInfo, Profile as AgentProfile};
+use ogh_protocol::{Response, Verb};
+use serde_json::{Value, json};
+
+use crate::agent_link::{AgentClient, LinkKind};
+use crate::app::{NoticeKind, OpenGHubApp};
+use crate::i18n::t_args;
+use crate::lighting::Hsl;
+use crate::mock::{
+    Application, Assignment, Capabilities, ConnectionType, Device, DeviceConfig, DeviceType, DpiCaps, Effect, Profile,
+    ZoneLighting, ZoneSpot, ZoneType,
+};
+
+/// Interns strings the view-model keeps as `&'static str` (model ids, slot
+/// prefixes): a handful per device model, never released.
+fn intern(s: &str) -> &'static str {
+    static POOL: LazyLock<Mutex<HashSet<&'static str>>> = LazyLock::new(Default::default);
+    let Ok(mut pool) = POOL.lock() else {
+        return "";
+    };
+    if let Some(found) = pool.get(s) {
+        return found;
+    }
+    let leaked: &'static str = Box::leak(s.to_owned().into_boxed_str());
+    pool.insert(leaked);
+    leaked
+}
+
+/// Everything the UI reads from the agent in one refresh.
+#[derive(Default, Debug)]
+pub struct Snapshot {
+    pub devices: Vec<DeviceInfo>,
+    pub mouse: HashMap<String, MouseInfo>,
+    pub applications: Vec<AgentApp>,
+    pub profiles: Vec<AgentProfile>,
+    pub active: String,
+    pub persistent: String,
+    pub cards: Vec<AgentCard>,
+}
+
+fn payload<T: serde::de::DeserializeOwned>(r: &Response) -> Option<T> {
+    if !r.code().is_success() {
+        return None;
+    }
+    r.payload.as_ref()?.unpack().ok()
+}
+
+/// Fetches a snapshot (blocking, background executor).
+pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
+    let devices: DeviceInfoList = payload(&client.get("/devices/list")).ok_or("GET /devices/list failed")?;
+    let mut mouse = HashMap::new();
+    for d in &devices.device_infos {
+        if d.device_type == "MOUSE" {
+            if let Some(info) = payload::<MouseInfo>(&client.get(&format!("/mouse/{}/info", d.id))) {
+                mouse.insert(d.id.clone(), info);
+            }
+        }
+    }
+    #[derive(serde::Deserialize, Default)]
+    #[serde(default)]
+    struct Apps {
+        applications: Vec<AgentApp>,
+    }
+    #[derive(serde::Deserialize, Default)]
+    #[serde(default)]
+    struct Profiles {
+        profiles: Vec<AgentProfile>,
+    }
+    #[derive(serde::Deserialize, Default)]
+    #[serde(default)]
+    struct Id {
+        id: String,
+    }
+    #[derive(serde::Deserialize, Default)]
+    #[serde(default)]
+    struct Cards {
+        cards: Vec<AgentCard>,
+    }
+    let applications = payload::<Apps>(&client.get("/applications")).unwrap_or_default().applications;
+    let profiles = payload::<Profiles>(&client.get("/profiles")).unwrap_or_default().profiles;
+    let active = payload::<Id>(&client.get("/profile/active")).unwrap_or_default().id;
+    let persistent = payload::<Id>(&client.get("/profile/persistent")).unwrap_or_default().id;
+    // Only settings cards matter here; built-in command cards are local.
+    let cards = payload::<Cards>(&client.request(Verb::Get, "/cards", Some(json!({}))))
+        .unwrap_or_default()
+        .cards
+        .into_iter()
+        .filter(|c| c.mouse_settings.is_some() || c.firmware_lighting_settings.is_some())
+        .collect();
+    Ok(Snapshot { devices: devices.device_infos, mouse, applications, profiles, active, persistent, cards })
+}
+
+fn device_type(s: &str) -> DeviceType {
+    match s {
+        "KEYBOARD" => DeviceType::Keyboard,
+        "HEADSET" | "SPEAKER" | "MICROPHONE" => DeviceType::Headset,
+        "CAMERA" => DeviceType::Camera,
+        _ => DeviceType::Mouse,
+    }
+}
+
+fn connection(s: &str) -> ConnectionType {
+    match s {
+        "LIGHTSPEED" | "WIRELESS" | "RECEIVER" => ConnectionType::Lightspeed,
+        "BLUETOOTH" => ConnectionType::Bluetooth,
+        _ => ConnectionType::Usb,
+    }
+}
+
+fn zone_type(s: &str) -> Option<ZoneType> {
+    match s {
+        "ZONE_PRIMARY" => Some(ZoneType::Primary),
+        "ZONE_BRANDING" | "ZONE_LOGO" => Some(ZoneType::Branding),
+        _ => None,
+    }
+}
+
+/// Maps one agent device onto the view-model. Illustration geometry
+/// (hotspots, LED areas) comes from the matching template by model, else by
+/// device family; only buttons the agent exposes as slots are kept.
+pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Device]) -> Device {
+    let kind = device_type(&info.device_type);
+    let model = if info.device_model.is_empty() { &info.device_base_model } else { &info.device_model };
+    let template = templates
+        .iter()
+        .find(|t| t.model_id == model.as_str())
+        .or_else(|| templates.iter().find(|t| t.device_type == kind));
+    let prefix = intern(&info.slot_prefix);
+    let has_slot = |slot: &str| info.slots.contains_key(&format!("{prefix}_{slot}_m1"));
+    let hotspots = template
+        .map(|t| t.hotspots.iter().filter(|h| has_slot(h.slot)).cloned().collect())
+        .unwrap_or_default();
+    let caps = &info.capabilities;
+    let lighting_zones = caps
+        .lighting_support
+        .as_ref()
+        .map(|ls| {
+            ls.zones
+                .iter()
+                .filter_map(|z| zone_type(&z.zone_type))
+                .enumerate()
+                .map(|(i, zone)| {
+                    template
+                        .and_then(|t| t.capabilities.lighting_zones.iter().find(|s| s.zone == zone).cloned())
+                        .unwrap_or(ZoneSpot { zone, center: (0.5, 0.3 + 0.3 * i as f32), size: (0.2, 0.08) })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let dpi = mouse.map(|m| DpiCaps {
+        min: m.dpi_info.range.min,
+        max: m.dpi_info.range.max,
+        step: m.dpi_info.range.steps.max(1),
+        default_dpi: m.dpi_info.default_dpi,
+        report_rates: {
+            let mut r = m.report_rates.rates.clone();
+            r.sort_unstable();
+            r
+        },
+        max_levels: if m.dpi_info.range.max_levels == 0 { 5 } else { m.dpi_info.range.max_levels as usize },
+    });
+    let onboard = caps
+        .onboard_profiles
+        .as_ref()
+        .filter(|o| o.supports_onboard_mode)
+        .map(|_| template.and_then(|t| t.capabilities.onboard_profiles).unwrap_or(1));
+    let firmware = info
+        .active_interfaces
+        .first()
+        .map(|i| i.firmware_version.as_str())
+        .filter(|v| !v.is_empty())
+        .unwrap_or(&info.firmware_name);
+    Device {
+        id: info.id.clone(),
+        pid: info.pid as u16,
+        model_id: intern(model),
+        display_name: if info.given_name.is_empty() { info.display_name.clone() } else { info.given_name.clone() },
+        device_type: kind,
+        connection: connection(&info.display_connection_type),
+        slot_prefix: prefix,
+        signature: info.device_signature.clone(),
+        firmware: intern(firmware),
+        battery: None,
+        charging: false,
+        capabilities: Capabilities {
+            dpi,
+            lighting_zones,
+            onboard_profiles: onboard,
+            assignments: !info.slots.is_empty() && kind != DeviceType::Camera,
+            mstates: info.mstate_count().min(u8::MAX as u32) as u8,
+            webcam: caps.webcam_support.is_some() || kind == DeviceType::Camera,
+            angle_snapping: caps.angle_snapping,
+            sleep_timer: false,
+        },
+        hotspots,
+        onboard_mode: info.onboard_mode,
+        onboard_active: 0,
+        angle_snapping: false,
+        sleep_minutes: 0,
+        simulated: info.active_interfaces.iter().any(|i| i.extra.get("path").and_then(Value::as_str).is_some_and(|p| p.starts_with("sim:"))),
+    }
+}
+
+pub fn map_application(a: &AgentApp) -> Application {
+    let path = a
+        .user_paths
+        .first()
+        .cloned()
+        .or_else(|| (!a.application_path.is_empty()).then(|| a.application_path.clone()));
+    Application { id: a.id().to_string(), name: a.name.clone(), is_custom: a.is_custom, exe_path: path }
+}
+
+pub fn map_profile(p: &AgentProfile) -> Profile {
+    Profile {
+        id: p.id.clone(),
+        name: p.name.clone(),
+        application_id: p.application_id.clone(),
+        active_for_application: p.active_for_application,
+        assignments: p
+            .assignments
+            .iter()
+            .map(|a| Assignment { slot_id: a.slot_id.clone(), card_id: a.card_id.clone() })
+            .collect(),
+    }
+}
+
+// ── lighting / mouse settings cards ─────────────────────────────────────
+
+fn hex_of(c: Hsl) -> String {
+    let rgb = hsla(c.h / 360.0, c.s, c.l, 1.0).to_rgb();
+    let to = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+    format!("#{:02x}{:02x}{:02x}", to(rgb.r), to(rgb.g), to(rgb.b))
+}
+
+fn hsl_of_hex(hex: &str) -> Option<Hsl> {
+    let [r, g, b] = ogh_model::color::parse_hex(hex)?;
+    let c: Hsla = Rgba { r: r as f32 / 255.0, g: g as f32 / 255.0, b: b as f32 / 255.0, a: 1.0 }.into();
+    Some(Hsl { h: c.h * 360.0, s: c.s, l: c.l })
+}
+
+fn zone_name(z: ZoneType) -> &'static str {
+    match z {
+        ZoneType::Primary => "ZONE_PRIMARY",
+        ZoneType::Branding => "ZONE_BRANDING",
+    }
+}
+
+/// `FIRMWARE_LIGHTING_SETTINGS` effects for the view-model zones.
+pub fn lighting_effects(zones: &[ZoneLighting]) -> Value {
+    let effects: Vec<Value> = zones
+        .iter()
+        .map(|z| {
+            let color = json!({ "hex": hex_of(Hsl { h: z.hue, s: z.sat, l: z.lum }) });
+            let zone = zone_name(z.zone);
+            match z.effect {
+                Effect::Off => json!({ "id": "OFF", "zoneType": zone }),
+                Effect::Fixed => json!({ "id": "FIXED", "zoneType": zone, "fixedParams": { "color": color } }),
+                Effect::Cycle => json!({
+                    "id": "CYCLE", "zoneType": zone,
+                    "cycleParams": { "periodInMs": z.period_ms, "intensity": z.brightness, "saturation": 100 }
+                }),
+                Effect::Breathing => json!({
+                    "id": "BREATHING", "zoneType": zone,
+                    "breathingParams": { "color": color, "periodInMs": z.period_ms, "intensity": z.brightness }
+                }),
+            }
+        })
+        .collect();
+    json!({ "effects": effects })
+}
+
+/// Reads zones back from a lighting card (unknown effects are skipped).
+pub fn zones_from_card(card: &AgentCard, base: &[ZoneLighting]) -> Vec<ZoneLighting> {
+    let Some(fls) = &card.firmware_lighting_settings else {
+        return base.to_vec();
+    };
+    let v = serde_json::to_value(fls).unwrap_or_default();
+    let effects = v.get("effects").and_then(Value::as_array).cloned().unwrap_or_default();
+    base.iter()
+        .map(|z| {
+            let mut z = z.clone();
+            let Some(e) = effects.iter().find(|e| e.get("zoneType").and_then(Value::as_str) == Some(zone_name(z.zone))) else {
+                return z;
+            };
+            let id = e.get("id").and_then(Value::as_str).unwrap_or("");
+            let params = ["fixedParams", "cycleParams", "breathingParams"].iter().find_map(|k| e.get(*k));
+            z.effect = match id {
+                "OFF" => Effect::Off,
+                "FIXED" => Effect::Fixed,
+                "CYCLE" => Effect::Cycle,
+                "BREATHING" => Effect::Breathing,
+                _ => return z,
+            };
+            if let Some(p) = params {
+                if let Some(c) = p.pointer("/color/hex").and_then(Value::as_str).and_then(hsl_of_hex) {
+                    z.hue = c.h.round();
+                    z.sat = c.s;
+                    z.lum = c.l;
+                }
+                if let Some(ms) = p.get("periodInMs").and_then(Value::as_u64) {
+                    z.period_ms = ms as u32;
+                }
+                if let Some(i) = p.get("intensity").and_then(Value::as_u64) {
+                    z.brightness = i.clamp(1, 100) as u8;
+                }
+            }
+            z
+        })
+        .collect()
+}
+
+/// Applies a snapshot to the store. `templates` are the bundled device
+/// illustrations; `extras` (demo mode) are simulated devices the agent does
+/// not provide. Returns the device configs read from the agent's cards.
+pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
+    let templates = app.templates.clone();
+    let mut devices: Vec<Device> = snap
+        .devices
+        .iter()
+        .map(|d| map_device(d, snap.mouse.get(&d.id), &templates))
+        .collect();
+    if app.agent.as_ref().is_some_and(|a| a.kind == LinkKind::Demo) {
+        for t in &templates {
+            if !devices.iter().any(|d| d.id == t.id || d.model_id == t.model_id) {
+                let mut extra = t.clone();
+                extra.simulated = true;
+                devices.push(extra);
+            }
+        }
+    }
+    let store = &mut app.store;
+    store.devices = devices;
+    if !snap.applications.is_empty() {
+        // Locally created macros stay attached to applications that survive.
+        store.applications = snap.applications.iter().map(map_application).collect();
+        store.profiles = snap.profiles.iter().map(map_profile).collect();
+    }
+    if !snap.active.is_empty() {
+        store.active_profile = snap.active.clone();
+    }
+    store.persistent_profile = (!snap.persistent.is_empty()).then(|| snap.persistent.clone());
+
+    // Settings cards assigned in the active profile → device configs.
+    let active = store.active_profile.clone();
+    let assignments: HashMap<String, String> = store
+        .profiles
+        .iter()
+        .find(|p| p.id == active)
+        .map(|p| p.assignments.iter().map(|a| (a.slot_id.clone(), a.card_id.clone())).collect())
+        .unwrap_or_default();
+    let device_ids: Vec<String> = store.devices.iter().map(|d| d.id.clone()).collect();
+    for id in device_ids {
+        let Some(device) = store.device(&id).cloned() else { continue };
+        let ms_slot = ogh_model::SlotId::mouse_settings(device.slot_prefix).to_string();
+        let light_slot = ogh_model::SlotId::firmware_lighting(device.slot_prefix).to_string();
+        let ms_card = assignments.get(&ms_slot).and_then(|c| snap.cards.iter().find(|x| &x.id == c));
+        let light_card = assignments.get(&light_slot).and_then(|c| snap.cards.iter().find(|x| &x.id == c));
+        let Some(config) = store.config_mut(&id) else { continue };
+        if let (Some(ms), Some(mouse)) = (ms_card.and_then(|c| c.mouse_settings.as_ref()), config.mouse.as_mut()) {
+            let levels: Vec<u32> = ms.dpi_table.levels.iter().copied().filter(|v| *v > 0).collect();
+            if !levels.is_empty() {
+                mouse.default_index = levels.iter().position(|v| *v == ms.dpi_table.default_dpi).unwrap_or(0);
+                mouse.dpi_levels = levels;
+            }
+            if ms.dpi_table.shift_dpi > 0 {
+                mouse.shift_dpi = ms.dpi_table.shift_dpi;
+            }
+            if ms.report_rate.value > 0 {
+                mouse.report_rate = ms.report_rate.value;
+            }
+            if let Some(c) = ms_card {
+                app.cards_by_slot.insert((active.clone(), ms_slot.clone()), c.id.clone());
+            }
+        }
+        if let Some(card) = light_card {
+            config.lighting = zones_from_card(card, &config.lighting);
+            app.cards_by_slot.insert((active.clone(), light_slot.clone()), card.id.clone());
+        }
+        let snapshot = config.clone();
+        app.pushed_configs.insert((active.clone(), id.clone()), snapshot);
+    }
+}
+
+impl OpenGHubApp {
+    /// Connects to the agent in the background (never blocks the first frame).
+    pub fn start_agent(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| {
+            let res = cx.background_spawn(async { AgentClient::connect() }).await;
+            let _ = this.update(cx, |this, cx| match res {
+                Ok(client) => this.on_agent_connected(client, cx),
+                Err(e) => {
+                    tracing::warn!("agent unavailable: {e}");
+                    this.agent_disconnected(cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    pub fn on_agent_connected(&mut self, client: AgentClient, cx: &mut Context<Self>) {
+        tracing::debug!(kind = ?client.kind, "agent connected");
+        let was_down = !self.link.connected;
+        self.agent = Some(client.clone());
+        self.link.connected = true;
+        self.link.reconnecting = false;
+        self.link.generation += 1;
+        if was_down && self.link.ever_connected {
+            self.push_toast(crate::i18n::t("OGH_AGENT_RECONNECTED"), NoticeKind::Success, cx);
+        }
+        self.link.ever_connected = true;
+        self.refresh_from_agent(cx);
+        for path in ["/devices/state/changed", "/profiles/update", "/applications", "/profile/active"] {
+            let client = client.clone();
+            cx.spawn(async move |this, cx| {
+                let rx = cx.background_spawn(async move { client.subscribe(path) }).await;
+                let Some(mut rx) = rx else { return };
+                while rx.recv().await.is_some() {
+                    if this.update(cx, |this, cx| this.refresh_from_agent(cx)).is_err() {
+                        break;
+                    }
+                }
+            })
+            .detach();
+        }
+        if let Some(closed) = client.closed() {
+            cx.spawn(async move |this, cx| {
+                let _ = closed.await;
+                let _ = this.update(cx, |this, cx| {
+                    this.agent = None;
+                    this.agent_disconnected(cx);
+                });
+            })
+            .detach();
+        }
+        cx.notify();
+    }
+
+    /// Coalesced reload of the agent's collections.
+    pub fn refresh_from_agent(&mut self, cx: &mut Context<Self>) {
+        if self.refresh_pending {
+            return;
+        }
+        let Some(client) = self.agent.clone() else { return };
+        self.refresh_pending = true;
+        cx.spawn(async move |this, cx| {
+            // Let bursts of broadcasts settle into one reload.
+            cx.background_executor().timer(Duration::from_millis(40)).await;
+            let snap = cx.background_spawn(async move { fetch(&client) }).await;
+            let _ = this.update(cx, |this, cx| {
+                this.refresh_pending = false;
+                match snap {
+                    Ok(snap) => {
+                        apply(this, snap);
+                        this.sync_device_ui();
+                    }
+                    Err(e) => tracing::warn!("agent refresh failed: {e}"),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Sends a write; on failure notifies and reloads the agent's state.
+    pub fn agent_call(&mut self, verb: Verb, path: impl Into<String>, payload: Value, cx: &mut Context<Self>) {
+        let Some(client) = self.agent.clone() else { return };
+        let path = path.into();
+        cx.spawn(async move |this, cx| {
+            let p = path.clone();
+            let resp = cx.background_spawn(async move { client.request(verb, &p, Some(payload)) }).await;
+            if !resp.code().is_success() {
+                let what = resp.result.as_ref().map(|r| r.what.clone()).unwrap_or_default();
+                tracing::warn!(%path, code = resp.code().as_str(), %what, "agent write refused");
+                let _ = this.update(cx, |this, cx| {
+                    this.push_toast(
+                        t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", resp.code().as_str())]),
+                        NoticeKind::Warning,
+                        cx,
+                    );
+                    this.refresh_from_agent(cx);
+                });
+            }
+        })
+        .detach();
+    }
+
+    /// Full profile JSON for `SET /profile`.
+    pub fn push_profile(&mut self, profile_id: &str, cx: &mut Context<Self>) {
+        let Some(p) = self.store.profiles.iter().find(|p| p.id == profile_id) else { return };
+        let body = json!({
+            "id": p.id,
+            "name": p.name,
+            "applicationId": p.application_id,
+            "activeForApplication": p.active_for_application,
+            "assignments": p.assignments.iter().map(|a| json!({"slotId": a.slot_id, "cardId": a.card_id})).collect::<Vec<_>>(),
+        });
+        self.agent_call(Verb::Set, "/profile", body, cx);
+    }
+
+    /// Writes changed device configs (DPI table, lighting) as settings cards
+    /// assigned in the active profile. Called after each render; debounced
+    /// and skipped while a slider is being dragged (commit on release).
+    pub fn sync_configs(&mut self, cx: &mut Context<Self>) {
+        if self.agent.is_none() || self.drag.is_some() || self.config_push_pending {
+            return;
+        }
+        let changed: Vec<((String, String), DeviceConfig)> = self
+            .store
+            .configs
+            .iter()
+            .filter(|(k, v)| k.0 == self.store.active_profile && self.pushed_configs.get(*k) != Some(*v))
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        if changed.is_empty() {
+            return;
+        }
+        self.config_push_pending = true;
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(Duration::from_millis(250)).await;
+            let _ = this.update(cx, |this, cx| {
+                this.config_push_pending = false;
+                for ((profile, device_id), config) in changed {
+                    this.push_config(&profile, &device_id, &config, cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn push_config(&mut self, profile: &str, device_id: &str, config: &DeviceConfig, cx: &mut Context<Self>) {
+        let Some(device) = self.store.device(device_id).cloned() else { return };
+        let Some(client) = self.agent.clone() else { return };
+        let previous = self.pushed_configs.insert((profile.to_string(), device_id.to_string()), config.clone());
+        let mut cards: Vec<(String, Value)> = Vec::new();
+        if let Some(mouse) = &config.mouse {
+            if previous.as_ref().and_then(|p| p.mouse.as_ref()) != Some(mouse) {
+                let default = mouse.dpi_levels.get(mouse.default_index).copied().unwrap_or(0);
+                let slot = ogh_model::SlotId::mouse_settings(device.slot_prefix).to_string();
+                cards.push((
+                    slot,
+                    json!({
+                        "name": "OGH_MOUSE_SETTINGS",
+                        "attribute": "MOUSE_SETTINGS",
+                        "profileId": profile,
+                        "mouseSettings": {
+                            "reportRate": { "value": mouse.report_rate },
+                            "dpiTable": { "levels": mouse.dpi_levels, "defaultDpi": default, "shiftDpi": mouse.shift_dpi, "activeDpi": default }
+                        }
+                    }),
+                ));
+            }
+        }
+        if !config.lighting.is_empty() && previous.as_ref().map(|p| &p.lighting) != Some(&config.lighting) {
+            let slot = ogh_model::SlotId::firmware_lighting(device.slot_prefix).to_string();
+            let mut card = json!({
+                "name": "OGH_LIGHTING",
+                "attribute": "FIRMWARE_LIGHTING_SETTINGS",
+                "profileId": profile,
+            });
+            card["firmwareLightingSettings"] = lighting_effects(&config.lighting);
+            cards.push((slot, card));
+        }
+        for (slot, mut card) in cards {
+            let key = (profile.to_string(), slot.clone());
+            if let Some(id) = self.cards_by_slot.get(&key) {
+                card["id"] = json!(id);
+            }
+            let client = client.clone();
+            let profile = profile.to_string();
+            cx.spawn(async move |this, cx| {
+                let res = cx
+                    .background_spawn(async move {
+                        let r = client.request(Verb::Set, "/card", Some(card));
+                        let id = r
+                            .payload
+                            .as_ref()
+                            .and_then(|p| p.fields.get("id"))
+                            .and_then(Value::as_str)
+                            .map(str::to_owned);
+                        let Some(id) = id.filter(|_| r.code().is_success()) else {
+                            return Err(r.code().as_str().to_string());
+                        };
+                        let a = client.request(
+                            Verb::Set,
+                            "/assignment",
+                            Some(json!({"profileId": profile, "slotId": slot, "cardId": id})),
+                        );
+                        if a.code().is_success() { Ok((slot, id)) } else { Err(a.code().as_str().to_string()) }
+                    })
+                    .await;
+                let _ = this.update(cx, |this, cx| match res {
+                    Ok((slot, id)) => {
+                        this.cards_by_slot.insert((key.0.clone(), slot), id);
+                    }
+                    Err(code) => {
+                        this.push_toast(t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", &code)]), NoticeKind::Warning, cx)
+                    }
+                });
+            })
+            .detach();
+        }
+    }
+
+    /// Drops per-device UI memory whose device vanished and clears a route
+    /// to a device that is gone.
+    fn sync_device_ui(&mut self) {
+        if let crate::app::Route::Device(id) = &self.route {
+            if self.store.device(id).is_none() {
+                self.route = crate::app::Route::Home;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{hsl_of_hex, lighting_effects, map_device, zones_from_card};
+    use crate::mock::{Effect, MockStore, ZoneLighting, ZoneType};
+
+    fn g502() -> ogh_model::DeviceInfo {
+        serde_json::from_value(serde_json::json!({
+            "id": "dev00000007", "pid": 49291, "deviceType": "MOUSE", "deviceModel": "g502_hero",
+            "displayName": "G502 HERO", "displayConnectionType": "USB", "slotPrefix": "g502hero",
+            "firmwareName": "U127", "onboardMode": false,
+            "activeInterfaces": [{"firmwareVersion": "27.3.16", "path": "sim:g502-hero"}],
+            "slots": {
+                "g502hero_g1_m1": {"id": "g502hero_g1_m1", "attribute": "MACRO_PLAYBACK", "defaultCard": "x"},
+                "g502hero_g4_m1": {"id": "g502hero_g4_m1", "attribute": "MACRO_PLAYBACK", "defaultCard": "x"}
+            },
+            "capabilities": {
+                "mstateSupport": {"count": 1},
+                "onboardProfiles": {"supportsOnboardMode": true},
+                "lightingSupport": {"zones": [{"zoneType": "ZONE_PRIMARY"}, {"zoneType": "ZONE_BRANDING"}]}
+            }
+        }))
+        .expect("device json")
+    }
+
+    #[test]
+    fn maps_agent_device_with_template_geometry() {
+        let templates = MockStore::new("en-US".into()).devices;
+        let mouse: ogh_model::MouseInfo = serde_json::from_value(serde_json::json!({
+            "dpiInfo": {"defaultDpi": 1000, "range": {"min": 100, "max": 25600, "steps": 50, "maxLevels": 0}},
+            "reportRates": {"rates": [1000, 500, 250, 125]}
+        }))
+        .expect("mouse json");
+        let d = map_device(&g502(), Some(&mouse), &templates);
+        assert_eq!(d.id, "dev00000007");
+        assert_eq!(d.model_id, "g502_hero");
+        assert_eq!(d.firmware, "27.3.16");
+        assert!(d.simulated);
+        let slots: Vec<_> = d.hotspots.iter().map(|h| h.slot).collect();
+        assert_eq!(slots, vec!["g1", "g4"], "only buttons the agent exposes");
+        let caps = d.capabilities.dpi.expect("dpi");
+        assert_eq!((caps.min, caps.max, caps.step, caps.max_levels), (100, 25600, 50, 5));
+        assert_eq!(caps.report_rates, vec![125, 250, 500, 1000]);
+        assert_eq!(d.capabilities.lighting_zones.len(), 2);
+        assert_eq!(d.capabilities.onboard_profiles, Some(5));
+    }
+
+    /// The payloads this UI writes are accepted by the real agent.
+    #[test]
+    fn agent_accepts_ui_writes() {
+        use crate::agent_link::AgentClient;
+        use ogh_protocol::Verb;
+        use serde_json::json;
+        let client = AgentClient::demo().expect("agent");
+        let snap = super::fetch(&client).expect("snapshot");
+        let dev = snap.devices.iter().find(|d| d.device_type == "MOUSE").expect("simulated G502");
+        let profile = snap.active.clone();
+        let ok = |r: ogh_protocol::Response| {
+            assert!(r.code().is_success(), "{:?}", r.result);
+            r
+        };
+        let card = ok(client.request(
+            Verb::Set,
+            "/card",
+            Some(json!({
+                "name": "OGH_MOUSE_SETTINGS", "attribute": "MOUSE_SETTINGS", "profileId": profile,
+                "mouseSettings": {"reportRate": {"value": 500},
+                    "dpiTable": {"levels": [400, 800, 1600], "defaultDpi": 800, "shiftDpi": 400, "activeDpi": 800}}
+            })),
+        ));
+        let card_id = card.payload.as_ref().and_then(|p| p.fields.get("id")).and_then(|v| v.as_str()).expect("id").to_string();
+        let slot = ogh_model::SlotId::mouse_settings(&dev.slot_prefix).to_string();
+        ok(client.request(Verb::Set, "/assignment", Some(json!({"profileId": profile, "slotId": slot, "cardId": card_id}))));
+        let zones = vec![ZoneLighting { zone: ZoneType::Primary, effect: Effect::Cycle, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 80 }];
+        let mut light = json!({"name": "OGH_LIGHTING", "attribute": "FIRMWARE_LIGHTING_SETTINGS", "profileId": profile});
+        light["firmwareLightingSettings"] = lighting_effects(&zones);
+        ok(client.request(Verb::Set, "/card", Some(light)));
+        ok(client.request(Verb::Set, "/assignment", Some(json!({"profileId": profile, "slotId": format!("{}_g4_m1", dev.slot_prefix), "cardId": crate::mock::builtin_card_id(3, 1)}))));
+        ok(client.request(Verb::Set, "/application", Some(json!({
+            "applicationId": "00000000-0000-4000-8000-0000000000aa", "databaseId": "00000000-0000-4000-8000-0000000000aa",
+            "name": "Tool", "isCustom": true, "isInstalled": true, "applicationPath": "C:\\tool.exe", "userPaths": ["C:\\tool.exe"]
+        }))));
+        ok(client.request(Verb::Set, "/profile", Some(json!({
+            "id": "00000000-0000-4000-8000-0000000000ab", "name": "Raid", "applicationId": "00000000-0000-4000-8000-0000000000aa",
+            "activeForApplication": false, "assignments": []
+        }))));
+        ok(client.request(Verb::Set, "/profile/active", Some(json!({"id": "00000000-0000-4000-8000-0000000000ab"}))));
+        let snap = super::fetch(&client).expect("snapshot");
+        assert_eq!(snap.active, "00000000-0000-4000-8000-0000000000ab");
+        assert!(snap.applications.iter().any(|a| a.name == "Tool"));
+        assert!(snap.cards.iter().any(|c| c.id == card_id));
+    }
+
+    #[test]
+    fn lighting_round_trip() {
+        let zones = vec![
+            ZoneLighting { zone: ZoneType::Primary, effect: Effect::Fixed, hue: 172.0, sat: 0.85, lum: 0.55, period_ms: 6000, brightness: 100 },
+            ZoneLighting { zone: ZoneType::Branding, effect: Effect::Breathing, hue: 20.0, sat: 0.9, lum: 0.5, period_ms: 4000, brightness: 60 },
+        ];
+        let card = ogh_model::Card {
+            firmware_lighting_settings: serde_json::from_value(lighting_effects(&zones)).ok(),
+            ..Default::default()
+        };
+        let mut base = zones.clone();
+        for z in &mut base {
+            z.effect = Effect::Off;
+        }
+        let back = zones_from_card(&card, &base);
+        assert_eq!(back[0].effect, Effect::Fixed);
+        assert!((back[0].hue - 172.0).abs() <= 1.0);
+        assert_eq!(back[1].effect, Effect::Breathing);
+        assert_eq!((back[1].period_ms, back[1].brightness), (4000, 60));
+        let white = hsl_of_hex("#ffffff").expect("hex");
+        assert!(white.l > 0.99);
+    }
+}

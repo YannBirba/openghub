@@ -289,6 +289,7 @@ impl OpenGHubApp {
         if let Some(name) = self.validate_rename(cx) {
             if name != self.display_name(&id) {
                 self.store.rename_profile(&id, name);
+                self.push_profile(&id, cx);
             }
             self.apps.renaming = None;
         }
@@ -306,6 +307,7 @@ impl OpenGHubApp {
         let taken: Vec<String> = self.store.profiles_of(&app).map(|p| t(&p.name).to_string()).collect();
         let name = validate::unique_name(&t("PROFILE_NAME_NEW"), taken.iter().map(String::as_str), PROFILE_NAME_MAX);
         if let Some(id) = self.store.create_profile(&app, name) {
+            self.push_profile(&id, cx);
             self.start_rename(id, window, cx);
         }
     }
@@ -318,12 +320,21 @@ impl OpenGHubApp {
         let taken: Vec<String> = self.store.profiles_of(&app).map(|p| t(&p.name).to_string()).collect();
         let base = t_args("APPLICATION_OVERLAY_PROFILE_DUPLICATE_COPY_NAME", &[("PROFILE", &source)]);
         let name = validate::unique_name(&base, taken.iter().map(String::as_str), PROFILE_NAME_MAX);
-        self.store.duplicate_profile(&profile_id, name);
+        if let Some(id) = self.store.duplicate_profile(&profile_id, name) {
+            self.push_profile(&id, cx);
+        }
         cx.notify();
     }
 
     pub fn toggle_persistent(&mut self, on: bool, cx: &mut Context<Self>) {
         self.store.persistent_profile = on.then(|| self.store.active_profile.clone());
+        match &self.store.persistent_profile {
+            Some(id) => {
+                let body = serde_json::json!({ "id": id });
+                self.agent_call(ogh_protocol::Verb::Set, "/profile/persistent", body, cx)
+            }
+            None => self.agent_call(ogh_protocol::Verb::Remove, "/profile/persistent", serde_json::json!({}), cx),
+        }
         if let Some(name) = self.store.active_profile().map(|p| t(&p.name)) {
             let key = if on { "OGH_PROFILE_LOCKED" } else { "OGH_PROFILE_UNLOCKED" };
             self.push_toast(t_args(key, &[("PROFILE", &name)]), NoticeKind::Info, cx);
@@ -367,7 +378,21 @@ impl OpenGHubApp {
         }
         match self.check_new_application(cx) {
             Ok(app) => {
-                let id = self.store.add_application(app.name.clone(), Some(app.path));
+                let id = self.store.add_application(app.name.clone(), Some(app.path.clone()));
+                self.agent_call(
+                    ogh_protocol::Verb::Set,
+                    "/application",
+                    serde_json::json!({
+                        "applicationId": id,
+                        "databaseId": id,
+                        "name": app.name,
+                        "isCustom": true,
+                        "isInstalled": true,
+                        "applicationPath": app.path,
+                        "userPaths": [app.path],
+                    }),
+                    cx,
+                );
                 self.apps.adding = false;
                 self.apps.add_errors = Default::default();
                 self.apps.selected = id;

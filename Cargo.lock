@@ -4553,8 +4553,15 @@ dependencies = [
 name = "ogh-ui"
 version = "0.1.0"
 dependencies = [
+ "futures-util",
  "gpui-kit",
+ "ogh-agent",
+ "ogh-model",
+ "ogh-protocol",
+ "serde",
  "serde_json",
+ "tokio",
+ "tokio-tungstenite",
  "tracing",
  "tracing-subscriber",
 ]

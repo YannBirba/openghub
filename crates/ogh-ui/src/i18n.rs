@@ -106,6 +106,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_AGENT_RETRY_NOW", "RETRY NOW", "RÉESSAYER"),
     ("OGH_AGENT_RECONNECTED", "Agent reconnected, settings resynchronised", "Agent reconnecté, réglages resynchronisés"),
     ("OGH_SCAN_NOTHING_NEW", "Scan complete: no new games found", "Analyse terminée : aucun nouveau jeu trouvé"),
+    ("OGH_AGENT_WRITE_FAILED", "The agent refused the change ({CODE}); settings reloaded.", "L'agent a refusé la modification ({CODE}) ; réglages rechargés."),
     ("OGH_DISCARD", "DISCARD", "ABANDONNER"),
     ("OGH_MACRO_NAME_REQUIRED", "Name this macro before saving.", "Nommez cette macro avant de l'enregistrer."),
     ("OGH_MACRO_EMPTY", "Add at least one action: record keystrokes or pick a step below.", "Ajoutez au moins une action : enregistrez des frappes ou choisissez une étape."),
