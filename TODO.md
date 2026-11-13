@@ -16,7 +16,9 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 - ☑ ogh-model : types serde (forme JSON G HUB, aller-retour exact), règles métier (DPI, report rate, résolution de profil, G-Shift/M-state, persistants) — 35 tests
 - ☑ ogh-store : SQLite + import/export settings.db (vérifié sur le vrai fichier : export identique) — 7 tests
 - ☑ ogh-hid : transport HID++ (hidraw Linux / hidapi Windows), features 0x0000/0001/0003/0005/1B04/2201/8060/8070/8100, G502 simulé — 47 tests
-- ⚠ ogh-hid : validation sur la vraie G502 (probe lecture seule) — nécessite un build Windows
+- ☑ ogh-hid : validé en lecture sur la vraie G502 (features, DPI, report rate, effet courant #2D7D99 = API G HUB, 5 profils onboard + macros décodés) ; simulateur aligné ; backends Linux/Windows/macOS — 53 tests
+- ☐ ogh-hid : écritures validées sur matériel (DPI, report rate, LED, profils) — à faire avec accord
+- ☐ ogh-hid : 0x1300 LedSwControl (LED d'indicateur DPI)
 - ☑ ogh-ui : shell GPUI + gpui-kit (accueil carrousel/grille, page appareil + rail d'outils, panneaux DPI/éclairage/assignations/mémoire/caméra, réglages, toasts 5 s, i18n FR/EN), animations spring — données de démo
 - ◐ ogh-ui phase 2 : Games & Apps, éditeur de macros, polices libres, onglets éclairage
 - ◐ ogh-agent : routeur API, abonnements, moteur de profils, serveur WebSocket (port 9110)
