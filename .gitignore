@@ -1,0 +1,5 @@
+/target/
+/.claude/
+*.swp
+.DS_Store
+/local/
