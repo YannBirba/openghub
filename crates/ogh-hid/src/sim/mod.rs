@@ -429,7 +429,10 @@ impl SimDevice {
             .get(usize::from(req.feature_index()))
             .ok_or(Hidpp20ErrorCode::InvalidFeatureIndex)?;
         let f = req.function();
-        let p = req.params();
+        // Pad so handlers can index freely whatever the request size was.
+        let mut padded = req.params().to_vec();
+        padded.resize(64, 0);
+        let p = padded.as_slice();
         match id {
             ids::ROOT => self.root(f, p),
             ids::FEATURE_SET => self.feature_set(f, p),

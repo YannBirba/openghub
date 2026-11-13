@@ -424,3 +424,12 @@ fn serde_snapshot_is_serializable() {
     let back: ogh_hid::features::onboard::OnboardProfiles = serde_json::from_str(&json).unwrap();
     assert_eq!(back, all);
 }
+
+#[test]
+fn short_requests_for_long_functions_do_not_crash_the_emulator() {
+    use ogh_hid::hidpp::{Report, ReportKind};
+    let mut ch = Channel::wired(Box::new(SimTransport::g502_hero()));
+    // setZoneEffect (0x8070 fn 3) squeezed into a short report: zone 0, effect 0
+    let req = Report::hidpp20(ReportKind::Short, 0xFF, 9, 3, 1, &[0, 0, 0]).unwrap();
+    assert!(ch.transact(&req).is_ok());
+}
