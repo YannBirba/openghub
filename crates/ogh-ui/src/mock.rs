@@ -119,6 +119,8 @@ pub struct Capabilities {
     pub lighting_zones: Vec<ZoneSpot>,
     pub onboard_profiles: Option<usize>,
     pub assignments: bool,
+    /// Number of M-states (memory banks); 0 or 1 means none.
+    pub mstates: u8,
     pub webcam: bool,
     pub angle_snapping: bool,
     pub sleep_timer: bool,
@@ -147,9 +149,40 @@ pub struct Device {
     pub simulated: bool,
 }
 
+/// Assignment layer: memory state (M1…Mn) and the G-Shift layer, which
+/// G HUB encodes in the slot id (`g502hero_g4_m1`, `…_m1_shifted`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Layer {
+    /// 1-based M-state.
+    pub mstate: u8,
+    pub shifted: bool,
+}
+
+impl Layer {
+    pub const BASE: Layer = Layer { mstate: 1, shifted: false };
+}
+
+impl Default for Layer {
+    fn default() -> Self {
+        Self::BASE
+    }
+}
+
 impl Device {
+    /// Slot id on the base layer.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn slot_id(&self, slot: &str) -> String {
-        format!("{}_{}_m1", self.slot_prefix, slot)
+        self.slot_id_in(slot, Layer::BASE)
+    }
+
+    pub fn slot_id_in(&self, slot: &str, layer: Layer) -> String {
+        format!(
+            "{}_{}_m{}{}",
+            self.slot_prefix,
+            slot,
+            layer.mstate.max(1),
+            if layer.shifted { "_shifted" } else { "" }
+        )
     }
 }
 
@@ -187,17 +220,19 @@ pub struct Profile {
 pub enum CardCategory {
     Commands,
     Keys,
+    Actions,
     Macros,
     System,
 }
 
 impl CardCategory {
-    pub const ALL: [CardCategory; 4] = [Self::Commands, Self::Keys, Self::Macros, Self::System];
+    pub const ALL: [CardCategory; 5] = [Self::Commands, Self::Keys, Self::Actions, Self::Macros, Self::System];
 
     pub fn label_key(self) -> &'static str {
         match self {
             Self::Commands => "DEVICE_ASSIGNMENTS_TAB_LABEL_COMMANDS",
             Self::Keys => "DEVICE_ASSIGNMENTS_TAB_LABEL_KEYS",
+            Self::Actions => "DEVICE_ASSIGNMENTS_TAB_LABEL_ACTIONS",
             Self::Macros => "DEVICE_ASSIGNMENTS_TAB_LABEL_MACROS",
             Self::System => "DEVICE_ASSIGNMENTS_TAB_LABEL_SYSTEM",
         }
@@ -396,6 +431,17 @@ impl MockStore {
             card("03-05", "ASSIGNMENT_NAME_MUTE_SPEAKERS", CardCategory::Commands),
             card("03-06", "ASSIGNMENT_NAME_MUTE_MICROPHONE", CardCategory::Commands),
             card("06-01", "ASSIGNMENT_NAME_SYSTEM_LOCK_SCREEN", CardCategory::Commands),
+            card("03-07", "ASSIGNMENT_NAME_VOLUME_UP", CardCategory::Commands),
+            card("03-08", "ASSIGNMENT_NAME_VOLUME_DOWN", CardCategory::Commands),
+            card("03-09", "ASSIGNMENT_NAME_VOLUME_MUTE", CardCategory::Commands),
+            card("07-01", "ASSIGNMENT_NAME_SYSTEM_WINDOWS_COPY", CardCategory::Actions),
+            card("07-02", "ASSIGNMENT_NAME_SYSTEM_WINDOWS_PASTE", CardCategory::Actions),
+            card("07-03", "ASSIGNMENT_NAME_SYSTEM_WINDOWS_UNDO", CardCategory::Actions),
+            card("0a-01", "OGH_ACTION_SCREENSHOT", CardCategory::Actions),
+            card("0a-02", "OGH_ACTION_RECORD", CardCategory::Actions),
+            card("0a-03", "OGH_ACTION_MARKER", CardCategory::Actions),
+            card("0a-04", "OGH_ACTION_SCENE", CardCategory::Actions),
+            card("0a-05", "OGH_ACTION_PUSH_TO_TALK", CardCategory::Actions),
             card("01-3a", "F1", CardCategory::Keys),
             card("01-3b", "F2", CardCategory::Keys),
             card("01-3c", "F3", CardCategory::Keys),
@@ -496,6 +542,7 @@ impl MockStore {
                     ],
                     onboard_profiles: Some(5),
                     assignments: true,
+                    mstates: 0,
                     webcam: false,
                     angle_snapping: true,
                     sleep_timer: false,
@@ -549,6 +596,7 @@ impl MockStore {
                     ],
                     onboard_profiles: Some(3),
                     assignments: true,
+                    mstates: 3,
                     sleep_timer: true,
                     ..Capabilities::default()
                 },
@@ -830,26 +878,52 @@ impl MockStore {
         }
     }
 
-    /// Card assigned to `slot` (hotspot) on `device` for the active profile.
+    /// Card assigned to `hotspot` on `device` for the active profile, on
+    /// the base layer (factory default when not reassigned).
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn assigned_card(&self, device: &Device, hotspot: &Hotspot) -> Option<&Card> {
-        let slot_id = device.slot_id(hotspot.slot);
-        let explicit = self
-            .active_profile()
-            .and_then(|p| p.assignments.iter().find(|a| a.slot_id == slot_id))
-            .map(|a| a.card_id.clone());
-        let card_id = explicit.unwrap_or_else(|| {
-            hotspot
-                .default_card
-                .split_once('-')
-                .map(|(tt, vv)| {
-                    builtin_card_id(
-                        u8::from_str_radix(tt, 16).unwrap_or(0),
-                        u8::from_str_radix(vv, 16).unwrap_or(0),
-                    )
-                })
-                .unwrap_or_default()
-        });
+        self.assigned_card_in(device, hotspot, Layer::BASE)
+    }
+
+    /// Card on a given layer. Only the base layer has factory defaults; the
+    /// other M-states and the G-Shift layer start empty.
+    pub fn assigned_card_in(&self, device: &Device, hotspot: &Hotspot, layer: Layer) -> Option<&Card> {
+        let slot_id = device.slot_id_in(hotspot.slot, layer);
+        if let Some(card_id) = self.explicit_assignment(&slot_id) {
+            return self.card(&card_id);
+        }
+        if layer != Layer::BASE {
+            return None;
+        }
+        let card_id = hotspot
+            .default_card
+            .split_once('-')
+            .map(|(tt, vv)| {
+                builtin_card_id(
+                    u8::from_str_radix(tt, 16).unwrap_or(0),
+                    u8::from_str_radix(vv, 16).unwrap_or(0),
+                )
+            })
+            .unwrap_or_default();
         self.card(&card_id)
+    }
+
+    /// Card id explicitly assigned to `slot_id` in the active profile.
+    pub fn explicit_assignment(&self, slot_id: &str) -> Option<String> {
+        self.active_profile()
+            .and_then(|p| p.assignments.iter().find(|a| a.slot_id == slot_id))
+            .map(|a| a.card_id.clone())
+    }
+
+    /// Restores the default of a slot (removes the explicit assignment).
+    pub fn unassign(&mut self, slot_id: &str) -> bool {
+        let active = self.active_profile.clone();
+        let Some(p) = self.profiles.iter_mut().find(|p| p.id == active) else {
+            return false;
+        };
+        let before = p.assignments.len();
+        p.assignments.retain(|a| a.slot_id != slot_id);
+        p.assignments.len() != before
     }
 
     pub fn assign(&mut self, slot_id: String, card_id: String) {
@@ -976,6 +1050,28 @@ mod tests {
         assert!(!store.delete_profile(app), "default profile is permanent");
         store.rename_profile(&id, "Boss".into());
         assert!(store.profiles_of(app).any(|p| p.name == "Boss"));
+    }
+
+    #[test]
+    fn layers_and_restore_default() {
+        let store_base = MockStore::new("en-US".into());
+        let mut store = store_base;
+        let dev = store.devices[0].clone();
+        let hs = dev.hotspots[7].clone(); // g4, default Forward
+        let shifted = Layer { mstate: 1, shifted: true };
+        assert_eq!(dev.slot_id_in("g4", shifted), "g502hero_g4_m1_shifted");
+        assert_eq!(dev.slot_id_in("g4", Layer { mstate: 2, shifted: false }), "g502hero_g4_m2");
+        assert!(store.assigned_card_in(&dev, &hs, shifted).is_none(), "shifted layer starts empty");
+        store.assign(dev.slot_id_in("g4", shifted), builtin_card_id(0x03, 0x01));
+        assert_eq!(
+            store.assigned_card_in(&dev, &hs, shifted).map(|c| c.name.as_str()),
+            Some("ASSIGNMENT_NAME_MEDIA_PLAY_PAUSE")
+        );
+        assert_eq!(store.assigned_card(&dev, &hs).map(|c| c.name.as_str()), Some("ASSIGNMENT_NAME_FORWARD"));
+        store.assign(dev.slot_id("g4"), builtin_card_id(0x03, 0x02));
+        assert!(store.unassign(&dev.slot_id("g4")));
+        assert_eq!(store.assigned_card(&dev, &hs).map(|c| c.name.as_str()), Some("ASSIGNMENT_NAME_FORWARD"));
+        assert!(!store.unassign(&dev.slot_id("g4")), "nothing left to restore");
     }
 
     #[test]

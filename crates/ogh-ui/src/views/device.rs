@@ -9,7 +9,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use crate::app::{OpenGHubApp, Tool};
-use crate::i18n::t;
+use crate::views::assignments::DraggedCard;
+use crate::i18n::{t, t_args};
 use crate::mock::{Device, DeviceConfig, Effect, Side, ZoneLighting};
 use crate::theme::{color, glow, layout, motion, radius, space, text_size};
 use crate::widgets::{device_art, device_art_aspect, fit_art, icon, pill};
@@ -240,6 +241,7 @@ impl OpenGHubApp {
             stage_h.clamp(200.0, 560.0),
         );
         let col = if show_labels { LABEL_COL } else { 0.0 };
+        let stage_layer = self.device_ui(&device.id).map(|u| u.layer).unwrap_or_default();
 
         let header = div()
             .flex()
@@ -260,6 +262,12 @@ impl OpenGHubApp {
             })
             .when(device.onboard_mode, |d| {
                 d.child(pill(t("CONFIGURATION_SETTINGS_ONBOARD_MODE"), color::warning()))
+            })
+            .when(show_labels && stage_layer.mstate > 1, |d| {
+                d.child(pill(t_args("OGH_MSTATE", &[("N", &stage_layer.mstate.to_string())]), color::accent()))
+            })
+            .when(show_labels && stage_layer.shifted, |d| {
+                d.child(pill(t("DEVICE_ASSIGNMENTS_TOGGLE_G_SHIFT"), color::warning()))
             });
 
         let mut art = div()
@@ -364,6 +372,8 @@ impl OpenGHubApp {
         cx: &mut Context<Self>,
     ) -> Div {
         let selected = self.device_ui(&device.id).and_then(|u| u.selected_slot);
+        let layer = self.device_ui(&device.id).map(|u| u.layer).unwrap_or_default();
+        let dragging = cx.has_active_drag();
         let reduce = !crate::app::ambient_motion(window, cx);
         let placed = place_labels(device, art_w, art_h);
         for pl in placed {
@@ -375,7 +385,7 @@ impl OpenGHubApp {
             let hovered = self.hovered_hotspot == Some(slot);
             let grow = spring(
                 SharedString::from(format!("hotspot-{}-{slot}", device.id)),
-                if hovered || is_selected { 1.0 } else { 0.0 },
+                if hovered || is_selected || dragging { 1.0 } else { 0.0 },
                 motion::spring_control(),
                 window,
                 cx,
@@ -384,11 +394,9 @@ impl OpenGHubApp {
             let tint = if is_selected { color::accent() } else { color::text_secondary().blend(color::accent().opacity(grow * 0.8)) };
 
             if show_labels {
-                let card_name = self
-                    .store
-                    .assigned_card(device, &h)
-                    .map(|c| t(&c.name))
-                    .unwrap_or_default();
+                let card = self.store.assigned_card_in(device, &h, layer).map(|c| t(&c.name));
+                let empty = card.is_none();
+                let card_name = card.unwrap_or_else(|| t("OGH_LAYER_EMPTY"));
                 let ly = pl.label_y;
                 let (lx0, lx1) = match pl.side {
                     Side::Left => (col - 12.0, mx),
@@ -417,6 +425,7 @@ impl OpenGHubApp {
                     );
                 }
                 let device_id = device.id.clone();
+                let drop_device = device.id.clone();
                 let label = div()
                     .id(SharedString::from(format!("hotspot-label-{slot}")))
                     .absolute()
@@ -432,7 +441,18 @@ impl OpenGHubApp {
                     .border_color(if is_selected { color::accent().opacity(0.6) } else { color::border() })
                     .bg(if is_selected { color::accent_soft() } else { color::surface().opacity(0.85) })
                     .text_size(text_size::SMALL)
-                    .text_color(if is_selected { color::accent() } else { color::text() })
+                    .text_color(if is_selected {
+                        color::accent()
+                    } else if empty {
+                        color::text_muted()
+                    } else {
+                        color::text()
+                    })
+                    .when(dragging && !is_selected, |d| d.border_color(color::accent().opacity(0.45)).border_dashed())
+                    .drag_over::<DraggedCard>(|s, _, _, _| s.bg(color::accent_soft()).border_color(color::accent()))
+                    .on_drop(cx.listener(move |this, card: &DraggedCard, _, cx| {
+                        this.assign_card(&drop_device, slot, card.card_id.clone(), cx)
+                    }))
                     .overflow_hidden()
                     .map(|d| match pl.side {
                         Side::Left => d.left(px(0.)).justify_end(),
@@ -450,6 +470,7 @@ impl OpenGHubApp {
             // Marker with a breathing halo when selected.
             let size = 12.0 + 6.0 * grow;
             let device_id = device.id.clone();
+            let drop_device = device.id.clone();
             let mut marker = div()
                 .id(SharedString::from(format!("hotspot-{slot}")))
                 .absolute()
@@ -461,6 +482,10 @@ impl OpenGHubApp {
                 .bg(if is_selected { color::accent() } else { color::bg() })
                 .border_2()
                 .border_color(tint)
+                .drag_over::<DraggedCard>(|s, _, _, _| s.bg(color::accent()).border_color(color::text()))
+                .on_drop(cx.listener(move |this, card: &DraggedCard, _, cx| {
+                    this.assign_card(&drop_device, slot, card.card_id.clone(), cx)
+                }))
                 .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
                     this.hovered_hotspot = if *hovered { Some(slot) } else { None };
                     cx.notify();

@@ -1,4 +1,5 @@
-//! Assignments panel: pick a button on the device, then a command for it.
+//! Assignments panel: pick a button (or drag a card onto it), choose the
+//! layer (default / G-Shift, M-state), restore a button's default.
 
 use gpui_kit::assets::IconName;
 use gpui_kit::prelude::*;
@@ -6,56 +7,203 @@ use gpui_kit::*;
 
 use crate::app::OpenGHubApp;
 use crate::i18n::{t, t_args};
-use crate::mock::{CardCategory, Device};
-use crate::theme::{color, radius, space, text_size};
+use crate::mock::{CardCategory, Device, Layer};
+use crate::theme::{color, elevation, radius, space, text_size};
 use crate::widgets::{ButtonKind, Segment, button, icon, segmented};
 
+/// Payload of a card being dragged onto a slot marker.
+#[derive(Clone)]
+pub struct DraggedCard {
+    pub card_id: String,
+    pub name: SharedString,
+}
+
+impl Render for DraggedCard {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(space::SM)
+            .px(space::MD)
+            .py(px(7.))
+            .rounded(radius::MD)
+            .bg(color::surface_2())
+            .border_1()
+            .border_color(color::accent().opacity(0.7))
+            .shadow(elevation())
+            .font_family(crate::fonts::ui_family())
+            .text_size(text_size::SMALL)
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(color::text())
+            .child(icon(IconName::GripVertical, px(14.), color::accent()))
+            .child(self.name.clone())
+    }
+}
+
+fn category_icon(c: CardCategory) -> IconName {
+    match c {
+        CardCategory::Commands => IconName::Command,
+        CardCategory::Keys => IconName::Keyboard,
+        CardCategory::Actions => IconName::Zap,
+        CardCategory::Macros => IconName::ListOrdered,
+        CardCategory::System => IconName::MousePointerClick,
+    }
+}
+
 impl OpenGHubApp {
+    /// Assigns `card_id` to `slot` of `device_id` on the panel's current layer.
+    pub fn assign_card(&mut self, device_id: &str, slot: &'static str, card_id: String, cx: &mut Context<Self>) {
+        let layer = self.device_ui(device_id).map(|u| u.layer).unwrap_or_default();
+        let Some(slot_id) = self.store.device(device_id).map(|d| d.slot_id_in(slot, layer)) else {
+            return;
+        };
+        self.store.assign(slot_id, card_id);
+        if let Some(ui) = self.device_ui_mut(device_id) {
+            ui.selected_slot = Some(slot);
+        }
+        cx.notify();
+    }
+
     pub fn render_assignments_panel(&mut self, device: &Device, _window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let device_id = device.id.clone();
-        let (tab, slot) = self
+        let (tab, slot, layer) = self
             .device_ui(&device_id)
-            .map(|u| (u.assign_tab, u.selected_slot))
-            .unwrap_or((CardCategory::System, None));
+            .map(|u| (u.assign_tab, u.selected_slot, u.layer))
+            .unwrap_or((CardCategory::System, None, Layer::BASE));
         let hotspot = slot.and_then(|s| device.hotspots.iter().find(|h| h.slot == s).cloned());
         let current = hotspot
             .as_ref()
-            .and_then(|h| self.store.assigned_card(device, h))
-            .map(|c| c.id.clone());
+            .and_then(|h| self.store.assigned_card_in(device, h, layer))
+            .map(|c| (c.id.clone(), t(&c.name)));
+        let slot_id = hotspot.as_ref().map(|h| device.slot_id_in(h.slot, layer));
+        let customised = slot_id.as_ref().is_some_and(|s| self.store.explicit_assignment(s).is_some());
 
-        let tabs: Vec<Segment> = CardCategory::ALL
-            .iter()
-            .map(|c| {
-                let c = *c;
+        // ── layer selection ──
+        let layer_segments: Vec<Segment> = [(false, "DEVICE_ASSIGNMENTS_TOGGLE_G_SHIFT_DEFAULT"), (true, "DEVICE_ASSIGNMENTS_TOGGLE_G_SHIFT")]
+            .into_iter()
+            .map(|(shifted, key)| {
                 let id = device_id.clone();
                 Segment {
-                    label: t(c.label_key()),
-                    selected: c == tab,
+                    label: t(key),
+                    selected: layer.shifted == shifted,
                     on_click: Box::new(cx.listener(move |this, _, _, cx| {
                         if let Some(ui) = this.device_ui_mut(&id) {
-                            ui.assign_tab = c;
+                            ui.layer.shifted = shifted;
                         }
                         cx.notify();
                     })),
                 }
             })
             .collect();
-
-        let status = match &hotspot {
-            Some(h) => div()
+        let mstates = device.capabilities.mstates;
+        let mstate_row = (mstates > 1).then(|| {
+            div()
                 .flex()
                 .items_center()
                 .gap(space::SM)
-                .p(space::MD)
-                .rounded(radius::MD)
-                .bg(color::accent_soft())
-                .border_1()
-                .border_color(color::accent().opacity(0.35))
-                .text_size(text_size::SMALL)
-                .text_color(color::accent())
-                .child(icon(IconName::MousePointerClick, px(16.), color::accent()))
-                .child(t_args("OGH_ASSIGNED_TO", &[("SLOT", &h.slot.to_uppercase())])),
+                .child(
+                    div()
+                        .flex_1()
+                        .text_size(text_size::CAPTION)
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(color::text_muted())
+                        .child(t("OGH_MSTATE_HEADER").to_uppercase()),
+                )
+                .children((1..=mstates).map(|m| {
+                    let id = device_id.clone();
+                    let sel = layer.mstate == m;
+                    div()
+                        .id(ElementId::NamedInteger("mstate".into(), m as u64))
+                        .px(space::MD)
+                        .py(px(4.))
+                        .rounded(radius::MD)
+                        .cursor_pointer()
+                        .text_size(text_size::SMALL)
+                        .font_weight(FontWeight::BOLD)
+                        .border_1()
+                        .border_color(if sel { color::accent().opacity(0.6) } else { color::border() })
+                        .bg(if sel { color::accent_soft() } else { color::bg() })
+                        .text_color(if sel { color::accent() } else { color::text_secondary() })
+                        .hover(|s| s.text_color(color::text()))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            if let Some(ui) = this.device_ui_mut(&id) {
+                                ui.layer.mstate = m;
+                            }
+                            cx.notify();
+                        }))
+                        .child(t_args("OGH_MSTATE", &[("N", &m.to_string())]))
+                }))
+        });
+
+        // ── status ──
+        let status = match &hotspot {
+            Some(h) => {
+                let restore_slot = slot_id.clone();
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(space::SM)
+                    .p(space::MD)
+                    .rounded(radius::MD)
+                    .bg(color::accent_soft())
+                    .border_1()
+                    .border_color(color::accent().opacity(0.35))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(space::SM)
+                            .text_size(text_size::SMALL)
+                            .text_color(color::accent())
+                            .child(icon(IconName::MousePointerClick, px(16.), color::accent()))
+                            .child(div().flex_1().child(t_args("OGH_ASSIGNED_TO", &[("SLOT", &h.slot.to_uppercase())])))
+                            .when(layer.shifted, |d| d.child(crate::widgets::pill(t("DEVICE_ASSIGNMENTS_TOGGLE_G_SHIFT"), color::warning()))),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(space::SM)
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .truncate()
+                                    .text_size(text_size::LARGE)
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(if current.is_some() { color::text() } else { color::text_muted() })
+                                    .child(current.as_ref().map(|c| c.1.clone()).unwrap_or_else(|| t("OGH_LAYER_EMPTY"))),
+                            )
+                            .when(customised, |d| {
+                                d.child(
+                                    div()
+                                        .id("restore-default")
+                                        .flex()
+                                        .items_center()
+                                        .gap(px(6.))
+                                        .px(space::SM)
+                                        .py(px(4.))
+                                        .rounded(radius::SM)
+                                        .cursor_pointer()
+                                        .text_size(text_size::CAPTION)
+                                        .font_weight(FontWeight::BOLD)
+                                        .text_color(color::text_secondary())
+                                        .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            if let Some(slot) = &restore_slot {
+                                                this.store.unassign(slot);
+                                            }
+                                            cx.notify();
+                                        }))
+                                        .child(icon(IconName::Undo2, px(13.), color::text_secondary()))
+                                        .child(t("OGH_RESTORE_DEFAULT").to_uppercase()),
+                                )
+                            }),
+                    )
+            }
             None => div()
+                .flex()
+                .items_center()
+                .gap(space::SM)
                 .p(space::MD)
                 .rounded(radius::MD)
                 .bg(color::bg_raised())
@@ -63,19 +211,49 @@ impl OpenGHubApp {
                 .border_color(color::border())
                 .text_size(text_size::SMALL)
                 .text_color(color::text_muted())
-                .child(t("OGH_SELECT_BUTTON")),
+                .child(icon(IconName::GripVertical, px(16.), color::text_muted()))
+                .child(div().flex_1().child(t("OGH_DRAG_HINT"))),
         };
 
-        let macro_app = self
-            .store
-            .active_profile()
-            .map(|p| p.application_id.clone())
-            .unwrap_or_default();
-        let cards: Vec<_> = if tab == CardCategory::Macros {
-            self.store
-                .macros_of(&macro_app)
-                .map(|m| (m.id.clone(), m.name.clone()))
-                .collect()
+        // ── tabs (compact: five labels must fit the panel) ──
+        let tabs = div()
+            .flex()
+            .w_full()
+            .border_b_1()
+            .border_color(color::border())
+            .children(CardCategory::ALL.iter().map(|c| {
+                let c = *c;
+                let id = device_id.clone();
+                let sel = c == tab;
+                div()
+                    .id(SharedString::from(format!("assign-tab-{c:?}")))
+                    .flex_1()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .gap(px(4.))
+                    .pb(px(8.))
+                    .cursor_pointer()
+                    .border_b_2()
+                    .border_color(if sel { color::accent() } else { transparent_black() })
+                    .text_size(px(10.))
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(if sel { color::accent() } else { color::text_secondary() })
+                    .hover(|s| s.text_color(color::text()))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        if let Some(ui) = this.device_ui_mut(&id) {
+                            ui.assign_tab = c;
+                        }
+                        cx.notify();
+                    }))
+                    .child(icon(category_icon(c), px(16.), if sel { color::accent() } else { color::text_secondary() }))
+                    .child(t(c.label_key()))
+            }));
+
+        // ── cards ──
+        let macro_app = self.store.active_profile().map(|p| p.application_id.clone()).unwrap_or_default();
+        let cards: Vec<(String, String)> = if tab == CardCategory::Macros {
+            self.store.macros_of(&macro_app).map(|m| (m.id.clone(), m.name.clone())).collect()
         } else {
             self.store
                 .cards
@@ -84,7 +262,6 @@ impl OpenGHubApp {
                 .map(|c| (c.id.clone(), c.name.clone()))
                 .collect()
         };
-        let slot_id = hotspot.as_ref().map(|h| device.slot_id(h.slot));
         let is_macros = tab == CardCategory::Macros;
         let macros_header = is_macros.then(|| {
             let target = slot_id.clone();
@@ -108,35 +285,36 @@ impl OpenGHubApp {
                         .child(if cards.is_empty() { t("OGH_NO_MACROS") } else { t("DEVICE_ASSIGNMENTS_MACROS_INSTRUCTIONS") }),
                 )
         });
+        let current_id = current.as_ref().map(|c| c.0.clone());
         let list = div().flex().flex_col().gap(px(2.)).children(cards.into_iter().enumerate().map(|(i, (card_id, name))| {
-            let is_current = current.as_deref() == Some(card_id.as_str());
+            let is_current = current_id.as_deref() == Some(card_id.as_str());
+            let display = t(&name);
+            let dragged = DraggedCard { card_id: card_id.clone(), name: display.clone() };
             let edit_id = card_id.clone();
             let edit_target = slot_id.clone();
-            let slot_id = slot_id.clone();
-            let enabled = slot_id.is_some();
+            let id = device_id.clone();
             div()
                 .id(ElementId::NamedInteger("card".into(), i as u64))
                 .flex()
                 .items_center()
-                .justify_between()
+                .gap(space::SM)
                 .px(space::MD)
-                .py(px(9.))
+                .py(px(8.))
                 .rounded(radius::MD)
                 .text_size(text_size::BODY)
-                .when(enabled, |d| d.cursor_pointer().hover(|s| s.bg(color::surface_2())))
-                .when(!enabled, |d| d.text_color(color::text_muted()))
+                .cursor_grab()
+                .hover(|s| s.bg(color::surface_2()))
                 .when(is_current, |d| d.bg(color::accent_soft()).text_color(color::accent()))
+                .on_drag(dragged, |card, _, _, cx| cx.new(|_| card.clone()))
                 .on_click(cx.listener(move |this, _, _, cx| {
-                    if let Some(slot) = slot_id.clone() {
-                        this.store.assign(slot, card_id.clone());
-                        cx.notify();
+                    if let Some(slot) = slot {
+                        this.assign_card(&id, slot, card_id.clone(), cx);
                     }
                 }))
-                .child(div().flex_1().truncate().child(t(&name)))
+                .child(icon(IconName::GripVertical, px(14.), color::text_disabled()))
+                .child(div().flex_1().truncate().child(display))
                 .when(is_current, |d| d.child(icon(IconName::Check, px(14.), color::accent())))
                 .when(is_macros, |d| {
-                    let edit_id = edit_id.clone();
-                    let target = edit_target.clone();
                     d.child(
                         crate::widgets::icon_button(
                             ElementId::NamedInteger("macro-edit".into(), i as u64),
@@ -144,7 +322,7 @@ impl OpenGHubApp {
                             false,
                             cx.listener(move |this, _, window, cx| {
                                 cx.stop_propagation();
-                                this.open_macro_editor(Some(edit_id.clone()), target.clone(), window, cx)
+                                this.open_macro_editor(Some(edit_id.clone()), edit_target.clone(), window, cx)
                             }),
                         )
                         .size(px(28.)),
@@ -156,8 +334,10 @@ impl OpenGHubApp {
             .flex()
             .flex_col()
             .gap(space::LG)
+            .child(segmented("assign-layer", layer_segments))
+            .children(mstate_row)
             .child(status)
-            .child(segmented("assign-tabs", tabs))
+            .child(tabs)
             .children(macros_header)
             .child(list)
             .into_any_element()

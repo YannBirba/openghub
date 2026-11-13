@@ -78,6 +78,8 @@ pub struct DeviceUi {
     pub dpi_selected: usize,
     pub assign_tab: CardCategory,
     pub light_tab: LightTab,
+    /// Assignment layer being edited (M-state, G-Shift).
+    pub layer: crate::mock::Layer,
 }
 
 /// What the pointer is currently dragging.
@@ -309,6 +311,7 @@ impl OpenGHubApp {
                     Some("commands") => CardCategory::Commands,
                     Some("keys") => CardCategory::Keys,
                     Some("macros") => CardCategory::Macros,
+                    Some("actions") => CardCategory::Actions,
                     _ => CardCategory::System,
                 };
                 self.device_ui.insert(
@@ -321,6 +324,10 @@ impl OpenGHubApp {
                         dpi_selected: 0,
                         assign_tab,
                         light_tab,
+                        layer: crate::mock::Layer {
+                            mstate: 1,
+                            shifted: std::env::var("OGH_START_GSHIFT").is_ok(),
+                        },
                     },
                 );
                 self.route = Route::Device(id);
@@ -366,6 +373,7 @@ impl OpenGHubApp {
                 dpi_selected: 0,
                 assign_tab: CardCategory::System,
                 light_tab: LightTab::Presets,
+                layer: crate::mock::Layer::BASE,
             });
         }
         self.navigate(Route::Device(device_id), cx);
