@@ -69,9 +69,14 @@ impl Rgb {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum LedEffect {
     Off,
-    Fixed { color: Rgb },
+    Fixed {
+        color: Rgb,
+    },
     /// Colour cycle. `intensity` 1..=100, 0 = 100 %.
-    Cycle { period_ms: u16, intensity: u8 },
+    Cycle {
+        period_ms: u16,
+        intensity: u8,
+    },
     /// Breathing. `waveform` 0 = default; `intensity` 1..=100, 0 = 100 %.
     Breathing {
         color: Rgb,
@@ -79,7 +84,10 @@ pub enum LedEffect {
         waveform: u8,
         intensity: u8,
     },
-    Raw { effect_id: u8, params: [u8; 10] },
+    Raw {
+        effect_id: u8,
+        params: [u8; 10],
+    },
 }
 
 impl LedEffect {
@@ -297,7 +305,9 @@ pub fn set_zone_effect(
 pub fn get_zone_effect(ch: &mut Channel, idx: u8, zone: u8) -> Result<(u8, [u8; 10])> {
     let p = call(ch, idx, 14, &[zone])?;
     if byte(&p, 0)? != zone {
-        return Err(Error::Protocol("getZoneEffect answered for another zone".into()));
+        return Err(Error::Protocol(
+            "getZoneEffect answered for another zone".into(),
+        ));
     }
     let mut params = [0u8; 10];
     let src = p.get(2..12).unwrap_or_default();
@@ -343,7 +353,13 @@ mod tests {
     fn unknown_bytes_are_preserved() {
         let raw = [0xFF; 11];
         let e = LedEffect::from_bytes(&raw);
-        assert!(matches!(e, LedEffect::Raw { effect_id: 0xFF, .. }));
+        assert!(matches!(
+            e,
+            LedEffect::Raw {
+                effect_id: 0xFF,
+                ..
+            }
+        ));
         assert_eq!(e.to_bytes(), raw);
         // fixed with a non-zero ramp byte stays raw (lossless)
         let raw = [1, 9, 9, 9, 2, 0, 0, 0, 0, 0, 0];

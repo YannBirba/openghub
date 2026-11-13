@@ -197,7 +197,10 @@ mod tests {
                 step: 50
             }]
         );
-        assert_eq!((l.min(), l.max(), l.step()), (Some(100), Some(25600), Some(50)));
+        assert_eq!(
+            (l.min(), l.max(), l.step()),
+            (Some(100), Some(25600), Some(50))
+        );
         assert!(l.contains(1600) && l.contains(25600) && !l.contains(1625) && !l.contains(50));
         assert_eq!(l.snap(1624), Some(1600));
         assert_eq!(l.snap(1626), Some(1650));

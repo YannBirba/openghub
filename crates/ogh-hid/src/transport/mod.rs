@@ -102,7 +102,10 @@ pub fn enumerate() -> Result<Vec<DeviceInfo>> {
 
 /// Lists HID++ capable Logitech interfaces (see [`DeviceInfo::is_hidpp`]).
 pub fn enumerate_hidpp() -> Result<Vec<DeviceInfo>> {
-    Ok(enumerate()?.into_iter().filter(DeviceInfo::is_hidpp).collect())
+    Ok(enumerate()?
+        .into_iter()
+        .filter(DeviceInfo::is_hidpp)
+        .collect())
 }
 
 /// Opens a transport by path. The pseudo path [`crate::sim::SIM_G502_PATH`]
@@ -126,4 +129,3 @@ pub fn open(path: &str) -> Result<Box<dyn Transport + Send>> {
         )))
     }
 }
-

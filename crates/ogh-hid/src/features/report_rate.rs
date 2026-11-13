@@ -14,7 +14,10 @@ use crate::hidpp::Channel;
 
 /// Converts the bitmap into supported periods in ms (ascending).
 pub fn periods_from_bitmap(bitmap: u8) -> Vec<u8> {
-    (0..8u8).filter(|b| bitmap & (1 << b) != 0).map(|b| b + 1).collect()
+    (0..8u8)
+        .filter(|b| bitmap & (1 << b) != 0)
+        .map(|b| b + 1)
+        .collect()
 }
 
 /// Converts periods (ms) into the bitmap.
@@ -28,7 +31,9 @@ pub fn bitmap_from_periods(periods: &[u8]) -> u8 {
 /// Hz → period in ms (`1000 / hz`), only for exact divisors.
 pub fn hz_to_ms(hz: u32) -> Result<u8> {
     if hz == 0 || 1000 % hz != 0 || 1000 / hz > 255 {
-        return Err(Error::InvalidArgument(format!("unsupported report rate {hz} Hz")));
+        return Err(Error::InvalidArgument(format!(
+            "unsupported report rate {hz} Hz"
+        )));
     }
     u8::try_from(1000 / hz).map_err(|_| Error::InvalidArgument(format!("{hz} Hz")))
 }

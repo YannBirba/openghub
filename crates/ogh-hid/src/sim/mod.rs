@@ -119,18 +119,41 @@ fn default_buttons() -> Vec<ButtonBinding> {
         ButtonBinding::mouse_button(3), // middle
         ButtonBinding::mouse_button(4), // back (G4)
         ButtonBinding::mouse_button(5), // forward (G5)
-        ButtonBinding::Special { function: special::SHIFT_DPI, data: 0 }, // sniper (G6)
-        ButtonBinding::Special { function: special::PREV_DPI, data: 0 },  // G7
-        ButtonBinding::Special { function: special::NEXT_DPI, data: 0 },  // G8
-        ButtonBinding::Special { function: special::CYCLE_PROFILE, data: 0 }, // G9
-        ButtonBinding::Special { function: special::TILT_LEFT, data: 0 },
-        ButtonBinding::Special { function: special::TILT_RIGHT, data: 0 },
+        ButtonBinding::Special {
+            function: special::SHIFT_DPI,
+            data: 0,
+        }, // sniper (G6)
+        ButtonBinding::Special {
+            function: special::PREV_DPI,
+            data: 0,
+        }, // G7
+        ButtonBinding::Special {
+            function: special::NEXT_DPI,
+            data: 0,
+        }, // G8
+        ButtonBinding::Special {
+            function: special::CYCLE_PROFILE,
+            data: 0,
+        }, // G9
+        ButtonBinding::Special {
+            function: special::TILT_LEFT,
+            data: 0,
+        },
+        ButtonBinding::Special {
+            function: special::TILT_RIGHT,
+            data: 0,
+        },
     ];
     b.resize(16, ButtonBinding::Disabled);
     b
 }
 
-fn make_profile(name: Option<&str>, dpi: [u16; 5], default_idx: u8, led: LedEffect) -> OnboardProfile {
+fn make_profile(
+    name: Option<&str>,
+    dpi: [u16; 5],
+    default_idx: u8,
+    led: LedEffect,
+) -> OnboardProfile {
     let mut p = OnboardProfile::blank();
     p.report_rate_ms = 1;
     p.default_dpi_index = default_idx;
@@ -163,7 +186,10 @@ impl SimDevice {
             various_info: 0x01,
         };
         let size = usize::from(onboard.sector_size);
-        let cycle = LedEffect::Cycle { period_ms: 10_000, intensity: 100 };
+        let cycle = LedEffect::Cycle {
+            period_ms: 10_000,
+            intensity: 100,
+        };
         let mut memory = BTreeMap::new();
         let profiles = [
             make_profile(Some("Profil 1"), [400, 800, 1600, 2400, 3200], 2, cycle),
@@ -171,7 +197,9 @@ impl SimDevice {
                 Some("FPS"),
                 [400, 800, 1200, 1600, 3200],
                 1,
-                LedEffect::Fixed { color: Rgb::new(0xFF, 0x20, 0x00) },
+                LedEffect::Fixed {
+                    color: Rgb::new(0xFF, 0x20, 0x00),
+                },
             ),
             make_profile(
                 Some("Bureau"),
@@ -195,13 +223,17 @@ impl SimDevice {
         memory.insert(5, vec![0xFF; size]);
         let dir = ProfileDirectory {
             entries: (1..=5)
-                .map(|s| DirectoryEntry { sector: s, enabled: s <= 3 })
+                .map(|s| DirectoryEntry {
+                    sector: s,
+                    enabled: s <= 3,
+                })
                 .collect(),
         };
         if let Ok(d) = dir.to_sector(size) {
             memory.insert(DIRECTORY_SECTOR, d);
         }
-        if let Ok(rom) = make_profile(None, [400, 800, 1600, 2400, 3200], 2, cycle).to_sector(size) {
+        if let Ok(rom) = make_profile(None, [400, 800, 1600, 2400, 3200], 2, cycle).to_sector(size)
+        {
             memory.insert(ROM_BASE + 1, rom);
         }
         let controls = [
@@ -255,7 +287,11 @@ impl SimDevice {
             dpi: 1600,
             default_dpi: 1000,
             dpi_list: DpiList {
-                entries: vec![DpiListEntry::Range { min: 100, max: 25600, step: 50 }],
+                entries: vec![DpiListEntry::Range {
+                    min: 100,
+                    max: 25600,
+                    step: 50,
+                }],
             },
             report_period_ms: 1,
             report_bitmap: 0x8B,
@@ -320,15 +356,29 @@ impl SimDevice {
             return Vec::new();
         }
         if self.hidpp10_only {
-            return vec![vec![0x10, req.device_index, 0x8F, req.sub_id, req.address, 0x01, 0x00]];
+            return vec![vec![
+                0x10,
+                req.device_index,
+                0x8F,
+                req.sub_id,
+                req.address,
+                0x01,
+                0x00,
+            ]];
         }
         let mut out = Vec::new();
         if self.noisy {
             // Unsolicited notification (sw id 0) and a reply carrying another sw id.
             out.push(
-                Report::new(ReportKind::Long, req.device_index, req.sub_id, req.address & 0xF0, &[0xEE; 16])
-                    .map(|r| r.encode())
-                    .unwrap_or_default(),
+                Report::new(
+                    ReportKind::Long,
+                    req.device_index,
+                    req.sub_id,
+                    req.address & 0xF0,
+                    &[0xEE; 16],
+                )
+                .map(|r| r.encode())
+                .unwrap_or_default(),
             );
             let other_sw = ((req.sw_id() % 15) + 1) & 0x0F;
             out.push(
@@ -428,10 +478,16 @@ impl SimDevice {
 
     fn fw(&mut self, f: u8, p: &[u8]) -> HResult<Vec<u8>> {
         match f {
-            0 => Ok(vec![2, 0x12, 0x34, 0x56, 0x78, 0x00, 0x01, 0xC0, 0x8B, 0, 0, 0, 0]),
+            0 => Ok(vec![
+                2, 0x12, 0x34, 0x56, 0x78, 0x00, 0x01, 0xC0, 0x8B, 0, 0, 0, 0,
+            ]),
             1 => match p[0] {
-                0 => Ok(vec![0x00, b'U', b'1', b' ', 0x27, 0x01, 0x00, 0x06, 0x01, 0xC0, 0x8B]),
-                1 => Ok(vec![0x01, b'B', b'L', b'1', 0x14, 0x00, 0x00, 0x03, 0x00, 0xAA, 0xCE]),
+                0 => Ok(vec![
+                    0x00, b'U', b'1', b' ', 0x27, 0x01, 0x00, 0x06, 0x01, 0xC0, 0x8B,
+                ]),
+                1 => Ok(vec![
+                    0x01, b'B', b'L', b'1', 0x14, 0x00, 0x00, 0x03, 0x00, 0xAA, 0xCE,
+                ]),
                 _ => Err(Hidpp20ErrorCode::InvalidArgument),
             },
             _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
@@ -508,13 +564,28 @@ impl SimDevice {
                 Ok(vec![zone_count, 0x00, 0x00, eh, el])
             }
             1 => {
-                let z = self.zones.get(usize::from(p[0])).ok_or(Hidpp20ErrorCode::InvalidArgument)?;
+                let z = self
+                    .zones
+                    .get(usize::from(p[0]))
+                    .ok_or(Hidpp20ErrorCode::InvalidArgument)?;
                 let [lh, ll] = z.location.to_be_bytes();
-                Ok(vec![p[0], lh, ll, u8::try_from(z.effects.len()).unwrap_or(0), 0x03])
+                Ok(vec![
+                    p[0],
+                    lh,
+                    ll,
+                    u8::try_from(z.effects.len()).unwrap_or(0),
+                    0x03,
+                ])
             }
             2 => {
-                let z = self.zones.get(usize::from(p[0])).ok_or(Hidpp20ErrorCode::InvalidArgument)?;
-                let id = *z.effects.get(usize::from(p[1])).ok_or(Hidpp20ErrorCode::InvalidArgument)?;
+                let z = self
+                    .zones
+                    .get(usize::from(p[0]))
+                    .ok_or(Hidpp20ErrorCode::InvalidArgument)?;
+                let id = *z
+                    .effects
+                    .get(usize::from(p[1]))
+                    .ok_or(Hidpp20ErrorCode::InvalidArgument)?;
                 let [ih, il] = id.to_be_bytes();
                 let period: u16 = match u8::try_from(id).unwrap_or(0) {
                     effect_id::CYCLE => 10_000,
@@ -545,7 +616,10 @@ impl SimDevice {
                 if self.led_ext_caps & 1 == 0 {
                     return Err(Hidpp20ErrorCode::Unsupported);
                 }
-                let z = self.zones.get(usize::from(p[0])).ok_or(Hidpp20ErrorCode::InvalidArgument)?;
+                let z = self
+                    .zones
+                    .get(usize::from(p[0]))
+                    .ok_or(Hidpp20ErrorCode::InvalidArgument)?;
                 let mut v = vec![p[0], z.effect_index];
                 v.extend_from_slice(&z.params);
                 Ok(v)
@@ -587,7 +661,10 @@ impl SimDevice {
             5 => {
                 let sector = u16::from_be_bytes([p[0], p[1]]);
                 let off = usize::from(u16::from_be_bytes([p[2], p[3]]));
-                let data = self.memory.get(&sector).ok_or(Hidpp20ErrorCode::InvalidArgument)?;
+                let data = self
+                    .memory
+                    .get(&sector)
+                    .ok_or(Hidpp20ErrorCode::InvalidArgument)?;
                 if off + 16 > usize::from(size) {
                     return Err(Hidpp20ErrorCode::InvalidArgument);
                 }
@@ -604,7 +681,12 @@ impl SimDevice {
                 {
                     return Err(Hidpp20ErrorCode::InvalidArgument);
                 }
-                self.write = Some(WriteSession { sector, offset, count, buf: Vec::new() });
+                self.write = Some(WriteSession {
+                    sector,
+                    offset,
+                    count,
+                    buf: Vec::new(),
+                });
                 Ok(vec![])
             }
             7 => {
@@ -656,10 +738,23 @@ impl SimDevice {
         match f {
             0 => Ok(vec![u8::try_from(self.controls.len()).unwrap_or(0)]),
             1 => {
-                let c = self.controls.get(usize::from(p[0])).ok_or(Hidpp20ErrorCode::InvalidArgument)?;
+                let c = self
+                    .controls
+                    .get(usize::from(p[0]))
+                    .ok_or(Hidpp20ErrorCode::InvalidArgument)?;
                 let [ch, cl] = c.cid.to_be_bytes();
                 let [th, tl] = c.tid.to_be_bytes();
-                Ok(vec![ch, cl, th, tl, c.flags, c.position, c.group, c.group_mask, c.additional_flags])
+                Ok(vec![
+                    ch,
+                    cl,
+                    th,
+                    tl,
+                    c.flags,
+                    c.position,
+                    c.group,
+                    c.group_mask,
+                    c.additional_flags,
+                ])
             }
             _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
         }

@@ -28,4 +28,3 @@ pub fn get_feature(ch: &mut Channel, feature_id: u16) -> Result<Option<FeatureEn
 pub fn protocol_version(ch: &mut Channel) -> Result<ProtocolVersion> {
     ch.ping(0x5A)
 }
-

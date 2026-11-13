@@ -120,7 +120,10 @@ pub enum ButtonBinding {
 impl ButtonBinding {
     /// Mouse button `n` (1-based).
     pub fn mouse_button(n: u8) -> Self {
-        Self::MouseButtons(1u16.checked_shl(u32::from(n.saturating_sub(1))).unwrap_or(0))
+        Self::MouseButtons(
+            1u16.checked_shl(u32::from(n.saturating_sub(1)))
+                .unwrap_or(0),
+        )
     }
 
     /// Decodes 4 bytes (lossless: unexpected forms become [`ButtonBinding::Raw`]).
@@ -163,7 +166,10 @@ impl ButtonBinding {
 }
 
 /// A decoded onboard profile.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+///
+/// Equality ignores the private cache of the original name bytes and the
+/// 0xFF padding of `tail`.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct OnboardProfile {
     /// Report period in ms (1 = 1000 Hz).
     pub report_rate_ms: u8,
@@ -191,6 +197,36 @@ pub struct OnboardProfile {
     #[serde(skip)]
     name_raw: Vec<u8>,
 }
+
+impl PartialEq for OnboardProfile {
+    fn eq(&self, o: &Self) -> bool {
+        self.report_rate_ms == o.report_rate_ms
+            && self.default_dpi_index == o.default_dpi_index
+            && self.shift_dpi_index == o.shift_dpi_index
+            && self.dpi == o.dpi
+            && self.color == o.color
+            && self.power_mode == o.power_mode
+            && self.angle_snapping == o.angle_snapping
+            && self.write_count == o.write_count
+            && self.reserved == o.reserved
+            && self.powersave_timeout == o.powersave_timeout
+            && self.poweroff_timeout == o.poweroff_timeout
+            && self.buttons == o.buttons
+            && self.gshift_buttons == o.gshift_buttons
+            && self.name == o.name
+            && self.leds == o.leds
+            && self.alt_leds == o.alt_leds
+            && trim_ff(&self.tail) == trim_ff(&o.tail)
+    }
+}
+
+/// The tail is padded with 0xFF on write, so padding is not significant.
+fn trim_ff(b: &[u8]) -> &[u8] {
+    let end = b.iter().rposition(|x| *x != 0xFF).map_or(0, |i| i + 1);
+    &b[..end]
+}
+
+impl Eq for OnboardProfile {}
 
 fn decode_name(raw: &[u8]) -> Option<String> {
     if raw.iter().all(|b| *b == 0xFF) {
@@ -291,7 +327,9 @@ impl OnboardProfile {
             )));
         }
         if self.buttons.len() > BUTTON_SLOTS || self.gshift_buttons.len() > BUTTON_SLOTS {
-            return Err(Error::InvalidArgument("more than 16 button bindings".into()));
+            return Err(Error::InvalidArgument(
+                "more than 16 button bindings".into(),
+            ));
         }
         let mut d = vec![0xFFu8; sector_size];
         d[0] = self.report_rate_ms;
@@ -307,7 +345,10 @@ impl OnboardProfile {
         d[20..28].copy_from_slice(&self.reserved);
         d[28..30].copy_from_slice(&self.powersave_timeout.to_le_bytes());
         d[30..32].copy_from_slice(&self.poweroff_timeout.to_le_bytes());
-        for (layer, off) in [(&self.buttons, OFF_BUTTONS), (&self.gshift_buttons, OFF_GSHIFT)] {
+        for (layer, off) in [
+            (&self.buttons, OFF_BUTTONS),
+            (&self.gshift_buttons, OFF_GSHIFT),
+        ] {
             for (i, b) in layer.iter().enumerate() {
                 d[off + 4 * i..off + 4 * i + 4].copy_from_slice(&b.encode());
             }
@@ -389,8 +430,14 @@ mod tests {
         for b in all {
             assert_eq!(ButtonBinding::decode(b.encode()), b, "{b:?}");
         }
-        assert_eq!(ButtonBinding::mouse_button(1).encode(), [0x80, 0x01, 0x00, 0x01]);
-        assert_eq!(ButtonBinding::mouse_button(4).encode(), [0x80, 0x01, 0x00, 0x08]);
+        assert_eq!(
+            ButtonBinding::mouse_button(1).encode(),
+            [0x80, 0x01, 0x00, 0x01]
+        );
+        assert_eq!(
+            ButtonBinding::mouse_button(4).encode(),
+            [0x80, 0x01, 0x00, 0x08]
+        );
     }
 
     #[test]
@@ -400,7 +447,10 @@ mod tests {
         assert_eq!(enc.len(), 48);
         assert_eq!(decode_name(&enc).as_deref(), Some("Jeu é"));
         let long = "x".repeat(40);
-        assert_eq!(decode_name(&encode_name(&Some(long))).map(|s| s.len()), Some(24));
+        assert_eq!(
+            decode_name(&encode_name(&Some(long))).map(|s| s.len()),
+            Some(24)
+        );
     }
 
     #[test]

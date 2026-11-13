@@ -348,7 +348,9 @@ mod tests {
     #[test]
     fn error_v20() {
         let req = Report::hidpp20(ReportKind::Long, 0xFF, 0x07, 3, 2, &[]).unwrap();
-        let raw = [0x11, 0xFF, 0xFF, 0x07, 0x32, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        let raw = [
+            0x11, 0xFF, 0xFF, 0x07, 0x32, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ];
         let rep = Report::decode(&raw).unwrap();
         let e = rep.is_error_for(&req).unwrap();
         assert_eq!(

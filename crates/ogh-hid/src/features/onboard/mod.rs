@@ -186,7 +186,9 @@ impl ProfileDirectory {
     /// Serializes (entries, `FF FF 00 00`, `0xFF` fill, CRC), libratbag layout.
     pub fn to_sector(&self, sector_size: usize) -> Result<Vec<u8>> {
         if 4 * self.entries.len() + 4 + 2 > sector_size {
-            return Err(Error::InvalidArgument("directory does not fit in sector".into()));
+            return Err(Error::InvalidArgument(
+                "directory does not fit in sector".into(),
+            ));
         }
         let mut d = Vec::with_capacity(sector_size);
         for e in &self.entries {
@@ -317,17 +319,26 @@ pub fn check_write(
     }
     crc::check_sector(data).map_err(|(stored, computed)| Error::Crc { stored, computed })?;
     if sector >= ROM_BASE || sector >= u16::from(desc.sector_count) {
-        return Err(Error::Unsafe(format!("sector 0x{sector:04X} is not writable")));
+        return Err(Error::Unsafe(format!(
+            "sector 0x{sector:04X} is not writable"
+        )));
     }
     if sector == DIRECTORY_SECTOR {
         if !opts.allow_directory {
-            return Err(Error::Unsafe("refusing to write the profile directory (sector 0)".into()));
+            return Err(Error::Unsafe(
+                "refusing to write the profile directory (sector 0)".into(),
+            ));
         }
         let dir = ProfileDirectory::parse(data)?;
         if dir.entries.is_empty()
-            || dir.entries.iter().any(|e| !desc.is_user_profile_sector(e.sector))
+            || dir
+                .entries
+                .iter()
+                .any(|e| !desc.is_user_profile_sector(e.sector))
         {
-            return Err(Error::Unsafe("directory references non-user sectors".into()));
+            return Err(Error::Unsafe(
+                "directory references non-user sectors".into(),
+            ));
         }
     } else {
         OnboardProfile::parse(data)?;
@@ -474,13 +485,28 @@ mod tests {
         let prof = OnboardProfile::blank().to_sector(255).unwrap();
         let o = WriteOptions::default();
         assert!(check_write(&d, 1, &prof, o).is_ok());
-        assert!(matches!(check_write(&d, 0, &prof, o), Err(Error::Unsafe(_))));
-        assert!(matches!(check_write(&d, 0x0101, &prof, o), Err(Error::Unsafe(_))));
-        assert!(matches!(check_write(&d, 16, &prof, o), Err(Error::Unsafe(_))));
-        assert!(matches!(check_write(&d, 1, &prof[..254], o), Err(Error::Unsafe(_))));
+        assert!(matches!(
+            check_write(&d, 0, &prof, o),
+            Err(Error::Unsafe(_))
+        ));
+        assert!(matches!(
+            check_write(&d, 0x0101, &prof, o),
+            Err(Error::Unsafe(_))
+        ));
+        assert!(matches!(
+            check_write(&d, 16, &prof, o),
+            Err(Error::Unsafe(_))
+        ));
+        assert!(matches!(
+            check_write(&d, 1, &prof[..254], o),
+            Err(Error::Unsafe(_))
+        ));
         let mut bad = prof.clone();
         bad[3] ^= 1;
-        assert!(matches!(check_write(&d, 1, &bad, o), Err(Error::Crc { .. })));
+        assert!(matches!(
+            check_write(&d, 1, &bad, o),
+            Err(Error::Crc { .. })
+        ));
         let dir = ProfileDirectory {
             entries: vec![DirectoryEntry {
                 sector: 1,

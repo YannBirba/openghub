@@ -89,7 +89,11 @@ fn info_for(node: &str) -> Option<DeviceInfo> {
     Some(DeviceInfo {
         vid: ev.vid,
         pid: ev.pid,
-        interface: ev.phys.as_deref().and_then(interface_from_phys).unwrap_or(-1),
+        interface: ev
+            .phys
+            .as_deref()
+            .and_then(interface_from_phys)
+            .unwrap_or(-1),
         usage_page,
         usage,
         path: format!("/dev/{node}"),
@@ -132,9 +136,12 @@ impl HidrawTransport {
             .and_then(|n| n.to_str())
             .unwrap_or_default()
             .to_string();
-        let desc =
-            fs::read(Path::new(SYSFS_HIDRAW).join(&node).join("device/report_descriptor"))
-                .unwrap_or_default();
+        let desc = fs::read(
+            Path::new(SYSFS_HIDRAW)
+                .join(&node)
+                .join("device/report_descriptor"),
+        )
+        .unwrap_or_default();
         let cols = parse_top_level_collections(&desc);
         let has_short = cols.iter().any(|c| c.report_ids.contains(&REPORT_ID_SHORT));
         Ok(Self {

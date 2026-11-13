@@ -115,7 +115,10 @@ impl Device {
     pub fn open_simulated() -> Result<(Self, SimHandle)> {
         let t = SimTransport::g502_hero();
         let h = t.handle();
-        Ok((Self::from_transport(Box::new(t), &sim::sim_device_info())?, h))
+        Ok((
+            Self::from_transport(Box::new(t), &sim::sim_device_info())?,
+            h,
+        ))
     }
 
     /// Discovers protocol version and features over an already-open transport.
@@ -377,10 +380,19 @@ impl Device {
             return Err(Error::Unsafe("unsupported onboard memory layout".into()));
         }
         if !desc.is_user_profile_sector(sector) {
-            return Err(Error::Unsafe(format!("sector 0x{sector:04X} is not a user profile sector")));
+            return Err(Error::Unsafe(format!(
+                "sector 0x{sector:04X} is not a user profile sector"
+            )));
         }
         let data = profile.to_sector(usize::from(desc.sector_size))?;
-        onboard::write_sector(&mut self.ch, i, &desc, sector, &data, WriteOptions::default())
+        onboard::write_sector(
+            &mut self.ch,
+            i,
+            &desc,
+            sector,
+            &data,
+            WriteOptions::default(),
+        )
     }
 
     /// Rewrites the profile directory (sector 0). Explicit opt-in only.

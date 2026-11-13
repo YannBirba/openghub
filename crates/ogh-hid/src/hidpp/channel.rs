@@ -19,7 +19,9 @@ use crate::transport::Transport;
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_millis(1000);
 
 /// HID++ protocol version as answered by the root ping.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
+)]
 pub struct ProtocolVersion {
     pub major: u8,
     pub minor: u8,
@@ -94,7 +96,11 @@ impl Channel {
     }
 
     fn next_sw_id(&mut self) -> u8 {
-        self.sw_id = if self.sw_id >= 0x0F { 1 } else { self.sw_id + 1 };
+        self.sw_id = if self.sw_id >= 0x0F {
+            1
+        } else {
+            self.sw_id + 1
+        };
         self.sw_id
     }
 
@@ -176,5 +182,8 @@ impl Channel {
 }
 
 fn hex(b: &[u8]) -> String {
-    b.iter().map(|x| format!("{x:02X}")).collect::<Vec<_>>().join(" ")
+    b.iter()
+        .map(|x| format!("{x:02X}"))
+        .collect::<Vec<_>>()
+        .join(" ")
 }

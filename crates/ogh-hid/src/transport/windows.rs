@@ -31,7 +31,10 @@ pub fn enumerate() -> Result<Vec<DeviceInfo>> {
             usage: d.usage(),
             path: d.path().to_string_lossy().into_owned(),
             product: d.product_string().map(str::to_owned),
-            serial: d.serial_number().filter(|s| !s.is_empty()).map(str::to_owned),
+            serial: d
+                .serial_number()
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned),
         })
         .collect())
 }
