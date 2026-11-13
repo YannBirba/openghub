@@ -108,7 +108,8 @@ async fn keystroke_assignment_is_typed() {
 async fn dpi_buttons_drive_the_sensor() {
     let (a, _) = agent().await;
     // Default card: levels 1200/2400/3200/6400, default 2400, shift 1200.
-    assert_eq!(dpi(&a), 2400);
+    // Nothing is assigned, so the attach leaves the sensor as it was
+    // (non-destructive start); the DPI buttons still use the default table.
     let sim = a.sim_handle(DEV).unwrap();
     sim.press_button(5); // G6 DPI shift
     until("shift", || dpi(&a) == 1200).await;

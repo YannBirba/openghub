@@ -232,8 +232,13 @@ async fn create_game(a: &AgentHandle) -> (String, String) {
 #[tokio::test]
 async fn profile_switch_applies_dpi_to_device() {
     let a = agent().await;
-    // Desktop profile → G502 factory default card (active 2400 DPI, 1000 Hz).
-    assert_eq!(sim_dpi(&a), 2400);
+    // Nothing assigned on the desktop profile: the device keeps its own
+    // state at attach (non-destructive start).
+    let initial = sim_dpi(&a);
+    assert_ne!(initial, 2400);
+    let lighting_before = a.sim_handle(DEV).unwrap().lock().zones.clone();
+    assert_eq!(a.reapply(DEV).await.unwrap(), ogh_agent::Applied::default());
+    assert_eq!(a.sim_handle(DEV).unwrap().lock().zones, lighting_before);
     let desktop = get(&a, "/profile/active").await["id"].clone();
     let (game, _) = create_game(&a).await;
     let mut active = a.subscribe("/profile/active").unwrap();
@@ -246,7 +251,8 @@ async fn profile_switch_applies_dpi_to_device() {
     assert_eq!(a.sim_handle(DEV).unwrap().lock().report_period_ms, 2);
     assert_eq!(get(&a, &format!("/mouse/{DEV}/dpi")).await["value"], 3200);
 
-    // Unknown executable → desktop fallback.
+    // Unknown executable → desktop fallback: the DPI written for the game
+    // is reset to the factory default card (active 2400 DPI).
     a.set_foreground_executable(Some(r"C:\Windows\explorer.exe"))
         .await;
     assert_eq!(

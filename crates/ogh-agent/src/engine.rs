@@ -29,6 +29,9 @@ pub(crate) struct EngineState {
     /// Automatic switching paused (tray menu): the profile active when it
     /// was paused stays active whatever the foreground application.
     pub paused: Option<String>,
+    /// `"<device id>:<slot>"` settings this agent wrote during the session
+    /// (see [`Inner::apply_to`]).
+    pub touched: std::collections::HashSet<String>,
 }
 
 /// What [`Inner::apply_to`] pushed to a device (for logs and tests).
@@ -45,6 +48,13 @@ pub struct Applied {
 /// Persistent features document.
 pub(crate) fn persistent_features(c: &Cache) -> PersistentFeatures {
     c.setting(keys::PERSISTENT_FEATURES).unwrap_or_default()
+}
+
+/// `true` when the profile (or a persistent feature) assigns a card to
+/// `slot`, as opposed to falling back to the device's default card.
+pub(crate) fn is_assigned(c: &Cache, profile_id: &str, slot: &str) -> bool {
+    let pf = persistent_features(c);
+    effective_card_for_slot(c.profile(profile_id), Some(&pf), slot).is_some()
 }
 
 /// The card (stored, bundled default or synthesized) effective for `slot`
@@ -212,12 +222,41 @@ impl Inner {
         let prefix = dev.info.slot_prefix.clone();
         let mouse_slot = SlotId::mouse_settings(&prefix).to_string();
         let light_slot = SlotId::firmware_lighting(&prefix).to_string();
-        let (mouse_card, light_card) = self.db.read(|c| {
+        // HYPOTHESIS (G HUB's behaviour unknown, non-destructive choice):
+        // a setting the profile does not assign is left as the device has
+        // it, so a first start with an empty store does not overwrite the
+        // user's DPI and lighting with factory defaults (hardware test
+        // g502-write-test-1). Once the agent has written a setting during
+        // the session, an unassigned slot gets the device default back, so
+        // leaving a game profile does not keep the game's DPI.
+        let touched = |slot: &str| {
+            lock(&self.engine)
+                .touched
+                .contains(&format!("{}:{slot}", dev.info.id))
+        };
+        let (mouse_assigned, light_assigned) = self.db.read(|c| {
             (
-                card_for_slot(c, &active, dev, &mouse_slot),
-                card_for_slot(c, &active, dev, &light_slot),
+                is_assigned(c, &active, &mouse_slot),
+                is_assigned(c, &active, &light_slot),
             )
         });
+        let want_mouse = mouse_assigned || touched(&mouse_slot);
+        let want_light = light_assigned || touched(&light_slot);
+        let (mouse_card, light_card) = self.db.read(|c| {
+            (
+                want_mouse
+                    .then(|| card_for_slot(c, &active, dev, &mouse_slot))
+                    .flatten(),
+                want_light
+                    .then(|| card_for_slot(c, &active, dev, &light_slot))
+                    .flatten(),
+            )
+        });
+        let mark = |slot: &str| {
+            lock(&self.engine)
+                .touched
+                .insert(format!("{}:{slot}", dev.info.id));
+        };
 
         if let (Some(ms), Some(dpi_state)) = (
             mouse_card.and_then(|c| c.mouse_settings),
@@ -252,6 +291,7 @@ impl Inner {
                 .await??;
             applied.dpi = d;
             applied.report_rate = r;
+            mark(&mouse_slot);
         }
 
         if let Some(fl) = light_card.and_then(|c| c.firmware_lighting_settings) {
@@ -277,6 +317,7 @@ impl Inner {
                         Ok(writes.len())
                     })
                     .await??;
+                mark(&light_slot);
             }
         }
         self.configure_buttons(dev, applied.dpi).await;
