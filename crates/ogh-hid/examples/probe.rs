@@ -10,7 +10,8 @@
 //! cargo run -p ogh-hid --example probe -- --path <hid path>
 //! ```
 
-use ogh_hid::features::color_led::LedEffect;
+use ogh_hid::features::color_led::{self, effect_id, LedEffect};
+use ogh_hid::features::onboard::macros;
 use ogh_hid::features::onboard::profile::{special, ButtonBinding};
 use ogh_hid::features::{feature_name, ids};
 use ogh_hid::{sim, transport, Device, DeviceInfo};
@@ -147,17 +148,43 @@ fn probe(t: &DeviceInfo) -> ogh_hid::Result<()> {
             Err(e) => println!("  rate      : error {e}"),
         }
     }
-    if dev.has_feature(ids::COLOR_LED_EFFECTS) {
+    if let Some(li) = dev.feature_index(ids::COLOR_LED_EFFECTS) {
+        if let Ok(info) = color_led::info(dev.channel(), li) {
+            println!(
+                "  leds      : {} zones, nvCaps 0x{:04X}, extCaps 0x{:04X} (getZoneEffect {})",
+                info.zone_count,
+                info.nv_caps,
+                info.ext_caps,
+                if info.can_read_effect() {
+                    "advertised"
+                } else {
+                    "not advertised"
+                }
+            );
+        }
         match dev.lighting_zones() {
             Ok(zones) => {
                 for z in zones {
+                    // Diagnostic: try the (read-only) getZoneEffect anyway.
+                    let raw = match color_led::get_zone_effect(dev.channel(), li, z.index) {
+                        Ok((idx, p)) => format!("getZoneEffect -> index {idx} params {p:02X?}"),
+                        Err(e) => format!("getZoneEffect -> {e}"),
+                    };
                     println!(
-                        "  led zone {}: {:?}, effects {:02X?}, current {}",
+                        "  led zone {}: {:?}, effects {}, current {}",
                         z.index,
                         z.location,
-                        z.supported_effect_ids(),
-                        z.current.map(fmt_led).unwrap_or_else(|| "?".into())
+                        z.effects
+                            .iter()
+                            .map(|e| format!("{}={:02X}", effect_label(e.effect_id), e.effect_id))
+                            .collect::<Vec<_>>()
+                            .join(" "),
+                        match (z.current, z.current_source) {
+                            (Some(e), Some(src)) => format!("{} ({src:?})", fmt_led(e)),
+                            _ => "unknown (host mode, not readable)".into(),
+                        }
                     );
+                    println!("              {raw}");
                 }
             }
             Err(e) => println!("  leds      : error {e}"),
@@ -179,8 +206,10 @@ fn probe(t: &DeviceInfo) -> ogh_hid::Result<()> {
         }
     }
     if dev.has_feature(ids::ONBOARD_PROFILES) {
-        match dev.read_onboard_profiles() {
+        let macros_to_read = match dev.read_onboard_profiles() {
             Ok(p) => {
+                let mut seen_macros = std::collections::BTreeSet::new();
+                let mut macros_to_read = Vec::new();
                 let d = p.description;
                 println!(
                     "  onboard   : mode {:?}, active 0x{:04X}, memory model {}, profile format {}, macro format {}",
@@ -214,14 +243,61 @@ fn probe(t: &DeviceInfo) -> ogh_hid::Result<()> {
                         fmt_led(pr.leds[1]),
                     );
                     let n = usize::from(d.button_count).min(pr.buttons.len());
-                    let b: Vec<String> = pr.buttons[..n].iter().map(fmt_button).collect();
+                    let b: Vec<String> = pr.buttons[..n]
+                        .iter()
+                        .map(ButtonBinding::describe)
+                        .collect();
                     println!("      buttons: {}", b.join(" | "));
+                    let raw: Vec<String> = pr.buttons[..n].iter().map(fmt_button).collect();
+                    println!("      raw    : {}", raw.join(" | "));
+                    for b in &pr.buttons[..n] {
+                        if let ButtonBinding::Macro { sector, offset } = *b {
+                            if seen_macros.insert((sector, offset)) {
+                                macros_to_read.push((sector, offset));
+                            }
+                        }
+                    }
                 }
+                macros_to_read
             }
-            Err(e) => println!("  onboard   : error {e}"),
+            Err(e) => {
+                println!("  onboard   : error {e}");
+                Vec::new()
+            }
+        };
+        for (sector, offset) in macros_to_read {
+            match dev.read_macro(sector, offset) {
+                Ok(items) => println!(
+                    "    macro @{sector}:0x{offset:02X}: {}",
+                    macros::describe(&items)
+                ),
+                Err(e) => println!("    macro @{sector}:0x{offset:02X}: error {e}"),
+            }
         }
     }
     Ok(())
+}
+
+/// Intensity byte: 1..=100 %, 0 = device default (100 %).
+fn pct(i: u8) -> String {
+    if i == 0 {
+        "100% (default)".into()
+    } else {
+        format!("{i}%")
+    }
+}
+
+/// Effect names per libratbag `HIDPP20_COLOR_LED_ZONE_EFFECT_*` / Solaar `LEDEffects`.
+fn effect_label(id: u16) -> &'static str {
+    match u8::try_from(id).unwrap_or(0xFF) {
+        effect_id::OFF => "Off",
+        effect_id::FIXED => "Fixed",
+        effect_id::CYCLE => "Cycle",
+        effect_id::BREATHING => "Breathing",
+        effect_id::STARLIGHT => "Starlight",
+        effect_id::RIPPLE => "Ripple",
+        _ => "Other",
+    }
 }
 
 fn fmt_led(e: LedEffect) -> String {
@@ -231,13 +307,17 @@ fn fmt_led(e: LedEffect) -> String {
         LedEffect::Cycle {
             period_ms,
             intensity,
-        } => format!("cycle {period_ms}ms {intensity}%"),
+        } => format!("cycle {period_ms}ms {}", pct(intensity)),
         LedEffect::Breathing {
             color,
             period_ms,
             intensity,
             ..
-        } => format!("breathing {} {period_ms}ms {intensity}%", color.to_hex()),
+        } => format!(
+            "breathing {} {period_ms}ms {}",
+            color.to_hex(),
+            pct(intensity)
+        ),
         LedEffect::Raw { effect_id, params } => format!("raw {effect_id:02X} {params:02X?}"),
     }
 }

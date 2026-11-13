@@ -72,6 +72,31 @@ pub mod special {
     pub const SCROLL_DOWN: u8 = 0x10;
     pub const SCROLL_UP: u8 = 0x11;
 
+    /// User-facing label (wording close to G HUB's assignment names).
+    pub fn label(code: u8) -> &'static str {
+        match code {
+            NO_ACTION => "Disabled",
+            TILT_LEFT => "Scroll Left",
+            TILT_RIGHT => "Scroll Right",
+            NEXT_DPI => "DPI Up",
+            PREV_DPI => "DPI Down",
+            CYCLE_DPI => "DPI Cycle",
+            DEFAULT_DPI => "DPI Default",
+            SHIFT_DPI => "DPI Shift",
+            NEXT_PROFILE => "Next Profile",
+            PREV_PROFILE => "Previous Profile",
+            CYCLE_PROFILE => "Profile Cycle",
+            G_SHIFT => "G-Shift",
+            BATTERY_STATUS => "Battery Status",
+            PROFILE_SELECT => "Profile Select",
+            MODE_SWITCH => "Mode Switch",
+            HOST_BUTTON => "Host Switch",
+            SCROLL_DOWN => "Scroll Down",
+            SCROLL_UP => "Scroll Up",
+            _ => "Unknown function",
+        }
+    }
+
     /// Name of a special function code.
     pub fn name(code: u8) -> &'static str {
         match code {
@@ -124,6 +149,25 @@ impl ButtonBinding {
             1u16.checked_shl(u32::from(n.saturating_sub(1)))
                 .unwrap_or(0),
         )
+    }
+
+    /// User-facing description, e.g. `Back`, `Key Ctrl+F5`, `DPI Shift`,
+    /// `Macro @6:0x42`.
+    pub fn describe(&self) -> String {
+        match *self {
+            Self::Disabled => "Disabled".into(),
+            Self::MouseButtons(m) => crate::names::mouse_buttons_name(m),
+            Self::Key { modifiers, key } => {
+                format!("Key {}", crate::names::key_combo(modifiers, key))
+            }
+            Self::Consumer(u) => crate::names::consumer_name(u),
+            Self::Special { function, data } => match function {
+                special::PROFILE_SELECT => format!("Profile {data}"),
+                f => special::label(f).to_string(),
+            },
+            Self::Macro { sector, offset } => format!("Macro @{sector}:0x{offset:02X}"),
+            Self::Raw(b) => format!("Raw {b:02X?}"),
+        }
     }
 
     /// Decodes 4 bytes (lossless: unexpected forms become [`ButtonBinding::Raw`]).

@@ -1,11 +1,20 @@
 //! Feature 0x8070 ColorLedEffects (+ the 11-byte LED effect encoding shared
 //! with onboard profiles).
 //!
-//! The G502 HERO (046d:c08b) exposes **0x8070**, not 0x8071: libratbag drives
-//! its LEDs through `HIDPP_PAGE_COLOR_LED_EFFECTS` (no G502 HERO quirk for
-//! 0x8071 in `data/devices/logitech-g502-hero.device`), and 0x8071 RGBEffects
-//! only appears on later models (G502 X, G915…). *Not yet verified on the
-//! user's unit — see `examples/probe.rs`.*
+//! The G502 HERO (046d:c08b, firmware U1 27.03.B0010) exposes **0x8070 v3**,
+//! not 0x8071 — confirmed by a read-only probe of the real device
+//! (`docs/evidence/g502-probe.md`). Its two zones (PRIMARY, LOGO) report the
+//! effect ids `[0x00, 0x01, 0x0A, 0x03]`, i.e. Off, Fixed, **Breathing**
+//! (0x0A) and **Cycle** (0x03) per libratbag `HIDPP20_COLOR_LED_ZONE_EFFECT_*`
+//! and Solaar `LEDEffects` (G HUB merely lists them as OFF, FIXED, CYCLE,
+//! BREATHING). Effects are therefore always resolved by id → index through
+//! `getZoneEffectInfo`, never by assuming index == id.
+//!
+//! `getZoneEffect` (fn 14) is only usable when `getInfo` ext caps bit 0 is set
+//! (libratbag `HIDPP20_COLOR_LED_INFO_EXT_CAP_HAS_ZONE_EFFECT`, Solaar
+//! `readable`). On the G502 HERO the current effect could not be read back,
+//! so [`crate::Device`] falls back to the last effect it set, or to the
+//! active onboard profile's LEDs in onboard mode.
 //!
 //! Functions (libratbag `CMD_COLOR_LED_EFFECTS_*`, Solaar `LEDEffectsInfo`):
 //! * fn 0  `getInfo` → `zoneCount, nvCaps (u16), extCaps (u16)`

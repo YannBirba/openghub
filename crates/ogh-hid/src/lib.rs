@@ -18,9 +18,10 @@ pub mod device;
 pub mod error;
 pub mod features;
 pub mod hidpp;
+pub mod names;
 pub mod sim;
 pub mod transport;
 
-pub use device::{Device, DeviceIdentity, DpiState, LightingZone, ReportRateState};
+pub use device::{Device, DeviceIdentity, DpiState, EffectSource, LightingZone, ReportRateState};
 pub use error::{Error, Result};
 pub use transport::{DeviceInfo, Transport};

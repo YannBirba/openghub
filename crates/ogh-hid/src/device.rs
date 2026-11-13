@@ -55,13 +55,29 @@ pub struct ReportRateState {
     pub supported_hz: Vec<u32>,
 }
 
-/// A LED zone with its capabilities and (when readable) current effect.
+/// Where [`LightingZone::current`] comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum EffectSource {
+    /// Read back from the device (`getZoneEffect`, when ext caps bit 0 is set).
+    Device,
+    /// Last effect applied through this [`Device`] (the device cannot be read).
+    SetByHost,
+    /// LED slot of the active onboard profile (device in onboard mode).
+    OnboardProfile,
+}
+
+/// A LED zone with its capabilities and (when known) current effect.
+///
+/// On the real G502 HERO (0x8070 v3) `getZoneEffect` is not usable, so in
+/// host mode the current effect is only known once set by the host — the
+/// same situation G HUB is in, which keeps the effect in its own settings.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct LightingZone {
     pub index: u8,
     pub location: ZoneLocation,
     pub effects: Vec<EffectInfo>,
     pub current: Option<LedEffect>,
+    pub current_source: Option<EffectSource>,
 }
 
 impl LightingZone {
@@ -80,6 +96,7 @@ pub struct Device {
     identity: DeviceIdentity,
     index: BTreeMap<u16, u8>,
     led: Option<LedTables>,
+    led_cache: BTreeMap<u8, LedEffect>,
 }
 
 impl Device {
@@ -185,6 +202,7 @@ impl Device {
             identity,
             index,
             led: None,
+            led_cache: BTreeMap::new(),
         })
     }
 
@@ -284,34 +302,75 @@ impl Device {
             .ok_or(Error::FeatureNotSupported(ids::COLOR_LED_EFFECTS))
     }
 
-    /// LED zones with capabilities and current effect.
+    /// LED zones with capabilities and current effect (see [`EffectSource`]).
     pub fn lighting_zones(&mut self) -> Result<Vec<LightingZone>> {
         let i = self.require(ids::COLOR_LED_EFFECTS)?;
         let (info, zones) = self.led_tables()?.clone();
+        let mut onboard_leds: Option<Option<[LedEffect; 2]>> = None;
         let mut out = Vec::with_capacity(zones.len());
         for (zi, effects) in zones {
-            let current = if info.can_read_effect() {
+            let mut current = None;
+            if info.can_read_effect() {
                 match color_led::get_zone_effect(&mut self.ch, i, zi.index) {
-                    Ok((eidx, params)) => effects
-                        .get(usize::from(eidx))
-                        .and_then(|e| u8::try_from(e.effect_id).ok())
-                        .map(|id| LedEffect::decode(id, &params)),
-                    Err(e) => {
-                        tracing::debug!("getZoneEffect({}) failed: {e}", zi.index);
-                        None
+                    Ok((eidx, params)) => {
+                        current = effects
+                            .get(usize::from(eidx))
+                            .and_then(|e| u8::try_from(e.effect_id).ok())
+                            .map(|id| (LedEffect::decode(id, &params), EffectSource::Device));
                     }
+                    Err(e) => tracing::debug!("getZoneEffect({}) failed: {e}", zi.index),
                 }
-            } else {
-                None
-            };
+            }
+            if current.is_none() {
+                current = self
+                    .led_cache
+                    .get(&zi.index)
+                    .map(|e| (*e, EffectSource::SetByHost));
+            }
+            if current.is_none() {
+                let leds = match onboard_leds {
+                    Some(l) => l,
+                    None => {
+                        let l = self.active_onboard_leds();
+                        onboard_leds = Some(l);
+                        l
+                    }
+                };
+                current = leds
+                    .and_then(|l| l.get(usize::from(zi.index)).copied())
+                    .map(|e| (e, EffectSource::OnboardProfile));
+            }
             out.push(LightingZone {
                 index: zi.index,
                 location: zi.location,
                 effects,
-                current,
+                current: current.map(|c| c.0),
+                current_source: current.map(|c| c.1),
             });
         }
         Ok(out)
+    }
+
+    /// LEDs of the active onboard profile when the device runs in onboard mode.
+    fn active_onboard_leds(&mut self) -> Option<[LedEffect; 2]> {
+        let i = self.feature_index(ids::ONBOARD_PROFILES)?;
+        if onboard::get_mode(&mut self.ch, i).ok()? != OnboardMode::Onboard {
+            return None;
+        }
+        let active = onboard::get_current_profile(&mut self.ch, i).ok()?;
+        let desc = onboard::description(&mut self.ch, i).ok()?;
+        let is_rom = active > onboard::ROM_BASE
+            && active <= onboard::ROM_BASE + u16::from(desc.profile_count_oob);
+        if !desc.is_user_profile_sector(active) && !is_rom {
+            return None;
+        }
+        let data = onboard::read_sector(&mut self.ch, i, active, desc.sector_size).ok()?;
+        let p = if is_rom {
+            OnboardProfile::parse_unchecked(&data).ok()?
+        } else {
+            OnboardProfile::parse(&data).ok()?
+        };
+        Some(p.leds)
     }
 
     /// Applies an effect to a zone (`persist`: also store it in flash).
@@ -330,7 +389,9 @@ impl Device {
             .ok_or_else(|| {
                 Error::InvalidArgument(format!("effect 0x{want:02X} not supported by zone {zone}"))
             })?;
-        color_led::set_zone_effect(&mut self.ch, i, zone, eidx, &effect.params(), persist)
+        color_led::set_zone_effect(&mut self.ch, i, zone, eidx, &effect.params(), persist)?;
+        self.led_cache.insert(zone, *effect);
+        Ok(())
     }
 
     // ---- Onboard profiles (0x8100) ------------------------------------------
@@ -408,8 +469,20 @@ impl Device {
             &data,
             WriteOptions {
                 allow_directory: true,
+                ..WriteOptions::default()
             },
         )
+    }
+
+    /// Reads and decodes an onboard macro (read-only).
+    pub fn read_macro(
+        &mut self,
+        sector: u16,
+        offset: u16,
+    ) -> Result<Vec<onboard::macros::MacroItem>> {
+        let i = self.require(ids::ONBOARD_PROFILES)?;
+        let desc = onboard::description(&mut self.ch, i)?;
+        onboard::macros::read_macro(&mut self.ch, i, desc.sector_size, sector, offset)
     }
 
     // ---- Controls (0x1B04) -------------------------------------------------

@@ -21,6 +21,7 @@
 //! Safety: [`write_sector`] refuses sector 0 unless explicitly allowed, any
 //! ROM / out-of-range sector, wrong lengths and invalid CRCs.
 
+pub mod macros;
 pub mod profile;
 
 use super::{be16, byte, call};
@@ -145,9 +146,20 @@ impl OnboardDescription {
             && usize::from(self.sector_size) >= profile::MIN_SECTOR_SIZE
     }
 
-    /// Is `sector` a writable user sector (not the directory, not ROM)?
+    /// Is `sector` one of the user *profile* sectors (`1..=profile_count`)?
     pub fn is_user_profile_sector(&self, sector: u16) -> bool {
-        sector != DIRECTORY_SECTOR && sector < ROM_BASE && sector < u16::from(self.sector_count)
+        sector >= 1
+            && sector <= u16::from(self.profile_count)
+            && sector < ROM_BASE
+            && sector < u16::from(self.sector_count)
+    }
+
+    /// Is `sector` in the writable area after the profiles (macros, observed
+    /// at sector 6 on the G502 HERO)?
+    pub fn is_macro_sector(&self, sector: u16) -> bool {
+        sector > u16::from(self.profile_count)
+            && sector < ROM_BASE
+            && sector < u16::from(self.sector_count)
     }
 }
 
@@ -275,13 +287,16 @@ pub fn read_sector(ch: &mut Channel, idx: u8, sector: u16, size: u16) -> Result<
 pub struct WriteOptions {
     /// Allow writing the profile directory (sector 0). Off by default.
     pub allow_directory: bool,
+    /// Allow writing sectors after the profiles (macro area). Off by default.
+    pub allow_macro_sectors: bool,
 }
 
 /// Writes a whole sector after safety checks:
 /// * `data.len() == sector_size` and its trailing CRC is valid,
 /// * never a ROM sector (`>= 0x0100`) nor beyond `sector_count`,
 /// * sector 0 only with [`WriteOptions::allow_directory`], and only if it
-///   parses as a directory pointing at user sectors.
+///   parses as a directory pointing at user profile sectors,
+/// * macro-area sectors only with [`WriteOptions::allow_macro_sectors`].
 pub fn write_sector(
     ch: &mut Channel,
     idx: u8,
@@ -340,8 +355,12 @@ pub fn check_write(
                 "directory references non-user sectors".into(),
             ));
         }
-    } else {
+    } else if desc.is_user_profile_sector(sector) {
         OnboardProfile::parse(data)?;
+    } else if !opts.allow_macro_sectors {
+        return Err(Error::Unsafe(format!(
+            "sector 0x{sector:04X} is in the macro area (not allowed)"
+        )));
     }
     Ok(())
 }
@@ -517,7 +536,17 @@ mod tests {
         .unwrap();
         let allow = WriteOptions {
             allow_directory: true,
+            ..WriteOptions::default()
         };
+        assert!(matches!(
+            check_write(&d, 6, &prof, o),
+            Err(Error::Unsafe(_))
+        ));
+        let macros = WriteOptions {
+            allow_macro_sectors: true,
+            ..WriteOptions::default()
+        };
+        assert!(check_write(&d, 6, &prof, macros).is_ok());
         assert!(check_write(&d, 0, &dir, allow).is_ok());
         let evil = ProfileDirectory {
             entries: vec![DirectoryEntry {

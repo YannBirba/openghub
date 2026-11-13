@@ -6,18 +6,22 @@
 //! LED zones, onboard memory with directory / user / ROM sectors, CRCs).
 //!
 //! **Provenance of the simulated values.** Protocol behaviour follows the
-//! public HID++ 2.0 documents and libratbag/Solaar. Device constants that are
-//! documented elsewhere in this repo (`docs/data-model.md`: DPI 100–25600 step
-//! 50, report rates 1000/500/250/125, 5 onboard slots, zones PRIMARY/LOGO,
-//! effects OFF/FIXED/CYCLE/BREATHING, 11 buttons) are honoured. Everything
-//! else (feature table order and versions, firmware strings, profile format id
-//! 2, sector size 255 / count 16, ROM profile content, button order, control
-//! ids) is a *plausible hypothesis* to be checked against `examples/probe.rs`
-//! output on the real device.
+//! public HID++ 2.0 documents and libratbag/Solaar. The initial state mirrors
+//! a read-only probe of the user's real G502 HERO (firmware U1 27.03.B0010,
+//! see `docs/evidence/g502-probe.md`): feature table (19 entries, order,
+//! versions, flags), protocol 4.2, firmware strings, DPI 800 / default 1000,
+//! report rates, zone effect ids `[00, 01, 0A, 03]`, onboard memory geometry
+//! (model 1, profile format 2, macro format 1, 5 + 5 ROM profiles, 11 buttons,
+//! 16 × 256-byte sectors), host mode, and the decoded contents of user slots
+//! 1–5. Still *invented*: bytes the probe does not print (G-Shift layer,
+//! alternate LEDs, timeouts, profile colour), the ROM profiles, the macro
+//! bytes in sector 6, and whether `getZoneEffect` is supported (modelled as
+//! unsupported, matching the probe's "current ?").
 
 use std::collections::{BTreeMap, VecDeque};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::Duration;
+use std::time::Instant;
 
 use crate::error::{Hidpp20ErrorCode, Result};
 use crate::features::color_led::{effect_id, LedEffect, Rgb};
@@ -109,182 +113,265 @@ pub struct SimDevice {
     /// Number of requests received.
     pub request_count: u64,
     write: Option<WriteSession>,
+    /// Input reports waiting to be read by the host.
+    outbox: VecDeque<Vec<u8>>,
 }
 
-fn default_buttons() -> Vec<ButtonBinding> {
-    // Hypothetical slot order; mirrors the physical G502 HERO controls.
-    let mut b = vec![
-        ButtonBinding::mouse_button(1), // left
-        ButtonBinding::mouse_button(2), // right
-        ButtonBinding::mouse_button(3), // middle
-        ButtonBinding::mouse_button(4), // back (G4)
-        ButtonBinding::mouse_button(5), // forward (G5)
-        ButtonBinding::Special {
-            function: special::SHIFT_DPI,
-            data: 0,
-        }, // sniper (G6)
-        ButtonBinding::Special {
-            function: special::PREV_DPI,
-            data: 0,
-        }, // G7
-        ButtonBinding::Special {
-            function: special::NEXT_DPI,
-            data: 0,
-        }, // G8
-        ButtonBinding::Special {
-            function: special::CYCLE_PROFILE,
-            data: 0,
-        }, // G9
-        ButtonBinding::Special {
-            function: special::TILT_LEFT,
-            data: 0,
-        },
-        ButtonBinding::Special {
-            function: special::TILT_RIGHT,
-            data: 0,
-        },
-    ];
-    b.resize(16, ButtonBinding::Disabled);
-    b
+/// "No action" special binding as stored by G HUB (`90 00 FF 00`).
+const NA: ButtonBinding = ButtonBinding::Special {
+    function: special::NO_ACTION,
+    data: 0,
+};
+
+const fn sp(function: u8, data: u8) -> ButtonBinding {
+    ButtonBinding::Special { function, data }
 }
 
-fn make_profile(
+const fn mb(mask: u16) -> ButtonBinding {
+    ButtonBinding::MouseButtons(mask)
+}
+
+/// Default G HUB layout seen in slots 4–5 of the real device.
+const FACTORY_BUTTONS: [ButtonBinding; 11] = [
+    mb(0x01),
+    mb(0x02),
+    mb(0x04),
+    mb(0x08),
+    mb(0x10),
+    sp(special::SHIFT_DPI, 0xFF),
+    sp(special::PREV_DPI, 0xFF),
+    sp(special::NEXT_DPI, 0xFF),
+    sp(special::CYCLE_PROFILE, 0xFF),
+    sp(special::TILT_RIGHT, 0xFF),
+    sp(special::TILT_LEFT, 0xFF),
+];
+
+fn observed_profile(
     name: Option<&str>,
-    dpi: [u16; 5],
-    default_idx: u8,
+    buttons: [ButtonBinding; 11],
     led: LedEffect,
 ) -> OnboardProfile {
     let mut p = OnboardProfile::blank();
     p.report_rate_ms = 1;
-    p.default_dpi_index = default_idx;
+    p.default_dpi_index = 0;
     p.shift_dpi_index = 0;
-    p.dpi = dpi;
-    p.color = Rgb::new(0x00, 0xA0, 0xFF);
-    p.buttons = default_buttons();
-    let mut g = default_buttons();
-    g[5] = ButtonBinding::Disabled;
-    p.gshift_buttons = g;
+    p.dpi = [800, 0, 0, 0, 0];
+    p.color = Rgb::new(0x00, 0xFF, 0xFF);
+    let mut b = buttons.to_vec();
+    b.resize(16, ButtonBinding::Disabled);
+    p.buttons = b;
+    p.gshift_buttons = vec![ButtonBinding::Disabled; 16];
     p.name = name.map(str::to_owned);
     p.leds = [led, led];
     p.alt_leds = [led, led];
     p
 }
 
+/// Invented macro sector: macros at offsets 0x00 and 0x42 (the offsets the
+/// real profiles reference).
+fn macro_sector(size: usize) -> Vec<u8> {
+    use crate::features::onboard::macros::MacroItem as M;
+    let enc = |items: &[M]| items.iter().flat_map(M::encode).collect::<Vec<u8>>();
+    let mut d = vec![0xFF; size];
+    let a = enc(&[
+        M::KeyDown {
+            modifiers: 0x01,
+            key: 0x06,
+        },
+        M::Delay(30),
+        M::KeyUp {
+            modifiers: 0x01,
+            key: 0x06,
+        },
+        M::End,
+    ]);
+    let b = enc(&[
+        M::ButtonsDown(0x0001),
+        M::Delay(20),
+        M::ButtonsUp(0x0001),
+        M::Delay(20),
+        M::ButtonsDown(0x0001),
+        M::Delay(20),
+        M::ButtonsUp(0x0001),
+        M::End,
+    ]);
+    d[..a.len()].copy_from_slice(&a);
+    d[0x42..0x42 + b.len()].copy_from_slice(&b);
+    crate::crc::seal_sector(&mut d);
+    d
+}
+
 impl SimDevice {
-    /// A G502 HERO in its factory-like state.
+    /// A G502 HERO in the state observed on the user's device.
     pub fn g502_hero() -> Self {
         let onboard = OnboardDescription {
             memory_model: 1,
             profile_format: 2,
             macro_format: 1,
             profile_count: 5,
-            profile_count_oob: 1,
+            profile_count_oob: 5,
             button_count: 11,
             sector_count: 16,
-            sector_size: 255,
+            sector_size: 256,
             mechanical_layout: 0x0A,
             various_info: 0x01,
         };
         let size = usize::from(onboard.sector_size);
-        let cycle = LedEffect::Cycle {
-            period_ms: 10_000,
-            intensity: 100,
+        let cyan = LedEffect::Fixed {
+            color: Rgb::new(0x00, 0xFF, 0xFF),
         };
-        let mut memory = BTreeMap::new();
+        let pname = Some("PROFILE_NAME_DEFAULT");
+        let tr = sp(special::TILT_RIGHT, 0);
+        let tl = sp(special::TILT_LEFT, 0);
         let profiles = [
-            make_profile(Some("Profil 1"), [400, 800, 1600, 2400, 3200], 2, cycle),
-            make_profile(
-                Some("FPS"),
-                [400, 800, 1200, 1600, 3200],
-                1,
-                LedEffect::Fixed {
-                    color: Rgb::new(0xFF, 0x20, 0x00),
+            observed_profile(
+                pname,
+                [
+                    mb(0x01),
+                    mb(0x02),
+                    mb(0x04),
+                    NA,
+                    mb(0x08),
+                    ButtonBinding::Macro {
+                        sector: 6,
+                        offset: 0x00,
+                    },
+                    ButtonBinding::Key {
+                        modifiers: 0x01,
+                        key: 0x3E,
+                    },
+                    NA,
+                    NA,
+                    tr,
+                    tl,
+                ],
+                cyan,
+            ),
+            observed_profile(
+                pname,
+                [
+                    mb(0x01),
+                    mb(0x02),
+                    mb(0x04),
+                    mb(0x08),
+                    mb(0x10),
+                    ButtonBinding::Key {
+                        modifiers: 0,
+                        key: 0x20,
+                    },
+                    NA,
+                    NA,
+                    ButtonBinding::Key {
+                        modifiers: 0,
+                        key: 0x0F,
+                    },
+                    tr,
+                    tl,
+                ],
+                cyan,
+            ),
+            observed_profile(
+                pname,
+                [
+                    mb(0x01),
+                    mb(0x02),
+                    mb(0x04),
+                    NA,
+                    NA,
+                    ButtonBinding::Macro {
+                        sector: 6,
+                        offset: 0x42,
+                    },
+                    NA,
+                    NA,
+                    NA,
+                    NA,
+                    NA,
+                ],
+                LedEffect::Cycle {
+                    period_ms: 8000,
+                    intensity: 0,
                 },
             ),
-            make_profile(
-                Some("Bureau"),
-                [800, 1000, 1600, 3200, 6400],
-                1,
-                LedEffect::Breathing {
-                    color: Rgb::new(0x00, 0xFF, 0x60),
-                    period_ms: 4000,
-                    waveform: 0,
-                    intensity: 100,
+            observed_profile(
+                None,
+                FACTORY_BUTTONS,
+                LedEffect::Fixed {
+                    color: Rgb::new(0xFF, 0xDC, 0x00),
+                },
+            ),
+            observed_profile(
+                None,
+                FACTORY_BUTTONS,
+                LedEffect::Fixed {
+                    color: Rgb::new(0x80, 0x00, 0xFF),
                 },
             ),
         ];
+        let mut memory = BTreeMap::new();
         for (i, p) in profiles.iter().enumerate() {
             if let Ok(s) = p.to_sector(size) {
                 memory.insert(u16::try_from(i + 1).unwrap_or(1), s);
             }
         }
-        // Slots 4 and 5 were never written: blank flash, invalid CRC.
-        memory.insert(4, vec![0xFF; size]);
-        memory.insert(5, vec![0xFF; size]);
+        memory.insert(6, macro_sector(size));
         let dir = ProfileDirectory {
             entries: (1..=5)
                 .map(|s| DirectoryEntry {
                     sector: s,
-                    enabled: s <= 3,
+                    enabled: true,
                 })
                 .collect(),
         };
         if let Ok(d) = dir.to_sector(size) {
             memory.insert(DIRECTORY_SECTOR, d);
         }
-        if let Ok(rom) = make_profile(None, [400, 800, 1600, 2400, 3200], 2, cycle).to_sector(size)
-        {
-            memory.insert(ROM_BASE + 1, rom);
+        // ROM profiles: not observed; modelled as the factory layout.
+        for n in 1..=5u16 {
+            if let Ok(rom) = observed_profile(None, FACTORY_BUTTONS, cyan).to_sector(size) {
+                memory.insert(ROM_BASE + n, rom);
+            }
         }
-        let controls = [
-            0x0050u16, 0x0051, 0x0052, 0x0053, 0x0056, 0x00FD, 0x00ED, 0x00EC, 0x00C4, 0x005B,
-            0x005D,
-        ]
-        .iter()
-        .enumerate()
-        .map(|(i, cid)| ControlInfo {
-            index: u8::try_from(i).unwrap_or(0),
-            cid: *cid,
-            tid: *cid,
-            flags: if i < 5 { 0x31 } else { 0x30 },
-            position: 0,
-            group: if i < 5 { 1 } else { 2 },
-            group_mask: 0x03,
-            additional_flags: 0,
-        })
-        .collect();
         let zone = |location| SimZone {
             location,
             effects: vec![
                 u16::from(effect_id::OFF),
                 u16::from(effect_id::FIXED),
-                u16::from(effect_id::CYCLE),
                 u16::from(effect_id::BREATHING),
+                u16::from(effect_id::CYCLE),
             ],
-            effect_index: 2,
-            params: cycle.params(),
+            effect_index: 1,
+            params: cyan.params(),
             persisted: None,
         };
+        const HE: u8 = 0x60; // hidden + engineering
         let mut dev = Self {
             device_index: DEVICE_INDEX_WIRED,
             protocol: (4, 2),
             name: "G502 HERO Gaming Mouse".to_string(),
             kind: 3,
             features: vec![
-                (ids::ROOT, 0, 0),
-                (ids::FEATURE_SET, 0, 0),
+                (ids::ROOT, 0, 1),
+                (ids::FEATURE_SET, 0, 1),
+                (ids::COLOR_LED_EFFECTS, 0, 3),
                 (ids::DEVICE_FW_VERSION, 0, 2),
                 (ids::DEVICE_NAME, 0, 0),
-                (ids::RESET, 0, 0),
-                (ids::DFU_CONTROL_SIGNED, 0, 0),
-                (ids::REPROG_CONTROLS_V4, 0, 4),
-                (ids::ADJUSTABLE_DPI, 0, 0),
-                (ids::ADJUSTABLE_REPORT_RATE, 0, 0),
-                (ids::COLOR_LED_EFFECTS, 0, 4),
-                (ids::ONBOARD_PROFILES, 0, 0),
+                (ids::LED_SW_CONTROL, 0, 0),
+                (0x18A1, HE, 0),
                 (ids::ENABLE_HIDDEN_FEATURES, 0x40, 0),
+                (0x1E22, HE, 0),
+                (0x1EB0, HE, 0),
+                (ids::ADJUSTABLE_DPI, 0, 1),
+                (ids::ADJUSTABLE_REPORT_RATE, 0, 0),
+                (ids::ONBOARD_PROFILES, 0, 0),
+                (ids::MOUSE_BUTTON_SPY, 0, 0),
+                (ids::DFU_CONTROL_SIGNED, 0, 0),
+                (0x1801, HE, 0),
+                (0x1802, HE, 0),
+                (0x1806, HE, 5),
+                (0x18B1, HE, 0),
             ],
-            dpi: 1600,
+            dpi: 800,
             default_dpi: 1000,
             dpi_list: DpiList {
                 entries: vec![DpiListEntry::Range {
@@ -295,21 +382,22 @@ impl SimDevice {
             },
             report_period_ms: 1,
             report_bitmap: 0x8B,
-            led_ext_caps: 0x0001,
+            led_ext_caps: 0x0000,
             zones: vec![zone(1), zone(2)],
             onboard,
-            onboard_mode: 1,
+            onboard_mode: 2,
             current_profile: 1,
-            current_dpi_index: 2,
+            current_dpi_index: 0,
             memory,
             write_log: Vec::new(),
-            controls,
+            controls: Vec::new(),
             inject_error: None,
             noisy: false,
             hidpp10_only: false,
             silent: false,
             request_count: 0,
             write: None,
+            outbox: VecDeque::new(),
         };
         dev.apply_profile(1);
         dev
@@ -481,15 +569,13 @@ impl SimDevice {
 
     fn fw(&mut self, f: u8, p: &[u8]) -> HResult<Vec<u8>> {
         match f {
-            0 => Ok(vec![
-                2, 0x12, 0x34, 0x56, 0x78, 0x00, 0x01, 0xC0, 0x8B, 0, 0, 0, 0,
-            ]),
+            0 => Ok(vec![2, 0, 0, 0, 0, 0x00, 0x01, 0xC0, 0x8B, 0, 0, 0, 0]),
             1 => match p[0] {
                 0 => Ok(vec![
-                    0x00, b'U', b'1', b' ', 0x27, 0x01, 0x00, 0x06, 0x01, 0xC0, 0x8B,
+                    0x00, b'U', b'1', b' ', 0x27, 0x03, 0x00, 0x10, 0x01, 0xC0, 0x8B,
                 ]),
                 1 => Ok(vec![
-                    0x01, b'B', b'L', b'1', 0x14, 0x00, 0x00, 0x03, 0x00, 0xAA, 0xCE,
+                    0x01, b'B', b'O', b'T', 0x81, 0x00, 0x00, 0x02, 0x00, 0xAA, 0xE6,
                 ]),
                 _ => Err(Hidpp20ErrorCode::InvalidArgument),
             },
@@ -617,7 +703,8 @@ impl SimDevice {
             }
             14 => {
                 if self.led_ext_caps & 1 == 0 {
-                    return Err(Hidpp20ErrorCode::Unsupported);
+                    // Modelled after the real G502 HERO (0x8070 v3): no getZoneEffect.
+                    return Err(Hidpp20ErrorCode::InvalidFunctionId);
                 }
                 let z = self
                     .zones
@@ -660,7 +747,15 @@ impl SimDevice {
                 self.apply_profile(prof);
                 Ok(vec![])
             }
-            4 => Ok(self.current_profile.to_be_bytes().to_vec()),
+            // In host mode the real device reports profile 0x0000.
+            4 => {
+                let active = if self.onboard_mode == 2 {
+                    0
+                } else {
+                    self.current_profile
+                };
+                Ok(active.to_be_bytes().to_vec())
+            }
             5 => {
                 let sector = u16::from_be_bytes([p[0], p[1]]);
                 let off = usize::from(u16::from_be_bytes([p[2], p[3]]));
@@ -764,34 +859,52 @@ impl SimDevice {
     }
 }
 
+struct Shared {
+    dev: Mutex<SimDevice>,
+    ready: Condvar,
+}
+
 /// Shared handle on the emulator state.
 #[derive(Clone)]
-pub struct SimHandle(Arc<Mutex<SimDevice>>);
+pub struct SimHandle(Arc<Shared>);
 
 impl SimHandle {
+    fn new(dev: SimDevice) -> Self {
+        Self(Arc::new(Shared {
+            dev: Mutex::new(dev),
+            ready: Condvar::new(),
+        }))
+    }
+
     /// Locks the state (recovers from a poisoned lock).
     pub fn lock(&self) -> MutexGuard<'_, SimDevice> {
-        self.0.lock().unwrap_or_else(|e| e.into_inner())
+        self.0.dev.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Runs `f` with the state locked.
     pub fn with<R>(&self, f: impl FnOnce(&mut SimDevice) -> R) -> R {
         f(&mut self.lock())
     }
+
+    /// Queues an unsolicited input report (e.g. a notification) and wakes a
+    /// reader blocked in [`Transport::read_timeout`]. Usable from any thread.
+    pub fn push_input(&self, report: Vec<u8>) {
+        self.lock().outbox.push_back(report);
+        self.0.ready.notify_all();
+    }
 }
 
-/// [`Transport`] backed by a [`SimDevice`].
+/// [`Transport`] backed by a [`SimDevice`]. Reads block on a condition
+/// variable until a report is queued or the timeout expires (no polling).
 pub struct SimTransport {
     dev: SimHandle,
-    inbox: VecDeque<Vec<u8>>,
 }
 
 impl SimTransport {
     /// Wraps a device.
     pub fn new(dev: SimDevice) -> Self {
         Self {
-            dev: SimHandle(Arc::new(Mutex::new(dev))),
-            inbox: VecDeque::new(),
+            dev: SimHandle::new(dev),
         }
     }
 
@@ -808,22 +921,37 @@ impl SimTransport {
 
 impl Transport for SimTransport {
     fn write(&mut self, report: &[u8]) -> Result<()> {
-        let replies = self.dev.lock().handle(report);
-        self.inbox.extend(replies);
+        let mut d = self.dev.lock();
+        let replies = d.handle(report);
+        let any = !replies.is_empty();
+        d.outbox.extend(replies);
+        drop(d);
+        if any {
+            self.dev.0.ready.notify_all();
+        }
         Ok(())
     }
 
     fn read_timeout(&mut self, buf: &mut [u8], timeout: Duration) -> Result<usize> {
-        match self.inbox.pop_front() {
-            Some(r) => {
+        let deadline = Instant::now() + timeout;
+        let mut d = self.dev.lock();
+        loop {
+            if let Some(r) = d.outbox.pop_front() {
                 let n = r.len().min(buf.len());
                 buf[..n].copy_from_slice(&r[..n]);
-                Ok(n)
+                return Ok(n);
             }
-            None => {
-                std::thread::sleep(timeout.min(Duration::from_millis(2)));
-                Ok(0)
+            let now = Instant::now();
+            if now >= deadline {
+                return Ok(0);
             }
+            d = self
+                .dev
+                .0
+                .ready
+                .wait_timeout(d, deadline - now)
+                .map(|(g, _)| g)
+                .unwrap_or_else(|e| e.into_inner().0);
         }
     }
 }
