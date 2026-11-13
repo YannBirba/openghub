@@ -46,7 +46,6 @@ use crate::config::InputBackend;
 use crate::db::lock;
 use crate::devices::Connected;
 use crate::engine::card_for_slot;
-use crate::keys;
 use crate::types::{urls, DpiPayload};
 
 /// Path of the button event broadcasts (Open G HUB extension).
@@ -833,22 +832,9 @@ impl Inner {
             let next = list[(pos + 1) % list.len()];
             (next != active).then(|| next.to_owned())
         });
-        let Some(next) = next else {
-            return;
-        };
-        if let Err(e) = self.db.write(|c| c.set_active_for_application(&next)) {
-            tracing::warn!("cannot cycle profile: {e}");
-            return;
+        if let Some(next) = next {
+            self.activate_profile(&next).await;
         }
-        lock(&self.engine).manual = Some(next);
-        let profiles = self.db.read(|c| ogh_model::Profiles {
-            profiles: c.profiles.clone(),
-        });
-        if let Ok(p) = AnyPayload::pack(&urls::profiles(), &profiles) {
-            self.bus
-                .publish(Broadcast::new(keys::PATH_PROFILES_UPDATE, Some(p)));
-        }
-        self.refresh_active().await;
     }
 
     fn record(&self, ev: ButtonEvent) {

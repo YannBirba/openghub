@@ -26,6 +26,9 @@ pub(crate) struct EngineState {
     /// Profile chosen with `SET /profile/active`, until the next
     /// foreground application change.
     pub manual: Option<String>,
+    /// Automatic switching paused (tray menu): the profile active when it
+    /// was paused stays active whatever the foreground application.
+    pub paused: Option<String>,
 }
 
 /// What [`Inner::apply_to`] pushed to a device (for logs and tests).
@@ -87,12 +90,13 @@ impl Inner {
     ///
     /// HYPOTHESIS (order of precedence): the persistent ("locked") profile,
     /// then a profile chosen with `SET /profile/active` (until the next
-    /// foreground change), then the foreground application's active
-    /// profile with the desktop fallback.
+    /// foreground change), then — unless automatic switching is paused —
+    /// the foreground application's active profile with the desktop
+    /// fallback.
     pub(crate) fn compute_active(&self) -> String {
-        let (foreground, manual) = {
+        let (foreground, manual, paused) = {
             let s = lock(&self.engine);
-            (s.foreground_app.clone(), s.manual.clone())
+            (s.foreground_app.clone(), s.manual.clone(), s.paused.clone())
         };
         self.db.read(|c| {
             let exists = |id: &String| c.profile(id).is_some_and(|p| !p.disabled);
@@ -102,6 +106,7 @@ impl Inner {
                 .filter(exists);
             persistent
                 .or(manual.filter(exists))
+                .or(paused.filter(exists))
                 .or_else(|| {
                     resolve_profile(&c.profiles, &c.applications(), foreground.as_deref())
                         .map(|p| p.id.clone())
@@ -132,6 +137,52 @@ impl Inner {
             self.apply_all().await;
         }
         changed
+    }
+
+    /// Pauses (`true`) or resumes automatic profile switching.
+    pub(crate) async fn set_auto_switch_paused(&self, paused: bool) {
+        {
+            let mut s = lock(&self.engine);
+            if s.paused.is_some() == paused {
+                return;
+            }
+            s.paused = paused.then(|| s.active.clone());
+            if paused {
+                // The manual choice is now the paused profile.
+                s.manual = None;
+            }
+        }
+        tracing::info!(paused, "automatic profile switching");
+        self.refresh_active().await;
+    }
+
+    /// Whether automatic profile switching is paused.
+    pub(crate) fn auto_switch_paused(&self) -> bool {
+        lock(&self.engine).paused.is_some()
+    }
+
+    /// Makes `id` the active profile of its application and the manual
+    /// choice (as `SET /profile/active`), then applies it.
+    pub(crate) async fn activate_profile(&self, id: &str) {
+        if let Err(e) = self.db.write(|c| c.set_active_for_application(id)) {
+            tracing::warn!("cannot activate profile {id}: {e}");
+            return;
+        }
+        {
+            let mut s = lock(&self.engine);
+            s.manual = Some(id.to_owned());
+            if s.paused.is_some() {
+                s.paused = Some(id.to_owned());
+            }
+        }
+        let profiles = self.db.read(|c| ogh_model::Profiles {
+            profiles: c.profiles.clone(),
+        });
+        if let Ok(p) = AnyPayload::pack(&urls::profiles(), &profiles) {
+            self.bus
+                .publish(Broadcast::new(keys::PATH_PROFILES_UPDATE, Some(p)));
+        }
+        self.refresh_active().await;
     }
 
     /// Id of the active profile.

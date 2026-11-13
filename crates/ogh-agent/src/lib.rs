@@ -42,6 +42,8 @@ mod engine;
 mod error;
 mod hotplug;
 pub mod keys;
+#[cfg(feature = "tray")]
+pub mod tray;
 pub mod types;
 mod ws;
 

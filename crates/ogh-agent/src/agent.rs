@@ -39,6 +39,8 @@ pub(crate) struct Inner {
     pub bus: Bus,
     pub engine: Mutex<EngineState>,
     pub buttons: Buttons,
+    /// Signalled by [`AgentHandle::request_quit`] (tray "Quit").
+    pub quit: tokio::sync::Notify,
     shutdown: watch::Sender<bool>,
     foreground_monitor: Mutex<Option<ForegroundMonitor>>,
 }
@@ -63,6 +65,7 @@ impl Agent {
             bus: Bus::new(),
             engine: Mutex::new(EngineState::default()),
             buttons,
+            quit: tokio::sync::Notify::new(),
             shutdown,
             foreground_monitor: Mutex::new(None),
         });
@@ -262,6 +265,12 @@ async fn hotplug_task(inner: Arc<Inner>) {
 }
 
 impl Inner {
+    /// Receiver of the shutdown signal (`true` once stopping).
+    #[cfg(feature = "tray")]
+    pub(crate) fn shutdown_signal(&self) -> watch::Receiver<bool> {
+        self.shutdown.subscribe()
+    }
+
     /// Re-enumerates HID++ devices: attaches new ones, detaches gone ones.
     pub(crate) async fn rescan(&self) {
         let found = match tokio::task::spawn_blocking(ogh_hid::transport::enumerate_hidpp).await {
@@ -548,6 +557,49 @@ impl AgentHandle {
     /// Detaches a device as if it were unplugged (simulation, tests).
     pub fn detach_device(&self, id: &str) -> Option<DeviceInfo> {
         self.inner.detach(id)
+    }
+
+    /// Pauses (`true`) or resumes automatic profile switching: while
+    /// paused, the profile active at that moment stays active whatever the
+    /// foreground application.
+    pub async fn set_auto_switch_paused(&self, paused: bool) {
+        let inner = self.inner.clone();
+        let (tx, rx) = oneshot::channel();
+        self.rt.spawn(async move {
+            inner.set_auto_switch_paused(paused).await;
+            let _ = tx.send(());
+        });
+        let _ = rx.await;
+    }
+
+    /// Whether automatic profile switching is paused.
+    pub fn auto_switch_paused(&self) -> bool {
+        self.inner.auto_switch_paused()
+    }
+
+    /// Asks the host process to stop the agent (tray "Quit"): wakes
+    /// [`AgentHandle::quit_requested`].
+    pub fn request_quit(&self) {
+        self.inner.quit.notify_one();
+    }
+
+    /// Resolves once [`AgentHandle::request_quit`] was called.
+    pub async fn quit_requested(&self) {
+        self.inner.quit.notified().await;
+    }
+
+    /// Shows the notification-area icon (Windows, Linux StatusNotifierItem)
+    /// for as long as the returned [`crate::tray::Tray`] lives. macOS uses
+    /// [`crate::tray::run_macos_main_loop`] instead.
+    #[cfg(feature = "tray")]
+    pub fn start_tray(&self) -> crate::tray::Tray {
+        let _guard = self.rt.enter();
+        crate::tray::start(self.inner.clone())
+    }
+
+    #[cfg(feature = "tray")]
+    pub(crate) fn parts(&self) -> (Arc<Inner>, tokio::runtime::Handle) {
+        (self.inner.clone(), self.rt.clone())
     }
 
     /// Recent host-mode button events (`GET /input_tracker/events`).

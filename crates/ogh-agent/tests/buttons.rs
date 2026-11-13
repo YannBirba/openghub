@@ -261,3 +261,40 @@ async fn events_are_broadcast_and_listed() {
     assert_eq!(r.payload.unwrap().to_value()["events"][0]["deviceId"], DEV);
     a.shutdown().await;
 }
+
+#[tokio::test]
+async fn pausing_automatic_switching_freezes_the_profile() {
+    let (a, _) = agent().await;
+    let active = |r: ogh_protocol::Response| r.payload.unwrap().to_value()["id"].clone();
+    let desktop = active(a.get("/profile/active").await);
+    let game = set(
+        &a,
+        "/application",
+        json!({"name": "Some Game", "userPaths": ["C:\\Games\\Some\\game.exe"]}),
+    )
+    .await["applicationId"]
+        .clone();
+    a.set_auto_switch_paused(true).await;
+    assert!(a.auto_switch_paused());
+    a.set_foreground_executable(Some(r"c:/games/some/GAME.exe"))
+        .await;
+    assert_eq!(active(a.get("/profile/active").await), desktop, "paused");
+    a.set_auto_switch_paused(false).await;
+    assert_eq!(active(a.get("/profile/active").await), game, "resumed");
+    a.shutdown().await;
+}
+
+#[tokio::test]
+async fn quit_request_wakes_the_host() {
+    let (a, _) = agent().await;
+    let waiter = {
+        let a = a.clone();
+        tokio::spawn(async move { a.quit_requested().await })
+    };
+    a.request_quit();
+    tokio::time::timeout(Duration::from_secs(2), waiter)
+        .await
+        .expect("woken")
+        .unwrap();
+    a.shutdown().await;
+}

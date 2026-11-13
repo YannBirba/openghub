@@ -18,6 +18,10 @@
 //!   the public *USB HID Usage Tables* and Microsoft's public *Keyboard Scan
 //!   Code Specification*.
 //!
+//! * [`tray`] (feature `tray`) shows the agent's notification-area icon
+//!   (Win32 `Shell_NotifyIconW`, Linux StatusNotifierItem, macOS
+//!   `NSStatusItem`).
+//!
 //! Everything here is synchronous and runtime agnostic (std threads), so the
 //! agent can drive it from tokio without this crate depending on it.
 
@@ -32,6 +36,8 @@ mod linux;
 mod macos;
 pub mod player;
 pub mod synth;
+#[cfg(feature = "tray")]
+pub mod tray;
 #[cfg(windows)]
 mod windows;
 

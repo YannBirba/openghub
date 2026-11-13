@@ -6,6 +6,11 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 
+[features]
+default = ["tray"]
+# Notification-area icon (`ogh_input::tray`).
+tray = ["ogh-input/tray"]
+
 [dependencies]
 ogh-protocol.workspace = true
 ogh-model.workspace = true

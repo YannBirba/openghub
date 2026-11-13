@@ -6,6 +6,11 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 
+[features]
+default = []
+# Notification-area icon of the agent (`tray` module).
+tray = ["dep:ksni", "dep:tokio", "dep:objc2-app-kit", "dep:objc2-foundation"]
+
 [dependencies]
 ogh-model.workspace = true
 thiserror.workspace = true
@@ -14,10 +19,15 @@ tracing.workspace = true
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
 x11rb = { version = "0.13", default-features = false }
+# StatusNotifierItem over pure-Rust zbus, served by the agent's tokio runtime.
+ksni = { version = "0.3.7", default-features = false, features = ["tokio"], optional = true }
+tokio = { version = "1", default-features = false, features = ["rt"], optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"
 objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSObject", "NSGeometry"], optional = true }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "NSApplication", "NSResponder", "NSStatusBar", "NSStatusItem", "NSStatusBarButton", "NSButton", "NSControl", "NSView", "NSMenu", "NSMenuItem", "NSCell", "NSRunningApplication"], optional = true }
 
 [target.'cfg(windows)'.dependencies]
 # Raw Win32 bindings from the windows-rs project (no C toolchain needed).
@@ -27,6 +37,9 @@ windows-sys = { version = "0.61", features = [
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
     "Win32_UI_Accessibility",
+    "Win32_UI_Shell",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
 ] }
 
 [dev-dependencies]
