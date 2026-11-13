@@ -36,3 +36,14 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 [profile.dev.package."*"]
 opt-level = 1
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Binaire agent : priorité à la taille
+[profile.release.package.ogh-agent]
+opt-level = "s"
