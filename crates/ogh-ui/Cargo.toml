@@ -9,3 +9,5 @@ license.workspace = true
 [dependencies]
 gpui-kit = "0.9.1"
 serde_json = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }

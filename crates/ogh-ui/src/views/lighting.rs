@@ -142,6 +142,7 @@ impl OpenGHubApp {
                                         div()
                                             .text_size(text_size::LARGE)
                                             .font_weight(FontWeight::BOLD)
+                                            .font_family(crate::fonts::mono_family())
                                             .child(hex_of(current)),
                                     )
                                     .child(
@@ -210,6 +211,7 @@ pub fn value_row(slider: Div, value: String) -> Div {
                 .text_right()
                 .text_size(text_size::BODY)
                 .font_weight(FontWeight::BOLD)
+                .font_features(crate::fonts::tabular())
                 .child(value),
         )
 }

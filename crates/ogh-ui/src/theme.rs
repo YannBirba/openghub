@@ -238,6 +238,8 @@ pub fn apply(cx: &mut App) {
         theme.radius = radius::MD;
         theme.radius_lg = radius::LG;
         theme.font_size = text_size::BODY;
+        theme.font_family = crate::fonts::ui_family();
+        theme.mono_font_family = crate::fonts::mono_family();
         theme.shadow = true;
         theme.motion.spring_control = motion::spring_control();
         theme.motion.spring_move = Spring::new(Duration::from_millis(320))

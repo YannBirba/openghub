@@ -278,7 +278,7 @@ impl OpenGHubApp {
         );
 
         // Live lighting preview drawn over the illustration's LED areas.
-        let reduce = cx.reduce_motion();
+        let reduce = !crate::app::ambient_motion(window, cx);
         for (zi, spot) in device.capabilities.lighting_zones.iter().enumerate() {
             let Some(z) = config.lighting.iter().find(|l| l.zone == spot.zone).cloned() else {
                 continue;
@@ -354,7 +354,7 @@ impl OpenGHubApp {
         cx: &mut Context<Self>,
     ) -> Div {
         let selected = self.device_ui(&device.id).and_then(|u| u.selected_slot);
-        let reduce = cx.reduce_motion();
+        let reduce = !crate::app::ambient_motion(window, cx);
         let placed = place_labels(device, art_w, art_h);
         for pl in placed {
             let Some(h) = device.hotspots.get(pl.index).cloned() else {

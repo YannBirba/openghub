@@ -1,8 +1,9 @@
 //! Minimal localisation layer.
 //!
 //! Strings come from the flat `KEY → text` JSON tables in `assets/locales`
-//! (G HUB's string tables, rebranded "Open G HUB"). `en-US` and `fr-FR` are
-//! embedded; other languages are loaded from disk when the folder is present.
+//! (G HUB's string tables, rebranded "Open G HUB"). Only `en-US` (the
+//! fallback) is embedded; the active language is read from disk on demand, so
+//! one table is parsed at startup and the others never touch memory.
 //! Lookup order: current language → Open G HUB extras → `en-US` → the key
 //! itself (so data values that are plain names pass through unchanged).
 
@@ -13,7 +14,6 @@ use std::sync::{Arc, LazyLock, RwLock};
 use gpui_kit::SharedString;
 
 const EN_US: &str = include_str!("../../../assets/locales/en-US.json");
-const FR_FR: &str = include_str!("../../../assets/locales/fr-FR.json");
 
 /// Languages offered in the settings screen: (code, native name).
 pub const LANGUAGES: &[(&str, &str)] = &[
@@ -80,22 +80,33 @@ fn parse(json: &str) -> Table {
     serde_json::from_str::<Table>(json).unwrap_or_default()
 }
 
-fn locales_dir() -> PathBuf {
-    std::env::var_os("OGH_LOCALES_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/locales")))
+/// Candidate locale folders: `OGH_LOCALES_DIR`, `locales/` next to the
+/// executable (installed layout), then the source tree (development).
+fn locales_dirs() -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Some(dir) = std::env::var_os("OGH_LOCALES_DIR") {
+        dirs.push(PathBuf::from(dir));
+    }
+    if let Some(exe_dir) = std::env::current_exe().ok().and_then(|p| p.parent().map(PathBuf::from)) {
+        dirs.push(exe_dir.join("locales"));
+    }
+    dirs.push(PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/locales")));
+    dirs
 }
 
 fn load_table(code: &str, english: &Arc<Table>) -> Arc<Table> {
     match code {
         "en-US" => english.clone(),
-        "fr-FR" => Arc::new(parse(FR_FR)),
         other => {
-            let path = locales_dir().join(format!("{other}.json"));
-            match std::fs::read_to_string(&path) {
-                Ok(json) => Arc::new(parse(&json)),
-                Err(_) => english.clone(),
-            }
+            let file = format!("{other}.json");
+            locales_dirs()
+                .iter()
+                .find_map(|dir| std::fs::read_to_string(dir.join(&file)).ok())
+                .map(|json| Arc::new(parse(&json)))
+                .unwrap_or_else(|| {
+                    tracing::warn!("locale {other} not found, falling back to en-US");
+                    english.clone()
+                })
         }
     }
 }

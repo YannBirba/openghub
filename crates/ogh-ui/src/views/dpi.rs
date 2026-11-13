@@ -125,6 +125,7 @@ impl OpenGHubApp {
                                 .text_color(color::on_accent())
                                 .text_size(text_size::CAPTION)
                                 .font_weight(FontWeight::BOLD)
+                                .font_features(crate::fonts::tabular())
                                 .child(format!("{value} DPI")),
                         ),
                 );
@@ -135,6 +136,7 @@ impl OpenGHubApp {
             .justify_between()
             .text_size(text_size::CAPTION)
             .text_color(color::text_muted())
+            .font_features(crate::fonts::tabular())
             .children(
                 [0.0, 0.25, 0.5, 0.75, 1.0]
                     .into_iter()
@@ -212,6 +214,7 @@ impl OpenGHubApp {
                         .text_size(text_size::BODY)
                         .font_weight(FontWeight::BOLD)
                         .text_color(if is_sel { color::accent() } else { color::text() })
+                        .font_features(crate::fonts::tabular())
                         .child(v.to_string()),
                 )
                 .child(stepper_button(("dpi-plus", i), IconName::Plus, cx.listener(move |this, _, _, cx| {
@@ -338,6 +341,7 @@ impl OpenGHubApp {
                                     .w(px(64.))
                                     .text_right()
                                     .font_weight(FontWeight::BOLD)
+                                    .font_features(crate::fonts::tabular())
                                     .child(mouse.shift_dpi.to_string()),
                             ),
                     ),

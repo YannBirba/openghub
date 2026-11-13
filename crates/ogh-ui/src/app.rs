@@ -119,10 +119,16 @@ pub struct OpenGHubApp {
     next_toast: u64,
     pub drag: Option<DragTarget>,
     pub bounds: BoundsRegistry,
+    _subscriptions: Vec<Subscription>,
 }
 
 impl OpenGHubApp {
-    pub fn new(cx: &mut Context<Self>) -> Self {
+    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        // Ambient (infinite) animations pause while the window is inactive or
+        // hidden: re-render on those transitions so they stop / resume.
+        let subscriptions = vec![
+            cx.observe_window_activation(window, |_, _, cx| cx.notify()),
+        ];
         let language = i18n::system_language();
         i18n::set_language(&language);
         let mut store = MockStore::new(language);
@@ -146,6 +152,7 @@ impl OpenGHubApp {
             next_toast: 0,
             drag: None,
             bounds: Rc::default(),
+            _subscriptions: subscriptions,
         };
         let greetings: Vec<(SharedString, NoticeKind)> = app
             .store
@@ -527,6 +534,13 @@ impl OpenGHubApp {
     }
 }
 
+/// Whether looping, purely decorative animations may run: not with reduced
+/// motion, and not while the window is inactive or hidden (no frames are
+/// requested then, so an idle background window costs nothing).
+pub fn ambient_motion(window: &Window, cx: &App) -> bool {
+    !cx.reduce_motion() && window.is_window_active()
+}
+
 fn cx_easing_enter(cx: &App) -> gpui_kit::base::Easing {
     use gpui_kit::component::ActiveTheme;
     cx.theme().motion_tokens().easing_enter.clone()
@@ -561,6 +575,7 @@ impl Render for OpenGHubApp {
                 .flex()
                 .flex_col()
                 .bg(color::bg())
+                .font_family(crate::fonts::ui_family())
                 .text_color(color::text())
                 .on_mouse_move(cx.listener(|this, ev: &MouseMoveEvent, _, cx| this.drag_move(ev, cx)))
                 .on_mouse_up(MouseButton::Left, cx.listener(|this, _, _, cx| this.end_drag(cx)))

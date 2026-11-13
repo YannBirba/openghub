@@ -161,7 +161,7 @@ impl OpenGHubApp {
                 .py(px(6.))
                 .text_size(text_size::SMALL)
                 .child(div().text_color(color::text_muted()).child(label))
-                .child(div().text_color(color::text()).child(value))
+                .child(div().text_color(color::text()).font_family(crate::fonts::mono_family()).child(value))
         };
         body = body.child(
             section(t("DEVICE_SETTINGS_FIRMWARE_HEADER"))
