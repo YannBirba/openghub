@@ -17,12 +17,13 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 - ☑ ogh-store : SQLite + import/export settings.db (vérifié sur le vrai fichier : export identique) — 7 tests
 - ☑ ogh-hid : transport HID++ (hidraw Linux / hidapi Windows), features 0x0000/0001/0003/0005/1B04/2201/8060/8070/8100, G502 simulé — 47 tests
 - ⚠ ogh-hid : validation sur la vraie G502 (probe lecture seule) — nécessite un build Windows
-- ◐ ogh-ui : shell GPUI + gpui-kit, design system, animations spring
+- ☑ ogh-ui : shell GPUI + gpui-kit (accueil carrousel/grille, page appareil + rail d'outils, panneaux DPI/éclairage/assignations/mémoire/caméra, réglages, toasts 5 s, i18n FR/EN), animations spring — données de démo
+- ◐ ogh-ui phase 2 : Games & Apps, éditeur de macros, polices libres, onglets éclairage
 - ◐ ogh-agent : routeur API, abonnements, moteur de profils, serveur WebSocket (port 9110)
 - ◐ ogh-input : macros (SendInput), bascule auto par processus au premier plan
 
 ## Phase 3 — Fonctionnalités (une par une, testées)
-- ☐ Accueil : liste/carrousel des appareils, état de connexion
+- ◐ Accueil : liste/carrousel des appareils (UI faite, branchement agent à faire)
 - ☐ Profils & applications (création, détection jeux, bascule auto, profil persistant)
 - ☐ Assignations (slot → card) : touches, souris, média, macros, système
 - ☐ Sensibilité DPI (niveaux, DPI shift, défaut, report rate)
