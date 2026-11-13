@@ -14,6 +14,8 @@
 //! [`PathTemplate`]/[`Router`] used to dispatch `%(id)s`-style paths, and a
 //! [`SubscriptionRegistry`] keeping track of who listens to which path.
 
+#![warn(missing_docs)]
+
 mod any;
 mod envelope;
 mod error;

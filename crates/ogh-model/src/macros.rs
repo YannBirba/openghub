@@ -1,0 +1,496 @@
+//! Macros: the body of `MACRO_PLAYBACK` cards and of onboard button mappings.
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+
+use crate::string_enum::string_enum;
+
+string_enum! {
+    /// Kind of macro (`macro.type`). `INVALID` is the proto3 default, used
+    /// e.g. by keyboard/delay sequence components.
+    pub enum MacroType {
+        /// Proto3 default.
+        Invalid = "INVALID",
+        /// Single key (with modifiers).
+        Keystroke = "KEYSTROKE",
+        /// Mouse button or mouse action.
+        Mouse = "MOUSE",
+        /// Media key.
+        Media = "MEDIA",
+        /// Recorded sequence.
+        Sequence = "SEQUENCE",
+        /// Integration (applet) action.
+        Action = "ACTION",
+        /// Device action (G-Shift, profile cycle…).
+        Device = "DEVICE",
+        /// Audio action.
+        Audio = "AUDIO",
+        /// Lighting action.
+        Lighting = "LIGHTING",
+        /// G HUB action.
+        Ghub = "GHUB",
+        /// Text block (seen in the UI only).
+        Text = "TEXT",
+        /// Launch an application (seen in the UI only).
+        LaunchApplication = "LAUNCH_APPLICATION",
+        /// System action (seen in the UI only).
+        System = "SYSTEM",
+    }
+}
+
+string_enum! {
+    /// Mouse macro action.
+    pub enum MouseAction {
+        /// Proto3 default.
+        Invalid = "INVALID",
+        /// Button press (`hidUsage` = button number, 1 = primary).
+        Button = "BUTTON",
+        /// Double click.
+        ButtonDoubleClick = "BUTTON_DOUBLE_CLICK",
+        /// Wheel up.
+        WheelUp = "WHEEL_UP",
+        /// Wheel down.
+        WheelDown = "WHEEL_DOWN",
+        /// Wheel left.
+        WheelLeft = "WHEEL_LEFT",
+        /// Wheel right.
+        WheelRight = "WHEEL_RIGHT",
+        /// DPI up.
+        DpiUp = "DPI_UP",
+        /// DPI down.
+        DpiDown = "DPI_DOWN",
+        /// DPI shift (sniper) while held.
+        DpiShift = "DPI_SHIFT",
+        /// DPI cycle.
+        DpiCycle = "DPI_CYCLE",
+        /// DPI back to default.
+        DpiDefault = "DPI_DEFAULT",
+        /// DPI go to shift value.
+        DpiGoToShift = "DPI_GO_TO_SHIFT",
+    }
+}
+
+/// `KEYSTROKE` body.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Keystroke {
+    /// HID usage (keyboard page 0x07).
+    pub code: u32,
+    /// Modifier usages (224–231) in cards; a modifier bitmask in onboard mappings.
+    pub modifiers: Vec<u32>,
+    /// Character shown in the UI.
+    pub display_character: String,
+}
+
+/// `MOUSE` body, also used as `mouseMacro` sequence component.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MouseMacro {
+    /// Action.
+    pub action: MouseAction,
+    /// Button number for [`MouseAction::Button`], 0 otherwise.
+    pub hid_usage: u32,
+}
+
+/// `MEDIA` body.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MediaMacro {
+    /// `PLAY_PAUSE`, `STOP`, `NEXT_TRACK`, `PREVIOUS_TRACK`, `VOLUME_UP`, `VOLUME_DOWN`, `MUTE`…
+    pub usage: String,
+}
+
+/// `ACTION` body (integration / applet action).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ActionMacro {
+    /// Action id within the integration.
+    pub action_id: String,
+    /// Parameters.
+    pub parameters: Map<String, Value>,
+    /// Parameters rejected by the integration.
+    pub erroneous_parameters: Map<String, Value>,
+    /// Integration GUID.
+    pub integration_id: String,
+}
+
+/// `DEVICE` / `GHUB` body.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SimpleAction {
+    /// e.g. `G_SHIFT`, `PROFILE_CYCLE`, `BATTERY_LIFE`, `CYCLE_GHUB_PROFILE`.
+    pub action: String,
+}
+
+/// `AUDIO` body.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AudioMacro {
+    /// e.g. `MUTE_MICROPHONE`, `BASS_DECREASE`.
+    pub action: String,
+    /// Only valid on audio devices.
+    pub audio_device_only: bool,
+    /// Target device prefix.
+    pub device_slot_prefix: String,
+}
+
+/// `LIGHTING` body.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct LightingMacro {
+    /// e.g. `CYCLE_FIRMWARE_BRIGHTNESS`.
+    pub action: String,
+    /// Handled by the device firmware.
+    pub firmware_lighting_action: bool,
+}
+
+/// `keyboard` sequence component.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct KeyboardEvent {
+    /// HID usage, serialised as a decimal **string** (`"224"`).
+    pub hid_usage: String,
+    /// Key down (`true`) or up.
+    pub is_down: bool,
+    /// Label.
+    pub display_name: String,
+}
+
+impl KeyboardEvent {
+    /// Numeric HID usage.
+    pub fn usage(&self) -> Option<u16> {
+        self.hid_usage.parse().ok()
+    }
+}
+
+/// `delay` sequence component.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DelayEvent {
+    /// Duration in milliseconds (stored form omits 0: `"delay": {}`).
+    pub duration_ms: u32,
+}
+
+/// One step of a sequence. Exactly one of `keyboard`, `delay`, `mouse_macro`
+/// is expected; see [`SequenceComponent::kind`].
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SequenceComponent {
+    /// Key event.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keyboard: Option<KeyboardEvent>,
+    /// Pause.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub delay: Option<DelayEvent>,
+    /// Mouse event.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mouse_macro: Option<MouseMacro>,
+    /// `MOUSE` for mouse components, `INVALID` otherwise.
+    #[serde(rename = "type")]
+    pub component_type: MacroType,
+    /// Label (`SECONDARY_CLICK`…).
+    pub name: String,
+    /// Unknown component kinds.
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// Borrowed view of a [`SequenceComponent`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ComponentKind<'a> {
+    /// Key event.
+    Keyboard(&'a KeyboardEvent),
+    /// Pause.
+    Delay(&'a DelayEvent),
+    /// Mouse event.
+    Mouse(&'a MouseMacro),
+    /// Not recognised.
+    Unknown,
+}
+
+impl SequenceComponent {
+    /// Which kind of step this is.
+    pub fn kind(&self) -> ComponentKind<'_> {
+        if let Some(k) = &self.keyboard {
+            ComponentKind::Keyboard(k)
+        } else if let Some(d) = &self.delay {
+            ComponentKind::Delay(d)
+        } else if let Some(m) = &self.mouse_macro {
+            ComponentKind::Mouse(m)
+        } else {
+            ComponentKind::Unknown
+        }
+    }
+
+    /// Key event component.
+    pub fn key(usage: u16, is_down: bool, display_name: impl Into<String>) -> Self {
+        Self {
+            keyboard: Some(KeyboardEvent {
+                hid_usage: usage.to_string(),
+                is_down,
+                display_name: display_name.into(),
+            }),
+            ..Default::default()
+        }
+    }
+
+    /// Delay component.
+    pub fn delay_ms(duration_ms: u32) -> Self {
+        Self {
+            delay: Some(DelayEvent { duration_ms }),
+            ..Default::default()
+        }
+    }
+}
+
+/// A list of steps (`simpleSequence`, `pressSequence`…).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SequenceBlock {
+    /// Steps.
+    pub components: Vec<SequenceComponent>,
+    /// Can be interrupted by a new press.
+    pub interruptible: bool,
+}
+
+/// `SEQUENCE` body.
+///
+/// `simple` plays once on press; `press`/`held`/`release` play on press,
+/// repeatedly while held and on release (`useRepeatActions`); `toggle` is
+/// started/stopped by successive presses (`useToggleActions`).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Sequence {
+    /// Played once.
+    pub simple_sequence: SequenceBlock,
+    /// Played on press.
+    pub press_sequence: SequenceBlock,
+    /// Repeated while held.
+    pub held_sequence: SequenceBlock,
+    /// Played on release.
+    pub release_sequence: SequenceBlock,
+    /// Toggle mode block.
+    pub toggle_sequence: SequenceBlock,
+    /// Insert `default_delay` between steps.
+    pub use_default_delay: bool,
+    /// Default delay in ms (UI default 50).
+    pub default_delay: u32,
+    /// Toggle mode.
+    pub use_toggle_actions: bool,
+    /// Simple mode.
+    pub use_simple_actions: bool,
+    /// Press/held/release mode.
+    pub use_repeat_actions: bool,
+    /// Show up/down events in the editor.
+    pub show_up_down: bool,
+}
+
+/// A macro. Common fields plus one body selected by `type`.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Macro {
+    /// Kind.
+    #[serde(rename = "type")]
+    pub macro_type: MacroType,
+    /// Optional id.
+    pub id: String,
+    /// Optional name.
+    pub name: String,
+    /// Icon.
+    pub icon: String,
+    /// Label of the action (e.g. `CTRL + C`, `MB4`).
+    pub action_name: String,
+    /// Can be written to onboard memory.
+    pub onboardable: bool,
+    /// Restricts the macro to some devices.
+    pub target_signatures: Vec<String>,
+    /// `KEYSTROKE` body.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keystroke: Option<Keystroke>,
+    /// `MOUSE` body.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mouse: Option<MouseMacro>,
+    /// `MEDIA` body.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub media: Option<MediaMacro>,
+    /// `SEQUENCE` body.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sequence: Option<Sequence>,
+    /// `ACTION` body.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub action: Option<ActionMacro>,
+    /// `DEVICE` body.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub device: Option<SimpleAction>,
+    /// `AUDIO` body.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub audio: Option<AudioMacro>,
+    /// `LIGHTING` body.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lighting: Option<LightingMacro>,
+    /// `GHUB` body.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ghub: Option<SimpleAction>,
+    /// Bodies of kinds not modelled (`text`, …).
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// Borrowed, typed view of a macro body.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum MacroKind<'a> {
+    /// Single key.
+    Keystroke(&'a Keystroke),
+    /// Mouse action.
+    Mouse(&'a MouseMacro),
+    /// Media key.
+    Media(&'a MediaMacro),
+    /// Sequence.
+    Sequence(&'a Sequence),
+    /// Integration action.
+    Action(&'a ActionMacro),
+    /// Device action.
+    Device(&'a SimpleAction),
+    /// Audio action.
+    Audio(&'a AudioMacro),
+    /// Lighting action.
+    Lighting(&'a LightingMacro),
+    /// G HUB action.
+    Ghub(&'a SimpleAction),
+    /// Body missing or of an unmodelled kind.
+    Other,
+}
+
+impl Macro {
+    /// Typed view of the body. The body present wins over `type`, so the
+    /// sparse stored form (where `type` might be omitted) is handled too.
+    pub fn kind(&self) -> MacroKind<'_> {
+        if let Some(b) = &self.keystroke {
+            MacroKind::Keystroke(b)
+        } else if let Some(b) = &self.mouse {
+            MacroKind::Mouse(b)
+        } else if let Some(b) = &self.media {
+            MacroKind::Media(b)
+        } else if let Some(b) = &self.sequence {
+            MacroKind::Sequence(b)
+        } else if let Some(b) = &self.action {
+            MacroKind::Action(b)
+        } else if let Some(b) = &self.device {
+            MacroKind::Device(b)
+        } else if let Some(b) = &self.audio {
+            MacroKind::Audio(b)
+        } else if let Some(b) = &self.lighting {
+            MacroKind::Lighting(b)
+        } else if let Some(b) = &self.ghub {
+            MacroKind::Ghub(b)
+        } else {
+            MacroKind::Other
+        }
+    }
+
+    /// The [`MacroType`] implied by the body present (falls back to `type`).
+    pub fn effective_type(&self) -> MacroType {
+        match self.kind() {
+            MacroKind::Keystroke(_) => MacroType::Keystroke,
+            MacroKind::Mouse(_) => MacroType::Mouse,
+            MacroKind::Media(_) => MacroType::Media,
+            MacroKind::Sequence(_) => MacroType::Sequence,
+            MacroKind::Action(_) => MacroType::Action,
+            MacroKind::Device(_) => MacroType::Device,
+            MacroKind::Audio(_) => MacroType::Audio,
+            MacroKind::Lighting(_) => MacroType::Lighting,
+            MacroKind::Ghub(_) => MacroType::Ghub,
+            MacroKind::Other => self.macro_type.clone(),
+        }
+    }
+
+    /// A `KEYSTROKE` macro.
+    pub fn keystroke(code: u32, modifiers: Vec<u32>) -> Self {
+        Self {
+            macro_type: MacroType::Keystroke,
+            keystroke: Some(Keystroke {
+                code,
+                modifiers,
+                display_character: String::new(),
+            }),
+            ..Default::default()
+        }
+    }
+
+    /// A `MOUSE` macro.
+    pub fn mouse(action: MouseAction, hid_usage: u32) -> Self {
+        Self {
+            macro_type: MacroType::Mouse,
+            mouse: Some(MouseMacro { action, hid_usage }),
+            ..Default::default()
+        }
+    }
+
+    /// A `SEQUENCE` macro.
+    pub fn sequence(sequence: Sequence) -> Self {
+        Self {
+            macro_type: MacroType::Sequence,
+            sequence: Some(sequence),
+            ..Default::default()
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn sparse_sequence_component_parses() {
+        // Stored (sparse) form: `type` and zero values omitted.
+        let c: SequenceComponent = serde_json::from_value(json!({"delay": {}})).unwrap();
+        assert_eq!(
+            c.kind(),
+            ComponentKind::Delay(&DelayEvent { duration_ms: 0 })
+        );
+        let c: SequenceComponent =
+            serde_json::from_value(json!({"keyboard": {"hidUsage": "224", "isDown": true}}))
+                .unwrap();
+        match c.kind() {
+            ComponentKind::Keyboard(k) => assert_eq!((k.usage(), k.is_down), (Some(224), true)),
+            other => panic!("{other:?}"),
+        }
+        let c: SequenceComponent = serde_json::from_value(json!({"name": "x"})).unwrap();
+        assert_eq!(c.kind(), ComponentKind::Unknown);
+        assert_eq!(SequenceComponent::delay_ms(5).delay.unwrap().duration_ms, 5);
+        assert_eq!(
+            SequenceComponent::key(4, false, "A")
+                .keyboard
+                .unwrap()
+                .hid_usage,
+            "4"
+        );
+    }
+
+    #[test]
+    fn kind_follows_body() {
+        let m = Macro::keystroke(6, vec![224]);
+        assert!(matches!(m.kind(), MacroKind::Keystroke(k) if k.code == 6));
+        let sparse: Macro =
+            serde_json::from_value(json!({"ghub": {"action": "CYCLE_GHUB_PROFILE"}})).unwrap();
+        assert_eq!(sparse.macro_type, MacroType::Invalid);
+        assert_eq!(sparse.effective_type(), MacroType::Ghub);
+        let unknown: Macro =
+            serde_json::from_value(json!({"type": "TEXT", "text": {"content": "hi"}})).unwrap();
+        assert_eq!(unknown.kind(), MacroKind::Other);
+        assert_eq!(unknown.effective_type(), MacroType::Text);
+        assert_eq!(
+            serde_json::to_value(&unknown).unwrap()["text"]["content"],
+            "hi"
+        );
+        assert_eq!(
+            Macro::mouse(MouseAction::Button, 1).effective_type(),
+            MacroType::Mouse
+        );
+        assert_eq!(
+            Macro::sequence(Sequence::default()).effective_type(),
+            MacroType::Sequence
+        );
+    }
+}
