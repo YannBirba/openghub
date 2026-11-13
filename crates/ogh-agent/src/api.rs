@@ -1,0 +1,1167 @@
+//! Request dispatch: the route table and every handler.
+//!
+//! Payload shapes follow the live G HUB captures for `GET` answers. `SET` /
+//! `REMOVE` payloads were never captured (the investigation was read-only):
+//! each one is documented with a `HYPOTHESIS:` note.
+
+use std::sync::OnceLock;
+
+use ogh_hid::features::ids;
+use ogh_hid::features::onboard::OnboardMode;
+use ogh_model::card_id::{self, BuiltinCardId};
+use ogh_model::dpi::DpiConstraints;
+use ogh_model::lighting::FirmwareLightingSettings;
+use ogh_model::profile::{ProfileId, DEFAULT_PROFILE_NAME, MAX_PROFILE_NAME_LEN};
+use ogh_model::{
+    Application, CardAttribute, CardCollection, CardFilter, Color, Configuration, LightingEffect,
+    LightingState, Palette, PersistentFeature, PersistentFeatures, Profile, Profiles,
+};
+use ogh_protocol::{AnyPayload, Broadcast, PathParams, Request, Response, Router, TypeUrl, Verb};
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+
+use crate::agent::Inner;
+use crate::devices::convert::{lighting_state, onboard_directory, parse_slot_name, zone_type};
+use crate::devices::{catalog, Connected};
+use crate::engine::persistent_features;
+use crate::error::{ApiError, ApiResult};
+use crate::keys;
+use crate::types::{
+    urls, AssignmentRequest, DpiPayload, Enable, FeatureFlags, KnownList, OnboardModePayload,
+    ProfileSlotPayload, UpdatesStatus,
+};
+
+/// Every implemented path.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Route {
+    DevicesList,
+    DevicesKnown,
+    DevicesStateChanged,
+    Profiles,
+    ProfilesUpdate,
+    ProfileActive,
+    Profile,
+    ProfilePersistent,
+    PersistentFeatures,
+    Applications,
+    Application,
+    Cards,
+    CardsUpdated,
+    Card,
+    Assignment,
+    Configuration,
+    MouseInfo,
+    MouseDpi,
+    OnboardProfiles,
+    OnboardActive,
+    OnboardMode,
+    LightingState,
+    Palette(&'static str),
+    LightingSleep,
+    UpdatesStatus,
+    FeatureFlags,
+}
+
+/// Verbs accepted by a route.
+#[derive(Debug, Clone, Copy)]
+struct Spec {
+    route: Route,
+    get: bool,
+    set: bool,
+    remove: bool,
+    subscribe: bool,
+}
+
+const fn spec(route: Route, verbs: &str) -> Spec {
+    let b = verbs.as_bytes();
+    let mut s = Spec {
+        route,
+        get: false,
+        set: false,
+        remove: false,
+        subscribe: false,
+    };
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'G' => s.get = true,
+            b'S' => s.set = true,
+            b'R' => s.remove = true,
+            b'U' => s.subscribe = true,
+            _ => {}
+        }
+        i += 1;
+    }
+    s
+}
+
+/// `(template, spec)`; verbs: G = GET, S = SET, R = REMOVE, U = SUBSCRIBE.
+const ROUTES: &[(&str, Spec)] = &[
+    ("/devices/list", spec(Route::DevicesList, "G")),
+    ("/devices/list/known", spec(Route::DevicesKnown, "G")),
+    (
+        "/devices/state/changed",
+        spec(Route::DevicesStateChanged, "U"),
+    ),
+    ("/profiles", spec(Route::Profiles, "G")),
+    ("/profiles/update", spec(Route::ProfilesUpdate, "U")),
+    ("/profile/active", spec(Route::ProfileActive, "GSU")),
+    ("/profile", spec(Route::Profile, "SR")),
+    (
+        "/profile/persistent",
+        spec(Route::ProfilePersistent, "GSRU"),
+    ),
+    (
+        "/profiles/persistent_features",
+        spec(Route::PersistentFeatures, "GSRU"),
+    ),
+    ("/applications", spec(Route::Applications, "GU")),
+    ("/application", spec(Route::Application, "SR")),
+    ("/cards", spec(Route::Cards, "G")),
+    ("/cards/updated", spec(Route::CardsUpdated, "U")),
+    ("/card", spec(Route::Card, "SR")),
+    ("/assignment", spec(Route::Assignment, "S")),
+    ("/configuration", spec(Route::Configuration, "GSU")),
+    ("/mouse/%(id)s/info", spec(Route::MouseInfo, "G")),
+    ("/mouse/%(id)s/dpi", spec(Route::MouseDpi, "GSU")),
+    (
+        "/onboard_profiles/%(id)s/profiles",
+        spec(Route::OnboardProfiles, "GU"),
+    ),
+    (
+        "/onboard_profiles/%(id)s/active_profile",
+        spec(Route::OnboardActive, "GSU"),
+    ),
+    (
+        "/onboard_profiles/%(id)s/onboard_mode",
+        spec(Route::OnboardMode, "GSU"),
+    ),
+    ("/lighting/%(id)s/state", spec(Route::LightingState, "GS")),
+    (
+        "/lighting/palette/gsignature",
+        spec(Route::Palette("gsignature"), "GU"),
+    ),
+    (
+        "/lighting/palette/vibrant",
+        spec(Route::Palette("vibrant"), "GU"),
+    ),
+    (
+        "/lighting/palette/pastel",
+        spec(Route::Palette("pastel"), "GU"),
+    ),
+    ("/lighting/palette/mono", spec(Route::Palette("mono"), "GU")),
+    (
+        "/lighting/palette/custom",
+        spec(Route::Palette("custom"), "GSU"),
+    ),
+    (
+        "/lighting/turn_off_for_inactivity",
+        spec(Route::LightingSleep, "GSU"),
+    ),
+    ("/updates/status", spec(Route::UpdatesStatus, "GU")),
+    ("/feature_flags", spec(Route::FeatureFlags, "G")),
+];
+
+fn router() -> &'static Router<Spec> {
+    static R: OnceLock<Router<Spec>> = OnceLock::new();
+    R.get_or_init(|| {
+        let mut r = Router::new();
+        for (tpl, s) in ROUTES {
+            if let Err(e) = r.insert(tpl, *s) {
+                tracing::error!("bad route {tpl}: {e}");
+            }
+        }
+        r
+    })
+}
+
+/// Every route template with its verbs (documentation, conformance).
+pub fn routes() -> Vec<(&'static str, Vec<Verb>)> {
+    ROUTES
+        .iter()
+        .map(|(t, s)| {
+            let mut v = Vec::new();
+            if s.get {
+                v.push(Verb::Get);
+            }
+            if s.set {
+                v.push(Verb::Set);
+            }
+            if s.remove {
+                v.push(Verb::Remove);
+            }
+            if s.subscribe {
+                v.push(Verb::Subscribe);
+            }
+            (*t, v)
+        })
+        .collect()
+}
+
+/// `true` when `path` (concrete or template) accepts `SUBSCRIBE`.
+pub fn is_subscribable(path: &str) -> bool {
+    if let Some(m) = router().route(path) {
+        return m.value.subscribe;
+    }
+    // Template subscriptions (`/mouse/%(id)s/dpi`).
+    ROUTES.iter().any(|(t, s)| *t == path && s.subscribe)
+}
+
+// ------------------------------------------------------------------ helpers
+
+fn pack<T: Serialize>(url: TypeUrl, v: &T) -> ApiResult<Option<AnyPayload>> {
+    Ok(Some(AnyPayload::pack(&url, v)?))
+}
+
+fn payload<T: DeserializeOwned>(req: &Request) -> ApiResult<T> {
+    req.payload
+        .as_ref()
+        .ok_or_else(ApiError::wrong_payload)?
+        .unpack()
+        .map_err(|_| ApiError::wrong_payload())
+}
+
+fn payload_or_default<T: DeserializeOwned + Default>(req: &Request) -> ApiResult<T> {
+    match &req.payload {
+        None => Ok(T::default()),
+        Some(p) => p.unpack().map_err(|_| ApiError::wrong_payload()),
+    }
+}
+
+fn new_id() -> String {
+    uuid::Uuid::new_v4().to_string()
+}
+
+fn device_id(params: &PathParams) -> ApiResult<&str> {
+    params.id().ok_or_else(ApiError::no_such_path)
+}
+
+fn require_feature(dev: &Connected, feature: u16) -> ApiResult<()> {
+    if dev.probe.identity.features.iter().any(|f| f.id == feature) {
+        Ok(())
+    } else {
+        Err(ApiError::no_such_path())
+    }
+}
+
+/// Original palettes (Open G HUB colours, not G HUB's).
+fn static_palette(name: &str) -> Vec<&'static str> {
+    match name {
+        "gsignature" => vec!["#00A3FF", "#FF2E63", "#7DFF3A", "#FFB000"],
+        "vibrant" => vec![
+            "#FF2D2D", "#FF8A00", "#FFE600", "#3DFF5A", "#00FFA3", "#00E5FF", "#2D6BFF", "#8B2DFF",
+            "#FF2DD4", "#FFFFFF",
+        ],
+        "pastel" => vec![
+            "#FFB3BA", "#FFDFBA", "#FFFFBA", "#BAFFC9", "#BAE1FF", "#D7BAFF", "#FFBAF0", "#C9F2EE",
+        ],
+        "mono" => vec![
+            "#FFFFFF", "#D9D9D9", "#B3B3B3", "#8C8C8C", "#666666", "#404040",
+        ],
+        _ => Vec::new(),
+    }
+}
+
+/// `(Configuration member, G HUB settings key)`.
+///
+/// HYPOTHESIS: inferred from matching names between `GET /configuration`
+/// and the keys of `settings.db`.
+const CONFIG_KEYS: &[(&str, &str)] = &[
+    ("autolaunch", "autostart"),
+    ("language", "language"),
+    ("onboardingShown", "onboarding_shown"),
+    ("migrationShown", "migration_shown"),
+    ("seenCoachMarks", "seen_coach_marks"),
+    ("brand", "brand"),
+    ("notificationsEnabled", "notifications_enabled"),
+    (
+        "lowBatteryNotificationsEnabled",
+        "low_battery_notifications_enabled",
+    ),
+    ("lockNotificationsEnabled", "lock_notifications_enabled"),
+    ("mouseButtonsSwapped", "mouse_buttons_swapped"),
+    ("homeLayout", "home_layout"),
+    ("deviceRecommendation", "device_recommendation_enabled"),
+    (
+        "blueVoiceAdvancedControlsEnabled",
+        "blue_voice_advanced_controls_enabled",
+    ),
+    ("marketingEmailsOptinShown", "marketing_emails_optin_shown"),
+    ("profileSetupPopupShown", "profile_setup_popup_shown"),
+    ("webcamInUse", "webcam_in_use"),
+    ("nonInteractivePrompted", "non_interactive_prompted"),
+];
+
+/// Loose structural limits used to validate `MOUSE_SETTINGS` cards that
+/// are not tied to a device (values are snapped to the sensor grid when
+/// applied).
+const LOOSE_DPI: DpiConstraints = DpiConstraints {
+    min: 1,
+    max: 65_535,
+    step: 1,
+    max_levels: ogh_model::MAX_DPI_LEVELS,
+};
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct IdPayload {
+    id: String,
+    application_id: String,
+}
+
+// ------------------------------------------------------------------ dispatch
+
+impl Inner {
+    /// Answers one request.
+    pub(crate) async fn dispatch(&self, req: &Request) -> Response {
+        match self.dispatch_inner(req).await {
+            Ok(payload) => Response::success(req, payload),
+            Err(e) => {
+                tracing::debug!(path = %req.path, verb = %req.verb, "request failed: {e}");
+                e.into_response(req)
+            }
+        }
+    }
+
+    async fn dispatch_inner(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        let m = router()
+            .route(&req.path)
+            .ok_or_else(ApiError::no_such_path)?;
+        let s = *m.value;
+        let allowed = match req.verb {
+            Verb::Get => s.get,
+            Verb::Set => s.set,
+            Verb::Remove => s.remove,
+            Verb::Subscribe | Verb::Unsubscribe => s.subscribe,
+            _ => false,
+        };
+        if !allowed {
+            // HYPOTHESIS: an unsupported verb is reported like an unknown path.
+            return Err(ApiError::no_such_path());
+        }
+        if matches!(req.verb, Verb::Subscribe | Verb::Unsubscribe) {
+            // Device paths: the device must exist.
+            if let Some(id) = m.params.id() {
+                self.devices.get(id)?;
+            }
+            return Ok(None);
+        }
+        let p = &m.params;
+        let v = &req.verb;
+        match s.route {
+            Route::DevicesList => pack(
+                urls::device_info_list(),
+                &ogh_model::DeviceInfoList {
+                    device_infos: self.devices.connected(),
+                },
+            ),
+            Route::DevicesKnown => pack(
+                urls::known_list(),
+                &self
+                    .db
+                    .read(|c| c.setting::<KnownList>(keys::KNOWN_DEVICES))
+                    .unwrap_or_default(),
+            ),
+            Route::Profiles => pack(urls::profiles(), &self.profiles()),
+            Route::ProfileActive if *v == Verb::Get => pack(
+                urls::profile_id(),
+                &ProfileId {
+                    id: self.active_profile(),
+                },
+            ),
+            Route::ProfileActive => self.set_profile_active(req).await,
+            Route::Profile if *v == Verb::Set => self.set_profile(req).await,
+            Route::Profile => self.remove_profile(req).await,
+            Route::ProfilePersistent => self.profile_persistent(req).await,
+            Route::PersistentFeatures => self.persistent_features(req).await,
+            Route::Applications => pack(urls::applications(), &self.db.read(|c| c.applications())),
+            Route::Application if *v == Verb::Set => self.set_application(req).await,
+            Route::Application => self.remove_application(req).await,
+            Route::Cards => self.get_cards(req),
+            Route::Card if *v == Verb::Set => self.set_card(req).await,
+            Route::Card => self.remove_card(req).await,
+            Route::Assignment => self.set_assignment(req).await,
+            Route::Configuration if *v == Verb::Get => {
+                pack(urls::configuration(), &self.configuration())
+            }
+            Route::Configuration => self.set_configuration(req),
+            Route::MouseInfo => {
+                let dev = self.devices.get(device_id(p)?)?;
+                let info = dev.mouse_info().ok_or_else(ApiError::no_such_path)?;
+                pack(urls::mouse_info(), &info)
+            }
+            Route::MouseDpi => self.mouse_dpi(req, p).await,
+            Route::OnboardProfiles => {
+                let dev = self.devices.get(device_id(p)?)?;
+                require_feature(&dev, ids::ONBOARD_PROFILES)?;
+                let profiles = dev.worker.call(|d| d.read_onboard_profiles()).await??;
+                let mut dir = onboard_directory(&profiles);
+                dir.active_profile =
+                    format!("PROFILE_{}", self.onboard_slot(&dev, profiles.active));
+                pack(urls::onboard_directory(), &dir)
+            }
+            Route::OnboardActive => self.onboard_active(req, p).await,
+            Route::OnboardMode => self.onboard_mode(req, p).await,
+            Route::LightingState => self.lighting_state(req, p).await,
+            Route::Palette(name) => self.palette(req, name),
+            Route::LightingSleep => self.lighting_sleep(req),
+            Route::UpdatesStatus => pack(urls::updates_status(), &UpdatesStatus::default()),
+            Route::FeatureFlags => {
+                let mut features = Map::new();
+                // Open G HUB has no separate process to restart the agent.
+                features.insert("backend_restart_disabled".into(), Value::Bool(true));
+                pack(urls::feature_flags(), &FeatureFlags { features })
+            }
+            Route::DevicesStateChanged | Route::ProfilesUpdate | Route::CardsUpdated => {
+                Err(ApiError::no_such_path())
+            }
+        }
+    }
+
+    fn publish<T: Serialize>(&self, path: &str, url: TypeUrl, v: &T) {
+        match AnyPayload::pack(&url, v) {
+            Ok(p) => self.bus.publish(Broadcast::new(path, Some(p))),
+            Err(e) => tracing::error!("cannot pack broadcast for {path}: {e}"),
+        }
+    }
+
+    fn profiles(&self) -> Profiles {
+        self.db.read(|c| Profiles {
+            profiles: c.profiles.clone(),
+        })
+    }
+
+    fn publish_profiles(&self) {
+        self.publish(
+            keys::PATH_PROFILES_UPDATE,
+            urls::profiles(),
+            &self.profiles(),
+        );
+    }
+
+    // ----------------------------------------------------------- profiles
+
+    /// HYPOTHESIS: `SET /profile/active {id}` makes the profile active for
+    /// its application and active now, until the foreground application
+    /// changes.
+    async fn set_profile_active(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        let ProfileId { id } = payload(req)?;
+        self.db.write(|c| c.set_active_for_application(&id))?;
+        crate::db::lock(&self.engine).manual = Some(id.clone());
+        self.publish_profiles();
+        self.refresh_active().await;
+        pack(
+            urls::profile_id(),
+            &ProfileId {
+                id: self.active_profile(),
+            },
+        )
+    }
+
+    /// HYPOTHESIS: `SET /profile` carries a whole `Profile` (creation when
+    /// `id` is empty or unknown, replacement otherwise, assignments
+    /// included) and answers the stored profile.
+    async fn set_profile(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        let mut profile: Profile = payload(req)?;
+        if profile.name.trim().is_empty() {
+            profile.name = DEFAULT_PROFILE_NAME.into();
+        }
+        if profile.name.chars().count() > MAX_PROFILE_NAME_LEN {
+            return Err(ApiError::invalid_arg(format!(
+                "profile name longer than {MAX_PROFILE_NAME_LEN} characters"
+            )));
+        }
+        if profile.id.is_empty() {
+            profile.id = new_id();
+        }
+        let saved = self.db.write(|c| -> ApiResult<Profile> {
+            if c.app(&profile.application_id).is_none() {
+                return Err(ApiError::not_found(format!(
+                    "application '{}' not found",
+                    profile.application_id
+                )));
+            }
+            let first_of_app = !c
+                .profiles
+                .iter()
+                .any(|p| p.application_id == profile.application_id && p.id != profile.id);
+            let make_active = profile.active_for_application || first_of_app;
+            profile.active_for_application = false;
+            c.upsert_profile(profile.clone());
+            if make_active {
+                c.set_active_for_application(&profile.id)?;
+            }
+            c.profile(&profile.id)
+                .cloned()
+                .ok_or_else(|| ApiError::runtime("profile vanished"))
+        })?;
+        self.publish_profiles();
+        if !self.refresh_active().await && saved.id == self.active_profile() {
+            self.apply_all().await;
+        }
+        pack(urls::profile(), &saved)
+    }
+
+    /// HYPOTHESIS: `REMOVE /profile {id}`; the last profile of an
+    /// application cannot be removed; when the removed profile was the
+    /// application's active one, its first remaining profile takes over.
+    async fn remove_profile(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        let IdPayload { id, .. } = payload(req)?;
+        self.db.write(|c| -> ApiResult<()> {
+            let p = c
+                .profile(&id)
+                .cloned()
+                .ok_or_else(|| ApiError::not_found(format!("profile '{id}' not found")))?;
+            let siblings: Vec<String> = c
+                .profiles
+                .iter()
+                .filter(|x| x.application_id == p.application_id && x.id != id)
+                .map(|x| x.id.clone())
+                .collect();
+            let Some(first) = siblings.first() else {
+                return Err(ApiError::invalid_arg(
+                    "the last profile of an application cannot be removed",
+                ));
+            };
+            c.remove_profile(&id);
+            if p.active_for_application {
+                c.set_active_for_application(first)?;
+            }
+            if c.setting::<ProfileId>(keys::PERSISTENT_PROFILE)
+                .is_some_and(|x| x.id == id)
+            {
+                c.set_setting_value(keys::PERSISTENT_PROFILE, Value::Object(Map::new()));
+            }
+            Ok(())
+        })?;
+        self.publish_profiles();
+        self.refresh_active().await;
+        pack(urls::profile_id(), &ProfileId { id })
+    }
+
+    /// `/profile/persistent`: the locked profile, stored like G HUB
+    /// (`persistent` = `{}` or `{"id": …}`).
+    async fn profile_persistent(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        match req.verb {
+            Verb::Set => {
+                let ProfileId { id } = payload(req)?;
+                self.db.write(|c| -> ApiResult<()> {
+                    if c.profile(&id).is_none() {
+                        return Err(ApiError::not_found(format!("profile '{id}' not found")));
+                    }
+                    c.set_setting(keys::PERSISTENT_PROFILE, &ProfileId { id: id.clone() })
+                })?;
+            }
+            Verb::Remove => self.db.write(|c| {
+                c.set_setting_value(keys::PERSISTENT_PROFILE, Value::Object(Map::new()))
+            }),
+            _ => {}
+        }
+        let current = self
+            .db
+            .read(|c| c.setting::<ProfileId>(keys::PERSISTENT_PROFILE))
+            .unwrap_or_default();
+        if req.verb != Verb::Get {
+            self.publish(keys::PATH_PROFILE_PERSISTENT, urls::profile_id(), &current);
+            self.refresh_active().await;
+        }
+        pack(urls::profile_id(), &current)
+    }
+
+    /// `/profiles/persistent_features`.
+    ///
+    /// HYPOTHESIS: `SET` merges — each feature of the payload replaces the
+    /// feature with the same (type, devicePrefix, deviceSignature) and the
+    /// payload assignments are upserted; `REMOVE` with features removes
+    /// them (and the assignments of their slots), without payload clears
+    /// everything.
+    async fn persistent_features(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        let same = |a: &PersistentFeature, b: &PersistentFeature| {
+            a.feature_type == b.feature_type
+                && a.device_prefix == b.device_prefix
+                && a.device_signature == b.device_signature
+        };
+        if req.verb != Verb::Get {
+            let incoming: PersistentFeatures = payload_or_default(req)?;
+            self.db.write(|c| -> ApiResult<()> {
+                let mut pf = persistent_features(c);
+                if req.verb == Verb::Set {
+                    for f in incoming.features {
+                        pf.features.retain(|x| !same(x, &f));
+                        pf.features.push(f);
+                    }
+                    for a in incoming.assignments {
+                        pf.assignments.retain(|x| x.slot_id != a.slot_id);
+                        pf.assignments.push(a);
+                    }
+                    if !incoming.sync_lighting_card.is_empty() {
+                        pf.sync_lighting_card = incoming.sync_lighting_card;
+                    }
+                    if !incoming.lighting_card.is_empty() {
+                        pf.lighting_card = incoming.lighting_card;
+                    }
+                } else if incoming.features.is_empty() && incoming.assignments.is_empty() {
+                    pf = PersistentFeatures::default();
+                } else {
+                    for f in &incoming.features {
+                        let slots: Vec<String> = pf
+                            .features
+                            .iter()
+                            .filter(|x| same(x, f))
+                            .flat_map(|x| x.configuring_slots.clone())
+                            .collect();
+                        pf.features.retain(|x| !same(x, f));
+                        pf.assignments.retain(|a| !slots.contains(&a.slot_id));
+                    }
+                    for a in &incoming.assignments {
+                        pf.assignments.retain(|x| x.slot_id != a.slot_id);
+                    }
+                }
+                c.set_setting(keys::PERSISTENT_FEATURES, &pf)
+            })?;
+        }
+        let pf = self.db.read(persistent_features);
+        if req.verb != Verb::Get {
+            self.publish(
+                keys::PATH_PERSISTENT_FEATURES,
+                urls::persistent_features(),
+                &pf,
+            );
+            self.apply_all().await;
+        }
+        pack(urls::persistent_features(), &pf)
+    }
+
+    // ------------------------------------------------------- applications
+
+    /// HYPOTHESIS: `SET /application` carries a whole `Application`;
+    /// a new application (empty or unknown id) gets a default profile
+    /// sharing its UUID, as observed for G HUB's applications.
+    async fn set_application(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        let mut app: Application = payload(req)?;
+        if app.name.trim().is_empty() {
+            return Err(ApiError::invalid_arg("application name is empty"));
+        }
+        if app.id().is_empty() {
+            app.application_id = new_id();
+        }
+        if app.application_id.is_empty() {
+            app.application_id = app.database_id.clone();
+        }
+        if app.database_id.is_empty() {
+            app.database_id = app.application_id.clone();
+        }
+        let saved = self.db.write(|c| -> ApiResult<Application> {
+            if app.is_desktop() && c.apps.iter().any(|a| a.is_desktop() && a.id() != app.id()) {
+                return Err(ApiError::invalid_arg(
+                    "there is already a desktop application",
+                ));
+            }
+            let is_new = c.app(app.id()).is_none();
+            c.upsert_app(app.clone());
+            if is_new && !c.profiles.iter().any(|p| p.application_id == app.id()) {
+                c.upsert_profile(default_profile(app.id()));
+            }
+            Ok(app.clone())
+        })?;
+        self.publish(
+            keys::PATH_APPLICATIONS,
+            urls::applications(),
+            &self.db.read(|c| c.applications()),
+        );
+        self.publish_profiles();
+        self.refresh_active().await;
+        pack(urls::application(), &saved)
+    }
+
+    /// HYPOTHESIS: `REMOVE /application {applicationId}` (`id` accepted);
+    /// removes its profiles; the desktop application cannot be removed.
+    async fn remove_application(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        let p: IdPayload = payload(req)?;
+        let id = if p.application_id.is_empty() {
+            p.id
+        } else {
+            p.application_id
+        };
+        self.db.write(|c| -> ApiResult<()> {
+            let app = c
+                .app(&id)
+                .ok_or_else(|| ApiError::not_found(format!("application '{id}' not found")))?;
+            if app.is_desktop() {
+                return Err(ApiError::invalid_arg(
+                    "the desktop application cannot be removed",
+                ));
+            }
+            c.remove_app(&id);
+            Ok(())
+        })?;
+        self.publish(
+            keys::PATH_APPLICATIONS,
+            urls::applications(),
+            &self.db.read(|c| c.applications()),
+        );
+        self.publish_profiles();
+        self.refresh_active().await;
+        pack(urls::applications(), &self.db.read(|c| c.applications()))
+    }
+
+    // -------------------------------------------------------------- cards
+
+    /// `GET /cards` with a filter payload (the live agent answers
+    /// `INVALID_ARG` without one).
+    ///
+    /// HYPOTHESIS: the payload is the filter itself (`{}` = everything);
+    /// `{"filter": {...}}` is accepted too. Built-in cards are synthesized:
+    /// all known non-keystroke ones when no ids are given, any decodable id
+    /// otherwise.
+    fn get_cards(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        let raw = req.payload.as_ref().ok_or_else(ApiError::wrong_payload)?;
+        let filter: CardFilter = match raw.fields.get("filter") {
+            Some(f) => serde_json::from_value(f.clone()).map_err(|_| ApiError::wrong_payload())?,
+            None => raw.unpack().map_err(|_| ApiError::wrong_payload())?,
+        };
+        let mut cards: Vec<_> = self.db.read(|c| {
+            c.cards
+                .iter()
+                .filter(|x| filter.matches(x))
+                .cloned()
+                .collect()
+        });
+        let mut extra = Vec::new();
+        if filter.ids.is_empty() {
+            extra.extend(card_id::known_builtin_ids().filter_map(|i| card_id::builtin_card(&i)));
+            extra.push(card_id::invalid_card());
+            extra.extend(
+                catalog::templates()
+                    .iter()
+                    .flat_map(|t| t.default_cards.clone()),
+            );
+        } else {
+            for id in &filter.ids {
+                if cards.iter().any(|c| &c.id == id) {
+                    continue;
+                }
+                if let Some(c) = builtin_or_default(id) {
+                    extra.push(c);
+                }
+            }
+        }
+        cards.extend(extra.into_iter().filter(|c| filter.matches(c)));
+        pack(
+            urls::card_collection(),
+            &CardCollection {
+                cards,
+                filter: Some(filter),
+            },
+        )
+    }
+
+    /// HYPOTHESIS: `SET /card` carries a whole `Card` (new id generated when
+    /// empty) and answers the stored card; built-in and read-only cards
+    /// cannot be modified.
+    async fn set_card(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        let mut card: ogh_model::Card = payload(req)?;
+        if card.id.is_empty() {
+            card.id = new_id();
+        }
+        if card_id::is_builtin(&card.id)
+            || card.id == card_id::INVALID_CARD_ID
+            || catalog::default_card(&card.id).is_some()
+            || card.read_only
+        {
+            return Err(ApiError::invalid_arg("built-in cards are read-only"));
+        }
+        if !card.is_consistent() || card.attribute == CardAttribute::Invalid {
+            return Err(ApiError::invalid_arg(format!(
+                "card body missing for attribute {}",
+                card.attribute
+            )));
+        }
+        if let Some(ms) = &card.mouse_settings {
+            LOOSE_DPI.validate_table(&ms.dpi_table)?;
+        }
+        self.db.write(|c| c.upsert_card(card.clone()));
+        self.publish(
+            keys::PATH_CARDS_UPDATED,
+            urls::card_collection(),
+            &CardCollection {
+                cards: vec![card.clone()],
+                filter: None,
+            },
+        );
+        if self.card_in_use(&card.id) {
+            self.apply_all().await;
+        }
+        pack(urls::card(), &card)
+    }
+
+    /// Open G HUB extension: `REMOVE /card {id}`; assignments using the
+    /// card are removed from every profile.
+    async fn remove_card(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        let IdPayload { id, .. } = payload(req)?;
+        let in_use = self.card_in_use(&id);
+        self.db.write(|c| -> ApiResult<()> {
+            if !c.remove_card(&id) {
+                return Err(ApiError::not_found(format!("card '{id}' not found")));
+            }
+            let users: Vec<String> = c
+                .profiles
+                .iter()
+                .filter(|p| p.assignments.iter().any(|a| a.card_id == id))
+                .map(|p| p.id.clone())
+                .collect();
+            for pid in users {
+                if let Some(p) = c.profile_mut(&pid) {
+                    p.assignments.retain(|a| a.card_id != id);
+                }
+            }
+            Ok(())
+        })?;
+        self.publish_profiles();
+        if in_use {
+            self.apply_all().await;
+        }
+        pack(urls::profile_id(), &ProfileId { id })
+    }
+
+    fn card_in_use(&self, card: &str) -> bool {
+        let active = self.active_profile();
+        self.db.read(|c| {
+            c.profile(&active)
+                .is_some_and(|p| p.assignments.iter().any(|a| a.card_id == card))
+                || persistent_features(c)
+                    .assignments
+                    .iter()
+                    .any(|a| a.card_id == card)
+        })
+    }
+
+    async fn set_assignment(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        let AssignmentRequest {
+            profile_id,
+            slot_id,
+            card_id,
+        } = payload(req)?;
+        if slot_id.is_empty() {
+            return Err(ApiError::invalid_arg("slotId is empty"));
+        }
+        let profile_id = if profile_id.is_empty() {
+            self.active_profile()
+        } else {
+            profile_id
+        };
+        let profile = self.db.write(|c| -> ApiResult<Profile> {
+            if !card_id.is_empty()
+                && c.card(&card_id).is_none()
+                && builtin_or_default(&card_id).is_none()
+            {
+                return Err(ApiError::not_found(format!("card '{card_id}' not found")));
+            }
+            let p = c
+                .profile_mut(&profile_id)
+                .ok_or_else(|| ApiError::not_found(format!("profile '{profile_id}' not found")))?;
+            if card_id.is_empty() {
+                p.unassign(&slot_id);
+            } else {
+                p.assign(&slot_id, &card_id);
+            }
+            Ok(p.clone())
+        })?;
+        self.publish_profiles();
+        if profile.id == self.active_profile() {
+            self.apply_all().await;
+        }
+        pack(urls::profile(), &profile)
+    }
+
+    // ------------------------------------------------------ configuration
+
+    fn configuration(&self) -> Configuration {
+        let mut obj = match serde_json::to_value(Configuration::default()) {
+            Ok(Value::Object(m)) => m,
+            _ => Map::new(),
+        };
+        self.db.read(|c| {
+            if let Some(Value::Object(extra)) = c.settings.get(keys::CONFIGURATION_EXTRA) {
+                obj.extend(extra.clone());
+            }
+            for (field, key) in CONFIG_KEYS {
+                if let Some(v) = c.settings.get(*key) {
+                    obj.insert((*field).into(), v.clone());
+                }
+            }
+        });
+        serde_json::from_value(Value::Object(obj)).unwrap_or_default()
+    }
+
+    /// HYPOTHESIS: `SET /configuration` sends (part of) the configuration;
+    /// members present overwrite the stored ones.
+    fn set_configuration(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        let fields = req
+            .payload
+            .as_ref()
+            .ok_or_else(ApiError::wrong_payload)?
+            .fields
+            .clone();
+        // Type check against the model.
+        let mut merged = match serde_json::to_value(self.configuration()) {
+            Ok(Value::Object(m)) => m,
+            _ => Map::new(),
+        };
+        merged.extend(fields.clone());
+        serde_json::from_value::<Configuration>(Value::Object(merged))
+            .map_err(|_| ApiError::wrong_payload())?;
+        self.db.write(|c| {
+            let mut extra = match c.settings.get(keys::CONFIGURATION_EXTRA) {
+                Some(Value::Object(m)) => m.clone(),
+                _ => Map::new(),
+            };
+            for (k, v) in fields {
+                match CONFIG_KEYS.iter().find(|(f, _)| *f == k) {
+                    Some((_, key)) => c.set_setting_value(key, v),
+                    None => {
+                        extra.insert(k, v);
+                    }
+                }
+            }
+            c.set_setting_value(keys::CONFIGURATION_EXTRA, Value::Object(extra));
+        });
+        let cfg = self.configuration();
+        self.publish(keys::PATH_CONFIGURATION, urls::configuration(), &cfg);
+        pack(urls::configuration(), &cfg)
+    }
+
+    // ------------------------------------------------------------ devices
+
+    /// Open G HUB extension `/mouse/<id>/dpi`: the live sensor DPI.
+    /// `SET {value}` applies immediately (snapped to the sensor grid)
+    /// without touching the profile.
+    async fn mouse_dpi(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        let dev = self.devices.get(device_id(p)?)?;
+        require_feature(&dev, ids::ADJUSTABLE_DPI)?;
+        if req.verb == Verb::Set {
+            let DpiPayload { value, .. } = payload(req)?;
+            let v = u16::try_from(value).map_err(|_| ApiError::invalid_arg("DPI out of range"))?;
+            dev.worker
+                .call(move |d| -> ogh_hid::Result<u16> {
+                    let snapped = d.dpi()?.supported.snap(v).ok_or_else(|| {
+                        ogh_hid::Error::InvalidArgument(format!("{v} DPI not supported"))
+                    })?;
+                    d.set_dpi(snapped)
+                })
+                .await??;
+        }
+        let st = dev.worker.call(|d| d.dpi()).await??;
+        let out = DpiPayload {
+            value: u32::from(st.current),
+            default_dpi: u32::from(st.default),
+        };
+        if req.verb == Verb::Set {
+            self.publish(&req.path, urls::mouse_dpi(), &out);
+        }
+        pack(urls::mouse_dpi(), &out)
+    }
+
+    async fn onboard_active(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        let dev = self.devices.get(device_id(p)?)?;
+        require_feature(&dev, ids::ONBOARD_PROFILES)?;
+        if req.verb == Verb::Set {
+            let ProfileSlotPayload { onboard_slot_id } = payload(req)?;
+            let slot = parse_slot_name(&onboard_slot_id)
+                .ok_or_else(|| ApiError::invalid_arg(format!("bad slot '{onboard_slot_id}'")))?;
+            dev.worker
+                .call(move |d| d.set_current_profile(slot))
+                .await??;
+            let sig = dev.info.device_signature.clone();
+            self.db
+                .write(|c| c.set_setting_value(&keys::onboard_active(&sig), Value::from(slot)));
+        }
+        let cur = dev.worker.call(|d| d.current_profile()).await??;
+        let out = ProfileSlotPayload {
+            onboard_slot_id: format!("PROFILE_{}", self.onboard_slot(&dev, cur)),
+        };
+        if req.verb == Verb::Set {
+            self.publish(&req.path, urls::onboard_slot(), &out);
+        }
+        pack(urls::onboard_slot(), &out)
+    }
+
+    /// Slot of the active onboard profile. HYPOTHESIS: in host mode the
+    /// device reports profile 0; like G HUB (which shows `PROFILE_1` then),
+    /// the last selected slot is reported, slot 1 by default.
+    fn onboard_slot(&self, dev: &Connected, reported: u16) -> u16 {
+        let slot = crate::devices::convert::slot_of_profile_id(reported);
+        if slot != 0 {
+            return slot;
+        }
+        let sig = &dev.info.device_signature;
+        self.db
+            .read(|c| c.setting::<u16>(&keys::onboard_active(sig)))
+            .unwrap_or(1)
+    }
+
+    async fn onboard_mode(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        let id = device_id(p)?;
+        let dev = self.devices.get(id)?;
+        require_feature(&dev, ids::ONBOARD_PROFILES)?;
+        if req.verb == Verb::Set {
+            let OnboardModePayload { onboard_mode } = payload(req)?;
+            let mode = if onboard_mode {
+                OnboardMode::Onboard
+            } else {
+                OnboardMode::Host
+            };
+            dev.worker.call(move |d| d.set_onboard_mode(mode)).await??;
+            let sig = dev.info.device_signature.clone();
+            self.db.write(|c| {
+                c.set_setting_value(&keys::onboard_mode(&sig), Value::Bool(onboard_mode))
+            });
+            if let Some(info) = self.devices.set_onboard_flag(id, onboard_mode) {
+                self.publish(keys::PATH_DEVICE_STATE, urls::device_info(), &info);
+            }
+            let out = OnboardModePayload { onboard_mode };
+            self.publish(&req.path, urls::onboard_mode(), &out);
+            if !onboard_mode {
+                let dev = self.devices.get(id)?;
+                self.apply_to(&dev).await?;
+            }
+            return pack(urls::onboard_mode(), &out);
+        }
+        let mode = dev.worker.call(|d| d.onboard_mode()).await??;
+        pack(
+            urls::onboard_mode(),
+            &OnboardModePayload {
+                onboard_mode: mode == OnboardMode::Onboard,
+            },
+        )
+    }
+
+    /// `/lighting/<id>/state`.
+    ///
+    /// HYPOTHESIS: `SET` previews lighting without saving it: the payload
+    /// is either a list of effects (`{"effects": [...]}`, as in firmware
+    /// lighting cards) or the state shape (`infoMap` of zone colours, applied
+    /// as fixed colours).
+    async fn lighting_state(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        let dev = self.devices.get(device_id(p)?)?;
+        require_feature(&dev, ids::COLOR_LED_EFFECTS)?;
+        if req.verb == Verb::Set {
+            let raw = req.payload.as_ref().ok_or_else(ApiError::wrong_payload)?;
+            let effects: Vec<LightingEffect> = if raw.fields.contains_key("effects") {
+                raw.unpack::<FirmwareLightingSettings>()
+                    .map_err(|_| ApiError::wrong_payload())?
+                    .effects
+            } else {
+                let st: LightingState = raw.unpack().map_err(|_| ApiError::wrong_payload())?;
+                st.info_map
+                    .into_iter()
+                    .map(|(zone, s)| {
+                        LightingEffect::fixed(ogh_model::ZoneType::parse(&zone), s.zone_color)
+                    })
+                    .collect()
+            };
+            let mut writes = Vec::new();
+            for e in &effects {
+                let zone = dev
+                    .probe
+                    .zones
+                    .iter()
+                    .find(|z| zone_type(z.location) == e.zone_type)
+                    .ok_or_else(|| ApiError::invalid_arg(format!("no zone {}", e.zone_type)))?;
+                let fx = crate::devices::convert::led_effect(e)
+                    .ok_or_else(|| ApiError::not_supported(format!("effect {}", e.id)))?;
+                writes.push((zone.index, fx));
+            }
+            dev.worker
+                .call(move |d| -> ogh_hid::Result<()> {
+                    for (z, fx) in &writes {
+                        d.set_zone_effect(*z, fx, false)?;
+                    }
+                    Ok(())
+                })
+                .await??;
+        }
+        let zones = dev.worker.call(|d| d.lighting_zones()).await??;
+        let st = lighting_state(
+            zones
+                .iter()
+                .map(|z| (zone_type(z.location), z.current.as_ref())),
+        );
+        pack(urls::lighting_state(), &st)
+    }
+
+    // ----------------------------------------------------------- lighting
+
+    fn palette(&self, req: &Request, name: &str) -> ApiResult<Option<AnyPayload>> {
+        if name == "custom" {
+            if req.verb == Verb::Set {
+                let pal: Palette = payload(req)?;
+                self.db
+                    .write(|c| c.set_setting(keys::CUSTOM_PALETTE, &pal))?;
+                self.publish(keys::PATH_CUSTOM_PALETTE, urls::palette(), &pal);
+            }
+            let pal: Palette = self
+                .db
+                .read(|c| c.setting(keys::CUSTOM_PALETTE))
+                .unwrap_or_default();
+            return pack(urls::palette(), &pal);
+        }
+        let colors = static_palette(name)
+            .into_iter()
+            .map(|h| Color {
+                hex: Some(h.into()),
+                ..Default::default()
+            })
+            .collect();
+        pack(urls::palette(), &Palette { colors })
+    }
+
+    fn lighting_sleep(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        if req.verb == Verb::Set {
+            let Enable { enabled } = payload(req)?;
+            self.db
+                .write(|c| c.set_setting_value(keys::LIGHTING_SLEEP, Value::Bool(enabled)));
+            self.publish(
+                keys::PATH_LIGHTING_SLEEP,
+                urls::enable(),
+                &Enable { enabled },
+            );
+        }
+        let enabled = self
+            .db
+            .read(|c| c.setting::<bool>(keys::LIGHTING_SLEEP))
+            .unwrap_or(false);
+        pack(urls::enable(), &Enable { enabled })
+    }
+}
+
+/// A built-in card, the `INVALID` sentinel or a bundled default card.
+fn builtin_or_default(id: &str) -> Option<ogh_model::Card> {
+    if id == card_id::INVALID_CARD_ID {
+        return Some(card_id::invalid_card());
+    }
+    if let Some(c) = BuiltinCardId::decode(id).and_then(|b| card_id::builtin_card(&b)) {
+        return Some(c);
+    }
+    catalog::default_card(id).or_else(|| {
+        // Default cards of generic devices exist implicitly.
+        id.starts_with(card_id::DEVICE_DEFAULT_CARD_PREFIX)
+            .then(|| ogh_model::Card {
+                id: id.to_owned(),
+                read_only: true,
+                ..Default::default()
+            })
+    })
+}
+
+/// Default profile of a new application (shares the application's UUID).
+pub(crate) fn default_profile(app_id: &str) -> Profile {
+    Profile {
+        id: app_id.to_owned(),
+        name: DEFAULT_PROFILE_NAME.into(),
+        application_id: app_id.to_owned(),
+        active_for_application: true,
+        ..Default::default()
+    }
+}

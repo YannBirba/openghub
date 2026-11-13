@@ -1,0 +1,105 @@
+//! Agent configuration.
+
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::path::PathBuf;
+use std::time::Duration;
+
+/// Default WebSocket port.
+///
+/// G HUB listens on 9010; Open G HUB uses 9110 so both can run side by side.
+pub const DEFAULT_PORT: u16 = 9110;
+
+/// Environment variable overriding the WebSocket port.
+pub const PORT_ENV: &str = "OGH_AGENT_PORT";
+
+/// Debounce of database writes: changes are flushed this long after the
+/// last modification (one transaction per burst).
+pub const WRITE_DEBOUNCE: Duration = Duration::from_millis(500);
+
+/// Where the settings live.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StoreLocation {
+    /// In-memory database (tests, demos): nothing persists.
+    Memory,
+    /// SQLite file.
+    File(PathBuf),
+}
+
+impl StoreLocation {
+    /// `<data_local_dir>/OpenGHUB/settings.db` (e.g.
+    /// `%LOCALAPPDATA%\OpenGHUB\settings.db`, `~/.local/share/OpenGHUB/…`,
+    /// `~/Library/Application Support/OpenGHUB/…`).
+    pub fn default_file() -> Option<Self> {
+        dirs::data_local_dir().map(|d| Self::File(d.join("OpenGHUB").join("settings.db")))
+    }
+}
+
+/// How the agent learns about the foreground application.
+#[derive(Debug, Clone, Default)]
+pub enum ForegroundConfig {
+    /// The platform watcher of `ogh-input` (event driven where possible).
+    #[default]
+    Platform,
+    /// No automatic switching (the desktop profile stays active unless the
+    /// host calls [`crate::AgentHandle::set_foreground_executable`]).
+    Disabled,
+}
+
+/// Agent start-up options.
+#[derive(Debug, Clone)]
+pub struct AgentConfig {
+    /// Settings database.
+    pub store: StoreLocation,
+    /// G HUB `settings.db` imported when the store is empty.
+    pub import_ghub: Option<PathBuf>,
+    /// Attach a simulated G502 HERO (`sim:g502-hero`) at start-up.
+    pub simulate_g502: bool,
+    /// Discover real HID++ devices (and watch hotplug).
+    pub scan_hardware: bool,
+    /// WebSocket listen address; `None` disables the server (embedded use).
+    pub listen: Option<SocketAddr>,
+    /// Foreground watching.
+    pub foreground: ForegroundConfig,
+}
+
+impl Default for AgentConfig {
+    fn default() -> Self {
+        Self {
+            store: StoreLocation::default_file().unwrap_or(StoreLocation::Memory),
+            import_ghub: None,
+            simulate_g502: false,
+            scan_hardware: true,
+            listen: Some(SocketAddr::new(
+                IpAddr::V4(Ipv4Addr::LOCALHOST),
+                port_from_env().unwrap_or(DEFAULT_PORT),
+            )),
+            foreground: ForegroundConfig::Platform,
+        }
+    }
+}
+
+impl AgentConfig {
+    /// Configuration for tests and UI previews: in-memory store, simulated
+    /// G502, no hardware scan, no WebSocket, no foreground watching.
+    pub fn simulated() -> Self {
+        Self {
+            store: StoreLocation::Memory,
+            import_ghub: None,
+            simulate_g502: true,
+            scan_hardware: false,
+            listen: None,
+            foreground: ForegroundConfig::Disabled,
+        }
+    }
+
+    /// Sets the WebSocket port on 127.0.0.1 (`0` = ephemeral).
+    pub fn with_port(mut self, port: u16) -> Self {
+        self.listen = Some(SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), port));
+        self
+    }
+}
+
+/// Port from [`PORT_ENV`], if set and valid.
+pub fn port_from_env() -> Option<u16> {
+    std::env::var(PORT_ENV).ok()?.trim().parse().ok()
+}

@@ -7,3 +7,32 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+ogh-protocol.workspace = true
+ogh-model.workspace = true
+ogh-store.workspace = true
+ogh-hid.workspace = true
+ogh-input.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std", "ansi"] }
+tokio = { version = "1", features = ["rt", "macros", "sync", "time", "net", "signal"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+tokio-tungstenite = "0.30"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+dirs = "6"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Devices_DeviceAndDriverInstallation"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[[bin]]
+name = "ogh-agent"
+path = "src/bin/ogh-agent.rs"

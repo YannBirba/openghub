@@ -51,6 +51,18 @@ impl Store {
         Ok(Self { conn })
     }
 
+    /// Switches a file database to WAL journaling (`PRAGMA journal_mode =
+    /// WAL`, persistent) with `synchronous = NORMAL`, the usual pairing for
+    /// an application database written in small bursts. Returns the journal
+    /// mode in effect (`memory` for in-memory databases).
+    pub fn enable_wal(&self) -> Result<String> {
+        let mode: String = self
+            .conn
+            .query_row("PRAGMA journal_mode = WAL", [], |r| r.get(0))?;
+        self.conn.execute_batch("PRAGMA synchronous = NORMAL;")?;
+        Ok(mode)
+    }
+
     /// Schema version of the open database.
     pub fn schema_version(&self) -> Result<i64> {
         schema::version(&self.conn)

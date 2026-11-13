@@ -1,1 +1,52 @@
-//! Agent service: API router, subscriptions, profile engine
+//! Open G HUB agent: the background service behind the UI.
+//!
+//! It owns the settings (SQLite through `ogh-store`, cached in memory and
+//! written back with a 500 ms debounce), the connected devices (one I/O
+//! thread each, event-driven hotplug), the profile engine (automatic
+//! switching from the foreground application, application of DPI / report
+//! rate / lighting) and an event bus. Clients talk to it with G HUB's own
+//! protocol (`ogh-protocol`), either in-process through [`AgentHandle`] or
+//! over a WebSocket on `127.0.0.1` ([`config::DEFAULT_PORT`]).
+//!
+//! The agent runs on a single-threaded tokio runtime and has no periodic
+//! timer while idle: device I/O threads sleep on their queues, hotplug and
+//! foreground changes are OS notifications, database writes are only
+//! scheduled after a change.
+//!
+//! ```no_run
+//! use ogh_agent::{Agent, AgentConfig};
+//! use ogh_protocol::{Request, Verb};
+//!
+//! // From a non-tokio host (e.g. the GPUI app):
+//! let agent = Agent::start_in_background(AgentConfig::simulated())?;
+//! let resp = agent.request_blocking(Request::new("1", Verb::Get, "/devices/list"));
+//! assert!(resp.code().is_success());
+//! # Ok::<(), ogh_agent::AgentError>(())
+//! ```
+//!
+//! Behaviour that could not be observed on G HUB (every `SET`/`REMOVE`
+//! payload, the engine's precedence rules…) is documented with
+//! `HYPOTHESIS:` notes.
+
+#![warn(missing_docs)]
+
+mod agent;
+mod api;
+mod bus;
+pub mod config;
+mod db;
+pub mod devices;
+mod engine;
+mod error;
+mod hotplug;
+pub mod keys;
+pub mod types;
+mod ws;
+
+pub use agent::{Agent, AgentHandle};
+pub use api::{is_subscribable, routes};
+pub use bus::Subscription;
+pub use config::{AgentConfig, ForegroundConfig, StoreLocation, DEFAULT_PORT};
+pub use engine::Applied;
+pub use error::{AgentError, ApiError};
+pub use ws::SUBPROTOCOL;

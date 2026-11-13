@@ -1,0 +1,218 @@
+//! Profile engine: which profile is active, and pushing its settings to
+//! the devices.
+
+use ogh_model::profile::ProfileId;
+use ogh_model::resolution::{effective_card_for_slot, resolve_profile};
+use ogh_model::slot::SlotId;
+use ogh_model::{Card, PersistentFeatures};
+use ogh_protocol::{AnyPayload, Broadcast};
+
+use crate::agent::Inner;
+use crate::db::{lock, Cache};
+use crate::devices::convert::{led_effect, zone_type};
+use crate::devices::{catalog, Connected};
+use crate::error::ApiResult;
+use crate::keys;
+use crate::types::urls;
+
+/// Mutable engine state (not persisted).
+#[derive(Debug, Default)]
+pub(crate) struct EngineState {
+    /// Profile currently applied (`/profile/active`).
+    pub active: String,
+    /// Application owning the foreground window, if known.
+    pub foreground_app: Option<String>,
+    /// Profile chosen with `SET /profile/active`, until the next
+    /// foreground application change.
+    pub manual: Option<String>,
+}
+
+/// What [`Inner::apply_to`] pushed to a device (for logs and tests).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Applied {
+    /// DPI written.
+    pub dpi: Option<u16>,
+    /// Report rate written (Hz).
+    pub report_rate: Option<u32>,
+    /// Lighting zones written.
+    pub zones: usize,
+}
+
+/// Persistent features document.
+pub(crate) fn persistent_features(c: &Cache) -> PersistentFeatures {
+    c.setting(keys::PERSISTENT_FEATURES).unwrap_or_default()
+}
+
+/// The card (stored, bundled default or synthesized) effective for `slot`
+/// of `dev` under `profile_id`.
+fn card_for_slot(c: &Cache, profile_id: &str, dev: &Connected, slot: &str) -> Option<Card> {
+    let profile = c.profile(profile_id);
+    let pf = persistent_features(c);
+    let card_id = effective_card_for_slot(profile, Some(&pf), slot)
+        .map(str::to_owned)
+        .or_else(|| {
+            dev.info
+                .default_card(slot)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+        })?;
+    c.card(&card_id)
+        .cloned()
+        .or_else(|| catalog::default_card(&card_id))
+        .or_else(|| {
+            dev.info
+                .slots
+                .get(slot)
+                .and_then(|s| catalog::synthesized_default(s, &dev.probe))
+        })
+}
+
+impl Inner {
+    /// The profile that should be active now.
+    ///
+    /// HYPOTHESIS (order of precedence): the persistent ("locked") profile,
+    /// then a profile chosen with `SET /profile/active` (until the next
+    /// foreground change), then the foreground application's active
+    /// profile with the desktop fallback.
+    pub(crate) fn compute_active(&self) -> String {
+        let (foreground, manual) = {
+            let s = lock(&self.engine);
+            (s.foreground_app.clone(), s.manual.clone())
+        };
+        self.db.read(|c| {
+            let exists = |id: &String| c.profile(id).is_some_and(|p| !p.disabled);
+            let persistent = c
+                .setting::<ProfileId>(keys::PERSISTENT_PROFILE)
+                .map(|p| p.id)
+                .filter(exists);
+            persistent
+                .or(manual.filter(exists))
+                .or_else(|| {
+                    resolve_profile(&c.profiles, &c.applications(), foreground.as_deref())
+                        .map(|p| p.id.clone())
+                })
+                .unwrap_or_default()
+        })
+    }
+
+    /// Recomputes the active profile; when it changed, broadcasts
+    /// `/profile/active` and applies it to every device.
+    pub(crate) async fn refresh_active(&self) -> bool {
+        let new = self.compute_active();
+        let changed = {
+            let mut s = lock(&self.engine);
+            if s.active == new {
+                false
+            } else {
+                s.active = new.clone();
+                true
+            }
+        };
+        if changed {
+            tracing::info!(profile = %new, "active profile changed");
+            if let Ok(p) = AnyPayload::pack(&urls::profile_id(), &ProfileId { id: new }) {
+                self.bus
+                    .publish(Broadcast::new(keys::PATH_PROFILE_ACTIVE, Some(p)));
+            }
+            self.apply_all().await;
+        }
+        changed
+    }
+
+    /// Id of the active profile.
+    pub(crate) fn active_profile(&self) -> String {
+        lock(&self.engine).active.clone()
+    }
+
+    /// Applies the active profile to every connected device.
+    pub(crate) async fn apply_all(&self) {
+        for dev in self.devices.connected_handles() {
+            if let Err(e) = self.apply_to(&dev).await {
+                tracing::warn!(device = %dev.info.id, "cannot apply profile: {e}");
+            }
+        }
+    }
+
+    /// Pushes the active profile's mouse settings and firmware lighting to
+    /// one device. Devices running from onboard memory are left alone.
+    pub(crate) async fn apply_to(&self, dev: &Connected) -> ApiResult<Applied> {
+        let mut applied = Applied::default();
+        if dev.probe.onboard_mode {
+            tracing::debug!(device = %dev.info.id, "onboard mode: profile not applied");
+            return Ok(applied);
+        }
+        let active = self.active_profile();
+        let prefix = dev.info.slot_prefix.clone();
+        let mouse_slot = SlotId::mouse_settings(&prefix).to_string();
+        let light_slot = SlotId::firmware_lighting(&prefix).to_string();
+        let (mouse_card, light_card) = self.db.read(|c| {
+            (
+                card_for_slot(c, &active, dev, &mouse_slot),
+                card_for_slot(c, &active, dev, &light_slot),
+            )
+        });
+
+        if let (Some(ms), Some(dpi_state)) = (
+            mouse_card.and_then(|c| c.mouse_settings),
+            dev.probe.dpi.as_ref(),
+        ) {
+            let t = &ms.dpi_table;
+            let wanted = [t.active_dpi, t.default_dpi]
+                .into_iter()
+                .chain(t.levels.iter().copied())
+                .find(|v| *v != 0);
+            let dpi = wanted
+                .and_then(|v| u16::try_from(v).ok())
+                .and_then(|v| dpi_state.supported.snap(v));
+            let rate = dev
+                .probe
+                .report_rate
+                .as_ref()
+                .filter(|r| r.supported_hz.contains(&ms.report_rate.value))
+                .map(|_| ms.report_rate.value);
+            let (d, r) = dev
+                .worker
+                .call(move |h| -> ogh_hid::Result<(Option<u16>, Option<u32>)> {
+                    let d = match dpi {
+                        Some(v) => Some(h.set_dpi(v)?),
+                        None => None,
+                    };
+                    if let Some(hz) = rate {
+                        h.set_report_rate(hz)?;
+                    }
+                    Ok((d, rate))
+                })
+                .await??;
+            applied.dpi = d;
+            applied.report_rate = r;
+        }
+
+        if let Some(fl) = light_card.and_then(|c| c.firmware_lighting_settings) {
+            let writes: Vec<_> = fl
+                .effects
+                .iter()
+                .filter_map(|e| {
+                    let zone = dev
+                        .probe
+                        .zones
+                        .iter()
+                        .find(|z| zone_type(z.location) == e.zone_type)?;
+                    Some((zone.index, led_effect(e)?))
+                })
+                .collect();
+            if !writes.is_empty() {
+                applied.zones = dev
+                    .worker
+                    .call(move |h| -> ogh_hid::Result<usize> {
+                        for (zone, effect) in &writes {
+                            h.set_zone_effect(*zone, effect, false)?;
+                        }
+                        Ok(writes.len())
+                    })
+                    .await??;
+            }
+        }
+        tracing::debug!(device = %dev.info.id, ?applied, "profile applied");
+        Ok(applied)
+    }
+}

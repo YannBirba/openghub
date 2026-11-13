@@ -1,0 +1,578 @@
+//! The agent service and its in-process handle.
+
+use std::net::SocketAddr;
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use ogh_hid::sim::SimHandle;
+use ogh_input::{ForegroundMonitor, ForegroundProcess};
+use ogh_model::profile::DEFAULT_PROFILE_NAME;
+use ogh_model::resolution::application_for_executable;
+use ogh_model::{Application, DeviceInfo, DESKTOP_APPLICATION_NAME};
+use ogh_protocol::{AnyPayload, Request, Response, Verb};
+use ogh_store::Store;
+use serde_json::Value;
+use tokio::net::TcpListener;
+use tokio::sync::{mpsc, oneshot, watch};
+
+use crate::bus::{Bus, Subscription};
+use crate::config::{AgentConfig, ForegroundConfig, StoreLocation, WRITE_DEBOUNCE};
+use crate::db::{lock, Db};
+use crate::devices::{DeviceManager, Opened};
+use crate::engine::{Applied, EngineState};
+use crate::error::{AgentError, ApiError, ApiResult};
+use crate::types::{urls, KnownDevice, KnownList};
+use crate::{api, hotplug, keys, ws};
+
+/// Polling period used only when hotplug notifications are unavailable.
+const FALLBACK_SCAN_PERIOD: Duration = Duration::from_secs(5);
+/// Delay between a hotplug notification and the re-enumeration (lets the
+/// OS finish creating every interface of the device).
+const HOTPLUG_SETTLE: Duration = Duration::from_millis(300);
+
+/// State shared by every task of the agent.
+pub(crate) struct Inner {
+    pub db: Arc<Db>,
+    pub devices: DeviceManager,
+    pub bus: Bus,
+    pub engine: Mutex<EngineState>,
+    shutdown: watch::Sender<bool>,
+    foreground_monitor: Mutex<Option<ForegroundMonitor>>,
+}
+
+/// Entry point of the agent.
+#[derive(Debug, Clone, Copy)]
+pub struct Agent;
+
+impl Agent {
+    /// Starts the agent on the current tokio runtime (a `current_thread`
+    /// runtime is enough and recommended) and returns its handle.
+    pub async fn start(config: AgentConfig) -> Result<AgentHandle, AgentError> {
+        let store = open_store(&config)?;
+        let (db, dirty_rx) = Db::load(store)?;
+        let db = Arc::new(db);
+        first_run(&db);
+        let (shutdown, _) = watch::channel(false);
+        let inner = Arc::new(Inner {
+            db: db.clone(),
+            devices: DeviceManager::default(),
+            bus: Bus::new(),
+            engine: Mutex::new(EngineState::default()),
+            shutdown,
+            foreground_monitor: Mutex::new(None),
+        });
+        tokio::spawn(flusher(db, dirty_rx, inner.shutdown.subscribe()));
+        inner.refresh_active().await;
+
+        if config.simulate_g502 {
+            if let Err(e) = inner.attach_simulated().await {
+                tracing::error!("cannot attach the simulated G502: {e}");
+            }
+        }
+        if config.scan_hardware {
+            inner.rescan().await;
+            tokio::spawn(hotplug_task(inner.clone()));
+        }
+        if let ForegroundConfig::Platform = config.foreground {
+            inner.start_foreground();
+        }
+        let ws_addr = match config.listen {
+            Some(addr) => {
+                let listener = TcpListener::bind(addr).await?;
+                let local = listener.local_addr()?;
+                tracing::info!("WebSocket API on ws://{local}");
+                tokio::spawn(ws::serve(
+                    listener,
+                    inner.clone(),
+                    inner.shutdown.subscribe(),
+                ));
+                Some(local)
+            }
+            None => None,
+        };
+        Ok(AgentHandle {
+            inner,
+            rt: tokio::runtime::Handle::current(),
+            ws_addr,
+        })
+    }
+
+    /// Starts the agent on its own thread with a private `current_thread`
+    /// runtime: the way for a non-tokio host (the GPUI app) to embed it.
+    /// Every [`AgentHandle`] method then works from any thread / executor.
+    pub fn start_in_background(config: AgentConfig) -> Result<AgentHandle, AgentError> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::Builder::new()
+            .name("ogh-agent".into())
+            .spawn(move || {
+                let rt = match tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()
+                {
+                    Ok(rt) => rt,
+                    Err(e) => {
+                        let _ = tx.send(Err(AgentError::Io(e)));
+                        return;
+                    }
+                };
+                rt.block_on(async move {
+                    match Agent::start(config).await {
+                        Ok(h) => {
+                            let mut stop = h.inner.shutdown.subscribe();
+                            let _ = tx.send(Ok(h));
+                            while !*stop.borrow_and_update() {
+                                if stop.changed().await.is_err() {
+                                    break;
+                                }
+                            }
+                        }
+                        Err(e) => {
+                            let _ = tx.send(Err(e));
+                        }
+                    }
+                });
+            })?;
+        rx.recv()
+            .map_err(|_| AgentError::Config("agent thread died during start-up".into()))?
+    }
+}
+
+fn open_store(config: &AgentConfig) -> Result<Store, AgentError> {
+    let mut store = match &config.store {
+        StoreLocation::Memory => Store::open_in_memory()?,
+        StoreLocation::File(path) => {
+            if let Some(dir) = path.parent() {
+                std::fs::create_dir_all(dir)?;
+            }
+            let s = Store::open(path)?;
+            s.enable_wal()?;
+            s
+        }
+    };
+    if let Some(path) = &config.import_ghub {
+        if store.list_applications()?.is_empty() {
+            import(&mut store, path)?;
+        } else {
+            tracing::warn!("store not empty: G HUB settings not imported");
+        }
+    }
+    Ok(store)
+}
+
+fn import(store: &mut Store, path: &Path) -> Result<(), AgentError> {
+    let report = store.import_ghub_settings_db(path)?;
+    tracing::info!(?report, "imported G HUB settings from {}", path.display());
+    Ok(())
+}
+
+/// First run: the desktop application with its default profile, as G HUB
+/// creates them.
+fn first_run(db: &Db) {
+    db.write(|c| {
+        if !c.apps.iter().any(|a| a.is_desktop()) {
+            let id = uuid::Uuid::new_v4().to_string();
+            c.upsert_app(Application {
+                application_id: id.clone(),
+                database_id: id.clone(),
+                name: DESKTOP_APPLICATION_NAME.into(),
+                is_installed: true,
+                ..Default::default()
+            });
+            c.upsert_profile(api::default_profile(&id));
+            tracing::info!("first run: desktop application and {DEFAULT_PROFILE_NAME} created");
+        }
+        if !c.settings.contains_key(keys::FIRST_RUN_VERSION) {
+            c.set_setting_value(
+                keys::FIRST_RUN_VERSION,
+                Value::String(env!("CARGO_PKG_VERSION").into()),
+            );
+            c.set_setting_value(keys::PERSISTENT_PROFILE, Value::Object(Default::default()));
+            for (k, v) in [
+                ("language", Value::String("en-US".into())),
+                ("home_layout", Value::String("grid".into())),
+                ("notifications_enabled", Value::Bool(true)),
+            ] {
+                if !c.settings.contains_key(k) {
+                    c.set_setting_value(k, v);
+                }
+            }
+        }
+    });
+}
+
+/// Writes changes [`WRITE_DEBOUNCE`] after the last one (and at shutdown).
+async fn flusher(
+    db: Arc<Db>,
+    mut dirty: mpsc::UnboundedReceiver<()>,
+    mut stop: watch::Receiver<bool>,
+) {
+    loop {
+        tokio::select! {
+            m = dirty.recv() => if m.is_none() { break },
+            _ = stop.changed() => break,
+        }
+        // Debounce: wait until no change for WRITE_DEBOUNCE.
+        loop {
+            tokio::select! {
+                _ = tokio::time::sleep(WRITE_DEBOUNCE) => break,
+                m = dirty.recv() => if m.is_none() { break },
+                _ = stop.changed() => break,
+            }
+        }
+        db.flush().await;
+        if *stop.borrow() {
+            break;
+        }
+    }
+    db.flush().await;
+}
+
+async fn hotplug_task(inner: Arc<Inner>) {
+    let (tx, mut rx) = mpsc::unbounded_channel();
+    let monitor = hotplug::start(tx);
+    let mut stop = inner.shutdown.subscribe();
+    loop {
+        if monitor.is_some() {
+            tokio::select! {
+                m = rx.recv() => if m.is_none() { break },
+                _ = stop.changed() => break,
+            }
+            tokio::time::sleep(HOTPLUG_SETTLE).await;
+            while rx.try_recv().is_ok() {}
+        } else {
+            tokio::select! {
+                _ = tokio::time::sleep(FALLBACK_SCAN_PERIOD) => {}
+                _ = stop.changed() => break,
+            }
+        }
+        inner.rescan().await;
+    }
+}
+
+impl Inner {
+    /// Re-enumerates HID++ devices: attaches new ones, detaches gone ones.
+    pub(crate) async fn rescan(&self) {
+        let found = match tokio::task::spawn_blocking(ogh_hid::transport::enumerate_hidpp).await {
+            Ok(Ok(list)) => list,
+            Ok(Err(e)) => {
+                tracing::warn!("HID enumeration failed: {e}");
+                return;
+            }
+            Err(e) => {
+                tracing::warn!("HID enumeration task failed: {e}");
+                return;
+            }
+        };
+        let current = self.devices.hardware_paths();
+        for gone in current
+            .iter()
+            .filter(|p| !found.iter().any(|f| &f.path == *p))
+        {
+            if let Some(id) = self.devices.id_of_path(gone) {
+                self.detach(&id);
+            }
+        }
+        for info in found.into_iter().filter(|f| !current.contains(&f.path)) {
+            let path = info.path.clone();
+            match tokio::task::spawn_blocking(move || Opened::open(&path)).await {
+                Ok(Ok(opened)) => {
+                    if let Err(e) = self.attach(opened).await {
+                        tracing::warn!("cannot attach {}: {e}", info.path);
+                    }
+                }
+                Ok(Err(e)) => tracing::debug!("cannot open {}: {e}", info.path),
+                Err(e) => tracing::warn!("open task failed: {e}"),
+            }
+        }
+    }
+
+    pub(crate) async fn attach_simulated(&self) -> ApiResult<DeviceInfo> {
+        let opened = tokio::task::spawn_blocking(Opened::simulated)
+            .await
+            .map_err(|e| ApiError::runtime(e.to_string()))??;
+        self.attach(opened).await
+    }
+
+    /// Registers a device, restores its onboard-mode preference, records
+    /// it as known, broadcasts the change and applies the active profile.
+    async fn attach(&self, opened: Opened) -> ApiResult<DeviceInfo> {
+        let mut info = self
+            .devices
+            .insert(opened)
+            .map_err(|e| ApiError::runtime(e.to_string()))?;
+        tracing::info!(id = %info.id, name = %info.display_name, "device attached");
+        let sig = info.device_signature.clone();
+        let want_onboard = self
+            .db
+            .read(|c| c.setting::<bool>(&keys::onboard_mode(&sig)))
+            .unwrap_or(false);
+        let dev = self.devices.get(&info.id)?;
+        if dev.info.capabilities.onboard_profiles.is_some() && info.onboard_mode != want_onboard {
+            // HYPOTHESIS: like G HUB, the agent drives devices in host mode
+            // unless the user enabled onboard memory mode for them.
+            use ogh_hid::features::onboard::OnboardMode;
+            let mode = if want_onboard {
+                OnboardMode::Onboard
+            } else {
+                OnboardMode::Host
+            };
+            match dev.worker.call(move |d| d.set_onboard_mode(mode)).await? {
+                Ok(()) => {
+                    if let Some(i) = self.devices.set_onboard_flag(&info.id, want_onboard) {
+                        info = i;
+                    }
+                }
+                Err(e) => tracing::warn!("cannot switch onboard mode: {e}"),
+            }
+        }
+        self.remember_known(&info);
+        self.publish_device(&info);
+        let dev = self.devices.get(&info.id)?;
+        if let Err(e) = self.apply_to(&dev).await {
+            tracing::warn!(id = %info.id, "cannot apply profile: {e}");
+        }
+        Ok(info)
+    }
+
+    pub(crate) fn detach(&self, id: &str) -> Option<DeviceInfo> {
+        let info = self.devices.detach(id)?;
+        tracing::info!(%id, "device detached");
+        self.publish_device(&info);
+        Some(info)
+    }
+
+    fn publish_device(&self, info: &DeviceInfo) {
+        match AnyPayload::pack(&urls::device_info(), info) {
+            Ok(p) => self.bus.publish(ogh_protocol::Broadcast::new(
+                keys::PATH_DEVICE_STATE,
+                Some(p),
+            )),
+            Err(e) => tracing::error!("cannot pack device info: {e}"),
+        }
+    }
+
+    fn remember_known(&self, info: &DeviceInfo) {
+        self.db.write(|c| {
+            let mut known: KnownList = c.setting(keys::KNOWN_DEVICES).unwrap_or_default();
+            if known
+                .known_list
+                .iter()
+                .any(|k| k.model_id == info.device_model && k.serial_number == info.device_unit_id)
+            {
+                return;
+            }
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_millis());
+            known.known_list.push(KnownDevice {
+                model_id: info.device_model.clone(),
+                device_type: info.device_type.clone(),
+                device_ext: info.device_ext,
+                serial_number: info.device_unit_id.clone(),
+                timestamp: now.to_string(),
+                ..Default::default()
+            });
+            if let Err(e) = c.set_setting(keys::KNOWN_DEVICES, &known) {
+                tracing::warn!("cannot record known device: {e}");
+            }
+        });
+    }
+
+    fn start_foreground(self: &Arc<Self>) {
+        let (tx, mut rx) = mpsc::unbounded_channel::<Option<ForegroundProcess>>();
+        match ogh_input::watch_foreground(move |p| {
+            let _ = tx.send(p);
+        }) {
+            Ok(m) => *lock(&self.foreground_monitor) = Some(m),
+            Err(e) => {
+                tracing::warn!("foreground watching unavailable: {e}");
+                return;
+            }
+        }
+        let inner = self.clone();
+        let mut stop = self.shutdown.subscribe();
+        tokio::spawn(async move {
+            loop {
+                tokio::select! {
+                    p = rx.recv() => match p {
+                        Some(p) => {
+                            let exe = p.map(|p| p.exe_path.to_string_lossy().into_owned());
+                            inner.set_foreground(exe.as_deref()).await;
+                        }
+                        None => break,
+                    },
+                    _ = stop.changed() => break,
+                }
+            }
+        });
+    }
+
+    /// Foreground executable changed: resolve the application and switch
+    /// profile if needed.
+    pub(crate) async fn set_foreground(&self, exe: Option<&str>) {
+        let app = exe.and_then(|exe| {
+            self.db.read(|c| {
+                application_for_executable(&c.applications(), exe).map(|a| a.id().to_owned())
+            })
+        });
+        {
+            let mut s = lock(&self.engine);
+            if s.foreground_app == app {
+                return;
+            }
+            tracing::debug!(?exe, ?app, "foreground application changed");
+            s.foreground_app = app;
+            s.manual = None;
+        }
+        self.refresh_active().await;
+    }
+}
+
+/// Handle on a running agent. Cheap to clone, `Send + Sync`; every method
+/// works from any thread and any async executor.
+#[derive(Clone)]
+pub struct AgentHandle {
+    inner: Arc<Inner>,
+    rt: tokio::runtime::Handle,
+    ws_addr: Option<SocketAddr>,
+}
+
+impl std::fmt::Debug for AgentHandle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AgentHandle")
+            .field("ws_addr", &self.ws_addr)
+            .finish()
+    }
+}
+
+impl AgentHandle {
+    /// Sends a request, exactly as a WebSocket client would, and waits for
+    /// the response. `SUBSCRIBE` only validates the path here: use
+    /// [`AgentHandle::subscribe`] to receive broadcasts.
+    pub async fn request(&self, req: Request) -> Response {
+        let (tx, rx) = oneshot::channel();
+        let inner = self.inner.clone();
+        let req2 = req.clone();
+        self.rt.spawn(async move {
+            let _ = tx.send(inner.dispatch(&req2).await);
+        });
+        match rx.await {
+            Ok(r) => r,
+            Err(_) => ApiError::runtime("agent stopped").into_response(&req),
+        }
+    }
+
+    /// Blocking variant of [`AgentHandle::request`] for synchronous code.
+    /// Must not be called from inside the agent's own runtime.
+    pub fn request_blocking(&self, req: Request) -> Response {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let inner = self.inner.clone();
+        let req2 = req.clone();
+        self.rt.spawn(async move {
+            let _ = tx.send(inner.dispatch(&req2).await);
+        });
+        rx.recv()
+            .unwrap_or_else(|_| ApiError::runtime("agent stopped").into_response(&req))
+    }
+
+    /// Convenience: `GET path`.
+    pub async fn get(&self, path: &str) -> Response {
+        self.request(Request::new("", Verb::Get, path)).await
+    }
+
+    /// Convenience: `verb path payload` with any serialisable payload
+    /// (no `@type` needed in requests).
+    pub async fn send<T: serde::Serialize>(&self, verb: Verb, path: &str, payload: &T) -> Response {
+        let req = Request::new("", verb, path);
+        let req = match serde_json::to_value(payload) {
+            Ok(Value::Object(fields)) => req.with_payload(AnyPayload::new("", fields)),
+            _ => req,
+        };
+        self.request(req).await
+    }
+
+    /// Broadcasts of `path` (a concrete path or a template such as
+    /// `/onboard_profiles/%(id)s/onboard_mode`). `NO_SUCH_PATH` when the
+    /// path does not accept `SUBSCRIBE`.
+    pub fn subscribe(&self, path: &str) -> Result<Subscription, ApiError> {
+        if api::is_subscribable(path) {
+            Ok(Subscription::new(&self.inner.bus, path))
+        } else {
+            Err(ApiError::no_such_path())
+        }
+    }
+
+    /// Address of the WebSocket server, when enabled.
+    pub fn ws_addr(&self) -> Option<SocketAddr> {
+        self.ws_addr
+    }
+
+    /// Reports the foreground executable (hosts that watch focus
+    /// themselves, tests). Automatic switching is driven by `ogh-input`
+    /// otherwise.
+    pub async fn set_foreground_executable(&self, exe: Option<&str>) {
+        let inner = self.inner.clone();
+        let exe = exe.map(str::to_owned);
+        let (tx, rx) = oneshot::channel();
+        self.rt.spawn(async move {
+            inner.set_foreground(exe.as_deref()).await;
+            let _ = tx.send(());
+        });
+        let _ = rx.await;
+    }
+
+    /// Attaches a new simulated G502 HERO; returns its `Device.Info`.
+    pub async fn attach_simulated_g502(&self) -> Result<DeviceInfo, ApiError> {
+        let inner = self.inner.clone();
+        let (tx, rx) = oneshot::channel();
+        self.rt.spawn(async move {
+            let _ = tx.send(inner.attach_simulated().await);
+        });
+        rx.await.map_err(|_| ApiError::runtime("agent stopped"))?
+    }
+
+    /// Detaches a device as if it were unplugged (simulation, tests).
+    pub fn detach_device(&self, id: &str) -> Option<DeviceInfo> {
+        self.inner.detach(id)
+    }
+
+    /// Simulator state of a simulated device (tests, demo UI).
+    pub fn sim_handle(&self, id: &str) -> Option<SimHandle> {
+        self.inner.devices.sim_handle(id)
+    }
+
+    /// Re-applies the active profile to a device; returns what was written.
+    pub async fn reapply(&self, id: &str) -> Result<Applied, ApiError> {
+        let inner = self.inner.clone();
+        let id = id.to_owned();
+        let (tx, rx) = oneshot::channel();
+        self.rt.spawn(async move {
+            let r = match inner.devices.get(&id) {
+                Ok(dev) => inner.apply_to(&dev).await,
+                Err(e) => Err(e),
+            };
+            let _ = tx.send(r);
+        });
+        rx.await.map_err(|_| ApiError::runtime("agent stopped"))?
+    }
+
+    /// Writes pending settings changes now.
+    pub async fn flush(&self) {
+        let db = self.inner.db.clone();
+        let (tx, rx) = oneshot::channel();
+        self.rt.spawn(async move {
+            db.flush().await;
+            let _ = tx.send(());
+        });
+        let _ = rx.await;
+    }
+
+    /// Stops background tasks and the WebSocket server, after flushing the
+    /// settings. Idempotent.
+    pub async fn shutdown(&self) {
+        self.flush().await;
+        lock(&self.inner.foreground_monitor).take();
+        let _ = self.inner.shutdown.send(true);
+    }
+}

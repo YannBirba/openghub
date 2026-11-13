@@ -1,0 +1,442 @@
+{
+ "pid": 49291,
+ "device": {
+  "pid": 49291,
+  "isSubdevice": false,
+  "parentId": "",
+  "individualMode": false,
+  "resourcesAvailable": true,
+  "connectionType": "USB",
+  "hasWirelessInterface": false,
+  "displayConnectionType": "USB",
+  "deviceType": "MOUSE",
+  "deviceFamily": "",
+  "deviceModel": "g502_hero",
+  "deviceBaseModel": "g502_hero",
+  "displayName": "G502 HERO",
+  "extendedDisplayName": "G502 Hero Gaming Mouse",
+  "slotPrefix": "g502hero",
+  "thumbnail": "pipeline://core_assets/thumbnails/g502_hero.png",
+  "stringPackage": "",
+  "deviceExt": 0,
+  "capabilities": {
+   "lightingSupport": {
+    "deviceCategory": "MOUSE_RGB_ZONAL",
+    "typeMap": {
+     "ZONE_BRANDING": "LOGO",
+     "ZONE_PRIMARY": "PRIMARY"
+    },
+    "zones": [
+     {
+      "zoneType": "ZONE_PRIMARY",
+      "supportedEffects": [
+       {
+        "id": "OFF",
+        "syncable": true,
+        "fixedIntensity": false,
+        "signature": false,
+        "inactivityOnly": false,
+        "name": "",
+        "fixedRate": false,
+        "fixedSaturation": false,
+        "derivativeOverrides": {}
+       },
+       {
+        "id": "FIXED",
+        "syncable": true,
+        "fixedIntensity": false,
+        "signature": false,
+        "inactivityOnly": false,
+        "name": "",
+        "fixedRate": false,
+        "fixedSaturation": false,
+        "derivativeOverrides": {}
+       },
+       {
+        "id": "CYCLE",
+        "syncable": true,
+        "fixedIntensity": false,
+        "signature": false,
+        "inactivityOnly": false,
+        "name": "",
+        "fixedRate": false,
+        "fixedSaturation": false,
+        "derivativeOverrides": {}
+       },
+       {
+        "id": "BREATHING",
+        "syncable": true,
+        "fixedIntensity": false,
+        "signature": false,
+        "inactivityOnly": false,
+        "name": "",
+        "fixedRate": false,
+        "fixedSaturation": false,
+        "derivativeOverrides": {}
+       }
+      ],
+      "onboardCluster": "CLUSTER_DEFAULT"
+     },
+     {
+      "zoneType": "ZONE_BRANDING",
+      "supportedEffects": [
+       {
+        "id": "OFF",
+        "syncable": true,
+        "fixedIntensity": false,
+        "signature": false,
+        "inactivityOnly": false,
+        "name": "",
+        "fixedRate": false,
+        "fixedSaturation": false,
+        "derivativeOverrides": {}
+       },
+       {
+        "id": "FIXED",
+        "syncable": true,
+        "fixedIntensity": false,
+        "signature": false,
+        "inactivityOnly": false,
+        "name": "",
+        "fixedRate": false,
+        "fixedSaturation": false,
+        "derivativeOverrides": {}
+       },
+       {
+        "id": "CYCLE",
+        "syncable": true,
+        "fixedIntensity": false,
+        "signature": false,
+        "inactivityOnly": false,
+        "name": "",
+        "fixedRate": false,
+        "fixedSaturation": false,
+        "derivativeOverrides": {}
+       },
+       {
+        "id": "BREATHING",
+        "syncable": true,
+        "fixedIntensity": false,
+        "signature": false,
+        "inactivityOnly": false,
+        "name": "",
+        "fixedRate": false,
+        "fixedSaturation": false,
+        "derivativeOverrides": {}
+       }
+      ],
+      "onboardCluster": "CLUSTER_DEFAULT"
+     }
+    ],
+    "isMonochrome": false,
+    "isPerKey": false,
+    "brightnessLevels": [],
+    "powerSavingEffect": false,
+    "lowBatteryEffect": false,
+    "brightnessPercentage": false,
+    "gamma": false,
+    "firmwareOnly": false,
+    "offRamp": false,
+    "activeDimming": false,
+    "hasPositionalEffect": false,
+    "hasPastelPalette": false,
+    "hasRingLeds": false,
+    "hasMasterSwitch": false,
+    "needKeepAliveSignal": false,
+    "hasPcStateSync": false,
+    "btSoftwareEffects": false,
+    "overallBrightness": false,
+    "combinedLightingSettings": false,
+    "hasLowSmoothSpeed": false,
+    "defaultSmoothSpeed": 0,
+    "hasLimitedLowBatteryEffects": false,
+    "hasReportRateLimitedLighting": false,
+    "useFwInactivityLighting": false
+   },
+   "sleepTimer": false,
+   "mstateSupport": {
+    "count": 1,
+    "timeOut": 0
+   },
+   "fnInversion": false,
+   "presentSplashScreen": false,
+   "customizableColor": false,
+   "wirelessReportRate": false,
+   "hybridEngine": false,
+   "advancedSleepTimer": false,
+   "onboardProfiles": {
+    "disableProfileNaming": false,
+    "profilesAlwaysActive": false,
+    "supportsOnboardMode": true,
+    "useFileSystem": false,
+    "prioritizeSoftwareDefaults": false
+   },
+   "angleSnapping": false,
+   "excludeGShift": false,
+   "hostRemovalSupport": false,
+   "hostInfos": false,
+   "gkeyLayout": "INVALID_GKEY_LAYOUT",
+   "hasBatteryStatus": false,
+   "powerOffTimer": false,
+   "requiresBackupForDfu": true,
+   "unifiedBattery": false,
+   "dpiLighting": true,
+   "hasGlobalDamping": false,
+   "nonInteractive": false,
+   "chargepadCompatible": false,
+   "individuality": false,
+   "defaultSlotFormat": "INVALID_FORMAT",
+   "fnToggle": false,
+   "isFullHidppWheel": false,
+   "hasConfigurationProfiles": false,
+   "disableCenterSpring": false,
+   "hasOnboardDeviceName": false,
+   "systemTraySupport": false,
+   "cidBasedGameModeSupport": false,
+   "depotNotRequired": false,
+   "ledBrightness": false,
+   "autoSleep": false,
+   "hasFactoryReset": false,
+   "disableLightingViewMenu": false,
+   "dpiVersion": 0,
+   "hasWiredReportRate": false,
+   "keyboardSize": "UNKNOWN",
+   "uiThemeVersion": 0,
+   "deviceNameMaxLength": 0,
+   "hasBatteryEcoMode": false,
+   "hasTotalUsageTime": false,
+   "iprofileDatasyncSupport": false,
+   "modeMatchingAlgorithm": "DEFAULT",
+   "useRealSoc": false,
+   "hasEuPowerModeControl": false,
+   "hasBunnyHoppingSupport": false
+  },
+  "activeInterfaces": [
+   {
+    "type": "DEVIO",
+    "id": "046d_c08b",
+    "pid": 49291,
+    "modelId": 0,
+    "extendedModel": 0,
+    "deviceType": "MOUSE",
+    "deviceName": "G502 HERO Gaming Mouse",
+    "keyboardLayout": "INVALID_LAYOUT",
+    "firmwareRevision": 3,
+    "hardwareRevision": 0,
+    "fwEntities": {},
+    "connectionType": "USB",
+    "hasOnboardMode": true,
+    "parentPath": ""
+   }
+  ],
+  "slots": {
+   "g502hero_g10_m1": {
+    "id": "g502hero_g10_m1",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-040c00000000"
+   },
+   "g502hero_g10_m1_shifted": {
+    "id": "g502hero_g10_m1_shifted",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+   },
+   "g502hero_g11_m1": {
+    "id": "g502hero_g11_m1",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-040b00000000"
+   },
+   "g502hero_g11_m1_shifted": {
+    "id": "g502hero_g11_m1_shifted",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+   },
+   "g502hero_g1_m1": {
+    "id": "g502hero_g1_m1",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-020100000000"
+   },
+   "g502hero_g1_m1_shifted": {
+    "id": "g502hero_g1_m1_shifted",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+   },
+   "g502hero_g2_m1": {
+    "id": "g502hero_g2_m1",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-020200000000"
+   },
+   "g502hero_g2_m1_shifted": {
+    "id": "g502hero_g2_m1_shifted",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+   },
+   "g502hero_g3_m1": {
+    "id": "g502hero_g3_m1",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-020300000000"
+   },
+   "g502hero_g3_m1_shifted": {
+    "id": "g502hero_g3_m1_shifted",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+   },
+   "g502hero_g4_m1": {
+    "id": "g502hero_g4_m1",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-020400000000"
+   },
+   "g502hero_g4_m1_shifted": {
+    "id": "g502hero_g4_m1_shifted",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+   },
+   "g502hero_g5_m1": {
+    "id": "g502hero_g5_m1",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-020500000000"
+   },
+   "g502hero_g5_m1_shifted": {
+    "id": "g502hero_g5_m1_shifted",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+   },
+   "g502hero_g6_m1": {
+    "id": "g502hero_g6_m1",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-040300000000"
+   },
+   "g502hero_g6_m1_shifted": {
+    "id": "g502hero_g6_m1_shifted",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+   },
+   "g502hero_g7_m1": {
+    "id": "g502hero_g7_m1",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-040200000000"
+   },
+   "g502hero_g7_m1_shifted": {
+    "id": "g502hero_g7_m1_shifted",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+   },
+   "g502hero_g8_m1": {
+    "id": "g502hero_g8_m1",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-040100000000"
+   },
+   "g502hero_g8_m1_shifted": {
+    "id": "g502hero_g8_m1_shifted",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+   },
+   "g502hero_g9_m1": {
+    "id": "g502hero_g9_m1",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-090100000000"
+   },
+   "g502hero_g9_m1_shifted": {
+    "id": "g502hero_g9_m1_shifted",
+    "attribute": "MACRO_PLAYBACK",
+    "disabled": false,
+    "defaultCard": "0f82f693-5b78-4cf5-867e-090700000000"
+   },
+   "g502hero_lighting_setting_firmware": {
+    "id": "g502hero_lighting_setting_firmware",
+    "attribute": "FIRMWARE_LIGHTING_SETTINGS",
+    "disabled": false,
+    "defaultCard": "9b85425b-8c71-4b15-808c-1206c08b0000"
+   },
+   "g502hero_mouse_settings": {
+    "id": "g502hero_mouse_settings",
+    "attribute": "MOUSE_SETTINGS",
+    "disabled": false,
+    "defaultCard": "9b85425b-8c71-4b15-808c-1204c08b0000"
+   }
+  }
+ },
+ "defaultCards": [
+  {
+   "id": "9b85425b-8c71-4b15-808c-1204c08b0000",
+   "name": "DEFAULT_CARD_NAME_MOUSE_SETTINGS",
+   "attribute": "MOUSE_SETTINGS",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "mouseSettings": {
+    "reportRate": {
+     "value": 1000
+    },
+    "dpiTable": {
+     "levels": [
+      1200,
+      2400,
+      3200,
+      6400
+     ],
+     "defaultDpi": 2400,
+     "shiftDpi": 1200,
+     "activeDpi": 2400
+    }
+   }
+  },
+  {
+   "id": "9b85425b-8c71-4b15-808c-1206c08b0000",
+   "name": "DEFAULT_CARD_NAME_FIRMWARE_LIGHTING_SETTINGS",
+   "attribute": "FIRMWARE_LIGHTING_SETTINGS",
+   "category": "",
+   "readOnly": true,
+   "applicationId": "",
+   "profileId": "",
+   "deviceSignature": "",
+   "firmwareLightingSettings": {
+    "effects": [
+     {
+      "id": "CYCLE",
+      "zoneType": "ZONE_BRANDING",
+      "persistent": false,
+      "cycleParams": {
+       "periodInMs": 8000,
+       "intensity": 1,
+       "saturation": 0
+      }
+     },
+     {
+      "id": "CYCLE",
+      "zoneType": "ZONE_PRIMARY",
+      "persistent": false,
+      "cycleParams": {
+       "periodInMs": 8000,
+       "intensity": 1,
+       "saturation": 0
+      }
+     }
+    ],
+    "powerSavingEffects": []
+   }
+  }
+ ]
+}
