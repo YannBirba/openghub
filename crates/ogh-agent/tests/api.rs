@@ -702,8 +702,8 @@ async fn misc_static_paths() {
     let a = agent().await;
     assert_eq!(get(&a, "/updates/status").await["state"], "NO_UPDATES");
     assert_eq!(
-        get(&a, "/feature_flags").await["features"]["backend_restart_disabled"],
-        true
+        get(&a, "/feature_flags").await,
+        json!({"@type": "type.googleapis.com/logi.protocol.application.FeatureFlags"})
     );
     // SUBSCRIBE through request() validates the path only.
     let r = a

@@ -28,8 +28,8 @@ use crate::engine::persistent_features;
 use crate::error::{ApiError, ApiResult};
 use crate::keys;
 use crate::types::{
-    urls, AssignmentRequest, DpiPayload, Enable, FeatureFlags, KnownList, OnboardModePayload,
-    ProfileSlotPayload, UpdatesStatus,
+    urls, AssignmentRequest, DpiPayload, Enable, KnownList, OnboardModePayload, ProfileSlotPayload,
+    UpdatesStatus,
 };
 
 /// Every implemented path.
@@ -475,12 +475,12 @@ impl Inner {
             Route::LightingSleep => self.lighting_sleep(req),
             Route::UpdatesStatus => pack(urls::updates_status(), &UpdatesStatus::default()),
             Route::InputEvents => pack(crate::buttons::event_list_url(), &self.buttons.recent()),
-            Route::FeatureFlags => {
-                let mut features = Map::new();
-                // Open G HUB has no separate process to restart the agent.
-                features.insert("backend_restart_disabled".into(), Value::Bool(true));
-                pack(urls::feature_flags(), &FeatureFlags { features })
-            }
+            // Observed: no flag set (empty message); the Electron-only
+            // `backend_restart_disabled` flag is irrelevant to Open G HUB.
+            Route::FeatureFlags => Ok(Some(AnyPayload::new(
+                urls::feature_flags().to_string(),
+                Map::new(),
+            ))),
             Route::Compat(tpl) => self.compat(tpl, req, p).await,
             Route::DevicesStateChanged | Route::ProfilesUpdate | Route::CardsUpdated => {
                 Err(ApiError::no_such_path())
