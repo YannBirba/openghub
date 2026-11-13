@@ -1,5 +1,6 @@
 {
  "id": "get__notifications__devices__config@g502",
+ "seq": 168,
  "category": "notifications",
  "kind": "read-variant",
  "description": "GET /notifications/devices/config with the payload the UI sends (g502)",

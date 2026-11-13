@@ -1,5 +1,6 @@
 {
  "id": "subscribe__scripts",
+ "seq": 279,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /scripts acknowledgement",

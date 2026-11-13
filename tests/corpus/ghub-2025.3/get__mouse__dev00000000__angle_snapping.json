@@ -1,5 +1,6 @@
 {
  "id": "get__mouse__dev00000000__angle_snapping",
+ "seq": 151,
  "category": "mouse",
  "kind": "read",
  "description": "GET /mouse/%(id)s/angle_snapping",

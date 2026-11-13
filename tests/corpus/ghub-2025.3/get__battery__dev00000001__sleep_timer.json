@@ -1,5 +1,6 @@
 {
  "id": "get__battery__dev00000001__sleep_timer",
+ "seq": 46,
  "category": "battery",
  "kind": "read",
  "description": "GET /battery/%(id)s/sleep_timer",

@@ -1,5 +1,6 @@
 {
  "id": "get__receivers__list",
+ "seq": 182,
  "category": "receivers",
  "kind": "read",
  "description": "GET /receivers/list",

@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__audio__dev00000000__lightspeed_connection",
+ "seq": 343,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /audio/%(id)s/lightspeed_connection acknowledgement",

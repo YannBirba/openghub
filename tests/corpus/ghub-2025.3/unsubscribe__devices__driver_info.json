@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__devices__driver_info",
+ "seq": 358,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /devices/driver_info acknowledgement",

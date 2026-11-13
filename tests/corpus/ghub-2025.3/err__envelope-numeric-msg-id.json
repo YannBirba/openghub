@@ -1,5 +1,6 @@
 {
  "id": "err__envelope-numeric-msg-id",
+ "seq": 328,
  "category": "errors",
  "kind": "error-probe",
  "description": "msg_id sent as a JSON number",

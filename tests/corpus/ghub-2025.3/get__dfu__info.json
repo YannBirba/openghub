@@ -1,5 +1,6 @@
 {
  "id": "get__dfu__info",
+ "seq": 80,
  "category": "dfu",
  "kind": "read",
  "description": "GET /dfu/info",

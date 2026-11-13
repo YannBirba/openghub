@@ -1,5 +1,6 @@
 {
  "id": "err__bad-device-id__mouse__notadevice__info",
+ "seq": 302,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET /mouse/%(id)s/info with a malformed id",

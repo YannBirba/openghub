@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__palette__vibrant",
+ "seq": 138,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/palette/vibrant",

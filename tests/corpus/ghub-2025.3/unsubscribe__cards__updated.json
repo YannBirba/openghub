@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__cards__updated",
+ "seq": 350,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /cards/updated acknowledgement",

@@ -1,5 +1,6 @@
 {
  "id": "subscribe__audio__dev00000000__audio_player_state",
+ "seq": 209,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /audio/%(id)s/audio_player_state acknowledgement",

@@ -1,5 +1,6 @@
 {
  "id": "get__mac_mic_permission_status",
+ "seq": 143,
  "category": "mac_mic_permission_status",
  "kind": "read",
  "description": "GET /mac_mic_permission_status",

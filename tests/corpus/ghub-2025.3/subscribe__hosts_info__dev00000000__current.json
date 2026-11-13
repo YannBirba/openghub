@@ -1,5 +1,6 @@
 {
  "id": "subscribe__hosts_info__dev00000000__current",
+ "seq": 238,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /hosts_info/%(id)s/current acknowledgement",

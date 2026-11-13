@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__battery__state__changed",
+ "seq": 349,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /battery/state/changed acknowledgement",

@@ -1,5 +1,6 @@
 {
  "id": "subscribe__unified_profiles__activities__active",
+ "seq": 283,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /unified_profiles/activities/active acknowledgement",

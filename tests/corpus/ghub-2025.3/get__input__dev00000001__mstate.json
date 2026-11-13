@@ -1,5 +1,6 @@
 {
  "id": "get__input__dev00000001__mstate",
+ "seq": 101,
  "category": "input",
  "kind": "read",
  "description": "GET /input/%(id)s/mstate",

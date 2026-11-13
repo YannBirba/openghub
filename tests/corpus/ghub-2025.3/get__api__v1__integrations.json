@@ -1,5 +1,6 @@
 {
  "id": "get__api__v1__integrations",
+ "seq": 2,
  "category": "api",
  "kind": "read",
  "description": "GET /api/v1/integrations",

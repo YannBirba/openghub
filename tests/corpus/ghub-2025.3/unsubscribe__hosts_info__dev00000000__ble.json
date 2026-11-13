@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__hosts_info__dev00000000__ble",
+ "seq": 364,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /hosts_info/%(id)s/ble acknowledgement",

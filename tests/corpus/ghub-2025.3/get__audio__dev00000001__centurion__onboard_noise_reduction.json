@@ -1,5 +1,6 @@
 {
  "id": "get__audio__dev00000001__centurion__onboard_noise_reduction",
+ "seq": 13,
  "category": "audio",
  "kind": "read",
  "description": "GET /audio/%(id)s/centurion/onboard_noise_reduction",

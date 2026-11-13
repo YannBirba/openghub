@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__accounts__user_info_refreshed",
+ "seq": 333,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /accounts/user_info_refreshed acknowledgement",

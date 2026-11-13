@@ -1,5 +1,6 @@
 {
  "id": "get__updates__status",
+ "seq": 197,
  "category": "updates",
  "kind": "read",
  "description": "GET /updates/status",

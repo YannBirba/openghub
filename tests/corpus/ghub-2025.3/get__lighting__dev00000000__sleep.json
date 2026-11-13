@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__dev00000000__sleep",
+ "seq": 125,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/%(id)s/sleep",

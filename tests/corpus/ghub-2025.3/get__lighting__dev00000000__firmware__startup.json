@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__dev00000000__firmware__startup",
+ "seq": 117,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/%(id)s/firmware/startup",

@@ -1,5 +1,6 @@
 {
  "id": "subscribe__configuration",
+ "seq": 227,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /configuration acknowledgement",

@@ -1,5 +1,6 @@
 {
  "id": "subscribe__api__v1__integrations__active__instances",
+ "seq": 207,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /api/v1/integrations/active/instances acknowledgement",

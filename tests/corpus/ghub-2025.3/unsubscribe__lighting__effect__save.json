@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__lighting__effect__save",
+ "seq": 378,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /lighting/effect/save acknowledgement",

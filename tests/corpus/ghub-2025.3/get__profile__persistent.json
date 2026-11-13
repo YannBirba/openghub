@@ -1,5 +1,6 @@
 {
  "id": "get__profile__persistent",
+ "seq": 178,
  "category": "profile",
  "kind": "read",
  "description": "GET /profile/persistent",

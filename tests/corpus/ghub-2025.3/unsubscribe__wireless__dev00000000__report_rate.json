@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__wireless__dev00000000__report_rate",
+ "seq": 418,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /wireless/%(id)s/report_rate acknowledgement",

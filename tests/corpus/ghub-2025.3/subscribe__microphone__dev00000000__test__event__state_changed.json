@@ -1,5 +1,6 @@
 {
  "id": "subscribe__microphone__dev00000000__test__event__state_changed",
+ "seq": 258,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /microphone/%(id)s/test/event/state_changed acknowledgement",

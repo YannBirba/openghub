@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__input__dev00000000__fkc__enabled",
+ "seq": 367,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /input/%(id)s/fkc/enabled acknowledgement",

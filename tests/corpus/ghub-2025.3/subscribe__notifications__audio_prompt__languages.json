@@ -1,5 +1,6 @@
 {
  "id": "subscribe__notifications__audio_prompt__languages",
+ "seq": 266,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /notifications/audio_prompt/languages acknowledgement",

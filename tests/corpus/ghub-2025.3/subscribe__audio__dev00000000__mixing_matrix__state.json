@@ -1,5 +1,6 @@
 {
  "id": "subscribe__audio__dev00000000__mixing_matrix__state",
+ "seq": 216,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /audio/%(id)s/mixing_matrix/state acknowledgement",

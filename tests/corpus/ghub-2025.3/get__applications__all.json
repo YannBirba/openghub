@@ -1,5 +1,6 @@
 {
  "id": "get__applications__all",
+ "seq": 6,
  "category": "applications",
  "kind": "read",
  "description": "GET /applications/all",

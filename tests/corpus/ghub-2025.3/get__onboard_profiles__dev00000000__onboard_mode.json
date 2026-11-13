@@ -1,5 +1,6 @@
 {
  "id": "get__onboard_profiles__dev00000000__onboard_mode",
+ "seq": 172,
  "category": "onboard_profiles",
  "kind": "read",
  "description": "GET /onboard_profiles/%(id)s/onboard_mode",

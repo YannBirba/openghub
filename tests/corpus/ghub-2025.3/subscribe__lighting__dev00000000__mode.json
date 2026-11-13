@@ -1,5 +1,6 @@
 {
  "id": "subscribe__lighting__dev00000000__mode",
+ "seq": 248,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /lighting/%(id)s/mode acknowledgement",

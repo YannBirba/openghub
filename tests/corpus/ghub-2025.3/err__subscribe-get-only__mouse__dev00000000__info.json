@@ -1,5 +1,6 @@
 {
  "id": "err__subscribe-get-only__mouse__dev00000000__info",
+ "seq": 315,
  "category": "errors",
  "kind": "error-probe",
  "description": "SUBSCRIBE on GET-only /mouse/dev00000000/info",

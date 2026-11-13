@@ -1,5 +1,6 @@
 {
  "id": "err__get-set-only__assignment",
+ "seq": 326,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET on SET-only /assignment",

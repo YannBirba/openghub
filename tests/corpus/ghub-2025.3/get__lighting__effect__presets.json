@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__effect__presets",
+ "seq": 131,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/effect/presets",

@@ -1,5 +1,6 @@
 {
  "id": "get__dfu__info@release-notes",
+ "seq": 81,
  "category": "dfu",
  "kind": "read-variant",
  "description": "GET /dfu/info with the payload the UI sends (release-notes)",

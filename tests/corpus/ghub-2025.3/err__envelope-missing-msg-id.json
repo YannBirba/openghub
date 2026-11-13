@@ -1,5 +1,6 @@
 {
  "id": "err__envelope-missing-msg-id",
+ "seq": 329,
  "category": "errors",
  "kind": "error-probe",
  "description": "msg_id omitted (Electron main process style)",

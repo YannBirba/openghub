@@ -1,5 +1,6 @@
 {
  "id": "subscribe__settings__error",
+ "seq": 280,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /settings/error acknowledgement",

@@ -1,5 +1,6 @@
 {
  "id": "get__wireless__dev00000001__report_rate",
+ "seq": 203,
  "category": "wireless",
  "kind": "read",
  "description": "GET /wireless/%(id)s/report_rate",

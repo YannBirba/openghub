@@ -46,6 +46,20 @@ fn corpus_loads_and_is_read_only() {
     }
 }
 
+/// Every case knows its position in the recording, and positions are unique.
+#[test]
+fn corpus_keeps_the_recording_order() {
+    let c = corpus();
+    let seqs: BTreeSet<u64> = c.cases.iter().map(|c| c.seq.expect("seq")).collect();
+    assert_eq!(seqs.len(), c.cases.len());
+    // Recorded msg ids follow the same order.
+    for case in &c.cases {
+        if let Some(id) = &case.request.msg_id {
+            assert_eq!(id.parse::<u64>().ok(), case.seq, "{}", case.id);
+        }
+    }
+}
+
 #[test]
 fn corpus_is_sanitised() {
     let forbidden = [

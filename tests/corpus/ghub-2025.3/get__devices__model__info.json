@@ -1,5 +1,6 @@
 {
  "id": "get__devices__model__info",
+ "seq": 72,
  "category": "devices",
  "kind": "read",
  "description": "GET /devices/model/info",

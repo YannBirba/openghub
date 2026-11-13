@@ -1,5 +1,6 @@
 {
  "id": "subscribe__scarif__status",
+ "seq": 278,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /scarif/status acknowledgement",

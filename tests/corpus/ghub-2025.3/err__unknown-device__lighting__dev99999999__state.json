@@ -1,5 +1,6 @@
 {
  "id": "err__unknown-device__lighting__dev99999999__state",
+ "seq": 298,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET /lighting/%(id)s/state with an unknown device id",

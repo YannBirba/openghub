@@ -1,5 +1,6 @@
 {
  "id": "get__unified_profiles__activity__persistent",
+ "seq": 192,
  "category": "unified_profiles",
  "kind": "read",
  "description": "GET /unified_profiles/activity/persistent",

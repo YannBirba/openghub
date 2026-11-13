@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__surface_tuning__dev00000000__event",
+ "seq": 409,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /surface_tuning/%(id)s/event acknowledgement",

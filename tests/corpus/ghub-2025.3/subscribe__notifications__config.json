@@ -1,5 +1,6 @@
 {
  "id": "subscribe__notifications__config",
+ "seq": 267,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /notifications/config acknowledgement",

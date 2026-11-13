@@ -1,5 +1,6 @@
 {
  "id": "err__unknown-device__onboard_profiles__dev99999999__profiles",
+ "seq": 300,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET /onboard_profiles/%(id)s/profiles with an unknown device id",

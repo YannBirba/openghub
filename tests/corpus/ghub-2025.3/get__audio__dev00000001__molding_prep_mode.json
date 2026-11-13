@@ -1,5 +1,6 @@
 {
  "id": "get__audio__dev00000001__molding_prep_mode",
+ "seq": 31,
  "category": "audio",
  "kind": "read",
  "description": "GET /audio/%(id)s/molding_prep_mode",

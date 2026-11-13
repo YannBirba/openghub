@@ -1,5 +1,6 @@
 {
  "id": "get__devices__dev00000001__persistent_data",
+ "seq": 69,
  "category": "devices",
  "kind": "read",
  "description": "GET /devices/%(id)s/persistent_data",

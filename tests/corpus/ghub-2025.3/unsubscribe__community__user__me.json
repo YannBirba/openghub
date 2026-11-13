@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__community__user__me",
+ "seq": 354,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /community/user/me acknowledgement",

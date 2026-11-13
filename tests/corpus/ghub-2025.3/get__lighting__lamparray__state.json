@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__lamparray__state",
+ "seq": 132,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/lamparray/state",

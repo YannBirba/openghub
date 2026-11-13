@@ -1,5 +1,6 @@
 {
  "id": "get__audio__dev00000001__equalizer_manager__default_card",
+ "seq": 21,
  "category": "audio",
  "kind": "read",
  "description": "GET /audio/%(id)s/equalizer_manager/default_card",

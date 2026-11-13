@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__dev00000000__firmware__brightness",
+ "seq": 111,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/%(id)s/firmware/brightness",

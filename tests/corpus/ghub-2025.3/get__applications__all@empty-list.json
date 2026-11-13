@@ -1,5 +1,6 @@
 {
  "id": "get__applications__all@empty-list",
+ "seq": 7,
  "category": "applications",
  "kind": "read-variant",
  "description": "GET /applications/all with the payload the UI sends (empty-list)",

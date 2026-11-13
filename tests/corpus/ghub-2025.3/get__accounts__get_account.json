@@ -1,5 +1,6 @@
 {
  "id": "get__accounts__get_account",
+ "seq": 1,
  "category": "accounts",
  "kind": "read",
  "description": "GET /accounts/get_account",

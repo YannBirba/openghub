@@ -1,5 +1,6 @@
 {
  "id": "get__devices__resources",
+ "seq": 74,
  "category": "devices",
  "kind": "read",
  "description": "GET /devices/resources",

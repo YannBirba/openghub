@@ -1,5 +1,6 @@
 {
  "id": "get__uvc__dev00000001__deep__settings",
+ "seq": 199,
  "category": "uvc",
  "kind": "read",
  "description": "GET /uvc/%(id)s/deep/settings",

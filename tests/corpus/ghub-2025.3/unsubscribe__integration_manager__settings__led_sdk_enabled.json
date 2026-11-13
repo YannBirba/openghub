@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__integration_manager__settings__led_sdk_enabled",
+ "seq": 370,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /integration_manager/settings/led_sdk_enabled acknowledgement",

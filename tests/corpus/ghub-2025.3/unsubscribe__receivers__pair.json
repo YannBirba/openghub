@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__receivers__pair",
+ "seq": 404,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /receivers/pair acknowledgement",

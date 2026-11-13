@@ -1,5 +1,6 @@
 {
  "id": "err__unknown-path__devices__list",
+ "seq": 293,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET on an unknown path '/devices/list/'",

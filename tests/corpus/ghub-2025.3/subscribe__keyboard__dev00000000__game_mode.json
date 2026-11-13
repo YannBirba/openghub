@@ -1,5 +1,6 @@
 {
  "id": "subscribe__keyboard__dev00000000__game_mode",
+ "seq": 243,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /keyboard/%(id)s/game_mode acknowledgement",

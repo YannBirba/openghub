@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__lighting__turn_off_for_inactivity",
+ "seq": 385,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /lighting/turn_off_for_inactivity acknowledgement",

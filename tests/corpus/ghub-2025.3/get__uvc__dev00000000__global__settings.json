@@ -1,5 +1,6 @@
 {
  "id": "get__uvc__dev00000000__global__settings",
+ "seq": 200,
  "category": "uvc",
  "kind": "read",
  "description": "GET /uvc/%(id)s/global/settings",

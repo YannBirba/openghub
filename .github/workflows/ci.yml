@@ -14,5 +14,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-x11-dev libwayland-dev libvulkan-dev libfontconfig-dev libxcb1-dev
       - run: rustup show
       - run: cargo test --workspace --exclude ogh-ui
+        env:
+          # Conformance gate (crates/ogh-conformance, tests/agent.rs): strict
+          # schema-level score against G HUB's recorded behaviour, in %.
+          OGH_CONFORMANCE_MIN_SCORE: "95"
       - run: cargo build -p ogh-ui
       - run: cargo clippy --workspace --all-targets -- -D warnings

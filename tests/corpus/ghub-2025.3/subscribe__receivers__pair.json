@@ -1,5 +1,6 @@
 {
  "id": "subscribe__receivers__pair",
+ "seq": 276,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /receivers/pair acknowledgement",

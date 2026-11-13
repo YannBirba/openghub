@@ -1,5 +1,6 @@
 {
  "id": "get__mouse__dev00000001__dpi_always_on",
+ "seq": 154,
  "category": "mouse",
  "kind": "read",
  "description": "GET /mouse/%(id)s/dpi_always_on",

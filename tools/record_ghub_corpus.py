@@ -493,7 +493,7 @@ def write_corpus(plan: list[dict], raw: str) -> None:
         resp = msgs[0] if msgs else None
         if resp is None:
             no_response += 1
-        c = dict(c)
+        c = {"id": c["id"], "seq": n, **{k: v for k, v in c.items() if k != "id"}}
         c["response"] = resp
         if len(msgs) > 1:
             c["extraMessages"] = msgs[1:]

@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__dev00000000__brightness",
+ "seq": 105,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/%(id)s/brightness",

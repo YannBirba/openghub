@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__viewer__state@g502",
+ "seq": 141,
  "category": "lighting",
  "kind": "read-variant",
  "description": "GET /lighting/viewer/state with the payload the UI sends (g502)",

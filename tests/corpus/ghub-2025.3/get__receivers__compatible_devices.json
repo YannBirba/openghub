@@ -1,5 +1,6 @@
 {
  "id": "get__receivers__compatible_devices",
+ "seq": 181,
  "category": "receivers",
  "kind": "read",
  "description": "GET /receivers/compatible_devices",

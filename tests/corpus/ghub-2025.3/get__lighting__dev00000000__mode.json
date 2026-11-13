@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__dev00000000__mode",
+ "seq": 121,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/%(id)s/mode",

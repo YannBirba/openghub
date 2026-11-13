@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__profiles__update",
+ "seq": 403,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /profiles/update acknowledgement",

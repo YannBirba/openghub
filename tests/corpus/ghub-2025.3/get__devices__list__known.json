@@ -1,5 +1,6 @@
 {
  "id": "get__devices__list__known",
+ "seq": 71,
  "category": "devices",
  "kind": "read",
  "description": "GET /devices/list/known",

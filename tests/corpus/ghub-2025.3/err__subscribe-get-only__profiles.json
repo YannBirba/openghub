@@ -1,5 +1,6 @@
 {
  "id": "err__subscribe-get-only__profiles",
+ "seq": 317,
  "category": "errors",
  "kind": "error-probe",
  "description": "SUBSCRIBE on GET-only /profiles",

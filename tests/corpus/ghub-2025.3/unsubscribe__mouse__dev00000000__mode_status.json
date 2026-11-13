@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__mouse__dev00000000__mode_status",
+ "seq": 392,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /mouse/%(id)s/mode_status acknowledgement",

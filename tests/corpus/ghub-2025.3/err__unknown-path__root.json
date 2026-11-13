@@ -1,5 +1,6 @@
 {
  "id": "err__unknown-path__root",
+ "seq": 295,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET on an unknown path '/'",

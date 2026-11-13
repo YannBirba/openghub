@@ -1,5 +1,6 @@
 {
  "id": "get__mouse__dev00000001__hybrid_engine",
+ "seq": 160,
  "category": "mouse",
  "kind": "read",
  "description": "GET /mouse/%(id)s/hybrid_engine",

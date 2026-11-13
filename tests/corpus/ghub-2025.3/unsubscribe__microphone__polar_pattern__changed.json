@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__microphone__polar_pattern__changed",
+ "seq": 388,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /microphone/polar_pattern/changed acknowledgement",

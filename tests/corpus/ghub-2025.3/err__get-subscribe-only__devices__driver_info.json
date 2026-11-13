@@ -1,5 +1,6 @@
 {
  "id": "err__get-subscribe-only__devices__driver_info",
+ "seq": 324,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET on SUBSCRIBE-only /devices/driver_info",

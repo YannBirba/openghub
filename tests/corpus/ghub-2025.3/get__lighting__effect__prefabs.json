@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__effect__prefabs",
+ "seq": 130,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/effect/prefabs",

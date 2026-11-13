@@ -1,5 +1,6 @@
 {
  "id": "err__unknown-device__devices__dev99999999__persistent_data",
+ "seq": 299,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET /devices/%(id)s/persistent_data with an unknown device id",

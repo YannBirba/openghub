@@ -1,5 +1,6 @@
 {
  "id": "subscribe__configuration_profile__dev00000000__active_profile__changed",
+ "seq": 228,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /configuration_profile/%(id)s/active_profile/changed acknowledgement",

@@ -1,5 +1,6 @@
 {
  "id": "subscribe__overwolf__extensions",
+ "seq": 271,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /overwolf/extensions acknowledgement",

@@ -1,5 +1,6 @@
 {
  "id": "err__get-set-only__profile",
+ "seq": 327,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET on SET-only /profile",

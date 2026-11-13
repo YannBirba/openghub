@@ -1,5 +1,6 @@
 {
  "id": "subscribe__onboard_profiles__dev00000000__profiles",
+ "seq": 270,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /onboard_profiles/%(id)s/profiles acknowledgement",

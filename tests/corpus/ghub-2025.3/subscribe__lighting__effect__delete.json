@@ -1,5 +1,6 @@
 {
  "id": "subscribe__lighting__effect__delete",
+ "seq": 249,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /lighting/effect/delete acknowledgement",

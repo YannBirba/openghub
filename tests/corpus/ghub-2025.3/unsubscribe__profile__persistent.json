@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__profile__persistent",
+ "seq": 401,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /profile/persistent acknowledgement",

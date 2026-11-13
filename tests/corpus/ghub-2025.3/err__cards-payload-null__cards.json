@@ -1,5 +1,6 @@
 {
  "id": "err__cards-payload-null__cards",
+ "seq": 306,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET /cards with a malformed payload (null)",

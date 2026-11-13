@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__uvc__dev00000000__deep__settings",
+ "seq": 415,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /uvc/%(id)s/deep/settings acknowledgement",

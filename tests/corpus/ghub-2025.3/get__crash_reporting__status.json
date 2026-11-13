@@ -1,5 +1,6 @@
 {
  "id": "get__crash_reporting__status",
+ "seq": 59,
  "category": "crash_reporting",
  "kind": "read",
  "description": "GET /crash_reporting/status",

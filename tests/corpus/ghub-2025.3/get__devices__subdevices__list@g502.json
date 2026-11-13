@@ -1,5 +1,6 @@
 {
  "id": "get__devices__subdevices__list@g502",
+ "seq": 78,
  "category": "devices",
  "kind": "read-variant",
  "description": "GET /devices/subdevices/list with the payload the UI sends (g502)",

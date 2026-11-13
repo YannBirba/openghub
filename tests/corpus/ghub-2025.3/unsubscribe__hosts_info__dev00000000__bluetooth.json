@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__hosts_info__dev00000000__bluetooth",
+ "seq": 365,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /hosts_info/%(id)s/bluetooth acknowledgement",

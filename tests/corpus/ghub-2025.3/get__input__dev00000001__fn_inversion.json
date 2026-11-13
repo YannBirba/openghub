@@ -1,5 +1,6 @@
 {
  "id": "get__input__dev00000001__fn_inversion",
+ "seq": 99,
  "category": "input",
  "kind": "read",
  "description": "GET /input/%(id)s/fn_inversion",

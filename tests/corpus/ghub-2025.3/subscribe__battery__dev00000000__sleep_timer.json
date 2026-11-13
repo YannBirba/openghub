@@ -1,5 +1,6 @@
 {
  "id": "subscribe__battery__dev00000000__sleep_timer",
+ "seq": 220,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /battery/%(id)s/sleep_timer acknowledgement",

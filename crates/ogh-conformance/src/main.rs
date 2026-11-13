@@ -150,7 +150,8 @@ fn real_main() -> anyhow::Result<bool> {
         "diff" => {
             let mut reference: Box<dyn Target> = match (via_ps, ghub_url) {
                 (true, None) => Box::new(PowerShellTarget::new()?),
-                (false, Some(url)) => Box::new(WsTarget::connect(&url)?),
+                // A real G HUB: one request at a time.
+                (false, Some(url)) => Box::new(WsTarget::connect(&url)?.sequential()),
                 _ => bail!("diff needs exactly one of --ghub-via-powershell or --ghub URL"),
             };
             let url = ours_url.or(target_url).unwrap_or_else(default_target);

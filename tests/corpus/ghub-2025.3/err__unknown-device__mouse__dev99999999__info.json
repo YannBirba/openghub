@@ -1,5 +1,6 @@
 {
  "id": "err__unknown-device__mouse__dev99999999__info",
+ "seq": 297,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET /mouse/%(id)s/info with an unknown device id",

@@ -1,5 +1,6 @@
 {
  "id": "err__envelope-extra-member",
+ "seq": 330,
  "category": "errors",
  "kind": "error-probe",
  "description": "unknown envelope member",

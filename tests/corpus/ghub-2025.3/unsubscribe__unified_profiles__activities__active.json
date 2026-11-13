@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__unified_profiles__activities__active",
+ "seq": 411,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /unified_profiles/activities/active acknowledgement",

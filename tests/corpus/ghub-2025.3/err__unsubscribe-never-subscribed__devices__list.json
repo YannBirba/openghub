@@ -1,5 +1,6 @@
 {
  "id": "err__unsubscribe-never-subscribed__devices__list",
+ "seq": 319,
  "category": "errors",
  "kind": "error-probe",
  "description": "UNSUBSCRIBE /devices/list never subscribed",

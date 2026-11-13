@@ -135,6 +135,11 @@ impl CaseRequest {
 pub struct Case {
     /// Stable identifier (also the file stem).
     pub id: String,
+    /// Position in the recording. Replays follow it: G HUB's routing is
+    /// stateful (once a path was subscribed on a connection, `GET` on it
+    /// answers `INVALID_ARG "no handler …"` instead of `NO_SUCH_PATH`).
+    #[serde(default)]
+    pub seq: Option<u64>,
     /// Category (first path segment, or `errors` / `subscribe`).
     pub category: String,
     /// `read`, `read-variant`, `subscribe`, `unsubscribe` or `error-probe`.
@@ -156,6 +161,11 @@ pub struct Case {
 }
 
 impl Case {
+    /// Sort key reproducing the recording order (cases without `seq` last).
+    pub fn replay_key(&self) -> (u64, &str) {
+        (self.seq.unwrap_or(u64::MAX), &self.id)
+    }
+
     /// Every device id the case mentions (path, payload or `device`).
     pub fn devices(&self) -> Vec<&'static str> {
         let text = format!(

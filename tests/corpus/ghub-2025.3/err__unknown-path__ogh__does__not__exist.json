@@ -1,5 +1,6 @@
 {
  "id": "err__unknown-path__ogh__does__not__exist",
+ "seq": 291,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET on an unknown path '/ogh/does/not/exist'",

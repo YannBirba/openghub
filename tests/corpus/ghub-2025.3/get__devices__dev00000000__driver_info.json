@@ -1,5 +1,6 @@
 {
  "id": "get__devices__dev00000000__driver_info",
+ "seq": 64,
  "category": "devices",
  "kind": "read",
  "description": "GET /devices/%(id)s/driver_info",

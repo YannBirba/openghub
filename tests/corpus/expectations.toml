@@ -54,53 +54,19 @@ values = ["/payload"]
 # ---------------------------------------------------------------------------
 
 [[rule]]
-cases = ["get__accounts__*", "subscribe__accounts__*", "unsubscribe__accounts__*"]
-status = "expected-diff"
-reason = "No Logitech account: the /accounts routes do not exist"
-difference = "D-001"
-
-[[rule]]
-cases = ["get__community__*", "subscribe__community__*", "unsubscribe__community__*"]
-status = "expected-diff"
-reason = "No cloud community: the /community routes do not exist"
-difference = "D-002"
-
-[[rule]]
-cases = [
-    "get__updates__channel", "get__updates__pipeline__info", "get__updates__periodic_check",
-    "subscribe__updates__channel", "unsubscribe__updates__channel",
-    "subscribe__updates__periodic_check", "unsubscribe__updates__periodic_check",
-]
-status = "expected-diff"
-reason = "No G HUB update pipeline: releases come from the project"
-difference = "D-003"
-
-[[rule]]
-cases = ["get__dfu__*", "subscribe__dfu__*", "unsubscribe__dfu__*"]
+cases = ["get__dfu__*"]
 status = "expected-diff"
 reason = "No firmware update (DFU)"
 difference = "D-004"
 
 [[rule]]
-cases = [
-    "get__crash_reporting__*", "subscribe__crash_reporting__*", "unsubscribe__crash_reporting__*",
-    "get__scarif__*", "subscribe__scarif__*", "unsubscribe__scarif__*",
-]
+cases = ["get__scarif__*"]
 status = "expected-diff"
-reason = "No telemetry, crash reporting or usage analytics"
+reason = "No telemetry or usage analytics"
 difference = "D-005"
 
 [[rule]]
-cases = ["get__recommendation_timestamp"]
-status = "expected-diff"
-reason = "No cloud device recommendations"
-difference = "D-006"
-
-[[rule]]
-cases = [
-    "get__api__v1__*", "subscribe__api__v1__*", "unsubscribe__api__v1__*",
-    "get__overwolf__*", "subscribe__overwolf__*", "unsubscribe__overwolf__*",
-]
+cases = ["get__api__v1__*", "get__overwolf__*"]
 status = "expected-diff"
 reason = "No cloud applets / Overwolf integrations"
 difference = "D-007"
@@ -122,3 +88,20 @@ targets = ["ours"]
 status = "skip"
 reason = "StreamCam: webcam support (UVC) does not exist yet"
 difference = "D-009"
+
+[[rule]]
+cases = ["get__resources__localized_packages@common"]
+status = "expected-diff"
+accept = "value"
+maps = ["/payload/packages/*/strings"]
+values = ["/payload/packages/*/available", "/payload/packages/*/strings"]
+reason = "No Logitech UI strings are served: the package is reported unavailable (original texts live in the UI)"
+difference = "D-010"
+
+[[rule]]
+cases = ["get__devices__resources@g502"]
+status = "expected-diff"
+accept = "value"
+values = ["/payload/resources"]
+reason = "No Logitech device images: the resource list is empty, the UI draws original vector art"
+difference = "D-011"

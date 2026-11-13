@@ -1,5 +1,6 @@
 {
  "id": "subscribe__receivers__state__changed",
+ "seq": 277,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /receivers/state/changed acknowledgement",

@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__keyboard__dev00000000__game_mode",
+ "seq": 371,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /keyboard/%(id)s/game_mode acknowledgement",

@@ -1,5 +1,6 @@
 {
  "id": "get__hosts_info__dev00000000__current",
+ "seq": 90,
  "category": "hosts_info",
  "kind": "read",
  "description": "GET /hosts_info/%(id)s/current",

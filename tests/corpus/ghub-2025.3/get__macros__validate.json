@@ -1,5 +1,6 @@
 {
  "id": "get__macros__validate",
+ "seq": 144,
  "category": "macros",
  "kind": "read",
  "description": "GET /macros/validate",

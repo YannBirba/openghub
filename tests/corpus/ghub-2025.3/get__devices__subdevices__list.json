@@ -1,5 +1,6 @@
 {
  "id": "get__devices__subdevices__list",
+ "seq": 77,
  "category": "devices",
  "kind": "read",
  "description": "GET /devices/subdevices/list",

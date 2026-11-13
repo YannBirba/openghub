@@ -1,5 +1,6 @@
 {
  "id": "subscribe__hosts_info__dev00000000__bluetooth",
+ "seq": 237,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /hosts_info/%(id)s/bluetooth acknowledgement",

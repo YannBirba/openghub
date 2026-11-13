@@ -1,5 +1,6 @@
 {
  "id": "get__updates__pipeline__info",
+ "seq": 196,
  "category": "updates",
  "kind": "read",
  "description": "GET /updates/pipeline/info",

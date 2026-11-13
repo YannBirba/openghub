@@ -1,5 +1,6 @@
 {
  "id": "subscribe__lighting__dev00000000__master_switch_on",
+ "seq": 247,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /lighting/%(id)s/master_switch_on acknowledgement",

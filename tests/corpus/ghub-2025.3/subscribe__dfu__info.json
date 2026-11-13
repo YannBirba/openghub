@@ -1,5 +1,6 @@
 {
  "id": "subscribe__dfu__info",
+ "seq": 232,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /dfu/info acknowledgement",

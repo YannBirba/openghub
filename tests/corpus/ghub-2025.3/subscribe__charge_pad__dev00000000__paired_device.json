@@ -1,5 +1,6 @@
 {
  "id": "subscribe__charge_pad__dev00000000__paired_device",
+ "seq": 225,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /charge_pad/%(id)s/paired_device acknowledgement",

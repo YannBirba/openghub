@@ -1,5 +1,6 @@
 {
  "id": "err__resources-payload-unknown-model__devices__resources",
+ "seq": 312,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET /devices/resources with payload unknown-model",

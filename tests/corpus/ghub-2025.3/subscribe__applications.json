@@ -1,5 +1,6 @@
 {
  "id": "subscribe__applications",
+ "seq": 208,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /applications acknowledgement",

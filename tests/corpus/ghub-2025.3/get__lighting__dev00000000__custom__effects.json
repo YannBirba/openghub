@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__dev00000000__custom__effects",
+ "seq": 107,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/%(id)s/custom/effects",

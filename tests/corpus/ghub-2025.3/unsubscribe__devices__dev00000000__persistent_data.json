@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__devices__dev00000000__persistent_data",
+ "seq": 357,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /devices/%(id)s/persistent_data acknowledgement",

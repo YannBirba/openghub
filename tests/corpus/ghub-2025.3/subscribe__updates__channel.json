@@ -1,5 +1,6 @@
 {
  "id": "subscribe__updates__channel",
+ "seq": 284,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /updates/channel acknowledgement",

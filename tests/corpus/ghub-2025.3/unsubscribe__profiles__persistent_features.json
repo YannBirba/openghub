@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__profiles__persistent_features",
+ "seq": 402,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /profiles/persistent_features acknowledgement",

@@ -1,5 +1,6 @@
 {
  "id": "subscribe__input__dev00000000__fkc__enabled",
+ "seq": 239,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /input/%(id)s/fkc/enabled acknowledgement",

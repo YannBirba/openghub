@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__dev00000001__low_battery",
+ "seq": 120,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/%(id)s/low_battery",

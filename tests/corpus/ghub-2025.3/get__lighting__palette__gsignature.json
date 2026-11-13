@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__palette__gsignature",
+ "seq": 135,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/palette/gsignature",

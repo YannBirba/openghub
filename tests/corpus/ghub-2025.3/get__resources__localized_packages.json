@@ -1,5 +1,6 @@
 {
  "id": "get__resources__localized_packages",
+ "seq": 184,
  "category": "resources",
  "kind": "read",
  "description": "GET /resources/localized_packages",

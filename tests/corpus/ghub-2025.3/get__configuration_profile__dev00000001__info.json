@@ -1,5 +1,6 @@
 {
  "id": "get__configuration_profile__dev00000001__info",
+ "seq": 58,
  "category": "configuration_profile",
  "kind": "read",
  "description": "GET /configuration_profile/%(id)s/info",

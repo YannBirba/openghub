@@ -1,5 +1,6 @@
 {
  "id": "get__resources__localized_packages@common",
+ "seq": 185,
  "category": "resources",
  "kind": "read-variant",
  "description": "GET /resources/localized_packages with the payload the UI sends (common)",

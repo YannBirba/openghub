@@ -1,5 +1,6 @@
 {
  "id": "subscribe__uvc__showmode__notification",
+ "seq": 289,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /uvc/showmode/notification acknowledgement",

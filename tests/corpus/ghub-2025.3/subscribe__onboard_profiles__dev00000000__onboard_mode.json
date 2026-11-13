@@ -1,5 +1,6 @@
 {
  "id": "subscribe__onboard_profiles__dev00000000__onboard_mode",
+ "seq": 269,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /onboard_profiles/%(id)s/onboard_mode acknowledgement",

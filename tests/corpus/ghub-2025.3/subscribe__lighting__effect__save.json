@@ -1,5 +1,6 @@
 {
  "id": "subscribe__lighting__effect__save",
+ "seq": 250,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /lighting/effect/save acknowledgement",

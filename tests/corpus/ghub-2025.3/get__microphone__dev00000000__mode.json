@@ -1,5 +1,6 @@
 {
  "id": "get__microphone__dev00000000__mode",
+ "seq": 145,
  "category": "microphone",
  "kind": "read",
  "description": "GET /microphone/%(id)s/mode",

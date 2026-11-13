@@ -236,6 +236,7 @@ mod tests {
     fn case(id: &str) -> Case {
         Case {
             id: id.into(),
+            seq: None,
             category: "x".into(),
             kind: "read".into(),
             description: String::new(),

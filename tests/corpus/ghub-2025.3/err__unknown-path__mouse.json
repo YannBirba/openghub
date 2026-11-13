@@ -1,5 +1,6 @@
 {
  "id": "err__unknown-path__mouse",
+ "seq": 296,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET on an unknown path '/mouse'",

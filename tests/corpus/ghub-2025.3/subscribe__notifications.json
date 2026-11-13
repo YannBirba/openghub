@@ -1,5 +1,6 @@
 {
  "id": "subscribe__notifications",
+ "seq": 265,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /notifications acknowledgement",

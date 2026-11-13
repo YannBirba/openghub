@@ -1,5 +1,6 @@
 {
  "id": "subscribe__accounts__user_info_refreshed",
+ "seq": 205,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /accounts/user_info_refreshed acknowledgement",

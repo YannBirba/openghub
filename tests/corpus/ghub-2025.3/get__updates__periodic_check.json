@@ -1,5 +1,6 @@
 {
  "id": "get__updates__periodic_check",
+ "seq": 195,
  "category": "updates",
  "kind": "read",
  "description": "GET /updates/periodic_check",

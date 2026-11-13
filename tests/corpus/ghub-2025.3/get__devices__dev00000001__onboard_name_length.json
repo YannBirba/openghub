@@ -1,5 +1,6 @@
 {
  "id": "get__devices__dev00000001__onboard_name_length",
+ "seq": 67,
  "category": "devices",
  "kind": "read",
  "description": "GET /devices/%(id)s/onboard_name_length",

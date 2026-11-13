@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__lamparray__state@g502",
+ "seq": 133,
  "category": "lighting",
  "kind": "read-variant",
  "description": "GET /lighting/lamparray/state with the payload the UI sends (g502)",

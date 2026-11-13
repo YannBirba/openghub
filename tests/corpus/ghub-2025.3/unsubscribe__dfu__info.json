@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__dfu__info",
+ "seq": 360,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /dfu/info acknowledgement",

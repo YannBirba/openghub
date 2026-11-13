@@ -12,9 +12,13 @@ use ogh_conformance::corpus::{default_corpus_dir, default_expectations_file};
 use ogh_conformance::{run, Corpus, Expectations, InProcessTarget, Level, Outcome, RunOptions};
 
 fn reports_dir() -> PathBuf {
+    // Tests run from the crate directory: resolve a relative
+    // CARGO_TARGET_DIR against the workspace root, as cargo does.
+    let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let target = std::env::var_os("CARGO_TARGET_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target"));
+        .map(|t| if t.is_absolute() { t } else { workspace.join(t) })
+        .unwrap_or_else(|| workspace.join("target"));
     target.join("conformance")
 }
 

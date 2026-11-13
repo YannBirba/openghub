@@ -1,5 +1,6 @@
 {
  "id": "get__devices__pairable",
+ "seq": 73,
  "category": "devices",
  "kind": "read",
  "description": "GET /devices/pairable",

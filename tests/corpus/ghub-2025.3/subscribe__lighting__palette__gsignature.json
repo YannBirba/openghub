@@ -1,5 +1,6 @@
 {
  "id": "subscribe__lighting__palette__gsignature",
+ "seq": 253,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /lighting/palette/gsignature acknowledgement",

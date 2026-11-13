@@ -1,5 +1,6 @@
 {
  "id": "get__gshift",
+ "seq": 85,
  "category": "gshift",
  "kind": "read",
  "description": "GET /gshift",

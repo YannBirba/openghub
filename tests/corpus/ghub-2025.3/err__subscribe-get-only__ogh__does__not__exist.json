@@ -1,5 +1,6 @@
 {
  "id": "err__subscribe-get-only__ogh__does__not__exist",
+ "seq": 318,
  "category": "errors",
  "kind": "error-probe",
  "description": "SUBSCRIBE on GET-only /ogh/does/not/exist",

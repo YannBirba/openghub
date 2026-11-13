@@ -1,5 +1,6 @@
 {
  "id": "get__mouse__dev00000001__dpi_shift",
+ "seq": 158,
  "category": "mouse",
  "kind": "read",
  "description": "GET /mouse/%(id)s/dpi_shift",

@@ -1,5 +1,6 @@
 {
  "id": "err__envelope-truncated-json",
+ "seq": 331,
  "category": "errors",
  "kind": "error-probe",
  "description": "truncated JSON text",

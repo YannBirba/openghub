@@ -1,5 +1,6 @@
 {
  "id": "subscribe__input__mstate__changed",
+ "seq": 241,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /input/mstate/changed acknowledgement",

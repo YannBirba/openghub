@@ -1,5 +1,6 @@
 {
  "id": "err__get-set-only__card",
+ "seq": 325,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET on SET-only /card",

@@ -1,5 +1,6 @@
 {
  "id": "get__profiles__persistent_features",
+ "seq": 180,
  "category": "profiles",
  "kind": "read",
  "description": "GET /profiles/persistent_features",

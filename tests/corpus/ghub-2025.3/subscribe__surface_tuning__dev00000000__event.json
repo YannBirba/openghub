@@ -1,5 +1,6 @@
 {
  "id": "subscribe__surface_tuning__dev00000000__event",
+ "seq": 281,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /surface_tuning/%(id)s/event acknowledgement",

@@ -1,5 +1,6 @@
 {
  "id": "subscribe__mouse__dev00000000__dpi_tune__finished",
+ "seq": 262,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /mouse/%(id)s/dpi_tune/finished acknowledgement",

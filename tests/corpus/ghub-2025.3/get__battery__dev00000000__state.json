@@ -1,5 +1,6 @@
 {
  "id": "get__battery__dev00000000__state",
+ "seq": 47,
  "category": "battery",
  "kind": "read",
  "description": "GET /battery/%(id)s/state",

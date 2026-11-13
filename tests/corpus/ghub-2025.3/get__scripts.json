@@ -1,5 +1,6 @@
 {
  "id": "get__scripts",
+ "seq": 187,
  "category": "scripts",
  "kind": "read",
  "description": "GET /scripts",

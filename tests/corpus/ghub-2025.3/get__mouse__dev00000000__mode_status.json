@@ -1,5 +1,6 @@
 {
  "id": "get__mouse__dev00000000__mode_status",
+ "seq": 163,
  "category": "mouse",
  "kind": "read",
  "description": "GET /mouse/%(id)s/mode_status",

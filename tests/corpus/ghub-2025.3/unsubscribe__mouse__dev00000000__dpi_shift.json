@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__mouse__dev00000000__dpi_shift",
+ "seq": 389,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /mouse/%(id)s/dpi_shift acknowledgement",

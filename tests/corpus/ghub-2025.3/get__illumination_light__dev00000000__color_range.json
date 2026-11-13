@@ -1,5 +1,6 @@
 {
  "id": "get__illumination_light__dev00000000__color_range",
+ "seq": 92,
  "category": "illumination_light",
  "kind": "read",
  "description": "GET /illumination_light/%(id)s/color_range",

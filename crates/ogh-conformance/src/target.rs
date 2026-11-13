@@ -71,12 +71,20 @@ pub trait Target {
     fn exchange(&mut self, requests: &[WireRequest]) -> anyhow::Result<Vec<Option<Value>>>;
 }
 
+/// Path of G HUB's answer to a frame it cannot parse as a request
+/// (`OPTIONS`, empty `msgId`, `result.what` = the received text).
+pub const INVALID_MESSAGE_PATH: &str = "INVALID_MESSAGE_RECEIVED";
+
 /// Whether `msg` answers `req`.
 fn answers(req: &WireRequest, msg: &Value) -> bool {
     let verb = msg.get("verb").and_then(Value::as_str).unwrap_or("");
     let path = msg.get("path").and_then(Value::as_str).unwrap_or("");
     if verb == "BROADCAST" || (verb == "OPTIONS" && path == "/") {
         return false;
+    }
+    // Unreadable frames are answered without msgId, echoing the text.
+    if path == INVALID_MESSAGE_PATH {
+        return msg.pointer("/result/what").and_then(Value::as_str) == Some(req.text.as_str());
     }
     let id = match msg.get("msgId") {
         Some(Value::String(s)) => s.clone(),
@@ -95,9 +103,18 @@ fn answers(req: &WireRequest, msg: &Value) -> bool {
 // ---------------------------------------------------------------------------
 
 /// A WebSocket connection with sub-protocol `json`.
+///
+/// By default requests are pipelined: everything is sent at once, answers
+/// are matched as they come, and requests still unanswered once every
+/// correlated one is answered and the connection stayed quiet for
+/// [`WsTarget::silence`] get `None`. [`WsTarget::sequential`] sends one
+/// request at a time and waits up to each request's own timeout (gentler,
+/// for a real G HUB agent).
 pub struct WsTarget {
     url: String,
     socket: WebSocket<MaybeTlsStream<TcpStream>>,
+    pipelined: bool,
+    silence: Duration,
 }
 
 impl WsTarget {
@@ -112,6 +129,8 @@ impl WsTarget {
         let mut t = Self {
             url: url.to_string(),
             socket,
+            pipelined: true,
+            silence: Duration::from_millis(300),
         };
         let deadline = Instant::now() + Duration::from_millis(1500);
         while let Some(msg) = t.read_until(deadline)? {
@@ -120,6 +139,86 @@ impl WsTarget {
             }
         }
         Ok(t)
+    }
+
+    /// One request at a time (each waits up to its own timeout).
+    pub fn sequential(mut self) -> Self {
+        self.pipelined = false;
+        self
+    }
+
+    /// Quiet period after which pipelined requests without answer are
+    /// considered unanswered.
+    pub fn silence(mut self, d: Duration) -> Self {
+        self.silence = d;
+        self
+    }
+
+    fn exchange_sequential(
+        &mut self,
+        requests: &[WireRequest],
+    ) -> anyhow::Result<Vec<Option<Value>>> {
+        let mut out = Vec::with_capacity(requests.len());
+        for req in requests {
+            self.socket.send(Message::text(req.text.clone()))?;
+            let deadline = Instant::now() + req.timeout;
+            let mut answer = None;
+            while let Some(msg) = self.read_until(deadline)? {
+                if answers(req, &msg) {
+                    answer = Some(msg);
+                    break;
+                }
+            }
+            out.push(answer);
+        }
+        Ok(out)
+    }
+
+    fn exchange_pipelined(
+        &mut self,
+        requests: &[WireRequest],
+    ) -> anyhow::Result<Vec<Option<Value>>> {
+        let mut out: Vec<Option<Value>> = vec![None; requests.len()];
+        let assign = |out: &mut Vec<Option<Value>>, msg: Value| {
+            // First unanswered request this message answers, in send order.
+            if let Some(i) =
+                (0..requests.len()).find(|&i| out[i].is_none() && answers(&requests[i], &msg))
+            {
+                out[i] = Some(msg);
+            }
+        };
+        for (n, req) in requests.iter().enumerate() {
+            self.socket.send(Message::text(req.text.clone()))?;
+            // Keep reading while sending so that neither side blocks on a
+            // full socket buffer.
+            if n % 16 == 15 {
+                while let Some(msg) = self.read_until(Instant::now() + Duration::from_millis(1))? {
+                    assign(&mut out, msg);
+                }
+            }
+        }
+        let longest = requests.iter().map(|r| r.timeout).max().unwrap_or_default();
+        let deadline = Instant::now() + longest + Duration::from_millis(20 * requests.len() as u64);
+        let mut last = Instant::now();
+        loop {
+            // Only correlated GETs are always answered; (UN)SUBSCRIBE never
+            // are by G HUB, so they only get the silence window.
+            let correlated_left = requests
+                .iter()
+                .zip(&out)
+                .any(|(r, a)| r.correlated && r.verb == "GET" && a.is_none());
+            let until = if correlated_left {
+                deadline
+            } else {
+                (last + self.silence).min(deadline)
+            };
+            let Some(msg) = self.read_until(until)? else {
+                break;
+            };
+            last = Instant::now();
+            assign(&mut out, msg);
+        }
+        Ok(out)
     }
 
     fn set_timeout(&mut self, d: Duration) -> anyhow::Result<()> {
@@ -162,20 +261,11 @@ impl Target for WsTarget {
 
     fn exchange(&mut self, requests: &[WireRequest]) -> anyhow::Result<Vec<Option<Value>>> {
         requests.iter().try_for_each(WireRequest::check_read_only)?;
-        let mut out = Vec::with_capacity(requests.len());
-        for req in requests {
-            self.socket.send(Message::text(req.text.clone()))?;
-            let deadline = Instant::now() + req.timeout;
-            let mut answer = None;
-            while let Some(msg) = self.read_until(deadline)? {
-                if answers(req, &msg) {
-                    answer = Some(msg);
-                    break;
-                }
-            }
-            out.push(answer);
+        if self.pipelined {
+            self.exchange_pipelined(requests)
+        } else {
+            self.exchange_sequential(requests)
         }
-        Ok(out)
     }
 }
 
@@ -373,10 +463,15 @@ mod tests {
             &r,
             &json!({"msgId": "", "verb": "OPTIONS", "path": "/"})
         ));
-        assert!(answers(
-            &r,
-            &json!({"msgId": "", "verb": "OPTIONS", "path": "INVALID_MESSAGE_RECEIVED"})
-        ));
+        // Unreadable frames: matched by the echoed text, whatever the correlation.
+        let bad = r#"{"msg_id":"3","verb":"GET","path":"/cards","payload":42}"#;
+        let invalid = |what: &str| {
+            json!({"msgId": "", "verb": "OPTIONS", "path": "INVALID_MESSAGE_RECEIVED",
+                   "result": {"code": "INVALID_ARG", "what": what}})
+        };
+        assert!(answers(&req(bad, "GET", Some("3")), &invalid(bad)));
+        assert!(!answers(&req(bad, "GET", Some("3")), &invalid("other")));
+        assert!(!answers(&r, &invalid(bad)));
         let mut r = req("", "GET", Some("9"));
         r.correlated = false;
         assert!(answers(&r, &json!({"msgId": "9", "verb": "GET"})));

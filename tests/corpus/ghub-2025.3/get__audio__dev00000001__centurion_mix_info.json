@@ -1,5 +1,6 @@
 {
  "id": "get__audio__dev00000001__centurion_mix_info",
+ "seq": 19,
  "category": "audio",
  "kind": "read",
  "description": "GET /audio/%(id)s/centurion_mix_info",

@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__receivers__state__changed",
+ "seq": 405,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /receivers/state/changed acknowledgement",

@@ -1,5 +1,6 @@
 {
  "id": "get__audio__dev00000001__bass_level",
+ "seq": 9,
  "category": "audio",
  "kind": "read",
  "description": "GET /audio/%(id)s/bass_level",

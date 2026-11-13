@@ -1,5 +1,6 @@
 {
  "id": "get__updates__channel",
+ "seq": 194,
  "category": "updates",
  "kind": "read",
  "description": "GET /updates/channel",

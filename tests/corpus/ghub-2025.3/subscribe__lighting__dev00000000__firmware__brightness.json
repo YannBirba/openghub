@@ -1,5 +1,6 @@
 {
  "id": "subscribe__lighting__dev00000000__firmware__brightness",
+ "seq": 246,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /lighting/%(id)s/firmware/brightness acknowledgement",

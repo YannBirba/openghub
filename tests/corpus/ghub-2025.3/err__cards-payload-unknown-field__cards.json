@@ -1,5 +1,6 @@
 {
  "id": "err__cards-payload-unknown-field__cards",
+ "seq": 307,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET /cards with a malformed payload (unknown-field)",

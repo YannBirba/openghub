@@ -1,5 +1,6 @@
 {
  "id": "err__subscribe-get-only__devices__list",
+ "seq": 316,
  "category": "errors",
  "kind": "error-probe",
  "description": "SUBSCRIBE on GET-only /devices/list",

@@ -1,5 +1,6 @@
 {
  "id": "get__notifications__config",
+ "seq": 166,
  "category": "notifications",
  "kind": "read",
  "description": "GET /notifications/config",

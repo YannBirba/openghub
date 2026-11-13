@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__palette__custom",
+ "seq": 134,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/palette/custom",

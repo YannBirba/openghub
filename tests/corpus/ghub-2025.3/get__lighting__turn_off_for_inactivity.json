@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__turn_off_for_inactivity",
+ "seq": 139,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/turn_off_for_inactivity",

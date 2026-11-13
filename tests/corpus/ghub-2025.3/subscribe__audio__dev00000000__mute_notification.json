@@ -1,5 +1,6 @@
 {
  "id": "subscribe__audio__dev00000000__mute_notification",
+ "seq": 217,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /audio/%(id)s/mute_notification acknowledgement",

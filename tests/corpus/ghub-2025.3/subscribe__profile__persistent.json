@@ -1,5 +1,6 @@
 {
  "id": "subscribe__profile__persistent",
+ "seq": 273,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /profile/persistent acknowledgement",

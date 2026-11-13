@@ -1,5 +1,6 @@
 {
  "id": "subscribe__lighting__palette__mono",
+ "seq": 254,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /lighting/palette/mono acknowledgement",

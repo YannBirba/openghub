@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__dev00000000__state",
+ "seq": 127,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/%(id)s/state",

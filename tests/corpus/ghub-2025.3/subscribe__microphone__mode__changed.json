@@ -1,5 +1,6 @@
 {
  "id": "subscribe__microphone__mode__changed",
+ "seq": 259,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /microphone/mode/changed acknowledgement",

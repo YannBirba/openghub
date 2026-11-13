@@ -1,5 +1,6 @@
 {
  "id": "subscribe__profiles__update",
+ "seq": 275,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /profiles/update acknowledgement",

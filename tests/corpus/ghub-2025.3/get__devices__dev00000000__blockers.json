@@ -1,5 +1,6 @@
 {
  "id": "get__devices__dev00000000__blockers",
+ "seq": 60,
  "category": "devices",
  "kind": "read",
  "description": "GET /devices/%(id)s/blockers",

@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__centurion__dev00000000__start_pairing",
+ "seq": 351,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /centurion/%(id)s/start_pairing acknowledgement",

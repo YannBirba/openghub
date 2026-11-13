@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__dev00000000__firmware__pc_shutdown",
+ "seq": 113,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/%(id)s/firmware/pc_shutdown",

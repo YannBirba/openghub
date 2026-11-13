@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__updates__periodic_check",
+ "seq": 413,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /updates/periodic_check acknowledgement",

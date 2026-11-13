@@ -1,5 +1,6 @@
 {
  "id": "get__scarif__status",
+ "seq": 186,
  "category": "scarif",
  "kind": "read",
  "description": "GET /scarif/status",

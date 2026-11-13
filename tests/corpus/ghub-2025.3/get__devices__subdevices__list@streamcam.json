@@ -1,5 +1,6 @@
 {
  "id": "get__devices__subdevices__list@streamcam",
+ "seq": 79,
  "category": "devices",
  "kind": "read-variant",
  "description": "GET /devices/subdevices/list with the payload the UI sends (streamcam)",

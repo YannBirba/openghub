@@ -1,5 +1,6 @@
 {
  "id": "subscribe__uvc__dev00000000__global__settings",
+ "seq": 288,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /uvc/%(id)s/global/settings acknowledgement",

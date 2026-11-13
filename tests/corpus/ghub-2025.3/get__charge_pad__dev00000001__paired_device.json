@@ -1,5 +1,6 @@
 {
  "id": "get__charge_pad__dev00000001__paired_device",
+ "seq": 54,
  "category": "charge_pad",
  "kind": "read",
  "description": "GET /charge_pad/%(id)s/paired_device",

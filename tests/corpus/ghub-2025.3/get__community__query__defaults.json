@@ -1,5 +1,6 @@
 {
  "id": "get__community__query__defaults",
+ "seq": 55,
  "category": "community",
  "kind": "read",
  "description": "GET /community/query/defaults",

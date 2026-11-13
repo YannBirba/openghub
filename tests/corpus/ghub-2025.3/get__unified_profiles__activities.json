@@ -1,5 +1,6 @@
 {
  "id": "get__unified_profiles__activities",
+ "seq": 190,
  "category": "unified_profiles",
  "kind": "read",
  "description": "GET /unified_profiles/activities",

@@ -1,5 +1,6 @@
 {
  "id": "get__microphone__dev00000001__polar_pattern",
+ "seq": 148,
  "category": "microphone",
  "kind": "read",
  "description": "GET /microphone/%(id)s/polar_pattern",

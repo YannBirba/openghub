@@ -1,5 +1,6 @@
 {
  "id": "subscribe__audio__dev00000000__centurion_mix",
+ "seq": 213,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /audio/%(id)s/centurion_mix acknowledgement",

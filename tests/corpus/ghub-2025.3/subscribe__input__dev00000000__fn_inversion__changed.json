@@ -1,5 +1,6 @@
 {
  "id": "subscribe__input__dev00000000__fn_inversion__changed",
+ "seq": 240,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /input/%(id)s/fn_inversion/changed acknowledgement",

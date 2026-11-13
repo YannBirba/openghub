@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__dev00000001__power_saving",
+ "seq": 124,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/%(id)s/power_saving",

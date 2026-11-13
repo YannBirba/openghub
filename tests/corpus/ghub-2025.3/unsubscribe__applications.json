@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__applications",
+ "seq": 336,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /applications acknowledgement",

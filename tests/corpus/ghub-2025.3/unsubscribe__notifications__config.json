@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__notifications__config",
+ "seq": 395,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /notifications/config acknowledgement",

@@ -1,5 +1,6 @@
 {
  "id": "get__hosts_info__dev00000001__bluetooth",
+ "seq": 89,
  "category": "hosts_info",
  "kind": "read",
  "description": "GET /hosts_info/%(id)s/bluetooth",

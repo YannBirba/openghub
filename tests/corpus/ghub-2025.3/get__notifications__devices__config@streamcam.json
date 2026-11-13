@@ -1,5 +1,6 @@
 {
  "id": "get__notifications__devices__config@streamcam",
+ "seq": 169,
  "category": "notifications",
  "kind": "read-variant",
  "description": "GET /notifications/devices/config with the payload the UI sends (streamcam)",

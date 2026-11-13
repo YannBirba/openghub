@@ -1,5 +1,6 @@
 {
  "id": "subscribe__gshift",
+ "seq": 235,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /gshift acknowledgement",

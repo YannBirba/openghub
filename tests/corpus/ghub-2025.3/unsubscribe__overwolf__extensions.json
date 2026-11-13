@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__overwolf__extensions",
+ "seq": 399,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /overwolf/extensions acknowledgement",

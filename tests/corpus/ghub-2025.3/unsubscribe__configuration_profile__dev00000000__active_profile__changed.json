@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__configuration_profile__dev00000000__active_profile__changed",
+ "seq": 356,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /configuration_profile/%(id)s/active_profile/changed acknowledgement",

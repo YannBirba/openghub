@@ -1,5 +1,6 @@
 {
  "id": "get__disable_key__dev00000001__disabled",
+ "seq": 83,
  "category": "disable_key",
  "kind": "read",
  "description": "GET /disable_key/%(id)s/disabled",

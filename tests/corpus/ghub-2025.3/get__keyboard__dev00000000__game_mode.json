@@ -1,5 +1,6 @@
 {
  "id": "get__keyboard__dev00000000__game_mode",
+ "seq": 103,
  "category": "keyboard",
  "kind": "read",
  "description": "GET /keyboard/%(id)s/game_mode",

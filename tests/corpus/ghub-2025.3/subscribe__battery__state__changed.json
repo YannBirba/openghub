@@ -1,5 +1,6 @@
 {
  "id": "subscribe__battery__state__changed",
+ "seq": 221,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /battery/state/changed acknowledgement",

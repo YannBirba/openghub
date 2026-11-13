@@ -1,5 +1,6 @@
 {
  "id": "err__unexpected-payload__devices__list",
+ "seq": 314,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET /devices/list with an unexpected payload",

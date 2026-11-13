@@ -1,5 +1,6 @@
 {
  "id": "get__devices__dev00000000__donotdisturb_state",
+ "seq": 62,
  "category": "devices",
  "kind": "read",
  "description": "GET /devices/%(id)s/donotdisturb_state",

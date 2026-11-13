@@ -1,5 +1,6 @@
 {
  "id": "get__integration_manager__settings__led_sdk_enabled",
+ "seq": 102,
  "category": "integration_manager",
  "kind": "read",
  "description": "GET /integration_manager/settings/led_sdk_enabled",

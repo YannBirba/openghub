@@ -1,5 +1,6 @@
 {
  "id": "get__configuration",
+ "seq": 56,
  "category": "configuration",
  "kind": "read",
  "description": "GET /configuration",

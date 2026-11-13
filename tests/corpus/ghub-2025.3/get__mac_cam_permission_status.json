@@ -1,5 +1,6 @@
 {
  "id": "get__mac_cam_permission_status",
+ "seq": 142,
  "category": "mac_cam_permission_status",
  "kind": "read",
  "description": "GET /mac_cam_permission_status",

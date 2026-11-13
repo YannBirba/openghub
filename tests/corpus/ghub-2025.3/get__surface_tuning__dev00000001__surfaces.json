@@ -1,5 +1,6 @@
 {
  "id": "get__surface_tuning__dev00000001__surfaces",
+ "seq": 189,
  "category": "surface_tuning",
  "kind": "read",
  "description": "GET /surface_tuning/%(id)s/surfaces",

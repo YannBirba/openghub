@@ -1,5 +1,6 @@
 {
  "id": "get__cards",
+ "seq": 49,
  "category": "cards",
  "kind": "read",
  "description": "GET /cards",

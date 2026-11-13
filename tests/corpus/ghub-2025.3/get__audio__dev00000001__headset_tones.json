@@ -1,5 +1,6 @@
 {
  "id": "get__audio__dev00000001__headset_tones",
+ "seq": 25,
  "category": "audio",
  "kind": "read",
  "description": "GET /audio/%(id)s/headset_tones",

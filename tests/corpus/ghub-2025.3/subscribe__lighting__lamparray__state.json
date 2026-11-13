@@ -1,5 +1,6 @@
 {
  "id": "subscribe__lighting__lamparray__state",
+ "seq": 251,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /lighting/lamparray/state acknowledgement",

@@ -1,5 +1,6 @@
 {
  "id": "subscribe__driver_registry__restart_device",
+ "seq": 234,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /driver_registry/restart_device acknowledgement",

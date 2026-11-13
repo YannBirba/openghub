@@ -1,5 +1,6 @@
 {
  "id": "get__audio__dev00000001__lightspeed_connection",
+ "seq": 27,
  "category": "audio",
  "kind": "read",
  "description": "GET /audio/%(id)s/lightspeed_connection",

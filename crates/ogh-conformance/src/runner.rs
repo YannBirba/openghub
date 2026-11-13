@@ -235,6 +235,8 @@ pub fn run(
         ));
     }
 
+    // Replay in recording order (G HUB's routing depends on earlier SUBSCRIBEs).
+    to_send.sort_by(|(a, _), (b, _)| selected[*a].replay_key().cmp(&selected[*b].replay_key()));
     let reqs: Vec<WireRequest> = to_send.iter().map(|(_, r)| r.clone()).collect();
     let answers = target.exchange(&reqs)?;
     for ((i, _), answer) in to_send.iter().zip(answers) {
@@ -276,6 +278,8 @@ pub fn diff(
         .map(|(a, b)| (b.clone(), a.clone()))
         .collect();
     let mut live = corpus.clone();
+    live.cases
+        .sort_by(|a, b| a.replay_key().cmp(&b.replay_key()));
     live.cases.retain(|c| {
         (opts.filter.is_empty() || opts.filter.iter().any(|p| p.matches(&c.id)))
             && c.devices().iter().all(|d| ref_map.contains_key(*d))
@@ -309,6 +313,7 @@ pub fn diff(
     for (c, a) in live.cases.iter_mut().zip(answers) {
         c.response = a.map(|a| map_value(&a, &reverse));
     }
+    live.cases.sort_by(|a, b| a.id.cmp(&b.id));
     let opts = RunOptions {
         target_kind: TargetKind::Diff,
         ..opts.clone()
@@ -396,6 +401,7 @@ mod tests {
     fn case(id: &str, path: &str, response: Option<Value>) -> Case {
         Case {
             id: id.into(),
+            seq: None,
             category: path.split('/').nth(1).unwrap_or("root").into(),
             kind: "read".into(),
             description: String::new(),
@@ -536,6 +542,33 @@ mod tests {
             "{:?}",
             report.results[0]
         );
+    }
+
+    #[test]
+    fn replays_follow_the_recording_order() {
+        let mut a = case("a", "/a", None);
+        let mut b = case("b", "/b", None);
+        let c = case("c", "/c", None);
+        a.seq = Some(2);
+        b.seq = Some(1);
+        let corpus = Corpus {
+            dir: "c".into(),
+            cases: vec![a, b, c],
+        };
+        let mut sent = Vec::new();
+        let mut t = Fake(|r: &Value| {
+            sent.push(r["path"].as_str().unwrap().to_string());
+            None
+        });
+        let opts = RunOptions {
+            device_map: Some(BTreeMap::new()),
+            ..Default::default()
+        };
+        let report = run(&corpus, &Expectations::default(), &mut t, &opts).unwrap();
+        assert_eq!(sent, ["/b", "/a", "/c"]);
+        // Reports stay sorted by id.
+        let ids: Vec<_> = report.results.iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(ids, ["a", "b", "c"]);
     }
 
     #[test]

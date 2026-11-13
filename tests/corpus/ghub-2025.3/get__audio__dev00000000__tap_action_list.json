@@ -1,5 +1,6 @@
 {
  "id": "get__audio__dev00000000__tap_action_list",
+ "seq": 38,
  "category": "audio",
  "kind": "read",
  "description": "GET /audio/%(id)s/tap_action_list",

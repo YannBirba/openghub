@@ -1,5 +1,6 @@
 {
  "id": "get__input__dev00000000__fkc__maximum_trigger_count",
+ "seq": 96,
  "category": "input",
  "kind": "read",
  "description": "GET /input/%(id)s/fkc/maximum_trigger_count",

@@ -1,5 +1,6 @@
 {
  "id": "get__lighting__viewer__state",
+ "seq": 140,
  "category": "lighting",
  "kind": "read",
  "description": "GET /lighting/viewer/state",

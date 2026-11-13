@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__updates__status",
+ "seq": 414,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /updates/status acknowledgement",

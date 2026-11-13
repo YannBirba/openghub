@@ -1,5 +1,6 @@
 {
  "id": "get__overwolf__extensions",
+ "seq": 176,
  "category": "overwolf",
  "kind": "read",
  "description": "GET /overwolf/extensions",

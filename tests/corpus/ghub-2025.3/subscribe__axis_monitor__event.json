@@ -1,5 +1,6 @@
 {
  "id": "subscribe__axis_monitor__event",
+ "seq": 219,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /axis_monitor/event acknowledgement",

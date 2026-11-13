@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__lighting__palette__gsignature",
+ "seq": 381,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /lighting/palette/gsignature acknowledgement",

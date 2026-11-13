@@ -1,5 +1,6 @@
 {
  "id": "subscribe__centurion__dev00000000__start_pairing",
+ "seq": 223,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /centurion/%(id)s/start_pairing acknowledgement",

@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__audio__dev00000000__mixing_matrix__state",
+ "seq": 344,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /audio/%(id)s/mixing_matrix/state acknowledgement",

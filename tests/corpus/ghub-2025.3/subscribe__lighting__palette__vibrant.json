@@ -1,5 +1,6 @@
 {
  "id": "subscribe__lighting__palette__vibrant",
+ "seq": 256,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /lighting/palette/vibrant acknowledgement",

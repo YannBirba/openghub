@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__onboard_profiles__dev00000000__onboard_mode",
+ "seq": 397,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /onboard_profiles/%(id)s/onboard_mode acknowledgement",

@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__battery__dev00000000__sleep_timer",
+ "seq": 348,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /battery/%(id)s/sleep_timer acknowledgement",

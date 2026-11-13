@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__microphone__dev00000000__test__event__state_changed",
+ "seq": 386,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /microphone/%(id)s/test/event/state_changed acknowledgement",

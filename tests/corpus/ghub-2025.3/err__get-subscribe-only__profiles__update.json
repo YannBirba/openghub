@@ -1,5 +1,6 @@
 {
  "id": "err__get-subscribe-only__profiles__update",
+ "seq": 323,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET on SUBSCRIBE-only /profiles/update",

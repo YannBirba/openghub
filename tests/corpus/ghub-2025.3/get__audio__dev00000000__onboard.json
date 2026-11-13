@@ -1,5 +1,6 @@
 {
  "id": "get__audio__dev00000000__onboard",
+ "seq": 32,
  "category": "audio",
  "kind": "read",
  "description": "GET /audio/%(id)s/onboard",

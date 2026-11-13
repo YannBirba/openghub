@@ -1,5 +1,6 @@
 {
  "id": "subscribe__cards__updated",
+ "seq": 222,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /cards/updated acknowledgement",

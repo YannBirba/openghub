@@ -1,5 +1,6 @@
 {
  "id": "get__cards@empty",
+ "seq": 50,
  "category": "cards",
  "kind": "read-variant",
  "description": "GET /cards with the payload the UI sends (empty)",

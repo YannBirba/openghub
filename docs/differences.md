@@ -9,60 +9,31 @@ Une entrée n'est ajoutée que si l'écart découle d'une décision de conceptio
 (`docs/investigation.md` §8, `docs/features.md` §28, `docs/architecture.md`). Elle n'est jamais
 ajoutée parce qu'une route n'est « pas encore faite ».
 
-## D-001 Pas de compte Logitech
-
-- **G HUB** : `GET /accounts/get_account` répond `SUCCESS accounts.LogiAccount` ; abonnements à
-  `/accounts/account_update` et `/accounts/user_info_refreshed`.
-- **Open G HUB** : aucun compte ni SSO (profil local uniquement). Les routes `/accounts/*`
-  n'existent pas (`NO_SUCH_PATH`).
-- **Raison** : `docs/features.md` §28 (compte et SSO : aucune alternative).
-- **Cas** : `get__accounts__*`, `(un)subscribe__accounts__*`.
-
-## D-002 Pas de communauté cloud
-
-- **G HUB** : `/community/*` interroge le service « lumen » (`ghub.logitech.io`).
-- **Open G HUB** : pas de communauté en ligne ; le partage passe par l'export et l'import de fichiers.
-- **Raison** : `docs/features.md` §28.
-- **Cas** : `get__community__*`, `(un)subscribe__community__*`.
-
-## D-003 Pas de pipeline de mises à jour G HUB
-
-- **G HUB** : `/updates/channel`, `/updates/pipeline/info` et `/updates/periodic_check` décrivent le
-  canal, le dépôt et la vérification périodique (`updates.ghub.logitechg.com`).
-- **Open G HUB** : les mises à jour viennent des releases du projet. Seul `/updates/status`
-  est servi, avec le schéma de G HUB.
-- **Raison** : `docs/architecture.md` (pas de mise à jour en ligne imposée), `docs/features.md` §28.
-- **Cas** : `get__updates__channel`, `get__updates__pipeline__info`,
-  `get__updates__periodic_check` et leurs (dés)abonnements.
-
 ## D-004 Pas de mise à jour firmware (DFU)
 
-- **G HUB** : `/dfu/info` (`INVALID_ARG` sans payload, `dfu.Info.Map` avec `includeReleaseNotes`).
-- **Open G HUB** : hors périmètre ; renvoi vers l'outil officiel, aucun binaire Logitech redistribué.
+- **G HUB** : `GET /dfu/info` répond `INVALID_ARG` sans payload et `dfu.Info.Map` avec
+  `{includeReleaseNotes}`.
+- **Open G HUB** : DFU hors périmètre ; renvoi vers l'outil officiel, aucun binaire Logitech
+  redistribué. La route `/dfu/info` n'existe pas. Les (dés)abonnements à `/dfu/*` restent
+  silencieux, comme chez G HUB.
 - **Raison** : `docs/features.md` §28 (Firmware).
-- **Cas** : `get__dfu__*`, `(un)subscribe__dfu__*`.
+- **Cas** : `get__dfu__*`.
 
-## D-005 Pas de télémétrie ni de rapport de plantage
+## D-005 Pas d'analytique d'usage (« scarif »)
 
-- **G HUB** : `/crash_reporting/status` (Sentry), `/scarif/status` (analytique d'usage).
-- **Open G HUB** : aucune télémétrie ; journaux locaux uniquement.
+- **G HUB** : `GET /scarif/status` (partage des données d'usage).
+- **Open G HUB** : aucune télémétrie, la route n'existe pas.
 - **Raison** : `docs/investigation.md` §8, `docs/features.md` §28.
-- **Cas** : `get__crash_reporting__*`, `get__scarif__*` et leurs (dés)abonnements.
-
-## D-006 Pas de recommandations d'appareils
-
-- **G HUB** : `GET /recommendation_timestamp` (`util.Time`), lié à `device-recommendation.logitech.com`.
-- **Open G HUB** : fonctionnalité supprimée.
-- **Raison** : `docs/features.md` §28.
-- **Cas** : `get__recommendation_timestamp`.
+- **Cas** : `get__scarif__*`.
 
 ## D-007 Pas d'applets cloud ni d'Overwolf
 
-- **G HUB** : `/api/v1/integrations*` (applets OBS, Discord…, plugins LPS) et `/overwolf/extensions`.
-- **Open G HUB** : supprimés au départ. Des intégrations locales sont envisageables plus tard
-  (obs-websocket, par exemple).
+- **G HUB** : `GET /api/v1/integrations*` (applets OBS, Discord…, plugins LPS) et
+  `GET /overwolf/extensions`.
+- **Open G HUB** : supprimés au départ, les routes n'existent pas. Des intégrations locales sont
+  envisageables plus tard (obs-websocket, par exemple).
 - **Raison** : `docs/features.md` §28 (applets cloud).
-- **Cas** : `get__api__v1__*`, `get__overwolf__*` et leurs (dés)abonnements.
+- **Cas** : `get__api__v1__*`, `get__overwolf__*`.
 
 ## D-008 Palettes d'éclairage originales
 
@@ -82,3 +53,39 @@ ajoutée parce qu'une route n'est « pas encore faite ».
   L'entrée sera retirée quand les webcams seront prises en charge.
 - **Cas** : `*dev00000001*`, `get__devices__resources@streamcam`,
   `get__notifications__devices__config@streamcam`.
+
+## D-010 Aucune chaîne Logitech servie par `/resources/localized_packages`
+
+- **G HUB** : `GET /resources/localized_packages {packages:["core/data/strings/common"]}` renvoie le
+  paquet `available: true` avec toute la table de chaînes de l'interface.
+- **Open G HUB** : même message, même structure, mais le paquet est `available: false` et sa table
+  `strings` est vide. Les textes d'Open G HUB sont originaux et vivent dans l'UI. Seules les
+  différences de valeur sont acceptées : `strings` est comparé comme une table clé → chaîne.
+- **Raison** : `docs/investigation.md` §8 (textes Logitech remplacés).
+- **Cas** : `get__resources__localized_packages@common`.
+
+## D-011 Pas d'images d'appareils Logitech dans `/devices/resources`
+
+- **G HUB** : `GET /devices/resources {deviceModel,id,deviceType}` liste les images de l'appareil
+  (`device_image`…, servies sur `127.0.0.1:9180` depuis les dépôts).
+- **Open G HUB** : même message (`devices.Resource.List`), liste `resources` **vide**. L'UI dessine
+  des silhouettes vectorielles originales. Seules les différences de valeur sont acceptées.
+- **Raison** : `docs/features.md` §28 (images d'appareils), `docs/investigation.md` §8.
+- **Cas** : `get__devices__resources@g502`.
+
+## Écarts résolus
+
+Ces identifiants ne sont pas réutilisés. Le produit n'a toujours ni compte ni cloud, mais
+l'agent répond désormais sur le fil comme G HUB : messages vides ou valeurs locales par défaut,
+dont le schéma est conforme.
+
+- **D-001 Pas de compte Logitech** : `GET /accounts/get_account` renvoie un `accounts.LogiAccount`
+  vide, comme G HUB hors connexion.
+- **D-002 Pas de communauté cloud** : `GET /community/query/defaults` renvoie un
+  `community.QueryDefaults` conforme au schéma.
+- **D-003 Pas de pipeline de mises à jour G HUB** : `/updates/channel`, `/updates/periodic_check` et
+  `/updates/pipeline/info` sont servis avec le schéma de G HUB.
+- **D-006 Pas de recommandations d'appareils** : `GET /recommendation_timestamp` renvoie un `util.Time`.
+- Dans D-004, D-005 et D-007, les (dés)abonnements ne sont plus des écarts : comme G HUB, l'agent
+  ne répond jamais à `SUBSCRIBE`/`UNSUBSCRIBE`. `GET /crash_reporting/status`
+  répond lui aussi avec le schéma de G HUB.

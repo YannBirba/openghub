@@ -1,5 +1,6 @@
 {
  "id": "unsubscribe__audio__dev00000000__centurion__onboard_noise_reduction",
+ "seq": 339,
  "category": "subscribe",
  "kind": "unsubscribe",
  "description": "UNSUBSCRIBE /audio/%(id)s/centurion/onboard_noise_reduction acknowledgement",

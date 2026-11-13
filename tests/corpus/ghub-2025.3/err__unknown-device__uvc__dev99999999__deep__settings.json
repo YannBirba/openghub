@@ -1,5 +1,6 @@
 {
  "id": "err__unknown-device__uvc__dev99999999__deep__settings",
+ "seq": 301,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET /uvc/%(id)s/deep/settings with an unknown device id",

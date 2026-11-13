@@ -1,5 +1,6 @@
 {
  "id": "err__cards-payload-array__cards",
+ "seq": 304,
  "category": "errors",
  "kind": "error-probe",
  "description": "GET /cards with a malformed payload (array)",

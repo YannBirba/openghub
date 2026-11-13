@@ -1,5 +1,6 @@
 {
  "id": "subscribe__audio__dev00000000__centurion__onboard_equalizer__save",
+ "seq": 210,
  "category": "subscribe",
  "kind": "subscribe",
  "description": "SUBSCRIBE /audio/%(id)s/centurion/onboard_equalizer/save acknowledgement",

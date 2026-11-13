@@ -1,5 +1,6 @@
 {
  "id": "get__charge_pad__dev00000000__charge_control",
+ "seq": 51,
  "category": "charge_pad",
  "kind": "read",
  "description": "GET /charge_pad/%(id)s/charge_control",
