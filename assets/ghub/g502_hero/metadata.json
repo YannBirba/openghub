@@ -1,0 +1,186 @@
+{
+  "images": [
+    {
+      "key": "device_image",
+      "origin": {
+        "width": 1391,
+        "height": 2700
+      },
+      "assignments": [
+        {
+          "slotId": "g502hero_g1_m1",
+          "marker": {
+            "x": 538,
+            "y": 614
+          },
+          "label": {
+            "x": -1400,
+            "y": 164
+          }
+        },
+        {
+          "slotId": "g502hero_g2_m1",
+          "marker": {
+            "x": 1110,
+            "y": 614
+          },
+          "label": {
+            "x": 2840,
+            "y": 164
+          }
+        },
+        {
+          "slotId": "g502hero_g3_m1",
+          "marker": {
+            "x": 800,
+            "y": 869
+          },
+          "label": {
+            "x": 800,
+            "y": -300
+          }
+        },
+        {
+          "slotId": "g502hero_g7_m1",
+          "marker": {
+            "x": 315,
+            "y": 989
+          },
+          "label": {
+            "x": -1400,
+            "y": 1240
+          }
+        },
+        {
+          "slotId": "g502hero_g8_m1",
+          "marker": {
+            "x": 320,
+            "y": 760
+          },
+          "label": {
+            "x": -1400,
+            "y": 510
+          }
+        },
+        {
+          "slotId": "g502hero_g9_m1",
+          "marker": {
+            "x": 835,
+            "y": 1387
+          },
+          "label": {
+            "x": 2840,
+            "y": 1387
+          }
+        },
+        {
+          "slotId": "g502hero_g10_m1",
+          "marker": {
+            "x": 900,
+            "y": 869
+          },
+          "label": {
+            "x": 2840,
+            "y": 869
+          }
+        },
+        {
+          "slotId": "g502hero_g11_m1",
+          "marker": {
+            "x": 700,
+            "y": 869
+          },
+          "label": {
+            "x": -1400,
+            "y": 869
+          }
+        }
+      ],
+      "zones": [
+        {
+          "id": "ZONE_BRANDING",
+          "components": [
+            {
+              "renderings": [
+                {
+                  "type": "rect",
+                  "rect": {
+                    "x": "405",
+                    "y": "1760",
+                    "width": "300",
+                    "height": "300"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ZONE_PRIMARY",
+          "components": [
+            {
+              "renderings": [
+                {
+                  "type": "rect",
+                  "rect": {
+                    "x": "210",
+                    "y": "1339",
+                    "width": "140",
+                    "height": "300"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "device_side",
+      "origin": {
+        "width": 936,
+        "height": 2700
+      },
+      "assignments": [
+        {
+          "slotId": "g502hero_g4_m1",
+          "marker": {
+            "x": 580,
+            "y": 1800
+          },
+          "label": {
+            "x": -1200,
+            "y": 1800
+          }
+        },
+        {
+          "slotId": "g502hero_g5_m1",
+          "marker": {
+            "x": 500,
+            "y": 1400
+          },
+          "label": {
+            "x": -1200,
+            "y": 1400
+          }
+        },
+        {
+          "slotId": "g502hero_g6_m1",
+          "marker": {
+            "x": 270,
+            "y": 1250
+          },
+          "label": {
+            "x": -1200,
+            "y": 988
+          }
+        }
+      ]
+    }
+  ],
+  "dimensions": {
+    "width": 75000,
+    "height": 132000,
+    "depth": 40000
+  }
+}

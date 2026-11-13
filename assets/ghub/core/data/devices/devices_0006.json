@@ -1,0 +1,31 @@
+{
+  "devices": [
+    {
+      "modelId": "ni_g435",
+      "displayName": "G435",
+      "extendedDisplayName": "G435",
+      "type": "HID_DEVICE",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "HIDIO",
+              "id": "HID_046d_0acb_000b0001"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "HIDIO",
+              "id": "HID_046d_0adf_000c0001"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "nonInteractive": true
+      }
+    }
+  ]
+}

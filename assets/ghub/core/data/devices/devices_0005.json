@@ -1,0 +1,61 @@
+{
+  "devices": [
+    {
+      "modelId": "g535",
+      "displayName": "G535",
+      "extendedDisplayName": "G535 Gaming Headset",
+      "slotPrefix": "g535",
+      "type": "HEADSET",
+      "depot": "g535",
+      "thumbnail": "pipeline://core_assets/thumbnails/g535_black.png",
+      "driver": {
+        "windowsIds": [
+          "audio"
+        ]
+      },
+      "modes": [
+        {
+          "wireless": true,
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_0ac4",
+              "displayConnectionType": "LIGHTSPEED",
+              "mainFirmware": true,
+              "derivatives": [
+                {
+                  "modelId": "g535_ext1",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g535_white.png",
+                  "extendedModel": 1
+                },
+                {
+                  "modelId": "g535_ext2",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g535_mint.png",
+                  "extendedModel": 2
+                },
+                {
+                  "modelId": "g535_ext3",
+                  "thumbnail": "pipeline://core_assets/thumbnails/8b5bc7fa-b22f-4b17-bb86-6bc50b616b15",
+                  "extendedModel": 3
+                }
+              ]
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0ac4"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "audio": {
+          "hasEq": true,
+          "hasAcoustics": true
+        },
+        "powerOffTimer": true,
+        "hasBatteryStatus": true,
+        "presentSplashScreen": true
+      }
+    }
+  ]
+}

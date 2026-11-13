@@ -1,0 +1,308 @@
+{
+  "assignments": [
+    {
+      "slotId": "CAMERA.streamcam:IMAGE_SETTINGS",
+      "card": {
+        "id": "2d6da722-69c9-496b-8132-6d9a7557c29d"
+      }
+    },
+    {
+      "slotId": "CAMERA.streamcam:CROP_SETTINGS",
+      "card": {
+        "id": "3bb81b2d-4a69-4c4e-9d9f-bfb9b8ad64dd"
+      }
+    },
+    {
+      "slotId": "CAMERA.streamcam:FOCUS_SETTINGS",
+      "card": {
+        "id": "3b5b6b0e-acba-475d-9068-2dae48147761"
+      }
+    },
+    {
+      "slotId": "CAMERA.streamcam:EXPOSURE_SETTINGS",
+      "card": {
+        "id": "f88c71cf-06a0-40ff-bfae-c8d99ce82187"
+      }
+    },
+    {
+      "slotId": "CAMERA.streamcam:WEBCAM_MICROPHONE_SETTINGS",
+      "card": {
+        "id": "a36e83e8-ae2e-4314-9404-e58f7ee10a87"
+      }
+    }
+  ],
+  "presets": [
+    {
+      "id": "09866521-8f63-4b27-9245-95f18a84f843",
+      "name": "WEBCAM_CROP_MANUAL_ADJUSTMENT",
+      "attribute": "CROP_SETTINGS",
+      "readOnly": true,
+      "deviceSignature": "CAMERA.streamcam",
+      "cropSettings": {
+        "manualCard": true,
+        "pan": {
+          "value": 0,
+          "mode": "MANUAL"
+        },
+        "tilt": {
+          "value": 0,
+          "mode": "MANUAL"
+        },
+        "zoom": {
+          "value": 100,
+          "mode": "MANUAL"
+        }
+      }
+    },
+    {
+      "id": "3bb81b2d-4a69-4c4e-9d9f-bfb9b8ad64dd",
+      "name": "DEFAULT_CARD_NAME_WEBCAM_CROP_SETTINGS",
+      "attribute": "CROP_SETTINGS",
+      "readOnly": true,
+      "deviceSignature": "CAMERA.streamcam",
+      "cropSettings": {
+        "pan": {
+          "value": 0,
+          "mode": "MANUAL"
+        },
+        "tilt": {
+          "value": 0,
+          "mode": "MANUAL"
+        },
+        "zoom": {
+          "value": 100,
+          "mode": "MANUAL"
+        }
+      }
+    },
+    {
+      "id": "2f7b934f-f6c4-4d30-9612-48c3c5720fd6",
+      "name": "WEBCAM_PRESET_ZOOM_1.5_X",
+      "attribute": "CROP_SETTINGS",
+      "readOnly": true,
+      "deviceSignature": "CAMERA.streamcam",
+      "cropSettings": {
+        "pan": {
+          "value": 0,
+          "mode": "MANUAL"
+        },
+        "tilt": {
+          "value": 0,
+          "mode": "MANUAL"
+        },
+        "zoom": {
+          "value": 150,
+          "mode": "MANUAL"
+        }
+      }
+    },
+    {
+      "id": "3cb7b7f9-8a33-424f-8ffa-3f827eb9cca6",
+      "name": "WEBCAM_PRESET_ZOOM_2_X",
+      "attribute": "CROP_SETTINGS",
+      "readOnly": true,
+      "deviceSignature": "CAMERA.streamcam",
+      "cropSettings": {
+        "pan": {
+          "value": 0,
+          "mode": "MANUAL"
+        },
+        "tilt": {
+          "value": 0,
+          "mode": "MANUAL"
+        },
+        "zoom": {
+          "value": 200,
+          "mode": "MANUAL"
+        }
+      }
+    },
+    {
+      "id": "5470114a-1b9f-4228-8965-f95ce74dd2bb",
+      "name": "WEBCAM_EXPOSURE_MANUAL_ADJUSTMENT",
+      "attribute": "EXPOSURE_SETTINGS",
+      "readOnly": true,
+      "deviceSignature": "CAMERA.streamcam",
+      "exposureSettings": {
+        "manualCard": true,
+        "exposure": {
+          "value": 30,
+          "mode": "AUTO"
+        },
+        "gain": {
+          "value": 100,
+          "mode": "MANUAL"
+        },
+        "hdr": false,
+        "priority": "PRIORITY_EXPOSURE"
+      }
+    },
+    {
+      "id": "f88c71cf-06a0-40ff-bfae-c8d99ce82187",
+      "name": "DEFAULT_CARD_NAME_WEBCAM_EXPOSURE_SETTINGS",
+      "attribute": "EXPOSURE_SETTINGS",
+      "readOnly": true,
+      "deviceSignature": "CAMERA.streamcam",
+      "exposureSettings": {
+        "exposure": {
+          "value": 30,
+          "mode": "AUTO"
+        },
+        "gain": {
+          "value": 100,
+          "mode": "MANUAL"
+        },
+        "hdr": false,
+        "priority": "PRIORITY_EXPOSURE"
+      }
+    },
+    {
+      "id": "7fccccb4-fc71-43a5-984c-eee7de7b2c7a",
+      "name": "WEBCAM_PRESET_STREAMING",
+      "attribute": "EXPOSURE_SETTINGS",
+      "readOnly": true,
+      "deviceSignature": "CAMERA.streamcam",
+      "exposureSettings": {
+        "exposure": {
+          "value": 30,
+          "mode": "AUTO"
+        },
+        "gain": {
+          "value": 100,
+          "mode": "MANUAL"
+        },
+        "hdr": false,
+        "priority": "PRIORITY_FRAME_RATE"
+      }
+    },
+    {
+      "id": "28ca6ce8-63bf-4690-91f4-f3b0cca7a122",
+      "name": "WEBCAM_IMAGE_MANUAL_ADJUSTMENT",
+      "attribute": "IMAGE_SETTINGS",
+      "readOnly": true,
+      "deviceSignature": "CAMERA.streamcam",
+      "imageSettings": {
+        "manualCard": true,
+        "brightness": {
+          "value": 128,
+          "mode": "MANUAL"
+        },
+        "contrast": {
+          "value": 128,
+          "mode": "MANUAL"
+        },
+        "saturation": {
+          "value": 128,
+          "mode": "MANUAL"
+        },
+        "sharpness": {
+          "value": 128,
+          "mode": "MANUAL"
+        },
+        "whiteBalance": {
+          "value": 4000,
+          "mode": "AUTO"
+        }
+      }
+    },
+    {
+      "id": "2d6da722-69c9-496b-8132-6d9a7557c29d",
+      "name": "DEFAULT_CARD_NAME_WEBCAM_IMAGE_SETTINGS",
+      "attribute": "IMAGE_SETTINGS",
+      "readOnly": true,
+      "deviceSignature": "CAMERA.streamcam",
+      "imageSettings": {
+        "brightness": {
+          "value": 128,
+          "mode": "MANUAL"
+        },
+        "contrast": {
+          "value": 128,
+          "mode": "MANUAL"
+        },
+        "saturation": {
+          "value": 128,
+          "mode": "MANUAL"
+        },
+        "sharpness": {
+          "value": 128,
+          "mode": "MANUAL"
+        },
+        "whiteBalance": {
+          "value": 4000,
+          "mode": "AUTO"
+        }
+      }
+    },
+    {
+      "id": "26292872-fa0a-48fd-a9b1-0244687eb1b5",
+      "name": "WEBCAM_PRESET_BLACK_AND_WHITE",
+      "attribute": "IMAGE_SETTINGS",
+      "readOnly": true,
+      "deviceSignature": "CAMERA.streamcam",
+      "imageSettings": {
+        "brightness": {
+          "value": 128,
+          "mode": "MANUAL"
+        },
+        "contrast": {
+          "value": 128,
+          "mode": "MANUAL"
+        },
+        "saturation": {
+          "value": 0,
+          "mode": "MANUAL"
+        },
+        "sharpness": {
+          "value": 128,
+          "mode": "MANUAL"
+        },
+        "whiteBalance": {
+          "value": 4000,
+          "mode": "AUTO"
+        }
+      }
+    },
+    {
+      "id": "a147bdeb-c1a9-4362-8871-6afeab745784",
+      "name": "WEBCAM_FOCUS_MANUAL_ADJUSTMENT",
+      "attribute": "FOCUS_SETTINGS",
+      "readOnly": true,
+      "deviceSignature": "CAMERA.streamcam",
+      "focusSettings": {
+        "manualCard": true,
+        "focus": {
+          "value": 1,
+          "mode": "AUTO"
+        }
+      }
+    },
+    {
+      "id": "3b5b6b0e-acba-475d-9068-2dae48147761",
+      "name": "DEFAULT_CARD_NAME_WEBCAM_FOCUS_SETTINGS",
+      "attribute": "FOCUS_SETTINGS",
+      "readOnly": true,
+      "deviceSignature": "CAMERA.streamcam",
+      "focusSettings": {
+        "focus": {
+          "value": 1,
+          "mode": "AUTO"
+        }
+      }
+    },
+    {
+      "id": "a36e83e8-ae2e-4314-9404-e58f7ee10a87",
+      "name": "DEFAULT_CARD_NAME_WEBCAM_MICROPHONE_SETTINGS",
+      "attribute": "WEBCAM_MICROPHONE_SETTINGS",
+      "readOnly": true,
+      "deviceSignature": "CAMERA.streamcam",
+      "webcamMicrophoneSettings": {
+        "audioMode": "STEREO",
+        "volume": {
+          "muted": false,
+          "gain": 0.84
+        }
+      }
+    }
+  ]
+}

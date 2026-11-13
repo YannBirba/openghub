@@ -1,0 +1,45 @@
+{
+  "devices": [
+    {
+      "modelId": "streamcam",
+      "resources": [
+        {
+          "key": "device_image",
+          "src": "front.webp"
+        },
+        {
+          "key": "image_metadata",
+          "src": "metadata.json"
+        },
+        {
+          "key": "defaults_override",
+          "src": "defaults_override.json"
+        }
+      ]
+    },
+    {
+      "modelId": "streamcam_ext1",
+      "resources": [
+        {
+          "key": "device_image",
+          "src": "front_ext1.webp"
+        },
+        {
+          "key": "image_metadata",
+          "src": "metadata.json"
+        },
+        {
+          "key": "defaults_override",
+          "src": "defaults_override.json"
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "key": "manifest",
+      "src": "manifest.json"
+    }
+  ]
+}
+

@@ -1,0 +1,8 @@
+{
+  "files": [
+    "pipeline://core/data/receivers/receivers_0001.json",
+    "pipeline://core/data/receivers/receivers_0002.json",
+    "pipeline://core/data/receivers/receivers_0003.json",
+    "pipeline://core/data/receivers/receivers_0004.json"
+  ]
+}

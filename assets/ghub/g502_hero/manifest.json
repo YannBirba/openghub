@@ -1,0 +1,112 @@
+{
+  "devices": [
+    {
+      "modelId": "g502_hero",
+      "resources": [
+        {
+          "key": "device_image",
+          "src": "front_hero.png"
+        },
+        {
+          "key": "device_side",
+          "src": "side_hero.png"
+        },
+        {
+          "key": "image_metadata",
+          "src": "metadata.json"
+        }
+      ]
+    },
+    {
+      "modelId": "g502_riot",
+      "resources": [
+        {
+          "key": "device_image",
+          "src": "front_riot.png"
+        },
+        {
+          "key": "device_side",
+          "src": "side_riot.png"
+        },
+        {
+          "key": "image_metadata",
+          "src": "metadata.json"
+        }
+      ]
+    },
+    {
+      "modelId": "g502_lol",
+      "resources": [
+        {
+          "key": "device_image",
+          "src": "front_lol.png"
+        },
+        {
+          "key": "device_side",
+          "src": "side_lol.png"
+        },
+        {
+          "key": "image_metadata",
+          "src": "metadata.json"
+        }
+      ]
+    },
+    {
+      "modelId": "g502_ahri",
+      "resources": [
+        {
+          "key": "device_image",
+          "src": "ab841b57-7901-4e67-ac4b-c76709f914b3"
+        },
+        {
+          "key": "device_side",
+          "src": "d1207c32-28c7-4f6b-891d-2762c9a30a02"
+        },
+        {
+          "key": "image_metadata",
+          "src": "metadata.json"
+        }
+      ]
+    },
+    {
+      "modelId": "g502_akari",
+      "resources": [
+        {
+          "key": "device_image",
+          "src": "496d528c-a0b8-4788-824d-e38f472e3fd1"
+        },
+        {
+          "key": "device_side",
+          "src": "ebb54db2-5c40-4602-910d-59861fc7cf4c"
+        },
+        {
+          "key": "image_metadata",
+          "src": "metadata.json"
+        }
+      ]
+    },
+    {
+      "modelId": "g502_kaisa",
+      "resources": [
+        {
+          "key": "device_image",
+          "src": "ce6019bc-dc16-47da-81f7-167e7a415710"
+        },
+        {
+          "key": "device_side",
+          "src": "95420e80-d535-4a7e-a8a9-0ac376a95b1d"
+        },
+        {
+          "key": "image_metadata",
+          "src": "metadata.json"
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "key": "manifest",
+      "src": "manifest.json"
+    }
+  ]
+}

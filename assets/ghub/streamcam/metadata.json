@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "key": "device_image",
+      "origin": {
+        "width": 1280,
+        "height": 1280
+      }
+    }
+  ]
+}
+

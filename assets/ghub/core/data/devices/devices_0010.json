@@ -1,0 +1,225 @@
+{
+  "devices": [
+    {
+      "modelId": "g735",
+      "displayName": "G735",
+      "extendedDisplayName": "G735 Wireless Gaming Headset",
+      "slotPrefix": "g735",
+      "type": "HEADSET",
+      "depot": "g735",
+      "thumbnail": "pipeline://core_assets/thumbnails/g735.png",
+      "driver": {
+        "windowsIds": [
+          "audio"
+        ],
+        "osxIds": [
+          "com.logi.ghub.audiooverride.dext"
+        ],
+        "associatedInterfaceType": "AUDIO"
+      },
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_0ad8",
+              "displayConnectionType": "LIGHTSPEED"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0ad8"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "audio": {
+          "systemTray": {
+            "hasInputVolumeControl": true,
+            "hasOutputVolumeControl": true,
+            "hasAudioMixingControl": true,
+            "hasSidetoneControl": true
+          },
+          "hasAcoustics": true,
+          "hasCenturionEq": true,
+          "hasDtsHx2e": true,
+          "hasBlueVoice2": true,
+          "hasLightspeedAux": true,
+          "hasCenturionVolumeInAcoustics": true
+        },
+        "lightingSupport": {
+          "deviceCategory": "HEADSET_RGB_PER_KEY",
+          "hasPositionalEffect": true,
+          "hasMasterSwitch": true,
+          "needKeepAliveSignal": true,
+          "hasLowSmoothSpeed": true,
+          "defaultSmoothSpeed": 50,
+          "typeMap": {
+            "ZONE_TOP": "PRIMARY",
+            "ZONE_BOTTOM": "LOGO",
+            "ZONE_ALL": "ALL",
+            "PERKEY_COSMETIC": ""
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_TOP",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "COLOR_CYCLE_S",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BOTTOM",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "COLOR_CYCLE_S",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_ALL",
+              "supportedEffects": [
+                {
+                  "id": "COLORWAVE_S"
+                },
+                {
+                  "id": "SIGNATURE_ALGORITHMIC_ACTIVE",
+                  "signature": true,
+                  "syncable": true,
+                  "name": "SMOOTH_STAR",
+                  "signatureSupport": {
+                    "signatureColorOne": {
+                      "hex": "#FE8385"
+                    },
+                    "signatureColorTwo": {
+                      "hex": "#CBE8CE"
+                    },
+                    "signatureColorOnePreview": {
+                      "hex": "#FF8DAA"
+                    },
+                    "signatureColorTwoPreview": {
+                      "hex": "#8BE4E9"
+                    },
+                    "allowCustomColors": false
+                  }
+                },
+                {
+                  "id": "SIGNATURE_ALGORITHMIC_INACTIVE",
+                  "signature": true,
+                  "inactivityOnly": true,
+                  "syncable": true,
+                  "name": "SMOOTH_WAVE",
+                  "signatureSupport": {
+                    "signatureColorOne": {
+                      "hex": "#FE8385"
+                    },
+                    "signatureColorTwo": {
+                      "hex": "#CBE8CE"
+                    },
+                    "signatureColorOnePreview": {
+                      "hex": "#FF8DAA"
+                    },
+                    "signatureColorTwoPreview": {
+                      "hex": "#8BE4E9"
+                    },
+                    "allowCustomColors": false
+                  }
+                },
+                {
+                  "id": "CUSTOM",
+                  "syncable": false
+                }
+              ]
+            }
+          ],
+          "isPerKey": true,
+          "persistence": {
+            "customEffects": {
+              "slots": 1,
+              "entityOffset": 0
+            }
+          },
+          "startupSupport": {
+            "supported": true,
+            "derivatives": {
+              "standard": {
+                "signatureColorOne": {
+                  "hex": "#FE8385"
+                },
+                "signatureColorTwo": {
+                  "hex": "#CBE8CE"
+                },
+                "signatureColorOnePreview": {
+                  "hex": "#FF8DAA"
+                },
+                "signatureColorTwoPreview": {
+                  "hex": "#8BE4E9"
+                },
+                "allowCustomColors": false
+              }
+            }
+          },
+          "shutdownSupport": {
+            "supported": true,
+            "derivatives": {
+              "standard": {
+                "signatureColorOne": {
+                  "hex": "#FE8385"
+                },
+                "signatureColorTwo": {
+                  "hex": "#CBE8CE"
+                },
+                "signatureColorOnePreview": {
+                  "hex": "#FF8DAA"
+                },
+                "signatureColorTwoPreview": {
+                  "hex": "#8BE4E9"
+                },
+                "allowCustomColors": false
+              }
+            }
+          },
+          "hasPastelPalette": true,
+          "powerSavingEffect": true,
+          "gamma": true
+        },
+        "mstateSupport": {
+          "count": 1
+        },
+        "powerOffTimer": true,
+        "unifiedBattery": true,
+        "presentSplashScreen": true,
+        "hasBatteryStatus": true,
+        "systemTraySupport": true,
+        "useRealSoc": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,5762 @@
+{
+  "devices": [
+    {
+      "modelId": "4kpro",
+      "displayName": "BRIO 4K STREAM",
+      "extendedDisplayName": "BRIO 4K STREAM",
+      "slotPrefix": "4kpro",
+      "type": "CAMERA",
+      "depot": "brio",
+      "thumbnail": "pipeline://core_assets/thumbnails/4kpro.webp",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "UVC",
+              "id": "046d_086b",
+              "useReportedName": true
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_086b",
+              "isOptional": true
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "webcam_support": {
+          "crop": {
+            "pan": {
+              "default": 0,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": -72000,
+                "maximum": 72000,
+                "value": 0,
+                "step": 3600
+              }
+            },
+            "tilt": {
+              "default": 0,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": -72000,
+                "maximum": 72000,
+                "value": 0,
+                "step": 3600
+              }
+            },
+            "zoom": {
+              "default": 100,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 100,
+                "maximum": 500,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "fov": {
+              "default": 90,
+              "list": {
+                "values": [
+                  65,
+                  78,
+                  90
+                ]
+              }
+            }
+          },
+          "exposure": {
+            "exposure": {
+              "default": 60,
+              "mode": "AUTO",
+              "valueMap": {
+                "customValues": [
+                  {
+                    "value": 2000,
+                    "mac": 5,
+                    "win": -11
+                  },
+                  {
+                    "value": 800,
+                    "mac": 10,
+                    "win": -10
+                  },
+                  {
+                    "value": 400,
+                    "mac": 20,
+                    "win": -9
+                  },
+                  {
+                    "value": 200,
+                    "mac": 39,
+                    "win": -8
+                  },
+                  {
+                    "value": 120,
+                    "mac": 78,
+                    "win": -7
+                  },
+                  {
+                    "value": 60,
+                    "mac": 156,
+                    "win": -6
+                  },
+                  {
+                    "value": 30,
+                    "mac": 312,
+                    "win": -5
+                  },
+                  {
+                    "value": 24,
+                    "mac": 625,
+                    "win": -4
+                  },
+                  {
+                    "value": 20,
+                    "mac": 1250,
+                    "win": -3
+                  },
+                  {
+                    "value": 17,
+                    "mac": 2047,
+                    "win": -2
+                  }
+                ]
+              }
+            },
+            "gain": {
+              "default": 100,
+              "mode": "MANUAL",
+              "valueMap": {
+                "customValues": [
+                  {
+                    "value": 100,
+                    "mac": 0,
+                    "win": 0
+                  },
+                  {
+                    "value": 200,
+                    "mac": 16,
+                    "win": 16
+                  },
+                  {
+                    "value": 300,
+                    "mac": 32,
+                    "win": 32
+                  },
+                  {
+                    "value": 400,
+                    "mac": 48,
+                    "win": 48
+                  },
+                  {
+                    "value": 500,
+                    "mac": 64,
+                    "win": 64
+                  },
+                  {
+                    "value": 600,
+                    "mac": 80,
+                    "win": 80
+                  },
+                  {
+                    "value": 700,
+                    "mac": 96,
+                    "win": 96
+                  },
+                  {
+                    "value": 800,
+                    "mac": 112,
+                    "win": 112
+                  },
+                  {
+                    "value": 900,
+                    "mac": 128,
+                    "win": 128
+                  },
+                  {
+                    "value": 1000,
+                    "mac": 144,
+                    "win": 144
+                  },
+                  {
+                    "value": 1100,
+                    "mac": 160,
+                    "win": 160
+                  },
+                  {
+                    "value": 1200,
+                    "mac": 176,
+                    "win": 176
+                  },
+                  {
+                    "value": 1300,
+                    "mac": 192,
+                    "win": 192
+                  },
+                  {
+                    "value": 1400,
+                    "mac": 208,
+                    "win": 208
+                  },
+                  {
+                    "value": 1500,
+                    "mac": 224,
+                    "win": 224
+                  },
+                  {
+                    "value": 1600,
+                    "mac": 240,
+                    "win": 240
+                  }
+                ]
+              }
+            },
+            "hdr": {
+              "default": 1,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 1,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "priority": {
+              "default": 1,
+              "mode": "MANUAL",
+              "values": [
+                1,
+                2
+              ]
+            }
+          },
+          "image": {
+            "brightness": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "contrast": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "saturation": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "sharpness": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "whiteBalance": {
+              "default": 4000,
+              "mode": "BOTH",
+              "range": {
+                "minimum": 2000,
+                "maximum": 7500,
+                "value": 0,
+                "step": 10
+              }
+            }
+          },
+          "focus": {
+            "focus": {
+              "default": 1,
+              "mode": "BOTH",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 5
+              }
+            }
+          },
+          "deep": {
+            "antiFlicker": {
+              "default": 60,
+              "mode": "MANUAL",
+              "list": {
+                "values": [
+                  50,
+                  60
+                ]
+              }
+            }
+          },
+          "microphone": {
+            "hasVolumeFeature": true
+          }
+        },
+        "individuality": true,
+        "defaultSlotFormat": "UNIQUE"
+      }
+    },
+    {
+      "modelId": "brio",
+      "displayName": "BRIO",
+      "extendedDisplayName": "Logitech BRIO",
+      "slotPrefix": "brio",
+      "type": "CAMERA",
+      "depot": "brio",
+      "thumbnail": "pipeline://core_assets/thumbnails/brio.webp",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "UVC",
+              "id": "046d_085e",
+              "useReportedName": true
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_085e",
+              "isOptional": true
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "webcam_support": {
+          "crop": {
+            "pan": {
+              "default": 0,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": -72000,
+                "maximum": 72000,
+                "value": 0,
+                "step": 3600
+              }
+            },
+            "tilt": {
+              "default": 0,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": -72000,
+                "maximum": 72000,
+                "value": 0,
+                "step": 3600
+              }
+            },
+            "zoom": {
+              "default": 100,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 100,
+                "maximum": 500,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "fov": {
+              "default": 90,
+              "list": {
+                "values": [
+                  65,
+                  78,
+                  90
+                ]
+              }
+            }
+          },
+          "exposure": {
+            "exposure": {
+              "default": 60,
+              "mode": "AUTO",
+              "valueMap": {
+                "customValues": [
+                  {
+                    "value": 2000,
+                    "mac": 5,
+                    "win": -11
+                  },
+                  {
+                    "value": 800,
+                    "mac": 10,
+                    "win": -10
+                  },
+                  {
+                    "value": 400,
+                    "mac": 20,
+                    "win": -9
+                  },
+                  {
+                    "value": 200,
+                    "mac": 39,
+                    "win": -8
+                  },
+                  {
+                    "value": 120,
+                    "mac": 78,
+                    "win": -7
+                  },
+                  {
+                    "value": 60,
+                    "mac": 156,
+                    "win": -6
+                  },
+                  {
+                    "value": 30,
+                    "mac": 312,
+                    "win": -5
+                  },
+                  {
+                    "value": 24,
+                    "mac": 625,
+                    "win": -4
+                  },
+                  {
+                    "value": 20,
+                    "mac": 1250,
+                    "win": -3
+                  },
+                  {
+                    "value": 17,
+                    "mac": 2047,
+                    "win": -2
+                  }
+                ]
+              }
+            },
+            "gain": {
+              "default": 100,
+              "mode": "MANUAL",
+              "valueMap": {
+                "customValues": [
+                  {
+                    "value": 100,
+                    "mac": 0,
+                    "win": 0
+                  },
+                  {
+                    "value": 200,
+                    "mac": 16,
+                    "win": 16
+                  },
+                  {
+                    "value": 300,
+                    "mac": 32,
+                    "win": 32
+                  },
+                  {
+                    "value": 400,
+                    "mac": 48,
+                    "win": 48
+                  },
+                  {
+                    "value": 500,
+                    "mac": 64,
+                    "win": 64
+                  },
+                  {
+                    "value": 600,
+                    "mac": 80,
+                    "win": 80
+                  },
+                  {
+                    "value": 700,
+                    "mac": 96,
+                    "win": 96
+                  },
+                  {
+                    "value": 800,
+                    "mac": 112,
+                    "win": 112
+                  },
+                  {
+                    "value": 900,
+                    "mac": 128,
+                    "win": 128
+                  },
+                  {
+                    "value": 1000,
+                    "mac": 144,
+                    "win": 144
+                  },
+                  {
+                    "value": 1100,
+                    "mac": 160,
+                    "win": 160
+                  },
+                  {
+                    "value": 1200,
+                    "mac": 176,
+                    "win": 176
+                  },
+                  {
+                    "value": 1300,
+                    "mac": 192,
+                    "win": 192
+                  },
+                  {
+                    "value": 1400,
+                    "mac": 208,
+                    "win": 208
+                  },
+                  {
+                    "value": 1500,
+                    "mac": 224,
+                    "win": 224
+                  },
+                  {
+                    "value": 1600,
+                    "mac": 240,
+                    "win": 240
+                  }
+                ]
+              }
+            },
+            "hdr": {
+              "default": 1,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 1,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "priority": {
+              "default": 1,
+              "mode": "MANUAL",
+              "values": [
+                1,
+                2
+              ]
+            }
+          },
+          "image": {
+            "brightness": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "contrast": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "saturation": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "sharpness": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "whiteBalance": {
+              "default": 4000,
+              "mode": "BOTH",
+              "range": {
+                "minimum": 2000,
+                "maximum": 7500,
+                "value": 0,
+                "step": 10
+              }
+            }
+          },
+          "focus": {
+            "focus": {
+              "default": 1,
+              "mode": "BOTH",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 5
+              }
+            }
+          },
+          "deep": {
+            "antiFlicker": {
+              "default": 60,
+              "mode": "MANUAL",
+              "list": {
+                "values": [
+                  50,
+                  60
+                ]
+              }
+            }
+          },
+          "microphone": {
+            "hasMicrophoneDisableSupport": true,
+            "hasVolumeFeature": true
+          }
+        },
+        "individuality": true,
+        "defaultSlotFormat": "UNIQUE"
+      }
+    },
+    {
+      "modelId": "c920",
+      "displayName": "C920",
+      "extendedDisplayName": "HD Pro Webcam C920",
+      "slotPrefix": "c920",
+      "type": "CAMERA",
+      "depot": "c920",
+      "thumbnail": "pipeline://core_assets/thumbnails/c920.webp",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "UVC",
+              "id": "046d_082d"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_082d",
+              "isOptional": true
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "UVC",
+              "id": "046d_0892"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0892",
+              "isOptional": true
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "UVC",
+              "id": "046d_08e5"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_08e5",
+              "isOptional": true
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "modeMatchingAlgorithm": "MODE_AS_DIFFERENT_DEVICE",
+        "webcam_support": {
+          "crop": {
+            "pan": {
+              "default": 0,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": -72000,
+                "maximum": 72000,
+                "value": 0,
+                "step": 3600
+              }
+            },
+            "tilt": {
+              "default": 0,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": -72000,
+                "maximum": 72000,
+                "value": 0,
+                "step": 3600
+              }
+            },
+            "zoom": {
+              "default": 100,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 100,
+                "maximum": 500,
+                "value": 0,
+                "step": 1
+              }
+            }
+          },
+          "exposure": {
+            "exposure": {
+              "default": 60,
+              "mode": "AUTO",
+              "valueMap": {
+                "customValues": [
+                  {
+                    "value": 2000,
+                    "mac": 5,
+                    "win": -11
+                  },
+                  {
+                    "value": 800,
+                    "mac": 10,
+                    "win": -10
+                  },
+                  {
+                    "value": 400,
+                    "mac": 20,
+                    "win": -9
+                  },
+                  {
+                    "value": 200,
+                    "mac": 39,
+                    "win": -8
+                  },
+                  {
+                    "value": 120,
+                    "mac": 78,
+                    "win": -7
+                  },
+                  {
+                    "value": 60,
+                    "mac": 156,
+                    "win": -6
+                  },
+                  {
+                    "value": 30,
+                    "mac": 312,
+                    "win": -5
+                  },
+                  {
+                    "value": 24,
+                    "mac": 625,
+                    "win": -4
+                  },
+                  {
+                    "value": 20,
+                    "mac": 1250,
+                    "win": -3
+                  },
+                  {
+                    "value": 17,
+                    "mac": 2047,
+                    "win": -2
+                  }
+                ]
+              }
+            },
+            "gain": {
+              "default": 100,
+              "mode": "MANUAL",
+              "valueMap": {
+                "customValues": [
+                  {
+                    "value": 100,
+                    "mac": 0,
+                    "win": 0
+                  },
+                  {
+                    "value": 200,
+                    "mac": 16,
+                    "win": 16
+                  },
+                  {
+                    "value": 300,
+                    "mac": 32,
+                    "win": 32
+                  },
+                  {
+                    "value": 400,
+                    "mac": 48,
+                    "win": 48
+                  },
+                  {
+                    "value": 500,
+                    "mac": 64,
+                    "win": 64
+                  },
+                  {
+                    "value": 600,
+                    "mac": 80,
+                    "win": 80
+                  },
+                  {
+                    "value": 700,
+                    "mac": 96,
+                    "win": 96
+                  },
+                  {
+                    "value": 800,
+                    "mac": 112,
+                    "win": 112
+                  },
+                  {
+                    "value": 900,
+                    "mac": 128,
+                    "win": 128
+                  },
+                  {
+                    "value": 1000,
+                    "mac": 144,
+                    "win": 144
+                  },
+                  {
+                    "value": 1100,
+                    "mac": 160,
+                    "win": 160
+                  },
+                  {
+                    "value": 1200,
+                    "mac": 176,
+                    "win": 176
+                  },
+                  {
+                    "value": 1300,
+                    "mac": 192,
+                    "win": 192
+                  },
+                  {
+                    "value": 1400,
+                    "mac": 208,
+                    "win": 208
+                  },
+                  {
+                    "value": 1500,
+                    "mac": 224,
+                    "win": 224
+                  },
+                  {
+                    "value": 1600,
+                    "mac": 240,
+                    "win": 240
+                  }
+                ]
+              }
+            },
+            "priority": {
+              "default": 1,
+              "mode": "MANUAL",
+              "values": [
+                1,
+                2
+              ]
+            }
+          },
+          "image": {
+            "brightness": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "contrast": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "saturation": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "sharpness": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "whiteBalance": {
+              "default": 4000,
+              "mode": "BOTH",
+              "range": {
+                "minimum": 2000,
+                "maximum": 6500,
+                "value": 0,
+                "step": 1
+              }
+            }
+          },
+          "focus": {
+            "focus": {
+              "default": 1,
+              "mode": "BOTH",
+              "range": {
+                "minimum": 0,
+                "maximum": 250,
+                "value": 0,
+                "step": 5
+              }
+            }
+          },
+          "deep": {
+            "antiFlicker": {
+              "default": 60,
+              "mode": "MANUAL",
+              "list": {
+                "values": [
+                  50,
+                  60
+                ]
+              }
+            }
+          },
+          "microphone": {
+            "hasVolumeFeature": true
+          }
+        },
+        "individuality": true,
+        "defaultSlotFormat": "UNIQUE"
+      }
+    },
+    {
+      "modelId": "c922",
+      "displayName": "1080p Pro",
+      "extendedDisplayName": "1080p Pro Stream Webcam",
+      "slotPrefix": "c922",
+      "type": "CAMERA",
+      "depot": "c922",
+      "thumbnail": "pipeline://core_assets/thumbnails/c922.webp",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "UVC",
+              "id": "046d_0883"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0883",
+              "isOptional": true
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "UVC",
+              "id": "046d_0894"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0894",
+              "isOptional": true
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "UVC",
+              "id": "046d_085c",
+              "displayName": "C922",
+              "extendedDisplayName": "C922 HD Pro Webcam"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_085c",
+              "isOptional": true
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "modeMatchingAlgorithm": "MODE_AS_DIFFERENT_DEVICE",
+        "webcam_support": {
+          "crop": {
+            "pan": {
+              "default": 0,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": -72000,
+                "maximum": 72000,
+                "value": 0,
+                "step": 3600
+              }
+            },
+            "tilt": {
+              "default": 0,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": -72000,
+                "maximum": 72000,
+                "value": 0,
+                "step": 3600
+              }
+            },
+            "zoom": {
+              "default": 100,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 100,
+                "maximum": 500,
+                "value": 0,
+                "step": 1
+              }
+            }
+          },
+          "exposure": {
+            "exposure": {
+              "default": 60,
+              "mode": "AUTO",
+              "valueMap": {
+                "customValues": [
+                  {
+                    "value": 2000,
+                    "mac": 5,
+                    "win": -11
+                  },
+                  {
+                    "value": 800,
+                    "mac": 10,
+                    "win": -10
+                  },
+                  {
+                    "value": 400,
+                    "mac": 20,
+                    "win": -9
+                  },
+                  {
+                    "value": 200,
+                    "mac": 39,
+                    "win": -8
+                  },
+                  {
+                    "value": 120,
+                    "mac": 78,
+                    "win": -7
+                  },
+                  {
+                    "value": 60,
+                    "mac": 156,
+                    "win": -6
+                  },
+                  {
+                    "value": 30,
+                    "mac": 312,
+                    "win": -5
+                  },
+                  {
+                    "value": 24,
+                    "mac": 625,
+                    "win": -4
+                  },
+                  {
+                    "value": 20,
+                    "mac": 1250,
+                    "win": -3
+                  },
+                  {
+                    "value": 17,
+                    "mac": 2047,
+                    "win": -2
+                  }
+                ]
+              }
+            },
+            "gain": {
+              "default": 100,
+              "mode": "MANUAL",
+              "valueMap": {
+                "customValues": [
+                  {
+                    "value": 100,
+                    "mac": 0,
+                    "win": 0
+                  },
+                  {
+                    "value": 200,
+                    "mac": 16,
+                    "win": 16
+                  },
+                  {
+                    "value": 300,
+                    "mac": 32,
+                    "win": 32
+                  },
+                  {
+                    "value": 400,
+                    "mac": 48,
+                    "win": 48
+                  },
+                  {
+                    "value": 500,
+                    "mac": 64,
+                    "win": 64
+                  },
+                  {
+                    "value": 600,
+                    "mac": 80,
+                    "win": 80
+                  },
+                  {
+                    "value": 700,
+                    "mac": 96,
+                    "win": 96
+                  },
+                  {
+                    "value": 800,
+                    "mac": 112,
+                    "win": 112
+                  },
+                  {
+                    "value": 900,
+                    "mac": 128,
+                    "win": 128
+                  },
+                  {
+                    "value": 1000,
+                    "mac": 144,
+                    "win": 144
+                  },
+                  {
+                    "value": 1100,
+                    "mac": 160,
+                    "win": 160
+                  },
+                  {
+                    "value": 1200,
+                    "mac": 176,
+                    "win": 176
+                  },
+                  {
+                    "value": 1300,
+                    "mac": 192,
+                    "win": 192
+                  },
+                  {
+                    "value": 1400,
+                    "mac": 208,
+                    "win": 208
+                  },
+                  {
+                    "value": 1500,
+                    "mac": 224,
+                    "win": 224
+                  },
+                  {
+                    "value": 1600,
+                    "mac": 240,
+                    "win": 240
+                  }
+                ]
+              }
+            },
+            "priority": {
+              "default": 1,
+              "mode": "MANUAL",
+              "values": [
+                1,
+                2
+              ]
+            }
+          },
+          "image": {
+            "brightness": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "contrast": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "saturation": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "sharpness": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "whiteBalance": {
+              "default": 4000,
+              "mode": "BOTH",
+              "range": {
+                "minimum": 2000,
+                "maximum": 6500,
+                "value": 0,
+                "step": 1
+              }
+            }
+          },
+          "focus": {
+            "focus": {
+              "default": 1,
+              "mode": "BOTH",
+              "range": {
+                "minimum": 0,
+                "maximum": 250,
+                "value": 0,
+                "step": 5
+              }
+            }
+          },
+          "deep": {
+            "antiFlicker": {
+              "default": 60,
+              "mode": "MANUAL",
+              "list": {
+                "values": [
+                  50,
+                  60
+                ]
+              }
+            }
+          },
+          "microphone": {
+            "hasVolumeFeature": true
+          }
+        },
+        "individuality": true,
+        "defaultSlotFormat": "UNIQUE"
+      }
+    },
+    {
+      "modelId": "streamcam",
+      "displayName": "StreamCam",
+      "extendedDisplayName": "StreamCam",
+      "slotPrefix": "streamcam",
+      "type": "CAMERA",
+      "depot": "streamcam",
+      "thumbnail": "pipeline://core_assets/thumbnails/streamcam.webp",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "UVC",
+              "id": "046d_0893",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "streamcam_ext1",
+                  "thumbnail": "pipeline://core_assets/thumbnails/streamcam_ext1.webp"
+                }
+              ]
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0893",
+              "isOptional": true
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "webcam_support": {
+          "crop": {
+            "pan": {
+              "default": 0,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": -72000,
+                "maximum": 72000,
+                "value": 0,
+                "step": 3600
+              }
+            },
+            "tilt": {
+              "default": 0,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": -72000,
+                "maximum": 72000,
+                "value": 0,
+                "step": 3600
+              }
+            },
+            "zoom": {
+              "default": 100,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 100,
+                "maximum": 400,
+                "value": 0,
+                "step": 1
+              }
+            }
+          },
+          "exposure": {
+            "exposure": {
+              "default": 60,
+              "mode": "AUTO",
+              "valueMap": {
+                "customValues": [
+                  {
+                    "value": 2000,
+                    "mac": 5,
+                    "win": -11
+                  },
+                  {
+                    "value": 800,
+                    "mac": 10,
+                    "win": -10
+                  },
+                  {
+                    "value": 400,
+                    "mac": 20,
+                    "win": -9
+                  },
+                  {
+                    "value": 200,
+                    "mac": 39,
+                    "win": -8
+                  },
+                  {
+                    "value": 120,
+                    "mac": 78,
+                    "win": -7
+                  },
+                  {
+                    "value": 60,
+                    "mac": 156,
+                    "win": -6
+                  },
+                  {
+                    "value": 30,
+                    "mac": 312,
+                    "win": -5
+                  },
+                  {
+                    "value": 24,
+                    "mac": 625,
+                    "win": -4
+                  },
+                  {
+                    "value": 20,
+                    "mac": 1250,
+                    "win": -3
+                  },
+                  {
+                    "value": 17,
+                    "mac": 2047,
+                    "win": -2
+                  }
+                ]
+              }
+            },
+            "gain": {
+              "default": 100,
+              "mode": "MANUAL",
+              "valueMap": {
+                "customValues": [
+                  {
+                    "value": 100,
+                    "mac": 0,
+                    "win": 0
+                  },
+                  {
+                    "value": 200,
+                    "mac": 16,
+                    "win": 16
+                  },
+                  {
+                    "value": 300,
+                    "mac": 32,
+                    "win": 32
+                  },
+                  {
+                    "value": 400,
+                    "mac": 48,
+                    "win": 48
+                  },
+                  {
+                    "value": 500,
+                    "mac": 64,
+                    "win": 64
+                  },
+                  {
+                    "value": 600,
+                    "mac": 80,
+                    "win": 80
+                  },
+                  {
+                    "value": 700,
+                    "mac": 96,
+                    "win": 96
+                  },
+                  {
+                    "value": 800,
+                    "mac": 112,
+                    "win": 112
+                  },
+                  {
+                    "value": 900,
+                    "mac": 128,
+                    "win": 128
+                  },
+                  {
+                    "value": 1000,
+                    "mac": 144,
+                    "win": 144
+                  },
+                  {
+                    "value": 1100,
+                    "mac": 160,
+                    "win": 160
+                  },
+                  {
+                    "value": 1200,
+                    "mac": 176,
+                    "win": 176
+                  },
+                  {
+                    "value": 1300,
+                    "mac": 192,
+                    "win": 192
+                  },
+                  {
+                    "value": 1400,
+                    "mac": 208,
+                    "win": 208
+                  },
+                  {
+                    "value": 1500,
+                    "mac": 224,
+                    "win": 224
+                  },
+                  {
+                    "value": 1600,
+                    "mac": 240,
+                    "win": 240
+                  }
+                ]
+              }
+            },
+            "hdr": {
+              "default": 0,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 1,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "priority": {
+              "default": 1,
+              "mode": "MANUAL",
+              "values": [
+                1,
+                2
+              ]
+            }
+          },
+          "image": {
+            "brightness": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "contrast": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "saturation": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "sharpness": {
+              "default": 128,
+              "mode": "MANUAL",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            },
+            "whiteBalance": {
+              "default": 4000,
+              "mode": "BOTH",
+              "range": {
+                "minimum": 2000,
+                "maximum": 7500,
+                "value": 0,
+                "step": 1
+              }
+            }
+          },
+          "focus": {
+            "focus": {
+              "default": 1,
+              "mode": "BOTH",
+              "range": {
+                "minimum": 0,
+                "maximum": 255,
+                "value": 0,
+                "step": 1
+              }
+            }
+          },
+          "deep": {
+            "antiFlicker": {
+              "default": 60,
+              "mode": "MANUAL",
+              "list": {
+                "values": [
+                  50,
+                  60
+                ]
+              }
+            },
+            "video_stabilization": {
+              "default": 1,
+              "mode": "MANUAL"
+            }
+          },
+          "microphone": {
+            "hasVolumeFeature": true,
+            "audioMode": {
+              "default": 2,
+              "mode": "MANUAL",
+              "list": {
+                "values": [
+                  1,
+                  2
+                ]
+              }
+            }
+          },
+          "orientation": {
+            "previewStatus": {
+              "default": 1,
+              "mode": "AUTO"
+            }
+          }
+        },
+        "individuality": true,
+        "defaultSlotFormat": "UNIQUE"
+      }
+    },
+    {
+      "modelId": "g203",
+      "displayName": "G102",
+      "extendedDisplayName": "G102 Prodigy Gaming Mouse",
+      "slotPrefix": "g203",
+      "type": "MOUSE",
+      "depot": "g203",
+      "thumbnail": "pipeline://core_assets/thumbnails/g203_prodigy_white.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c084",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g203_ext1",
+                  "displayName": "G102",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g203_black.png"
+                },
+                {
+                  "extendedModel": 2,
+                  "modelId": "g203_ext2",
+                  "displayName": "G203",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g203_black.png",
+                  "extendedDisplayName": "G203 Prodigy Gaming Mouse"
+                },
+                {
+                  "extendedModel": 3,
+                  "modelId": "g203_ext3",
+                  "displayName": "G203",
+                  "extendedDisplayName": "G203 Prodigy Gaming Mouse"
+                },
+                {
+                  "extendedModel": 4,
+                  "modelId": "g203_ext4",
+                  "displayName": "G103",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g203_black.png",
+                  "extendedDisplayName": "G103 Prodigy Gaming Mouse"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ]
+        },
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g213",
+      "displayName": "G213",
+      "extendedDisplayName": "G213 Prodigy Keyboard",
+      "slotPrefix": "g213",
+      "type": "KEYBOARD",
+      "depotPrefix": "g213",
+      "thumbnail": "pipeline://core_assets/thumbnails/g213.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c336"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "KEYBOARD_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_ONE": "ZONAL_ONE",
+            "ZONE_TWO": "ZONAL_TWO",
+            "ZONE_THREE": "ZONAL_THREE",
+            "ZONE_FOUR": "ZONAL_FOUR",
+            "ZONE_FIVE": "ZONAL_FIVE"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "COLORWAVE",
+                  "syncable": false,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true,
+                  "fixedIntensity": true
+                }
+              ]
+            }
+          ]
+        },
+        "reportHidControls": {
+          "pages": [
+            {
+              "page": 7,
+              "usages": [
+                {
+                  "usage": 58,
+                  "button": 1
+                },
+                {
+                  "usage": 59,
+                  "button": 2
+                },
+                {
+                  "usage": 60,
+                  "button": 3
+                },
+                {
+                  "usage": 61,
+                  "button": 4
+                },
+                {
+                  "usage": 62,
+                  "button": 5
+                },
+                {
+                  "usage": 63,
+                  "button": 6
+                },
+                {
+                  "usage": 64,
+                  "button": 7
+                },
+                {
+                  "usage": 65,
+                  "button": 8
+                },
+                {
+                  "usage": 66,
+                  "button": 9
+                },
+                {
+                  "usage": 67,
+                  "button": 10
+                },
+                {
+                  "usage": 68,
+                  "button": 11
+                },
+                {
+                  "usage": 69,
+                  "button": 12
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "modelId": "g302",
+      "displayName": "G302",
+      "extendedDisplayName": "G302 Daedalus Prime",
+      "slotPrefix": "g302",
+      "type": "MOUSE",
+      "depot": "g302",
+      "thumbnail": "pipeline://core_assets/thumbnails/g303.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c07f"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aab5"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_MONO_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "COSMETIC",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF"
+                },
+                {
+                  "id": "FIXED"
+                },
+                {
+                  "id": "BREATHING",
+                  "fixedIntensity": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF"
+                },
+                {
+                  "id": "FIXED"
+                },
+                {
+                  "id": "BREATHING",
+                  "fixedIntensity": true
+                }
+              ]
+            }
+          ],
+          "isMonochrome": true,
+          "color": {
+            "hex": "#00a5ff"
+          },
+          "firmwareOnly": true
+        },
+        "dpiInfoOverride": {
+          "range": {
+            "min": 300,
+            "max": 4000,
+            "steps": 50
+          }
+        },
+        "dpiTableOverride": {
+          "levels": [
+            400,
+            800,
+            1600,
+            3200
+          ],
+          "defaultDpi": 1600,
+          "shiftDpi": 400,
+          "activeDpi": 1600
+        },
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g303",
+      "displayName": "G303",
+      "extendedDisplayName": "G303 Daedalus Apex",
+      "slotPrefix": "g303",
+      "type": "MOUSE",
+      "depot": "g303",
+      "thumbnail": "pipeline://core_assets/thumbnails/g303.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c080"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aab6"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ]
+        },
+        "angleSnapping": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g305",
+      "displayName": "G305",
+      "extendedDisplayName": "G305 Lightspeed Wireless Gaming Mouse",
+      "slotPrefix": "g305",
+      "type": "MOUSE",
+      "depot": "g305",
+      "thumbnail": "pipeline://core_assets/thumbnails/g305_black.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_4074",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g305_ext1",
+                  "displayName": "G304",
+                  "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse"
+                },
+                {
+                  "extendedModel": 2,
+                  "modelId": "g305_ext2",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_white.png"
+                },
+                {
+                  "extendedModel": 3,
+                  "modelId": "g305_ext3",
+                  "displayName": "G304",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_white.png",
+                  "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse"
+                },
+                {
+                  "extendedModel": 4,
+                  "modelId": "g305_ext4",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_blue.png"
+                },
+                {
+                  "extendedModel": 5,
+                  "modelId": "g305_ext5",
+                  "displayName": "G304",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_blue.png",
+                  "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse"
+                },
+                {
+                  "extendedModel": 6,
+                  "modelId": "g305_ext6",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_lilac.png"
+                },
+                {
+                  "extendedModel": 7,
+                  "modelId": "g305_ext7",
+                  "displayName": "G304",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_lilac.png",
+                  "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse"
+                },
+                {
+                  "extendedModel": 8,
+                  "modelId": "g305_ext8",
+                  "displayName": "G304 K/DA",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_lol.png",
+                  "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse"
+                },
+                {
+                  "extendedModel": 9,
+                  "modelId": "g305_ext9",
+                  "displayName": "G305 K/DA",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_lol.png"
+                },
+                {
+                  "extendedModel": 10,
+                  "modelId": "g305_ext10",
+                  "displayName": "G305",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_mint.png"
+                },
+                {
+                  "extendedModel": 11,
+                  "modelId": "g305_ext11",
+                  "displayName": "G304",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_mint.png",
+                  "extendedDisplayName": "G304 Lightspeed Wireless Gaming Mouse"
+                },
+                {
+                  "extendedModel": 12,
+                  "modelId": "g305_ext12",
+                  "displayName": "G305 SE",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_white_se.png",
+                  "extendedDisplayName": "G305 SE Lightspeed Wireless Gaming Mouse"
+                },
+                {
+                  "extendedModel": 13,
+                  "modelId": "g305_ext13",
+                  "displayName": "G304 SE",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_white_se.png",
+                  "extendedDisplayName": "G304 SE Lightspeed Wireless Gaming Mouse"
+                },
+                {
+                  "extendedModel": 14,
+                  "modelId": "g305_ext14",
+                  "displayName": "G305",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_thoma.webp",
+                  "depot": "g305_mihoyo",
+                  "capabilities": {
+                    "animationCardOverloads": {
+                      "supportsAnimation": true
+                    },
+                    "receiverPairing": {
+                      "receiverType": "LS1",
+                      "receiverPid": "50495",
+                      "pairingAction": "ACTION_POWER_CYCLE"
+                    },
+                    "dpiIndicatorLed": {
+                      "zoneType": "PRIMARY",
+                      "steps": {
+                        "1": {
+                          "hex": "#f8e71c"
+                        },
+                        "2": {
+                          "hex": "#ffffff"
+                        },
+                        "3": {
+                          "hex": "#fd7600"
+                        },
+                        "4": {
+                          "hex": "#e9168c"
+                        },
+                        "5": {
+                          "hex": "#00a9e0"
+                        }
+                      }
+                    },
+                    "reportRatesOverride": {
+                      "rates": [
+                        1000,
+                        500,
+                        250,
+                        125
+                      ]
+                    },
+                    "hasBatteryStatus": true,
+                    "onboardProfiles": {
+                      "supportsOnboardMode": true
+                    }
+                  }
+                },
+                {
+                  "extendedModel": 15,
+                  "modelId": "g305_ext15",
+                  "displayName": "G304",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_thoma.webp",
+                  "depot": "g305_mihoyo",
+                  "capabilities": {
+                    "animationCardOverloads": {
+                      "supportsAnimation": true
+                    },
+                    "receiverPairing": {
+                      "receiverType": "LS1",
+                      "receiverPid": "50495",
+                      "pairingAction": "ACTION_POWER_CYCLE"
+                    },
+                    "dpiIndicatorLed": {
+                      "zoneType": "PRIMARY",
+                      "steps": {
+                        "1": {
+                          "hex": "#f8e71c"
+                        },
+                        "2": {
+                          "hex": "#ffffff"
+                        },
+                        "3": {
+                          "hex": "#fd7600"
+                        },
+                        "4": {
+                          "hex": "#e9168c"
+                        },
+                        "5": {
+                          "hex": "#00a9e0"
+                        }
+                      }
+                    },
+                    "reportRatesOverride": {
+                      "rates": [
+                        1000,
+                        500,
+                        250,
+                        125
+                      ]
+                    },
+                    "hasBatteryStatus": true,
+                    "onboardProfiles": {
+                      "supportsOnboardMode": true
+                    }
+                  }
+                },
+                {
+                  "extendedModel": 16,
+                  "modelId": "g305_ext16",
+                  "displayName": "G305",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_heizou.webp",
+                  "depot": "g305_mihoyo",
+                  "capabilities": {
+                    "animationCardOverloads": {
+                      "supportsAnimation": true
+                    },
+                    "receiverPairing": {
+                      "receiverType": "LS1",
+                      "receiverPid": "50495",
+                      "pairingAction": "ACTION_POWER_CYCLE"
+                    },
+                    "dpiIndicatorLed": {
+                      "zoneType": "PRIMARY",
+                      "steps": {
+                        "1": {
+                          "hex": "#f8e71c"
+                        },
+                        "2": {
+                          "hex": "#ffffff"
+                        },
+                        "3": {
+                          "hex": "#fd7600"
+                        },
+                        "4": {
+                          "hex": "#e9168c"
+                        },
+                        "5": {
+                          "hex": "#00a9e0"
+                        }
+                      }
+                    },
+                    "reportRatesOverride": {
+                      "rates": [
+                        1000,
+                        500,
+                        250,
+                        125
+                      ]
+                    },
+                    "hasBatteryStatus": true,
+                    "onboardProfiles": {
+                      "supportsOnboardMode": true
+                    }
+                  }
+                },
+                {
+                  "extendedModel": 17,
+                  "modelId": "g305_ext17",
+                  "displayName": "G304",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_heizou.webp",
+                  "depot": "g305_mihoyo",
+                  "capabilities": {
+                    "animationCardOverloads": {
+                      "supportsAnimation": true
+                    },
+                    "receiverPairing": {
+                      "receiverType": "LS1",
+                      "receiverPid": "50495",
+                      "pairingAction": "ACTION_POWER_CYCLE"
+                    },
+                    "dpiIndicatorLed": {
+                      "zoneType": "PRIMARY",
+                      "steps": {
+                        "1": {
+                          "hex": "#f8e71c"
+                        },
+                        "2": {
+                          "hex": "#ffffff"
+                        },
+                        "3": {
+                          "hex": "#fd7600"
+                        },
+                        "4": {
+                          "hex": "#e9168c"
+                        },
+                        "5": {
+                          "hex": "#00a9e0"
+                        }
+                      }
+                    },
+                    "reportRatesOverride": {
+                      "rates": [
+                        1000,
+                        500,
+                        250,
+                        125
+                      ]
+                    },
+                    "hasBatteryStatus": true,
+                    "onboardProfiles": {
+                      "supportsOnboardMode": true
+                    }
+                  }
+                },
+                {
+                  "extendedModel": 18,
+                  "modelId": "g305_ext18",
+                  "displayName": "G305",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_sayu.webp",
+                  "depot": "g305_mihoyo",
+                  "capabilities": {
+                    "animationCardOverloads": {
+                      "supportsAnimation": true
+                    },
+                    "receiverPairing": {
+                      "receiverType": "LS1",
+                      "receiverPid": "50495",
+                      "pairingAction": "ACTION_POWER_CYCLE"
+                    },
+                    "dpiIndicatorLed": {
+                      "zoneType": "PRIMARY",
+                      "steps": {
+                        "1": {
+                          "hex": "#f8e71c"
+                        },
+                        "2": {
+                          "hex": "#ffffff"
+                        },
+                        "3": {
+                          "hex": "#fd7600"
+                        },
+                        "4": {
+                          "hex": "#e9168c"
+                        },
+                        "5": {
+                          "hex": "#00a9e0"
+                        }
+                      }
+                    },
+                    "reportRatesOverride": {
+                      "rates": [
+                        1000,
+                        500,
+                        250,
+                        125
+                      ]
+                    },
+                    "hasBatteryStatus": true,
+                    "onboardProfiles": {
+                      "supportsOnboardMode": true
+                    }
+                  }
+                },
+                {
+                  "extendedModel": 19,
+                  "modelId": "g305_ext19",
+                  "displayName": "G304",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g305_sayu.webp",
+                  "depot": "g305_mihoyo",
+                  "capabilities": {
+                    "animationCardOverloads": {
+                      "supportsAnimation": true
+                    },
+                    "receiverPairing": {
+                      "receiverType": "LS1",
+                      "receiverPid": "50495",
+                      "pairingAction": "ACTION_POWER_CYCLE"
+                    },
+                    "dpiIndicatorLed": {
+                      "zoneType": "PRIMARY",
+                      "steps": {
+                        "1": {
+                          "hex": "#f8e71c"
+                        },
+                        "2": {
+                          "hex": "#ffffff"
+                        },
+                        "3": {
+                          "hex": "#fd7600"
+                        },
+                        "4": {
+                          "hex": "#e9168c"
+                        },
+                        "5": {
+                          "hex": "#00a9e0"
+                        }
+                      }
+                    },
+                    "reportRatesOverride": {
+                      "rates": [
+                        1000,
+                        500,
+                        250,
+                        125
+                      ]
+                    },
+                    "hasBatteryStatus": true,
+                    "onboardProfiles": {
+                      "supportsOnboardMode": true
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "receiverPairing": {
+          "receiverType": "LS1",
+          "receiverPid": "50495",
+          "pairingAction": "ACTION_POWER_CYCLE"
+        },
+        "dpiIndicatorLed": {
+          "zoneType": "PRIMARY",
+          "steps": {
+            "1": {
+              "hex": "#f8e71c"
+            },
+            "2": {
+              "hex": "#ffffff"
+            },
+            "3": {
+              "hex": "#fd7600"
+            },
+            "4": {
+              "hex": "#e9168c"
+            },
+            "5": {
+              "hex": "#00a9e0"
+            }
+          }
+        },
+        "reportRatesOverride": {
+          "rates": [
+            1000,
+            500,
+            250,
+            125
+          ]
+        },
+        "hasBatteryStatus": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g310",
+      "displayName": "G310",
+      "extendedDisplayName": "G310 Atlas Dawn",
+      "slotPrefix": "g310",
+      "type": "KEYBOARD",
+      "depotPrefix": "g310",
+      "thumbnail": "pipeline://core_assets/thumbnails/g310.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c32d"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aab3"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "KEYBOARD_MONO_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "COSMETIC"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": false
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": false
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": false
+                }
+              ]
+            }
+          ],
+          "isMonochrome": true,
+          "color": {
+            "hex": "#00a5ff"
+          }
+        }
+      }
+    },
+    {
+      "modelId": "g402",
+      "displayName": "G402",
+      "extendedDisplayName": "G402 Hyperion Fury",
+      "slotPrefix": "g402",
+      "type": "MOUSE",
+      "depot": "g402",
+      "thumbnail": "pipeline://core_assets/thumbnails/g402.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c07e"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aab4"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_MONO_ZONAL",
+          "typeMap": {
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF"
+                },
+                {
+                  "id": "FIXED"
+                },
+                {
+                  "id": "BREATHING",
+                  "fixedIntensity": true
+                }
+              ]
+            }
+          ],
+          "isMonochrome": true,
+          "color": {
+            "hex": "#00a5ff"
+          },
+          "startupSupport": {
+            "supported": false
+          },
+          "firmwareOnly": true
+        },
+        "dpiInfoOverride": {
+          "range": {
+            "min": 300,
+            "max": 4000,
+            "steps": 50
+          }
+        },
+        "dpiTableOverride": {
+          "levels": [
+            400,
+            800,
+            1600,
+            3200
+          ],
+          "defaultDpi": 1600,
+          "shiftDpi": 400,
+          "activeDpi": 1600
+        },
+        "dpiLighting": true,
+        "hybridEngine": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g403_hero",
+      "displayName": "G403 HERO",
+      "extendedDisplayName": "G403 HERO Gaming Mouse",
+      "slotPrefix": "g403hero",
+      "type": "MOUSE",
+      "depot": "g403_hero",
+      "dfuDepot": "g403_hero_dfu",
+      "thumbnail": "pipeline://core_assets/thumbnails/g403_wired.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c08f"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aaf2"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ]
+        },
+        "requiresBackupForDfu": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g403_wired",
+      "displayName": "G403",
+      "extendedDisplayName": "G403 Prodigy Gaming Mouse",
+      "slotPrefix": "g403-1",
+      "type": "MOUSE",
+      "depot": "g403",
+      "thumbnail": "pipeline://core_assets/thumbnails/g403_wired.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c083"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ]
+        },
+        "angleSnapping": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g403_wireless",
+      "displayName": "G403",
+      "extendedDisplayName": "G403 Prodigy Gaming Mouse Wireless",
+      "slotPrefix": "g403",
+      "type": "MOUSE",
+      "depot": "g403",
+      "thumbnail": "pipeline://core_assets/thumbnails/g403_wireless.png",
+      "modes": [
+        {
+          "wireless": true,
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_405d"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c082"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "receiverPairing": {
+          "receiverType": "LS1",
+          "pairingAction": "ACTION_POWER_CYCLE"
+        },
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ]
+        },
+        "angleSnapping": true,
+        "hasBatteryStatus": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g410",
+      "displayName": "G410",
+      "extendedDisplayName": "G410 Atlas Spectrum",
+      "slotPrefix": "g410",
+      "type": "KEYBOARD",
+      "depotPrefix": "g410",
+      "thumbnail": "pipeline://core_assets/thumbnails/g410.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c330"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aabc"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "KEYBOARD_RGB_PER_KEY",
+          "typeMap": {
+            "PERKEY_KEYBOARD": "HID_KEYBOARD",
+            "ZONE_PRIMARY": "PRIMARY",
+            "PERKEY_INDICATOR": "KEYBOARD_OTHER"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "COLORWAVE",
+                  "syncable": false,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true,
+                  "fixedIntensity": true
+                }
+              ]
+            }
+          ],
+          "isPerKey": true
+        },
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g413",
+      "displayName": "G413",
+      "extendedDisplayName": "G413 Carbon",
+      "slotPrefix": "g413",
+      "type": "KEYBOARD",
+      "depotPrefix": "g413",
+      "thumbnail": "pipeline://core_assets/thumbnails/g413.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c33a",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g413_ext1",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g413_ext1.png",
+                  "extendedDisplayName": "G413 Silver",
+                  "capabilities": {
+                    "lightingSupport": {
+                      "deviceCategory": "KEYBOARD_MONO_ZONAL",
+                      "typeMap": {
+                        "ZONE_PRIMARY": "PRIMARY"
+                      },
+                      "zones": [
+                        {
+                          "zoneType": "ZONE_PRIMARY",
+                          "supportedEffects": [
+                            {
+                              "id": "OFF",
+                              "syncable": true
+                            },
+                            {
+                              "id": "FIXED",
+                              "syncable": true
+                            },
+                            {
+                              "id": "BREATHING",
+                              "syncable": true,
+                              "fixedIntensity": true
+                            }
+                          ]
+                        }
+                      ],
+                      "isMonochrome": true,
+                      "isPerKey": false,
+                      "color": {
+                        "hex": "#ffffff"
+                      },
+                      "hideStartupEffect": true
+                    },
+                    "fnInversion": true,
+                    "reportHidControls": {
+                      "pages": [
+                        {
+                          "page": 7,
+                          "usages": [
+                            {
+                              "usage": 58,
+                              "button": 1
+                            },
+                            {
+                              "usage": 59,
+                              "button": 2
+                            },
+                            {
+                              "usage": 60,
+                              "button": 3
+                            },
+                            {
+                              "usage": 61,
+                              "button": 4
+                            },
+                            {
+                              "usage": 62,
+                              "button": 5
+                            },
+                            {
+                              "usage": 63,
+                              "button": 6
+                            },
+                            {
+                              "usage": 64,
+                              "button": 7
+                            },
+                            {
+                              "usage": 65,
+                              "button": 8
+                            },
+                            {
+                              "usage": 66,
+                              "button": 9
+                            },
+                            {
+                              "usage": 67,
+                              "button": 10
+                            },
+                            {
+                              "usage": 68,
+                              "button": 11
+                            },
+                            {
+                              "usage": 69,
+                              "button": 12
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "KEYBOARD_MONO_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true,
+                  "fixedIntensity": true
+                }
+              ]
+            }
+          ],
+          "isMonochrome": true,
+          "isPerKey": false,
+          "color": {
+            "hex": "#ff0000"
+          },
+          "startupSupport": {
+            "supported": false
+          }
+        },
+        "fnInversion": true,
+        "reportHidControls": {
+          "pages": [
+            {
+              "page": 7,
+              "usages": [
+                {
+                  "usage": 58,
+                  "button": 1
+                },
+                {
+                  "usage": 59,
+                  "button": 2
+                },
+                {
+                  "usage": 60,
+                  "button": 3
+                },
+                {
+                  "usage": 61,
+                  "button": 4
+                },
+                {
+                  "usage": 62,
+                  "button": 5
+                },
+                {
+                  "usage": 63,
+                  "button": 6
+                },
+                {
+                  "usage": 64,
+                  "button": 7
+                },
+                {
+                  "usage": 65,
+                  "button": 8
+                },
+                {
+                  "usage": 66,
+                  "button": 9
+                },
+                {
+                  "usage": 67,
+                  "button": 10
+                },
+                {
+                  "usage": 68,
+                  "button": 11
+                },
+                {
+                  "usage": 69,
+                  "button": 12
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "modelId": "g431",
+      "displayName": "G431",
+      "extendedDisplayName": "G431 Gaming Headset",
+      "slotPrefix": "g431",
+      "type": "HEADSET",
+      "depot": "g431",
+      "thumbnail": "pipeline://core_assets/thumbnails/g431.png",
+      "driver": {
+        "windowsIds": [
+          "audio"
+        ]
+      },
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_0a9b"
+            },
+            {
+              "type": "HIDIO",
+              "id": "HID_046d_0a9b_000b0005"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0a9b"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "audio": {
+          "hasAcoustics": true,
+          "hasEq": true,
+          "hasDtsHx2e": true,
+          "hasDenoiser": true,
+          "hasHidMic": true
+        }
+      }
+    },
+    {
+      "modelId": "g432",
+      "displayName": "G432",
+      "extendedDisplayName": "G432 Gaming Headset",
+      "slotPrefix": "g432",
+      "type": "HEADSET",
+      "depot": "g432",
+      "thumbnail": "pipeline://core_assets/thumbnails/g432.png",
+      "driver": {
+        "windowsIds": [
+          "audio"
+        ]
+      },
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_0a9c"
+            },
+            {
+              "type": "HIDIO",
+              "id": "HID_046d_0a9c_000b0005"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0a9c"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "audio": {
+          "hasAcoustics": true,
+          "hasEq": true,
+          "hasDtsHx2e": true,
+          "hasDenoiser": true,
+          "hasHidMic": true
+        }
+      }
+    },
+    {
+      "modelId": "g433",
+      "displayName": "G433",
+      "extendedDisplayName": "G433 Gaming Headset",
+      "slotPrefix": "g433",
+      "type": "HEADSET",
+      "depot": "g433",
+      "thumbnail": "pipeline://core_assets/thumbnails/g433.png",
+      "driver": {
+        "windowsIds": [
+          "audio"
+        ]
+      },
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_0a6d"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0a6d"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "audio": {
+          "hasAcoustics": true,
+          "hasEq": true,
+          "hasDenoiser": true,
+          "hasDts": true
+        },
+        "presentSplashScreen": true,
+        "customizableColor": true,
+        "platformDisabled": {
+          "osx": true
+        }
+      }
+    },
+    {
+      "modelId": "g502_core",
+      "displayName": "G502",
+      "extendedDisplayName": "G502 Proteus Core",
+      "slotPrefix": "g502core",
+      "type": "MOUSE",
+      "depot": "g502",
+      "thumbnail": "pipeline://core_assets/thumbnails/g502_core.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c07d"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aab3"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_MONO_ZONAL",
+          "typeMap": {
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF"
+                },
+                {
+                  "id": "FIXED"
+                },
+                {
+                  "id": "BREATHING",
+                  "fixedIntensity": true
+                }
+              ]
+            }
+          ],
+          "isMonochrome": true,
+          "color": {
+            "hex": "#00a5ff"
+          },
+          "firmwareOnly": true
+        },
+        "angleSnapping": true,
+        "dpiLighting": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g502_hero",
+      "displayName": "G502 HERO",
+      "extendedDisplayName": "G502 Hero Gaming Mouse",
+      "slotPrefix": "g502hero",
+      "type": "MOUSE",
+      "depot": "g502_hero",
+      "dfuDepot": "g502_hero_dfu",
+      "thumbnail": "pipeline://core_assets/thumbnails/g502_hero.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c08b",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g502_riot",
+                  "displayName": "G502 HERO LOL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g502_riot.png"
+                },
+                {
+                  "id": "046d_c08b",
+                  "extendedModel": 3,
+                  "modelId": "g502_lol",
+                  "displayName": "G502 HERO K/DA",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g502_lol.png"
+                },
+                {
+                  "extendedModel": 4,
+                  "modelId": "g502_ahri",
+                  "thumbnail": "pipeline://core_assets/thumbnails/b6b14fe7-187c-4c6e-b9d3-976ec30abb53"
+                },
+                {
+                  "extendedModel": 5,
+                  "modelId": "g502_kaisa",
+                  "thumbnail": "pipeline://core_assets/thumbnails/d627f21f-813d-4e7e-af07-117f2af3e653"
+                },
+                {
+                  "extendedModel": 6,
+                  "modelId": "g502_akari",
+                  "thumbnail": "pipeline://core_assets/thumbnails/ce9e2822-1e4f-41bd-a8b7-ce07d9bbed5c"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aae6"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ]
+        },
+        "dpiLighting": true,
+        "requiresBackupForDfu": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g502_spectrum",
+      "displayName": "G502",
+      "extendedDisplayName": "G502 Proteus Spectrum",
+      "slotPrefix": "g502spectrum",
+      "type": "MOUSE",
+      "depot": "g502",
+      "thumbnail": "pipeline://core_assets/thumbnails/g502_spectrum.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c332"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ]
+        },
+        "angleSnapping": true,
+        "dpiLighting": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g502_wireless",
+      "displayName": "G502 LIGHTSPEED",
+      "extendedDisplayName": "G502 LIGHTSPEED Wireless Gaming Mouse",
+      "slotPrefix": "g502wireless",
+      "type": "MOUSE",
+      "depot": "g502_wireless",
+      "thumbnail": "pipeline://core_assets/thumbnails/g502_wireless.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c08d",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g502_wireless_ext1",
+                  "thumbnail": "pipeline://core_assets/thumbnails/c432f657-4f1c-45a9-a5eb-6c37a2803c9e"
+                },
+                {
+                  "extendedModel": 2,
+                  "modelId": "g502_wireless_ext2",
+                  "thumbnail": "pipeline://core_assets/thumbnails/c5a11e9d-4adc-4a9c-a2d1-b94112751f76"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_407f",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g502_wireless_ext1",
+                  "thumbnail": "pipeline://core_assets/thumbnails/c432f657-4f1c-45a9-a5eb-6c37a2803c9e"
+                },
+                {
+                  "extendedModel": 2,
+                  "modelId": "g502_wireless_ext2",
+                  "thumbnail": "pipeline://core_assets/thumbnails/c5a11e9d-4adc-4a9c-a2d1-b94112751f76"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aaef"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "receiverPairing": {
+          "receiverType": "LS1",
+          "pairingAction": "ACTION_POWER_CYCLE"
+        },
+        "chargepadCompatible": true,
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ],
+          "lowBatteryEffect": true
+        },
+        "hasBatteryStatus": true,
+        "dpiLighting": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g513",
+      "displayName": "G513",
+      "extendedDisplayName": "G513 Carbon Tactile",
+      "slotPrefix": "g513",
+      "type": "KEYBOARD",
+      "depotPrefix": "g513",
+      "thumbnail": "pipeline://core_assets/thumbnails/g513.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c33c",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g513_ext1",
+                  "extendedDisplayName": "G513 Carbon Linear"
+                },
+                {
+                  "extendedModel": 2,
+                  "modelId": "g513_ext2",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g513_ext2.png",
+                  "extendedDisplayName": "G513 Silver Tactile"
+                },
+                {
+                  "extendedModel": 3,
+                  "modelId": "g512_ext3",
+                  "displayName": "G512",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g513_ext3.png",
+                  "extendedDisplayName": "G512 Carbon Tactile"
+                },
+                {
+                  "extendedModel": 4,
+                  "modelId": "g512_ext4",
+                  "displayName": "G512",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g513_ext3.png",
+                  "extendedDisplayName": "G512 Carbon Linear"
+                },
+                {
+                  "extendedModel": 5,
+                  "modelId": "g513_ext5",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g513_ext3.png",
+                  "extendedDisplayName": "G513 Carbon GX Blue"
+                },
+                {
+                  "extendedModel": 6,
+                  "modelId": "g512_ext6",
+                  "displayName": "G512",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g513_ext3.png",
+                  "extendedDisplayName": "G512 Carbon GX Blue"
+                },
+                {
+                  "extendedModel": 7,
+                  "modelId": "g513_ext7",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g513_ext3.png",
+                  "extendedDisplayName": "G513 Carbon GX Brown"
+                },
+                {
+                  "extendedModel": 8,
+                  "modelId": "g512_ext8",
+                  "displayName": "G512",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g513_ext3.png",
+                  "extendedDisplayName": "G512 Carbon GX Brown"
+                },
+                {
+                  "extendedModel": 9,
+                  "modelId": "g513_ext9",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g513_ext3.png",
+                  "extendedDisplayName": "G513 Carbon GX Red"
+                },
+                {
+                  "extendedModel": 10,
+                  "modelId": "g512_ext10",
+                  "displayName": "G512",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g513_ext3.png",
+                  "extendedDisplayName": "G512 Carbon GX Red"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aadc"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "KEYBOARD_RGB_PER_KEY",
+          "typeMap": {
+            "PERKEY_KEYBOARD": "HID_KEYBOARD",
+            "PERKEY_INDICATOR": "KEYBOARD_OTHER",
+            "ZONE_PRIMARY": "PRIMARY"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "COLORWAVE",
+                  "syncable": false,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "RIPPLE",
+                  "syncable": false
+                }
+              ]
+            }
+          ],
+          "isPerKey": true,
+          "persistence": {
+            "perKeyFixed": true
+          }
+        },
+        "fnInversion": true,
+        "reportHidControls": {
+          "pages": [
+            {
+              "page": 7,
+              "usages": [
+                {
+                  "usage": 58,
+                  "button": 1
+                },
+                {
+                  "usage": 59,
+                  "button": 2
+                },
+                {
+                  "usage": 60,
+                  "button": 3
+                },
+                {
+                  "usage": 61,
+                  "button": 4
+                },
+                {
+                  "usage": 62,
+                  "button": 5
+                },
+                {
+                  "usage": 63,
+                  "button": 6
+                },
+                {
+                  "usage": 64,
+                  "button": 7
+                },
+                {
+                  "usage": 65,
+                  "button": 8
+                },
+                {
+                  "usage": 66,
+                  "button": 9
+                },
+                {
+                  "usage": 67,
+                  "button": 10
+                },
+                {
+                  "usage": 68,
+                  "button": 11
+                },
+                {
+                  "usage": 69,
+                  "button": 12
+                }
+              ]
+            }
+          ]
+        },
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g512_se",
+      "displayName": "G512",
+      "extendedDisplayName": "G512",
+      "slotPrefix": "g512se",
+      "type": "KEYBOARD",
+      "depotPrefix": "g512_se",
+      "thumbnail": "pipeline://core_assets/thumbnails/g513_ext3.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c342"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "KEYBOARD_RGB_PER_KEY",
+          "typeMap": {
+            "PERKEY_KEYBOARD": "HID_KEYBOARD",
+            "ZONE_PRIMARY": "PRIMARY"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "COLORWAVE",
+                  "syncable": false,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "RIPPLE",
+                  "syncable": false
+                }
+              ]
+            }
+          ],
+          "isPerKey": true,
+          "persistence": {
+            "perKeyFixed": true
+          }
+        },
+        "fnInversion": true,
+        "reportHidControls": {
+          "pages": [
+            {
+              "page": 7,
+              "usages": [
+                {
+                  "usage": 58,
+                  "button": 1
+                },
+                {
+                  "usage": 59,
+                  "button": 2
+                },
+                {
+                  "usage": 60,
+                  "button": 3
+                },
+                {
+                  "usage": 61,
+                  "button": 4
+                },
+                {
+                  "usage": 62,
+                  "button": 5
+                },
+                {
+                  "usage": 63,
+                  "button": 6
+                },
+                {
+                  "usage": 64,
+                  "button": 7
+                },
+                {
+                  "usage": 65,
+                  "button": 8
+                },
+                {
+                  "usage": 66,
+                  "button": 9
+                },
+                {
+                  "usage": 67,
+                  "button": 10
+                },
+                {
+                  "usage": 68,
+                  "button": 11
+                },
+                {
+                  "usage": 69,
+                  "button": 12
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "modelId": "g533",
+      "displayName": "G533",
+      "extendedDisplayName": "G533 Gaming Headset",
+      "slotPrefix": "g533",
+      "type": "HEADSET",
+      "depot": "g533",
+      "thumbnail": "pipeline://core_assets/thumbnails/g533.png",
+      "driver": {
+        "windowsIds": [
+          "audio"
+        ]
+      },
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_0a66",
+              "displayConnectionType": "WIRELESS"
+            },
+            {
+              "type": "HIDIO",
+              "id": "HID_046d_0a66_000b0001"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0a66"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "notificationSupport": {},
+        "audio": {
+          "hasAcoustics": true,
+          "hasEq": true,
+          "hasDts": true,
+          "hasDenoiser": true,
+          "hasHidMic": true
+        },
+        "sleepTimer": true,
+        "hasBatteryStatus": true
+      }
+    },
+    {
+      "modelId": "g560",
+      "displayName": "G560",
+      "extendedDisplayName": "G560 Gaming Speaker",
+      "slotPrefix": "g560",
+      "type": "SPEAKER",
+      "depot": "g560",
+      "dfuDepot": "g560_dfu",
+      "thumbnail": "pipeline://core_assets/thumbnails/g560.png",
+      "driver": {
+        "windowsIds": [
+          "audio"
+        ]
+      },
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_0a78"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0a78"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "notificationSupport": {},
+        "audio": {
+          "hasAcoustics": true,
+          "hasEq": true,
+          "hasDts": true
+        },
+        "lightingSupport": {
+          "deviceCategory": "SPEAKER_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_ONE": "PRIMARY",
+            "ZONE_TWO": "LEFT_SIDE",
+            "ZONE_THREE": "LOGO",
+            "ZONE_FOUR": "RIGHT_SIDE"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_ONE",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_TWO",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_THREE",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_FOUR",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ],
+          "brightnessLevels": [
+            100,
+            50,
+            25,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "modelId": "g600",
+      "displayName": "G600",
+      "extendedDisplayName": "G600 MMO Gaming Mouse",
+      "slotPrefix": "g600",
+      "type": "MOUSE",
+      "depot": "g600",
+      "thumbnail": "pipeline://core_assets/thumbnails/g600.png",
+      "driver": {
+        "windowsIds": [
+          "com.logi.gaming.hidio"
+        ],
+        "osxIds": [
+          "com.logi.ghub.hidfilter.dext"
+        ]
+      },
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "HIDIO",
+              "id": "HID_046d_c24a_ff800080",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g600_ext1",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g600_ext1.png",
+                  "extendedDisplayName": "G600 MMO Gaming Mouse White"
+                }
+              ]
+            },
+            {
+              "type": "HIDIO",
+              "id": "MASKABLE_046d_c24a_00010002"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "onboardProfiles": {
+          "disableProfileNaming": true,
+          "profilesAlwaysActive": true,
+          "supportsOnboardMode": true
+        },
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF"
+                },
+                {
+                  "id": "FIXED"
+                },
+                {
+                  "id": "CYCLE",
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "BREATHING"
+                }
+              ]
+            }
+          ],
+          "startupSupport": {
+            "supported": false
+          }
+        }
+      }
+    },
+    {
+      "modelId": "g602",
+      "displayName": "G602",
+      "extendedDisplayName": "G602 Wireless Gaming Mouse",
+      "slotPrefix": "g602",
+      "type": "MOUSE",
+      "depot": "g602",
+      "thumbnail": "pipeline://core_assets/thumbnails/g602.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c537",
+              "displayConnectionType": "WIRELESS"
+            },
+            {
+              "type": "HIDIO",
+              "id": "HID_046d_c537_ff800080"
+            },
+            {
+              "type": "HIDIO",
+              "id": "HID_MOUSE_046d_c537"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "onboardProfiles": {
+          "disableProfileNaming": true,
+          "profilesAlwaysActive": true,
+          "supportsOnboardMode": true
+        },
+        "platformDisabled": {
+          "osx": true
+        },
+        "hasBatteryStatus": true
+      }
+    },
+    {
+      "modelId": "g603",
+      "displayName": "G603",
+      "extendedDisplayName": "G603 Lightspeed Wireless Gaming Mouse",
+      "slotPrefix": "g603",
+      "type": "MOUSE",
+      "depot": "g603",
+      "thumbnail": "pipeline://core_assets/thumbnails/g603.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_406c"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "receiverPairing": {
+          "receiverType": "LS1",
+          "pairingAction": "ACTION_POWER_CYCLE"
+        },
+        "dpiIndicatorLed": {
+          "zoneType": "LOGO",
+          "steps": {
+            "1": {
+              "hex": "#f8e71c"
+            },
+            "2": {
+              "hex": "#ffffff"
+            },
+            "3": {
+              "hex": "#fd7600"
+            },
+            "4": {
+              "hex": "#e9168c"
+            },
+            "5": {
+              "hex": "#00a9e0"
+            }
+          }
+        },
+        "reportRatesOverride": {
+          "rates": [
+            1000,
+            500,
+            250,
+            125
+          ]
+        },
+        "hasBatteryStatus": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g604",
+      "displayName": "G604 LIGHTSPEED",
+      "extendedDisplayName": "G604 Lightspeed Wireless Gaming Mouse",
+      "slotPrefix": "g604",
+      "dfuDepot": "g604_dfu",
+      "type": "MOUSE",
+      "depot": "g604",
+      "thumbnail": "pipeline://core_assets/thumbnails/g604.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_4085"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_b024"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "receiverPairing": {
+          "receiverType": "LS1",
+          "pairingAction": "ACTION_POWER_CYCLE"
+        },
+        "dpiIndicatorLed": {
+          "zoneType": "PRIMARY",
+          "steps": {
+            "1": {
+              "hex": "#ffff00"
+            },
+            "2": {
+              "hex": "#ffffff"
+            },
+            "3": {
+              "hex": "#ff9900"
+            },
+            "4": {
+              "hex": "#ff0293"
+            },
+            "5": {
+              "hex": "#8d40ff"
+            }
+          }
+        },
+        "hostRemovalSupport": true,
+        "presentSplashScreen": true,
+        "scrollControls": {
+          "scrollUp": 15,
+          "scrollDown": 14
+        },
+        "mouseButtonControls": {
+          "buttonCount": 13
+        },
+        "hasBatteryStatus": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g610",
+      "displayName": "G610",
+      "extendedDisplayName": "G610 Orion",
+      "slotPrefix": "g610",
+      "type": "KEYBOARD",
+      "depotPrefix": "g610",
+      "thumbnail": "pipeline://core_assets/thumbnails/g610.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c338"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c333"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aacd"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "KEYBOARD_MONO_PER_KEY",
+          "typeMap": {
+            "PERKEY_KEYBOARD": "HID_KEYBOARD",
+            "PERKEY_CONSUMER": "HID_CONSUMER",
+            "PERKEY_BRANDING": "LOGO",
+            "PERKEY_INDICATOR": "KEYBOARD_OTHER",
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "COLORWAVE",
+                  "syncable": false,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true,
+                  "fixedIntensity": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true,
+                  "fixedIntensity": true
+                }
+              ]
+            }
+          ],
+          "isMonochrome": true,
+          "isPerKey": true,
+          "color": {
+            "hex": "#ffffff"
+          }
+        },
+        "reportHidControls": {
+          "pages": [
+            {
+              "page": 7,
+              "usages": [
+                {
+                  "usage": 58,
+                  "button": 1
+                },
+                {
+                  "usage": 59,
+                  "button": 2
+                },
+                {
+                  "usage": 60,
+                  "button": 3
+                },
+                {
+                  "usage": 61,
+                  "button": 4
+                },
+                {
+                  "usage": 62,
+                  "button": 5
+                },
+                {
+                  "usage": 63,
+                  "button": 6
+                },
+                {
+                  "usage": 64,
+                  "button": 7
+                },
+                {
+                  "usage": 65,
+                  "button": 8
+                },
+                {
+                  "usage": 66,
+                  "button": 9
+                },
+                {
+                  "usage": 67,
+                  "button": 10
+                },
+                {
+                  "usage": 68,
+                  "button": 11
+                },
+                {
+                  "usage": 69,
+                  "button": 12
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "modelId": "g613",
+      "displayName": "G613",
+      "extendedDisplayName": "G613 Wireless Gaming Keyboard",
+      "slotPrefix": "g613",
+      "type": "KEYBOARD",
+      "depotPrefix": "g613",
+      "thumbnail": "pipeline://core_assets/thumbnails/g613.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_4065"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aacd"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "receiverPairing": {
+          "receiverType": "LS1",
+          "receiverPid": "50493",
+          "pairingAction": "ACTION_POWER_CYCLE"
+        },
+        "wirelessReportRate": true,
+        "hasBatteryStatus": true,
+        "gkeyLayout": "GKEY_LEFT_COLUMN_6"
+      }
+    },
+    {
+      "modelId": "g633",
+      "displayName": "G633",
+      "extendedDisplayName": "G633 Artemis Spectrum",
+      "slotPrefix": "g633",
+      "type": "HEADSET",
+      "depot": "g633",
+      "thumbnail": "pipeline://core_assets/thumbnails/g633.png",
+      "driver": {
+        "windowsIds": [
+          "audio"
+        ]
+      },
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_0a5c",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g633_ext1",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g633_ext1.png",
+                  "extendedDisplayName": "G633 Artemis Spectrum Battlefield 1 Edition"
+                }
+              ]
+            },
+            {
+              "type": "HIDIO",
+              "id": "HID_046d_0a5c_000b0001"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0a5c"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "notificationSupport": {},
+        "audio": {
+          "hasAcoustics": true,
+          "hasEq": true,
+          "hasDts": true,
+          "hasDolby": true,
+          "hasOnboardEq": true,
+          "hasDenoiser": true,
+          "hasHidMic": true
+        },
+        "lightingSupport": {
+          "deviceCategory": "HEADSET_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ],
+          "persistence": {
+            "zoneEffects": true
+          },
+          "gamma": true
+        },
+        "excludeGShift": true,
+        "hasBatteryStatus": true
+      }
+    },
+    {
+      "modelId": "g635",
+      "displayName": "G635",
+      "extendedDisplayName": "G635 Wired 7.1 LIGHTSYNC Gaming Headset",
+      "slotPrefix": "g635",
+      "type": "HEADSET",
+      "depot": "g635",
+      "thumbnail": "pipeline://core_assets/thumbnails/g635.png",
+      "driver": {
+        "windowsIds": [
+          "audio"
+        ]
+      },
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_0a89",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g633s",
+                  "displayName": "G633s",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g633s.png",
+                  "extendedDisplayName": "G633s Wired 7.1 LIGHTSYNC Gaming Headset"
+                }
+              ]
+            },
+            {
+              "type": "HIDIO",
+              "id": "HID_046d_0a89_000b0001"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0a89"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "notificationSupport": {},
+        "audio": {
+          "hasAcoustics": true,
+          "hasEq": true,
+          "hasDtsHx2e": true,
+          "hasDenoiser": true,
+          "hasHidMic": true
+        },
+        "lightingSupport": {
+          "deviceCategory": "HEADSET_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ],
+          "persistence": {
+            "zoneEffects": true
+          },
+          "gamma": true
+        },
+        "excludeGShift": true,
+        "hasBatteryStatus": true
+      }
+    },
+    {
+      "modelId": "g703",
+      "displayName": "G703",
+      "extendedDisplayName": "G703 LIGHTSPEED Wireless Gaming Mouse",
+      "slotPrefix": "g703",
+      "type": "MOUSE",
+      "depot": "g703",
+      "thumbnail": "pipeline://core_assets/thumbnails/g703.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c087",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g703_ext1",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g703_ext1.png"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_4070",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g703_ext1",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g703_ext1.png"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "receiverPairing": {
+          "receiverType": "LS1",
+          "pairingAction": "ACTION_POWER_CYCLE"
+        },
+        "chargepadCompatible": true,
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ]
+        },
+        "angleSnapping": true,
+        "hasBatteryStatus": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g703_hero",
+      "displayName": "G703 LIGHTSPEED",
+      "extendedDisplayName": "G703 LIGHTSPEED Wireless Gaming Mouse",
+      "slotPrefix": "g703hero",
+      "type": "MOUSE",
+      "depot": "g703_hero",
+      "dfuDepot": "g703_hero_dfu",
+      "thumbnail": "pipeline://core_assets/thumbnails/g703.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c090"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_4086"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aaf6"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "receiverPairing": {
+          "receiverType": "LS1",
+          "pairingAction": "ACTION_POWER_CYCLE"
+        },
+        "chargepadCompatible": true,
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ],
+          "powerSavingEffect": true,
+          "lowBatteryEffect": true
+        },
+        "hasBatteryStatus": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g733",
+      "displayName": "G733",
+      "extendedDisplayName": "G733 Wireless LIGHTSYNC Gaming Headset",
+      "slotPrefix": "g733",
+      "type": "HEADSET",
+      "thumbnail": "pipeline://core_assets/thumbnails/g733.png",
+      "driver": {
+        "windowsIds": [
+          "audio"
+        ],
+        "osxIds": [
+          "com.logi.ghub.audiooverride.dext"
+        ],
+        "associatedInterfaceType": "AUDIO"
+      },
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_0ab5",
+              "depot": "g733_0ab5",
+              "displayConnectionType": "LIGHTSPEED",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g733_ext1",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g733_white.png"
+                },
+                {
+                  "extendedModel": 2,
+                  "modelId": "g733_ext2",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g733_lilac.png"
+                },
+                {
+                  "extendedModel": 3,
+                  "modelId": "g733_ext3",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g733_blue.png"
+                },
+                {
+                  "extendedModel": 4,
+                  "modelId": "g733_ext4",
+                  "displayName": "G733 K/DA",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g733_lol.png"
+                }
+              ]
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0ab5"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_0afe",
+              "depot": "g733_0afe",
+              "displayConnectionType": "LIGHTSPEED",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g733_ext1",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g733_white.png"
+                },
+                {
+                  "extendedModel": 2,
+                  "modelId": "g733_ext2",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g733_lilac.png"
+                },
+                {
+                  "extendedModel": 3,
+                  "modelId": "g733_ext3",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g733_blue.png"
+                },
+                {
+                  "extendedModel": 4,
+                  "modelId": "g733_ext4",
+                  "displayName": "G733 K/DA",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g733_lol.png"
+                }
+              ]
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0afe"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_0b1f",
+              "depot": "g733_0b1f",
+              "displayConnectionType": "LIGHTSPEED",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g733_ext1",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g733_white.png"
+                },
+                {
+                  "extendedModel": 2,
+                  "modelId": "g733_ext2",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g733_lilac.png"
+                },
+                {
+                  "extendedModel": 3,
+                  "modelId": "g733_ext3",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g733_blue.png"
+                },
+                {
+                  "extendedModel": 4,
+                  "modelId": "g733_ext4",
+                  "displayName": "G733 K/DA",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g733_lol.png"
+                }
+              ]
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0b1f"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "modeMatchingAlgorithm": "MODE_AS_DIFFERENT_DEVICE",
+        "audio": {
+          "hasAcoustics": true,
+          "hasEq": true,
+          "hasDtsHx2e": true,
+          "hasBlueVoice1": true
+        },
+        "powerOffTimer": true,
+        "presentSplashScreen": true,
+        "lightingSupport": {
+          "deviceCategory": "HEADSET_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_TOP": "PRIMARY",
+            "ZONE_BOTTOM": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_TOP",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BOTTOM",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ],
+          "gamma": true,
+          "lowBatteryEffect": true
+        },
+        "notificationSupport": {
+          "audioPrompts": {
+            "playOnDevice": true,
+            "battery": {
+              "automatic_warning": true,
+              "warning_timeout": {
+                "minutes": 15
+              },
+              "warning_threshold": 5,
+              "on_user_check": true
+            }
+          }
+        },
+        "excludeGShift": true,
+        "hasBatteryStatus": true
+      }
+    },
+    {
+      "modelId": "g810",
+      "displayName": "G810",
+      "extendedDisplayName": "G810 Orion Spectrum",
+      "slotPrefix": "g810",
+      "type": "KEYBOARD",
+      "depotPrefix": "g810",
+      "thumbnail": "pipeline://core_assets/thumbnails/g810.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c331"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c337",
+              "derivatives": [
+                {
+                  "modelId": "g810_ext1",
+                  "extendedModel": 1,
+                  "thumbnail": "pipeline://core_assets/thumbnails/g810_ext1.png",
+                  "extendedDisplayName": "G810 Orion Spectrum - Battlefield Edition"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aabd"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aacc"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "KEYBOARD_RGB_PER_KEY",
+          "typeMap": {
+            "PERKEY_KEYBOARD": "HID_KEYBOARD",
+            "PERKEY_CONSUMER": "HID_CONSUMER",
+            "PERKEY_BRANDING": "LOGO",
+            "PERKEY_INDICATOR": "KEYBOARD_OTHER",
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "COLORWAVE",
+                  "syncable": false,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true,
+                  "fixedIntensity": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true,
+                  "fixedIntensity": true
+                }
+              ]
+            }
+          ],
+          "isPerKey": true
+        },
+        "reportHidControls": {
+          "pages": [
+            {
+              "page": 7,
+              "usages": [
+                {
+                  "usage": 58,
+                  "button": 1
+                },
+                {
+                  "usage": 59,
+                  "button": 2
+                },
+                {
+                  "usage": 60,
+                  "button": 3
+                },
+                {
+                  "usage": 61,
+                  "button": 4
+                },
+                {
+                  "usage": 62,
+                  "button": 5
+                },
+                {
+                  "usage": 63,
+                  "button": 6
+                },
+                {
+                  "usage": 64,
+                  "button": 7
+                },
+                {
+                  "usage": 65,
+                  "button": 8
+                },
+                {
+                  "usage": 66,
+                  "button": 9
+                },
+                {
+                  "usage": 67,
+                  "button": 10
+                },
+                {
+                  "usage": 68,
+                  "button": 11
+                },
+                {
+                  "usage": 69,
+                  "button": 12
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "modelId": "g815",
+      "displayName": "G815",
+      "extendedDisplayName": "G815 RGB Mechanical Gaming Keyboard",
+      "slotPrefix": "g815",
+      "type": "KEYBOARD",
+      "depotPrefix": "g815",
+      "thumbnail": "pipeline://core_assets/thumbnails/g815.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c33f",
+              "derivatives": [
+                {
+                  "extendedModel": 3,
+                  "modelId": "g813",
+                  "displayName": "G813",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g815.png",
+                  "extendedDisplayName": "G813 RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 4,
+                  "modelId": "g813",
+                  "displayName": "G813",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g815.png",
+                  "extendedDisplayName": "G813 RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 5,
+                  "modelId": "g813",
+                  "displayName": "G813",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g815.png",
+                  "extendedDisplayName": "G813 RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 6,
+                  "displayName": "G815",
+                  "extendedDisplayName": "G815 RGB Mechanical Gaming Keyboard",
+                  "modelId": "g815_ext6",
+                  "thumbnail": "pipeline://core_assets/thumbnails/63ed4e7b-5612-4a1c-b23f-db2b568d62f1"
+                },
+                {
+                  "extendedModel": 7,
+                  "displayName": "G813",
+                  "extendedDisplayName": "G813 RGB Mechanical Gaming Keyboard",
+                  "modelId": "g813_ext7",
+                  "thumbnail": "pipeline://core_assets/thumbnails/63ed4e7b-5612-4a1c-b23f-db2b568d62f1"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "KEYBOARD_RGB_PER_KEY",
+          "typeMap": {
+            "PERKEY_KEYBOARD": "HID_KEYBOARD",
+            "PERKEY_INDICATOR": "KEYBOARD_OTHER",
+            "PERKEY_CONSUMER": "HID_CONSUMER",
+            "PERKEY_BRANDING": "LOGO",
+            "PERKEY_GKEY": "G_KEY",
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "COLORWAVE",
+                  "syncable": false
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                },
+                {
+                  "id": "RIPPLE",
+                  "syncable": false
+                },
+                {
+                  "id": "CUSTOM",
+                  "syncable": false,
+                  "fixedIntensity": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ],
+          "startupSupport": {
+            "supported": false
+          },
+          "isPerKey": true,
+          "persistence": {
+            "customEffects": {
+              "slots": 2,
+              "entityOffset": 3
+            }
+          },
+          "brightnessPercentage": true
+        },
+        "mstateSupport": {
+          "count": 3
+        },
+        "gkeyLayout": "GKEY_LEFT_COLUMN_5",
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g900",
+      "displayName": "G900",
+      "extendedDisplayName": "G900 Chaos Spectrum Wireless Gaming Mouse",
+      "slotPrefix": "g900",
+      "type": "MOUSE",
+      "depot": "g900",
+      "thumbnail": "pipeline://core_assets/thumbnails/g900.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c081"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_4053"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aaba"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "receiverPairing": {
+          "receiverType": "LS1",
+          "pairingAction": "ACTION_POWER_CYCLE"
+        },
+        "maskableZones": {
+          "zones": [
+            {
+              "id": "left_side",
+              "slotIds": [
+                "g900_g4_m1",
+                "g900_g4_m1_shifted",
+                "g900_g5_m1",
+                "g900_g5_m1_shifted"
+              ],
+              "displayIconKey": "mouse_2_buttons_left_icon",
+              "renderIconKey": "cover_image_left"
+            },
+            {
+              "id": "right_side",
+              "slotIds": [
+                "g900_g6_m1",
+                "g900_g6_m1_shifted",
+                "g900_g7_m1",
+                "g900_g7_m1_shifted"
+              ],
+              "displayIconKey": "mouse_2_buttons_right_icon",
+              "renderIconKey": "cover_image_right"
+            }
+          ]
+        },
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ],
+          "lowBatteryEffect": true
+        },
+        "angleSnapping": true,
+        "onboardCycleId": {
+          "value": 11
+        },
+        "hasBatteryStatus": true,
+        "dpiLighting": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g903",
+      "displayName": "G903",
+      "extendedDisplayName": "G903 LIGHTSPEED Wireless Gaming Mouse",
+      "slotPrefix": "g903",
+      "type": "MOUSE",
+      "depot": "g903",
+      "dfuDepot": "g903_dfu",
+      "thumbnail": "pipeline://core_assets/thumbnails/g900.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c086"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_4067"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aad8"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "receiverPairing": {
+          "receiverType": "LS1",
+          "pairingAction": "ACTION_POWER_CYCLE"
+        },
+        "chargepadCompatible": true,
+        "maskableZones": {
+          "zones": [
+            {
+              "id": "left_side",
+              "slotIds": [
+                "g903_g4_m1",
+                "g903_g4_m1_shifted",
+                "g903_g5_m1",
+                "g903_g5_m1_shifted"
+              ],
+              "displayIconKey": "mouse_2_buttons_left_icon",
+              "renderIconKey": "cover_image_left"
+            },
+            {
+              "id": "right_side",
+              "slotIds": [
+                "g903_g6_m1",
+                "g903_g6_m1_shifted",
+                "g903_g7_m1",
+                "g903_g7_m1_shifted"
+              ],
+              "displayIconKey": "mouse_2_buttons_right_icon",
+              "renderIconKey": "cover_image_right"
+            }
+          ]
+        },
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ],
+          "lowBatteryEffect": true
+        },
+        "angleSnapping": true,
+        "onboardCycleId": {
+          "value": 11
+        },
+        "hasBatteryStatus": true,
+        "requiresBackupForDfu": true,
+        "dpiLighting": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    }
+  ]
+}

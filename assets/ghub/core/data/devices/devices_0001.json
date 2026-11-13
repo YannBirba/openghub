@@ -1,0 +1,2131 @@
+{
+  "devices": [
+    {
+      "modelId": "g903_hero",
+      "displayName": "G903 LIGHTSPEED",
+      "extendedDisplayName": "G903 LIGHTSPEED Wireless Gaming Mouse",
+      "slotPrefix": "g903hero",
+      "type": "MOUSE",
+      "depot": "g903_hero",
+      "dfuDepot": "g903_hero_dfu",
+      "thumbnail": "pipeline://core_assets/thumbnails/g900.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c091"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_4087"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aaf7"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "receiverPairing": {
+          "receiverType": "LS1",
+          "pairingAction": "ACTION_POWER_CYCLE"
+        },
+        "chargepadCompatible": true,
+        "maskableZones": {
+          "zones": [
+            {
+              "id": "left_side",
+              "slotIds": [
+                "g903hero_g4_m1",
+                "g903hero_g4_m1_shifted",
+                "g903hero_g5_m1",
+                "g903hero_g5_m1_shifted"
+              ],
+              "displayIconKey": "mouse_2_buttons_left_icon",
+              "renderIconKey": "cover_image_left"
+            },
+            {
+              "id": "right_side",
+              "slotIds": [
+                "g903hero_g6_m1",
+                "g903hero_g6_m1_shifted",
+                "g903hero_g7_m1",
+                "g903hero_g7_m1_shifted"
+              ],
+              "displayIconKey": "mouse_2_buttons_right_icon",
+              "renderIconKey": "cover_image_right"
+            }
+          ]
+        },
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ],
+          "powerSavingEffect": true,
+          "lowBatteryEffect": true
+        },
+        "onboardCycleId": {
+          "value": 11
+        },
+        "hasBatteryStatus": true,
+        "dpiLighting": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g910",
+      "displayName": "G910",
+      "extendedDisplayName": "G910 Orion Spark",
+      "slotPrefix": "g910",
+      "type": "KEYBOARD",
+      "depotPrefix": "g910",
+      "thumbnail": "pipeline://core_assets/thumbnails/g910.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c32b"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c335",
+              "extendedDisplayName": "G910 Orion Spectrum"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "KEYBOARD_RGB_PER_KEY",
+          "typeMap": {
+            "PERKEY_KEYBOARD": "HID_KEYBOARD",
+            "PERKEY_BRANDING": "LOGO",
+            "PERKEY_GKEY": "G_KEY",
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "COLORWAVE",
+                  "syncable": false,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true,
+                  "fixedIntensity": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true,
+                  "fixedIntensity": true
+                }
+              ]
+            }
+          ],
+          "isPerKey": true
+        },
+        "mstateSupport": {
+          "count": 3
+        },
+        "gkeyLayout": "GKEY_LEFT_COLUMN_5_TOP_ROW_4"
+      }
+    },
+    {
+      "modelId": "g915",
+      "displayName": "G915",
+      "extendedDisplayName": "G915 Wireless RGB Mechanical Gaming Keyboard",
+      "slotPrefix": "g915",
+      "type": "KEYBOARD",
+      "depotPrefix": "g915",
+      "dfuDepot": "g915_dfu",
+      "thumbnail": "pipeline://core_assets/thumbnails/g915.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_407c",
+              "derivatives": [
+                {
+                  "extendedModel": 3,
+                  "displayName": "G913",
+                  "modelId": "g913",
+                  "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915.png"
+                },
+                {
+                  "extendedModel": 4,
+                  "displayName": "G913",
+                  "modelId": "g913",
+                  "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915.png"
+                },
+                {
+                  "extendedModel": 5,
+                  "displayName": "G913",
+                  "modelId": "g913",
+                  "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915.png"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c33e",
+              "derivatives": [
+                {
+                  "extendedModel": 3,
+                  "displayName": "G913",
+                  "modelId": "g913",
+                  "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915.png"
+                },
+                {
+                  "extendedModel": 4,
+                  "displayName": "G913",
+                  "modelId": "g913",
+                  "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915.png"
+                },
+                {
+                  "extendedModel": 5,
+                  "displayName": "G913",
+                  "modelId": "g913",
+                  "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915.png"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aae3",
+              "derivatives": [
+                {
+                  "extendedModel": 3,
+                  "displayName": "G913",
+                  "modelId": "g913",
+                  "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915.png"
+                },
+                {
+                  "extendedModel": 4,
+                  "displayName": "G913",
+                  "modelId": "g913",
+                  "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915.png"
+                },
+                {
+                  "extendedModel": 5,
+                  "displayName": "G913",
+                  "modelId": "g913",
+                  "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915.png"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_b354",
+              "derivatives": [
+                {
+                  "extendedModel": 3,
+                  "displayName": "G913",
+                  "modelId": "g913",
+                  "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915.png"
+                },
+                {
+                  "extendedModel": 4,
+                  "displayName": "G913",
+                  "modelId": "g913",
+                  "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915.png"
+                },
+                {
+                  "extendedModel": 5,
+                  "displayName": "G913",
+                  "modelId": "g913",
+                  "extendedDisplayName": "G913 Wireless RGB Mechanical Gaming Keyboard",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915.png"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "receiverPairing": {
+          "receiverType": "LS2",
+          "pairingAction": "ACTION_LONG_PRESS_LIGHTSPEED"
+        },
+        "lightingSupport": {
+          "deviceCategory": "KEYBOARD_RGB_PER_KEY",
+          "typeMap": {
+            "PERKEY_KEYBOARD": "HID_KEYBOARD",
+            "PERKEY_INDICATOR": "KEYBOARD_OTHER",
+            "PERKEY_CONSUMER": "HID_CONSUMER",
+            "PERKEY_BRANDING": "LOGO",
+            "PERKEY_GKEY": "G_KEY",
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "COLORWAVE",
+                  "syncable": false
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                },
+                {
+                  "id": "RIPPLE",
+                  "syncable": false
+                },
+                {
+                  "id": "CUSTOM",
+                  "syncable": false,
+                  "fixedIntensity": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ],
+          "startupSupport": {
+            "supported": false
+          },
+          "isPerKey": true,
+          "persistence": {
+            "customEffects": {
+              "slots": 2,
+              "entityOffset": 3
+            }
+          },
+          "powerSavingEffect": true,
+          "lowBatteryEffect": true,
+          "brightnessPercentage": true
+        },
+        "presentSplashScreen": true,
+        "hasBatteryStatus": true,
+        "mstateSupport": {
+          "count": 3
+        },
+        "gkeyLayout": "GKEY_LEFT_COLUMN_5",
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g915_tkl",
+      "displayName": "G915 TKL",
+      "extendedDisplayName": "G915 TKL Wireless RGB Mechanical Gaming Keyboard",
+      "slotPrefix": "g915tkl",
+      "type": "KEYBOARD",
+      "depotPrefix": "g915_tkl",
+      "dfuDepot": "g915_tkl_dfu",
+      "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c343",
+              "derivatives": [
+                {
+                  "extendedModel": 3,
+                  "modelId": "g913_tkl",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 4,
+                  "modelId": "g913_tkl",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 5,
+                  "modelId": "g913_tkl",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 6,
+                  "modelId": "g915_tkl_white",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png"
+                },
+                {
+                  "extendedModel": 7,
+                  "modelId": "g913_tkl_white",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 8,
+                  "modelId": "g915_tkl_white",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png"
+                },
+                {
+                  "extendedModel": 9,
+                  "modelId": "g915_tkl_white",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png"
+                },
+                {
+                  "extendedModel": 10,
+                  "modelId": "g913_tkl_white",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 11,
+                  "modelId": "g913_tkl_white",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_408e",
+              "derivatives": [
+                {
+                  "extendedModel": 3,
+                  "modelId": "g913_tkl",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 4,
+                  "modelId": "g913_tkl",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 5,
+                  "modelId": "g913_tkl",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 6,
+                  "modelId": "g915_tkl_white",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png"
+                },
+                {
+                  "extendedModel": 7,
+                  "modelId": "g913_tkl_white",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 8,
+                  "modelId": "g915_tkl_white",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png"
+                },
+                {
+                  "extendedModel": 9,
+                  "modelId": "g915_tkl_white",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png"
+                },
+                {
+                  "extendedModel": 10,
+                  "modelId": "g913_tkl_white",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 11,
+                  "modelId": "g913_tkl_white",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_b35f",
+              "derivatives": [
+                {
+                  "extendedModel": 3,
+                  "modelId": "g913_tkl",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 4,
+                  "modelId": "g913_tkl",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 5,
+                  "modelId": "g913_tkl",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 6,
+                  "modelId": "g915_tkl_white",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png"
+                },
+                {
+                  "extendedModel": 7,
+                  "modelId": "g913_tkl_white",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 8,
+                  "modelId": "g915_tkl_white",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png"
+                },
+                {
+                  "extendedModel": 9,
+                  "modelId": "g915_tkl_white",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png"
+                },
+                {
+                  "extendedModel": 10,
+                  "modelId": "g913_tkl_white",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                },
+                {
+                  "extendedModel": 11,
+                  "modelId": "g913_tkl_white",
+                  "displayName": "G913 TKL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g915_tkl_white.png",
+                  "extendedDisplayName": "G913 TKL Wireless RGB Mechanical Gaming Keyboard"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aafb"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "receiverPairing": {
+          "receiverType": "LS2",
+          "pairingAction": "ACTION_LONG_PRESS_LIGHTSPEED"
+        },
+        "lightingSupport": {
+          "deviceCategory": "KEYBOARD_RGB_PER_KEY",
+          "typeMap": {
+            "PERKEY_KEYBOARD": "HID_KEYBOARD",
+            "PERKEY_BRANDING": "LOGO",
+            "PERKEY_INDICATOR": "KEYBOARD_OTHER",
+            "PERKEY_CONSUMER": "HID_CONSUMER",
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "COLORWAVE",
+                  "syncable": false
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                },
+                {
+                  "id": "RIPPLE",
+                  "syncable": false
+                },
+                {
+                  "id": "CUSTOM",
+                  "syncable": false
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ],
+          "startupSupport": {
+            "supported": false
+          },
+          "isPerKey": true,
+          "persistence": {
+            "customEffects": {
+              "slots": 2,
+              "entityOffset": 3
+            }
+          },
+          "powerSavingEffect": true,
+          "lowBatteryEffect": true,
+          "brightnessPercentage": true
+        },
+        "reportHidControls": {
+          "pages": [
+            {
+              "page": 7,
+              "usages": [
+                {
+                  "usage": 58,
+                  "button": 1
+                },
+                {
+                  "usage": 59,
+                  "button": 2
+                },
+                {
+                  "usage": 60,
+                  "button": 3
+                },
+                {
+                  "usage": 61,
+                  "button": 4
+                },
+                {
+                  "usage": 62,
+                  "button": 5
+                },
+                {
+                  "usage": 63,
+                  "button": 6
+                },
+                {
+                  "usage": 64,
+                  "button": 7
+                },
+                {
+                  "usage": 65,
+                  "button": 8
+                },
+                {
+                  "usage": 66,
+                  "button": 9
+                },
+                {
+                  "usage": 67,
+                  "button": 10
+                },
+                {
+                  "usage": 68,
+                  "button": 11
+                },
+                {
+                  "usage": 69,
+                  "button": 12
+                }
+              ]
+            }
+          ]
+        },
+        "mstateSupport": {
+          "count": 3,
+          "timeOut": 5
+        },
+        "gkeyLayout": "GKEY_FUNCTION_KEYS_ROW_12",
+        "hasBatteryStatus": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g933",
+      "displayName": "G933",
+      "extendedDisplayName": "G933 Gaming Wireless Headset",
+      "slotPrefix": "g933",
+      "type": "HEADSET",
+      "depot": "g933",
+      "thumbnail": "pipeline://core_assets/thumbnails/g933.png",
+      "driver": {
+        "windowsIds": [
+          "audio"
+        ]
+      },
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_0a5b",
+              "displayConnectionType": "WIRELESS",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g933_ext1",
+                  "extendedDisplayName": "G933 Artemis Spectrum Snow",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g933_ext1.png"
+                }
+              ]
+            },
+            {
+              "type": "HIDIO",
+              "id": "HID_046d_0a5b_000b0001"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0a5b"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "notificationSupport": {},
+        "audio": {
+          "hasAcoustics": true,
+          "hasEq": true,
+          "hasDts": true,
+          "hasDolby": true,
+          "hasOnboardEq": true,
+          "hasDenoiser": true,
+          "hasHidMic": true
+        },
+        "sleepTimer": true,
+        "lightingSupport": {
+          "deviceCategory": "HEADSET_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ],
+          "persistence": {
+            "zoneEffects": true
+          },
+          "gamma": true
+        },
+        "hasBatteryStatus": true
+      }
+    },
+    {
+      "modelId": "g935",
+      "displayName": "G935",
+      "extendedDisplayName": "G935 Wireless 7.1 LIGHTSYNC Gaming Headset",
+      "slotPrefix": "g935",
+      "type": "HEADSET",
+      "depot": "g935",
+      "thumbnail": "pipeline://core_assets/thumbnails/g935.png",
+      "driver": {
+        "windowsIds": [
+          "audio"
+        ]
+      },
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_0a87",
+              "displayConnectionType": "WIRELESS",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g933s",
+                  "displayName": "G933s",
+                  "extendedDisplayName": "G933s Wireless 7.1 LIGHTSYNC Gaming Headset",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g933s.png"
+                }
+              ]
+            },
+            {
+              "type": "HIDIO",
+              "id": "HID_046d_0a87_000b0001"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0a87"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "notificationSupport": {},
+        "audio": {
+          "hasAcoustics": true,
+          "hasEq": true,
+          "hasOnboardEq": true,
+          "hasDenoiser": true,
+          "hasDtsHx2e": true,
+          "hasHidMic": true
+        },
+        "sleepTimer": true,
+        "advancedSleepTimer": true,
+        "lightingSupport": {
+          "deviceCategory": "HEADSET_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ],
+          "persistence": {
+            "zoneEffects": true
+          },
+          "gamma": true
+        },
+        "hasBatteryStatus": true
+      }
+    },
+    {
+      "modelId": "mx518",
+      "displayName": "MX518",
+      "extendedDisplayName": "MX518 Gaming Mouse",
+      "slotPrefix": "mx518",
+      "type": "MOUSE",
+      "depot": "mx518",
+      "thumbnail": "pipeline://core_assets/thumbnails/mx518.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c08e"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "dpiTableOverride": {
+          "levels": [
+            400,
+            800,
+            1600,
+            3200
+          ],
+          "defaultDpi": 1600,
+          "shiftDpi": 800,
+          "activeDpi": 1600
+        },
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "powerplay",
+      "displayName": "POWERPLAY",
+      "extendedDisplayName": "POWERPLAY Wireless Charging System",
+      "slotPrefix": "powerplay",
+      "type": "CHARGE_PAD",
+      "depot": "powerplay",
+      "thumbnail": "pipeline://core_assets/thumbnails/powerplay.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_405f",
+              "displayConnectionType": "USB"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "MOUSEPAD_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "modelId": "pro_gaming_headset",
+      "displayName": "PRO",
+      "extendedDisplayName": "Pro Gaming Headset",
+      "slotPrefix": "proheadset",
+      "type": "HEADSET",
+      "depot": "pro_headset",
+      "thumbnail": "pipeline://core_assets/thumbnails/pro_headset.png",
+      "driver": {
+        "windowsIds": [
+          "audio"
+        ]
+      },
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_0aa7"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0aa7"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "audio": {
+          "hasAcoustics": true,
+          "hasOnboardProEq": true,
+          "hasProEq": true,
+          "hasDenoiser": true,
+          "hasHardwareNoiseReduction": true
+        }
+      }
+    },
+    {
+      "modelId": "pro_71_gaming_headset",
+      "displayName": "PRO X",
+      "extendedDisplayName": "PRO X Gaming Headset",
+      "slotPrefix": "pro71headset",
+      "type": "HEADSET",
+      "depot": "pro_headset",
+      "thumbnail": "pipeline://core_assets/thumbnails/pro_headset.png",
+      "driver": {
+        "windowsIds": [
+          "audio"
+        ],
+        "osxIds": [
+          "com.logi.ghub.audiooverride.dext"
+        ],
+        "associatedInterfaceType": "AUDIO"
+      },
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_0aaa",
+              "extendedModel": 255,
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "pro_71_gaming_headset_lol",
+                  "thumbnail": "pipeline://core_assets/thumbnails/pro_headset_lol.png",
+                  "displayName": "PRO X LOL"
+                },
+                {
+                  "extendedModel": 2,
+                  "modelId": "pro_71_gaming_headset_se",
+                  "displayName": "PRO X SE"
+                }
+              ]
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0aaa"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "audio": {
+          "hasAcoustics": true,
+          "hasDtsHx2e": true,
+          "hasOnboardProEq": true,
+          "hasProEq": true,
+          "hasBlueVoice1": true,
+          "hasHardwareNoiseReduction": true
+        }
+      }
+    },
+    {
+      "modelId": "pro_71_gaming_wireless_headset",
+      "displayName": "PRO X WIRELESS",
+      "extendedDisplayName": "PRO X Wireless Gaming Headset",
+      "slotPrefix": "proxwirelessheadset",
+      "type": "HEADSET",
+      "depot": "pro_headset",
+      "thumbnail": "pipeline://core_assets/thumbnails/pro_headset.png",
+      "driver": {
+        "windowsIds": [
+          "audio"
+        ],
+        "osxIds": [
+          "com.logi.ghub.audiooverride.dext"
+        ],
+        "associatedInterfaceType": "AUDIO"
+      },
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_0aba",
+              "displayConnectionType": "LIGHTSPEED",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "pro_71_gaming_wireless_shroud_headset",
+                  "thumbnail": "pipeline://core_assets/thumbnails/pro_headset_wireless_shroud.png"
+                }
+              ]
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0aba"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "audio": {
+          "hasAcoustics": true,
+          "hasEq": true,
+          "hasDtsHx2e": true,
+          "hasBlueVoice1": true
+        },
+        "powerOffTimer": true,
+        "hasBatteryStatus": true
+      }
+    },
+    {
+      "modelId": "pro_keyboard",
+      "displayName": "PRO",
+      "extendedDisplayName": "PRO Mechanical gaming keyboard",
+      "slotPrefix": "prokeyboard",
+      "type": "KEYBOARD",
+      "depotPrefix": "pro_keyboard",
+      "thumbnail": "pipeline://core_assets/thumbnails/pro_keyboard.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c339",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "pro_keyboard_ext1"
+                },
+                {
+                  "extendedModel": 2,
+                  "modelId": "pro_keyboard_ext2"
+                },
+                {
+                  "extendedModel": 3,
+                  "modelId": "pro_keyboard_ext3"
+                },
+                {
+                  "extendedModel": 4,
+                  "modelId": "pro_keyboard_ext4"
+                },
+                {
+                  "extendedModel": 6,
+                  "modelId": "pro_keyboard_ext6",
+                  "thumbnail": "pipeline://core_assets/thumbnails/pro_keyboard_shroud.png"
+                },
+                {
+                  "id": "046d_c339",
+                  "extendedModel": 7,
+                  "modelId": "pro_keyboard_ext7",
+                  "displayName": "PRO K/DA",
+                  "thumbnail": "pipeline://core_assets/thumbnails/pro_keyboard_kda.png",
+                  "extendedDisplayName": "PRO Mechanical gaming keyboard"
+                },
+                {
+                  "extendedModel": 8,
+                  "modelId": "pro_keyboard_ext8",
+                  "displayName": "PRO LOL",
+                  "thumbnail": "pipeline://core_assets/thumbnails/pro_keyboard_lol.png"
+                },
+                {
+                  "extendedModel": 9,
+                  "modelId": "pro_keyboard_ext9",
+                  "thumbnail": "pipeline://core_assets/thumbnails/1e76591b-12bb-43ab-b30e-5eafe6c538fb"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aadc"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "KEYBOARD_RGB_PER_KEY",
+          "typeMap": {
+            "PERKEY_KEYBOARD": "HID_KEYBOARD",
+            "PERKEY_BRANDING": "LOGO",
+            "PERKEY_INDICATOR": "KEYBOARD_OTHER",
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "COLORWAVE",
+                  "syncable": false,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true,
+                  "fixedIntensity": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true,
+                  "fixedIntensity": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true,
+                  "fixedIntensity": true
+                }
+              ]
+            }
+          ],
+          "isPerKey": true,
+          "persistence": {
+            "perKeyFixed": true
+          }
+        },
+        "fnInversion": true,
+        "reportHidControls": {
+          "pages": [
+            {
+              "page": 7,
+              "usages": [
+                {
+                  "usage": 58,
+                  "button": 1
+                },
+                {
+                  "usage": 59,
+                  "button": 2
+                },
+                {
+                  "usage": 60,
+                  "button": 3
+                },
+                {
+                  "usage": 61,
+                  "button": 4
+                },
+                {
+                  "usage": 62,
+                  "button": 5
+                },
+                {
+                  "usage": 63,
+                  "button": 6
+                },
+                {
+                  "usage": 64,
+                  "button": 7
+                },
+                {
+                  "usage": 65,
+                  "button": 8
+                },
+                {
+                  "usage": 66,
+                  "button": 9
+                },
+                {
+                  "usage": 67,
+                  "button": 10
+                },
+                {
+                  "usage": 68,
+                  "button": 11
+                },
+                {
+                  "usage": 69,
+                  "button": 12
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "modelId": "pro_mouse",
+      "displayName": "PRO",
+      "extendedDisplayName": "PRO Gaming Mouse",
+      "slotPrefix": "promouse",
+      "type": "MOUSE",
+      "depot": "pro_mouse",
+      "thumbnail": "pipeline://core_assets/thumbnails/pro_mouse.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c085",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "pro_mouse_ext1",
+                  "thumbnail": "pipeline://core_assets/thumbnails/pro_mouse_ext_1.png",
+                  "extendedDisplayName": "PRO Gaming Mouse Battlefield 1 Edition"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ]
+        },
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "pro_mouse_hero",
+      "displayName": "PRO HERO",
+      "extendedDisplayName": "PRO HERO Gaming Mouse",
+      "slotPrefix": "promousehero",
+      "type": "MOUSE",
+      "depot": "pro_mouse_hero",
+      "dfuDepot": "pro_mouse_hero_dfu",
+      "thumbnail": "pipeline://core_assets/thumbnails/pro_mouse.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c08c"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aae7"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ]
+        },
+        "requiresBackupForDfu": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "pro_wireless_mouse",
+      "displayName": "PRO WIRELESS",
+      "extendedDisplayName": "Pro Wireless Mouse",
+      "slotPrefix": "prowirelessmouse",
+      "type": "MOUSE",
+      "depot": "pro_wireless_mouse_depot",
+      "dfuDepot": "pro_wireless_mouse_dfu",
+      "thumbnail": "pipeline://core_assets/thumbnails/pro_wireless_mouse_black.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c088",
+              "derivatives": [
+                {
+                  "extendedModel": 15,
+                  "modelId": "pro_wireless_mouse_ext15",
+                  "thumbnail": "pipeline://core_assets/thumbnails/pro_wireless_mouse_shroud.png"
+                },
+                {
+                  "extendedModel": 16,
+                  "modelId": "pro_wireless_mouse_ext16",
+                  "thumbnail": "pipeline://core_assets/thumbnails/pro_wireless_mouse_lol.png",
+                  "displayName": "PRO WIRELESS LOL"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_4079",
+              "derivatives": [
+                {
+                  "extendedModel": 15,
+                  "modelId": "pro_wireless_mouse_ext15",
+                  "thumbnail": "pipeline://core_assets/thumbnails/pro_wireless_mouse_shroud.png"
+                },
+                {
+                  "extendedModel": 16,
+                  "modelId": "pro_wireless_mouse_ext16",
+                  "thumbnail": "pipeline://core_assets/thumbnails/pro_wireless_mouse_lol.png",
+                  "displayName": "PRO WIRELESS LOL"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_aadf"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "receiverPairing": {
+          "receiverType": "LS1",
+          "pairingAction": "ACTION_POWER_CYCLE"
+        },
+        "chargepadCompatible": true,
+        "maskableZones": {
+          "zones": [
+            {
+              "id": "bottom_left",
+              "slotIds": [
+                "prowirelessmouse_g4_m1",
+                "prowirelessmouse_g4_m1_shifted"
+              ],
+              "displayIconKey": "mouse_4_buttons_bottom_left_icon",
+              "renderIconKey": "cover_bottom_left"
+            },
+            {
+              "id": "top_left",
+              "slotIds": [
+                "prowirelessmouse_g5_m1",
+                "prowirelessmouse_g5_m1_shifted"
+              ],
+              "displayIconKey": "mouse_4_buttons_top_left_icon",
+              "renderIconKey": "cover_top_left"
+            },
+            {
+              "id": "bottom_right",
+              "slotIds": [
+                "prowirelessmouse_g7_m1",
+                "prowirelessmouse_g7_m1_shifted"
+              ],
+              "displayIconKey": "mouse_4_buttons_bottom_right_icon",
+              "renderIconKey": "cover_bottom_right"
+            },
+            {
+              "id": "top_right",
+              "slotIds": [
+                "prowirelessmouse_g8_m1",
+                "prowirelessmouse_g8_m1_shifted"
+              ],
+              "displayIconKey": "mouse_4_buttons_top_right_icon",
+              "renderIconKey": "cover_top_right"
+            }
+          ]
+        },
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_ZONAL",
+          "typeMap": {
+            "ZONE_PRIMARY": "PRIMARY",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_PRIMARY",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            },
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                }
+              ]
+            }
+          ],
+          "lowBatteryEffect": true
+        },
+        "hasBatteryStatus": true,
+        "dpiLighting": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "pro_x_wireless_mouse",
+      "displayName": "PRO X SUPERLIGHT",
+      "extendedDisplayName": "PRO X SUPERLIGHT Wireless Mouse",
+      "slotPrefix": "proxwirelessmouse",
+      "type": "MOUSE",
+      "depot": "pro_x_wireless_mouse",
+      "dfuDepot": "pro_x_wireless_mouse_dfu",
+      "thumbnail": "pipeline://core_assets/thumbnails/pro_x_wireless_mouse.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c094",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "pro_x_wireless_mouse_ext1",
+                  "thumbnail": "pipeline://core_assets/thumbnails/pro_x_wireless_mouse_white.png"
+                },
+                {
+                  "extendedModel": 2,
+                  "modelId": "pro_x_wireless_mouse_ext2",
+                  "thumbnail": "pipeline://core_assets/thumbnails/pro_x_wireless_mouse_magenta.png"
+                },
+                {
+                  "extendedModel": 3,
+                  "modelId": "pro_x_wireless_mouse_ext3",
+                  "thumbnail": "pipeline://core_assets/thumbnails/7631c550-147a-4a0d-8296-e2e99b7d7313"
+                },
+                {
+                  "extendedModel": 4,
+                  "modelId": "pro_x_wireless_mouse_ext4",
+                  "thumbnail": "pipeline://core_assets/thumbnails/a8f8fb21-3ae0-4ed3-be75-415e0f58bdf2"
+                },
+                {
+                  "extendedModel": 5,
+                  "modelId": "pro_x_wireless_mouse_ext5",
+                  "thumbnail": "pipeline://core_assets/thumbnails/a1377f71-e10e-4d26-ab4e-5c34761bc6fa"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_4093",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "pro_x_wireless_mouse_ext1",
+                  "thumbnail": "pipeline://core_assets/thumbnails/pro_x_wireless_mouse_white.png"
+                },
+                {
+                  "extendedModel": 2,
+                  "modelId": "pro_x_wireless_mouse_ext2",
+                  "thumbnail": "pipeline://core_assets/thumbnails/pro_x_wireless_mouse_magenta.png"
+                },
+                {
+                  "extendedModel": 3,
+                  "modelId": "pro_x_wireless_mouse_ext3",
+                  "thumbnail": "pipeline://core_assets/thumbnails/7631c550-147a-4a0d-8296-e2e99b7d7313"
+                },
+                {
+                  "extendedModel": 4,
+                  "modelId": "pro_x_wireless_mouse_ext4",
+                  "thumbnail": "pipeline://core_assets/thumbnails/a8f8fb21-3ae0-4ed3-be75-415e0f58bdf2"
+                },
+                {
+                  "extendedModel": 5,
+                  "modelId": "pro_x_wireless_mouse_ext5",
+                  "thumbnail": "pipeline://core_assets/thumbnails/a1377f71-e10e-4d26-ab4e-5c34761bc6fa"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_ab00"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "receiverPairing": {
+          "receiverType": "LS2",
+          "pairingAction": "ACTION_POWER_CYCLE",
+          "hasForcePairing": true
+        },
+        "chargepadCompatible": true,
+        "unifiedBattery": true,
+        "dpiIndicatorLed": {
+          "zoneType": "PRIMARY",
+          "steps": {
+            "1": {
+              "hex": "#FFFF00"
+            },
+            "2": {
+              "hex": "#FFFFFF"
+            },
+            "3": {
+              "hex": "#FF9900"
+            },
+            "4": {
+              "hex": "#FF0293"
+            },
+            "5": {
+              "hex": "#8D40FF"
+            }
+          }
+        },
+        "hasBatteryStatus": true,
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    },
+    {
+      "modelId": "g430",
+      "displayName": "G430",
+      "extendedDisplayName": "G430",
+      "slotPrefix": "g430",
+      "type": "HEADSET",
+      "depot": "g430",
+      "thumbnail": "pipeline://core_assets/thumbnails/g430.png",
+      "driver": {
+        "windowsIds": [
+          "audio"
+        ]
+      },
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "HIDIO",
+              "id": "HID_046d_0a4d_000c0001"
+            },
+            {
+              "type": "AUDIO",
+              "id": "046d_0a4d"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "audio": {
+          "hasAcoustics": true,
+          "hasEq": true,
+          "hasDts": true,
+          "hasDolby": true,
+          "hasDenoiser": true
+        }
+      }
+    },
+    {
+      "modelId": "g203_lightsync",
+      "displayName": "G203 LIGHTSYNC",
+      "extendedDisplayName": "G203 LIGHTSYNC Gaming Mouse",
+      "slotPrefix": "g102g203",
+      "type": "MOUSE",
+      "depot": "g102_g203",
+      "thumbnail": "pipeline://core_assets/thumbnails/g203_black.png",
+      "modes": [
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c092",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g203_lightsync_ext1",
+                  "displayName": "G102 LIGHTSYNC",
+                  "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse"
+                },
+                {
+                  "extendedModel": 2,
+                  "modelId": "g203_lightsync_ext2",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g203_white.png"
+                },
+                {
+                  "extendedModel": 3,
+                  "modelId": "g203_lightsync_ext3",
+                  "displayName": "G102 LIGHTSYNC",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g203_white.png",
+                  "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse"
+                },
+                {
+                  "extendedModel": 4,
+                  "modelId": "g203_lightsync_ext4",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g203_blue.png"
+                },
+                {
+                  "extendedModel": 5,
+                  "modelId": "g203_lightsync_ext5",
+                  "displayName": "G102 LIGHTSYNC",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g203_blue.png",
+                  "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse"
+                },
+                {
+                  "extendedModel": 6,
+                  "modelId": "g203_lightsync_ext6",
+                  "displayName": "G102 LIGHTSYNC",
+                  "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse"
+                },
+                {
+                  "extendedModel": 7,
+                  "modelId": "g203_lightsync_ext7",
+                  "displayName": "G102 LIGHTSYNC",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g203_white.png",
+                  "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse"
+                },
+                {
+                  "extendedModel": 8,
+                  "modelId": "g203_lightsync_ext8",
+                  "displayName": "G203 LIGHTSYNC",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g203_lilac.png"
+                },
+                {
+                  "extendedModel": 9,
+                  "modelId": "g203_lightsync_ext9",
+                  "displayName": "G102 LIGHTSYNC",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g203_lilac.png",
+                  "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVIO",
+              "id": "046d_c09d",
+              "derivatives": [
+                {
+                  "extendedModel": 1,
+                  "modelId": "g203_lightsync_ext1",
+                  "displayName": "G102 LIGHTSYNC",
+                  "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse"
+                },
+                {
+                  "extendedModel": 2,
+                  "modelId": "g203_lightsync_ext2",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g203_white.png"
+                },
+                {
+                  "extendedModel": 3,
+                  "modelId": "g203_lightsync_ext3",
+                  "displayName": "G102 LIGHTSYNC",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g203_white.png",
+                  "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse"
+                },
+                {
+                  "extendedModel": 4,
+                  "modelId": "g203_lightsync_ext4",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g203_blue.png"
+                },
+                {
+                  "extendedModel": 5,
+                  "modelId": "g203_lightsync_ext5",
+                  "displayName": "G102 LIGHTSYNC",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g203_blue.png",
+                  "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse"
+                },
+                {
+                  "extendedModel": 8,
+                  "modelId": "g203_lightsync_ext8",
+                  "displayName": "G203 LIGHTSYNC",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g203_lilac.png"
+                },
+                {
+                  "extendedModel": 9,
+                  "modelId": "g203_lightsync_ext9",
+                  "displayName": "G102 LIGHTSYNC",
+                  "thumbnail": "pipeline://core_assets/thumbnails/g203_lilac.png",
+                  "extendedDisplayName": "G102 LIGHTSYNC Gaming Mouse"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVICE",
+              "id": "046d_aafd"
+            }
+          ]
+        },
+        {
+          "interfaces": [
+            {
+              "type": "DEVICE",
+              "id": "046d_ab28"
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "lightingSupport": {
+          "deviceCategory": "MOUSE_RGB_PER_KEY",
+          "typeMap": {
+            "PERKEY_COSMETIC": "",
+            "ZONE_BRANDING": "LOGO"
+          },
+          "zones": [
+            {
+              "zoneType": "ZONE_BRANDING",
+              "supportedEffects": [
+                {
+                  "id": "OFF",
+                  "syncable": true
+                },
+                {
+                  "id": "FIXED",
+                  "syncable": true
+                },
+                {
+                  "id": "CYCLE",
+                  "syncable": true
+                },
+                {
+                  "id": "BREATHING",
+                  "syncable": true
+                },
+                {
+                  "id": "COLORWAVE",
+                  "syncable": false
+                },
+                {
+                  "id": "DECOMPOSITION",
+                  "syncable": false
+                }
+              ]
+            }
+          ],
+          "isPerKey": true
+        },
+        "dpiInfoOverride": {
+          "range": {
+            "min": 200,
+            "max": 8000,
+            "steps": 50
+          }
+        },
+        "onboardProfiles": {
+          "supportsOnboardMode": true
+        }
+      }
+    }
+  ]
+}
