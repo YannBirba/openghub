@@ -10,7 +10,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use crate::i18n::{self, t, t_args};
-use crate::mock::{CardCategory, MockStore, snap_dpi};
+use crate::mock::{CardCategory, MockStore, frac_to_dpi};
 use crate::theme::{color, motion};
 use crate::widgets::{BoundsRegistry, SliderId, frac_at};
 
@@ -174,7 +174,57 @@ impl OpenGHubApp {
             app.notices.push(Notice { text, kind });
             app.unread += 1;
         }
+        app.apply_start_route();
         app
+    }
+
+    /// Developer convenience: `OGH_START=settings`, `OGH_START=device/dev00000000/lighting`
+    /// (tools: assignments, lighting, dpi, onboard, camera, settings) or
+    /// `OGH_START=grid` opens the app directly on that screen.
+    fn apply_start_route(&mut self) {
+        let Ok(start) = std::env::var("OGH_START") else {
+            return;
+        };
+        let mut parts = start.split('/');
+        match parts.next() {
+            Some("settings") => self.route = Route::Settings,
+            Some("grid") => self.store.configuration.home_layout = crate::mock::HomeLayout::Grid,
+            Some("device") => {
+                let Some(id) = parts.next().map(str::to_string) else {
+                    return;
+                };
+                let Some(model) = self.store.device(&id).map(|d| d.model_id) else {
+                    return;
+                };
+                let tool = match parts.next() {
+                    Some("assignments") => Some(Tool::Assignments),
+                    Some("lighting") => Some(Tool::Lighting),
+                    Some("dpi") => Some(Tool::Sensitivity),
+                    Some("onboard") => Some(Tool::Onboard),
+                    Some("camera") => Some(Tool::Camera),
+                    Some("settings") => Some(Tool::Settings),
+                    _ => self.tools_for(&id).first().copied(),
+                };
+                let slot = parts.next().and_then(|s| {
+                    self.store
+                        .device(&id)
+                        .and_then(|d| d.hotspots.iter().find(|h| h.slot == s).map(|h| h.slot))
+                });
+                self.device_ui.insert(
+                    model,
+                    DeviceUi {
+                        tool,
+                        last_tool: tool.unwrap_or(Tool::Settings),
+                        selected_slot: slot,
+                        zone: 0,
+                        dpi_selected: 0,
+                        assign_tab: CardCategory::System,
+                    },
+                );
+                self.route = Route::Device(id);
+            }
+            _ => {}
+        }
     }
 
     // ── navigation ────────────────────────────────────────────────────────
@@ -372,13 +422,13 @@ impl OpenGHubApp {
             DragTarget::DpiLevel(i) => {
                 if let (Some(caps), Some(mouse)) = (caps, config.mouse.as_mut()) {
                     if let Some(level) = mouse.dpi_levels.get_mut(i) {
-                        *level = snap_dpi(caps.min as f32 + f * (caps.max - caps.min) as f32, &caps);
+                        *level = frac_to_dpi(f, &caps);
                     }
                 }
             }
             DragTarget::Slider(SliderId::ShiftDpi) => {
                 if let (Some(caps), Some(mouse)) = (caps, config.mouse.as_mut()) {
-                    mouse.shift_dpi = snap_dpi(caps.min as f32 + f * (caps.max - caps.min) as f32, &caps);
+                    mouse.shift_dpi = frac_to_dpi(f, &caps);
                 }
             }
             DragTarget::Slider(SliderId::DpiTrack) => {}
@@ -498,7 +548,7 @@ impl Render for OpenGHubApp {
         let overlays = self.render_overlays(window, cx);
         let toasts = self.render_toasts(window, cx);
 
-        window_border().child(
+        window_border().shadow_size(px(0.)).child(
             div()
                 .id("ogh-root")
                 .relative()

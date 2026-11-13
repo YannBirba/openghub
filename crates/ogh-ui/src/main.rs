@@ -24,7 +24,8 @@ fn main() {
             ..TitleBar::window_options()
         };
         let opened = open_window(options, cx, |window, cx| {
-            window.set_window_title("Open G HUB");
+            let title = std::env::var("OGH_WINDOW_TITLE").unwrap_or_else(|_| "Open G HUB".into());
+            window.set_window_title(&title);
             cx.new(app::OpenGHubApp::new)
         });
         if let Err(err) = opened {

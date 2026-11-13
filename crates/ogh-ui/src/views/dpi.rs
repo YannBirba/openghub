@@ -8,7 +8,7 @@ use gpui_kit::*;
 
 use crate::app::{DragTarget, OpenGHubApp};
 use crate::i18n::{t, t_args};
-use crate::mock::{Device, DeviceConfig, default_config, snap_dpi};
+use crate::mock::{Device, DeviceConfig, default_config, dpi_to_frac, frac_to_dpi, snap_dpi};
 use crate::theme::{color, glow, motion, radius, space, text_size};
 use crate::widgets::{
     Segment, SliderId, TrackStyle, bounds_probe, caption, ghost_button, icon, section, segmented,
@@ -32,8 +32,7 @@ impl OpenGHubApp {
             .map(|u| u.dpi_selected)
             .unwrap_or(0)
             .min(mouse.dpi_levels.len().saturating_sub(1));
-        let range = (caps.max - caps.min) as f32;
-        let frac = |v: u32| (v.saturating_sub(caps.min)) as f32 / range;
+        let frac = |v: u32| dpi_to_frac(v, &caps);
         let drag = self.drag;
 
         // ── the shared track with one marker per level ──
@@ -54,7 +53,7 @@ impl OpenGHubApp {
                     .absolute()
                     .left_0()
                     .right_0()
-                    .top(px(38.))
+                    .top(px(35.))
                     .h(px(4.))
                     .rounded(radius::PILL)
                     .bg(color::surface_3()),
@@ -71,20 +70,20 @@ impl OpenGHubApp {
             .clamp(0.0, 1.0);
             let is_sel = i == selected;
             let is_default = i == mouse.default_index;
-            let tint = if is_sel { color::accent() } else { color::text_secondary() };
+            let value = *value;
             track = track.child(
                 div()
                     .id(ElementId::NamedInteger("dpi-marker-hit".into(), i as u64))
                     .absolute()
                     .left(relative(f))
-                    .ml(px(-14.))
-                    .top(px(4.))
-                    .w(px(28.))
-                    .h(px(46.))
+                    .ml(px(-9.))
+                    .top(px(22.))
+                    .w(px(18.))
+                    .h(px(36.))
                     .flex()
                     .flex_col()
                     .items_center()
-                    .gap(px(4.))
+                    .cursor(CursorStyle::ResizeLeftRight)
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |this, ev: &MouseDownEvent, _, cx| {
@@ -94,25 +93,42 @@ impl OpenGHubApp {
                     )
                     .child(
                         div()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .size(px(20.))
+                            .mt(px(if is_sel { 8. } else { 11. }))
+                            .size(px(if is_sel { 14. } else { 8. }))
                             .rounded(radius::PILL)
-                            .text_size(px(10.))
-                            .font_weight(FontWeight::BOLD)
-                            .when(is_sel, |d| d.bg(color::accent()).text_color(color::on_accent()))
-                            .when(!is_sel, |d| {
-                                d.bg(color::surface_3()).text_color(color::text_secondary())
-                            })
-                            .shadow(glow(color::accent(), if dragging { 1.0 } else if is_sel { 0.5 } else { 0.0 }))
-                            .child((i + 1).to_string()),
+                            .bg(if is_sel { color::accent() } else { color::text_secondary() })
+                            .border_2()
+                            .border_color(color::surface())
+                            .shadow(glow(color::accent(), if dragging { 1.0 } else if is_sel { 0.5 } else { 0.0 })),
                     )
-                    .child(div().w(px(2.)).h(px(14.)).rounded(radius::PILL).bg(tint))
                     .when(is_default, |d| {
-                        d.child(div().size(px(6.)).rounded(radius::PILL).bg(color::accent()))
+                        d.child(div().mt(px(3.)).size(px(4.)).rounded(radius::PILL).bg(color::accent()))
                     }),
             );
+            if is_sel {
+                // Value bubble above the selected level.
+                track = track.child(
+                    div()
+                        .absolute()
+                        .left(relative(f))
+                        .ml(px(-36.))
+                        .top(px(0.))
+                        .w(px(72.))
+                        .flex()
+                        .justify_center()
+                        .child(
+                            div()
+                                .px(space::SM)
+                                .py(px(1.))
+                                .rounded(radius::SM)
+                                .bg(color::accent())
+                                .text_color(color::on_accent())
+                                .text_size(text_size::CAPTION)
+                                .font_weight(FontWeight::BOLD)
+                                .child(format!("{value} DPI")),
+                        ),
+                );
+            }
         }
         let scale = div()
             .flex()
@@ -120,9 +136,9 @@ impl OpenGHubApp {
             .text_size(text_size::CAPTION)
             .text_color(color::text_muted())
             .children(
-                [caps.min, 6400, 12800, 19200, caps.max]
+                [0.0, 0.25, 0.5, 0.75, 1.0]
                     .into_iter()
-                    .map(|v| div().child(v.to_string())),
+                    .map(|f| div().child(frac_to_dpi(f, &caps).to_string())),
             );
 
         // ── level list ──

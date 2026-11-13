@@ -30,16 +30,16 @@ fn kind_icon(kind: NoticeKind) -> IconName {
 
 impl OpenGHubApp {
     pub fn render_top_bar(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let (app_name, profile_name) = self
+        let (app_name, is_custom, profile_name) = self
             .store
             .active_profile()
             .map(|p| {
-                let app = self
+                let (app, custom) = self
                     .store
                     .application(&p.application_id)
-                    .map(|a| t(&a.name))
+                    .map(|a| (t(&a.name), a.is_custom))
                     .unwrap_or_default();
-                (app, t(&p.name))
+                (app, custom, t(&p.name))
             })
             .unwrap_or_default();
         let on_home = self.route == Route::Home;
@@ -110,7 +110,11 @@ impl OpenGHubApp {
                             .size(px(28.))
                             .rounded(radius::MD)
                             .bg(color::accent_soft())
-                            .child(icon(IconName::Gamepad2, px(16.), color::accent())),
+                            .child(icon(
+                                if is_custom { IconName::Gamepad2 } else { IconName::Monitor },
+                                px(16.),
+                                color::accent(),
+                            )),
                     )
                     .child(
                         div()

@@ -687,6 +687,21 @@ pub fn default_config(device: &Device) -> DeviceConfig {
     DeviceConfig { mouse, lighting, camera }
 }
 
+/// Position of a DPI value on a logarithmic track (`0..=1`).
+///
+/// Sensitivity is perceived multiplicatively, and a linear 100–25600 track
+/// crowds every useful value into its first tenth.
+pub fn dpi_to_frac(value: u32, caps: &DpiCaps) -> f32 {
+    let (min, max) = (caps.min.max(1) as f32, caps.max.max(2) as f32);
+    ((value.max(1) as f32 / min).ln() / (max / min).ln()).clamp(0.0, 1.0)
+}
+
+/// Inverse of [`dpi_to_frac`], snapped to the device step.
+pub fn frac_to_dpi(f: f32, caps: &DpiCaps) -> u32 {
+    let (min, max) = (caps.min.max(1) as f32, caps.max.max(2) as f32);
+    snap_dpi(min * (max / min).powf(f.clamp(0.0, 1.0)), caps)
+}
+
 /// Snaps a DPI value to the device grid.
 pub fn snap_dpi(value: f32, caps: &DpiCaps) -> u32 {
     let step = caps.step.max(1) as f32;
@@ -709,6 +724,9 @@ mod tests {
         assert_eq!(snap_dpi(1234.0, &caps), 1250);
         assert_eq!(snap_dpi(10.0, &caps), 100);
         assert_eq!(snap_dpi(99999.0, &caps), 25600);
+        assert!((dpi_to_frac(1600, &caps) - 0.5).abs() < 1e-4);
+        assert_eq!(frac_to_dpi(0.5, &caps), 1600);
+        assert_eq!(frac_to_dpi(dpi_to_frac(2400, &caps), &caps), 2400);
     }
 
     #[test]

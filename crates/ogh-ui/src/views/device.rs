@@ -236,7 +236,7 @@ impl OpenGHubApp {
         let side_cols = if show_labels { 2.0 * LABEL_COL } else { 0.0 };
         let (art_w, art_h) = fit_art(
             device_art_aspect(device.device_type),
-            (stage_w - side_cols - 48.0).max(160.0),
+            (stage_w - side_cols - 96.0).max(160.0),
             stage_h.clamp(200.0, 560.0),
         );
         let col = if show_labels { LABEL_COL } else { 0.0 };
@@ -268,7 +268,16 @@ impl OpenGHubApp {
             .h(px(art_h))
             .flex_none();
 
-        // Live lighting preview under the illustration.
+        art = art.child(
+            img(device_art(device.device_type))
+                .absolute()
+                .left(px(col))
+                .top_0()
+                .w(px(art_w))
+                .h(px(art_h)),
+        );
+
+        // Live lighting preview drawn over the illustration's LED areas.
         let reduce = cx.reduce_motion();
         for (zi, spot) in device.capabilities.lighting_zones.iter().enumerate() {
             let Some(z) = config.lighting.iter().find(|l| l.zone == spot.zone).cloned() else {
@@ -288,7 +297,7 @@ impl OpenGHubApp {
                 .w(px(w))
                 .h(px(h))
                 .rounded(radius::PILL)
-                .bg(base.opacity(0.55))
+                .bg(base.opacity(0.8))
                 .shadow(glow(base, 1.3));
             let animated = matches!(z.effect, Effect::Cycle | Effect::Breathing) && !reduce;
             if animated {
@@ -299,7 +308,7 @@ impl OpenGHubApp {
                         SharedString::from(key),
                         Animation::new(Duration::from_millis(z.period_ms as u64)).repeat(),
                         move |el, phase| match zone_color(&z2, phase) {
-                            Some(c) => el.bg(c.opacity(0.55)).shadow(glow(c, 1.3)),
+                            Some(c) => el.bg(c.opacity(0.8)).shadow(glow(c, 1.3)),
                             None => el,
                         },
                     ),
@@ -308,15 +317,6 @@ impl OpenGHubApp {
                 art = art.child(blob);
             }
         }
-
-        art = art.child(
-            img(device_art(device.device_type))
-                .absolute()
-                .left(px(col))
-                .top_0()
-                .w(px(art_w))
-                .h(px(art_h)),
-        );
 
         if !device.hotspots.is_empty() && matches!(tool, None | Some(Tool::Assignments)) {
             art = self.render_hotspots(device, art, art_w, art_h, col, show_labels, window, cx);

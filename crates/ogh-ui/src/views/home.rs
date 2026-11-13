@@ -138,7 +138,7 @@ impl OpenGHubApp {
         let n = devices.len();
         let viewport = window.viewport_size();
         let width = f32::from(viewport.width);
-        let stage_h = (f32::from(viewport.height) - 220.0).clamp(380.0, 560.0);
+        let stage_h = (f32::from(viewport.height) - 56.0 - 80.0 - 120.0).clamp(360.0, 600.0);
         let offset = spring(
             ElementId::NamedInteger("carousel-offset".into(), seq),
             self.home_focus as f32,
