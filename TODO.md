@@ -21,8 +21,9 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 - ☐ ogh-hid : 0x1300 LedSwControl (LED d'indicateur DPI)
 - ☑ ogh-ui : shell GPUI + gpui-kit (accueil carrousel/grille, page appareil + rail d'outils, panneaux DPI/éclairage/assignations/mémoire/caméra, réglages, toasts 5 s, i18n FR/EN), animations spring — données de démo
 - ◐ ogh-ui phase 2 : Games & Apps, éditeur de macros, polices libres, onglets éclairage
-- ◐ ogh-agent : routeur API, abonnements, moteur de profils, serveur WebSocket (port 9110)
-- ◐ ogh-input : macros (SendInput), bascule auto par processus au premier plan
+- ☑ ogh-agent : 26 chemins API G HUB, abonnements, moteur de profils (verrou > manuel > premier plan > Bureau), hotplug événementiel, WebSocket 9110 — repos : 6,6 Mo RSS, 0 % CPU, 0,03 réveil/s, binaire 4,8 Mo
+- ◐ ogh-agent : boutons physiques → macros (0x8110 MouseButtonSpy), icône de zone de notification
+- ☑ ogh-input : MacroPlayer (simple/répétition/bascule), SendInput / uinput / CGEvent, premier plan événementiel (WinEventHook / X11 / NSWorkspace)
 
 ## Phase 3 — Fonctionnalités (une par une, testées)
 - ◐ Accueil : liste/carrousel des appareils (UI faite, branchement agent à faire)
