@@ -165,13 +165,8 @@ fn probe(t: &DeviceInfo) -> ogh_hid::Result<()> {
         match dev.lighting_zones() {
             Ok(zones) => {
                 for z in zones {
-                    // Diagnostic: try the (read-only) getZoneEffect anyway.
-                    let raw = match color_led::get_zone_effect(dev.channel(), li, z.index) {
-                        Ok((idx, p)) => format!("getZoneEffect -> index {idx} params {p:02X?}"),
-                        Err(e) => format!("getZoneEffect -> {e}"),
-                    };
                     println!(
-                        "  led zone {}: {:?}, effects {}, current {}",
+                        "  led zone {}: {:?}, effects {}",
                         z.index,
                         z.location,
                         z.effects
@@ -179,12 +174,22 @@ fn probe(t: &DeviceInfo) -> ogh_hid::Result<()> {
                             .map(|e| format!("{}={:02X}", effect_label(e.effect_id), e.effect_id))
                             .collect::<Vec<_>>()
                             .join(" "),
-                        match (z.current, z.current_source) {
-                            (Some(e), Some(src)) => format!("{} ({src:?})", fmt_led(e)),
-                            _ => "unknown (host mode, not readable)".into(),
-                        }
                     );
-                    println!("              {raw}");
+                    let current = match (z.current, z.current_source) {
+                        (Some(e), Some(src)) => format!("{} ({src:?})", fmt_led(e)),
+                        _ => "unknown (not readable, host mode)".into(),
+                    };
+                    match z.current_raw {
+                        Some((id, p)) => println!(
+                            "              current {current}, raw id {id:02X} params {p:02X?}{}",
+                            if id == effect_id::FIXED {
+                                format!(" (ramp {})", p[3])
+                            } else {
+                                String::new()
+                            }
+                        ),
+                        None => println!("              current {current}"),
+                    }
                 }
             }
             Err(e) => println!("  leds      : error {e}"),

@@ -54,6 +54,15 @@ pub mod effect_id {
     pub const CUSTOM: u8 = 0x0C;
 }
 
+/// Ramp byte of the Fixed effect (byte 3 of the parameters). Values from
+/// Solaar `LedRampChoice` (`Default=0, Yes=1, No=2`). The real G502 HERO in
+/// G HUB host mode reports `NO` (instant colour change).
+pub mod ramp {
+    pub const DEFAULT: u8 = 0;
+    pub const YES: u8 = 1;
+    pub const NO: u8 = 2;
+}
+
 /// 24-bit colour.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct Rgb {
@@ -140,6 +149,16 @@ impl LedEffect {
         p
     }
 
+    /// Parameters with an explicit ramp byte (only meaningful for `Fixed`;
+    /// other effects are returned unchanged).
+    pub fn with_ramp(&self, ramp: u8) -> [u8; 10] {
+        let mut p = self.params();
+        if matches!(self, Self::Fixed { .. }) {
+            p[3] = ramp;
+        }
+        p
+    }
+
     /// Decodes an effect id + 10 parameter bytes (shorter input is zero-padded).
     pub fn decode(id: u8, params: &[u8]) -> Self {
         let mut p = [0u8; 10];
@@ -149,7 +168,8 @@ impl LedEffect {
         let rgb = Rgb::new(p[0], p[1], p[2]);
         let decoded = match id {
             effect_id::OFF if zero(0..10) => Some(Self::Off),
-            effect_id::FIXED if zero(3..10) => Some(Self::Fixed { color: rgb }),
+            // byte 3 is the ramp (see [`ramp`]); it is not part of `Fixed`.
+            effect_id::FIXED if zero(4..10) => Some(Self::Fixed { color: rgb }),
             effect_id::CYCLE if zero(0..5) && zero(8..10) => Some(Self::Cycle {
                 period_ms: u16::from_be_bytes([p[5], p[6]]),
                 intensity: p[7],
@@ -234,7 +254,9 @@ pub struct LedInfo {
 }
 
 impl LedInfo {
-    /// `getZoneEffect` (fn 14) is available.
+    /// `getZoneEffect` (fn 14) is *advertised*. Note: the real G502 HERO
+    /// (0x8070 v3, ext caps 0) answers fn 14 correctly anyway, so callers
+    /// should simply try it and fall back on error.
     pub fn can_read_effect(&self) -> bool {
         self.ext_caps & 0x01 != 0
     }
@@ -370,8 +392,23 @@ mod tests {
             }
         ));
         assert_eq!(e.to_bytes(), raw);
-        // fixed with a non-zero ramp byte stays raw (lossless)
-        let raw = [1, 9, 9, 9, 2, 0, 0, 0, 0, 0, 0];
+        // fixed with a ramp byte decodes as Fixed (the ramp is not modelled)
+        let raw = [1, 0x2D, 0x7D, 0x99, ramp::NO, 0, 0, 0, 0, 0, 0];
+        assert_eq!(
+            LedEffect::from_bytes(&raw),
+            LedEffect::Fixed {
+                color: Rgb::new(0x2D, 0x7D, 0x99)
+            }
+        );
+        assert_eq!(
+            LedEffect::Fixed {
+                color: Rgb::new(0x2D, 0x7D, 0x99)
+            }
+            .with_ramp(ramp::NO),
+            [0x2D, 0x7D, 0x99, 2, 0, 0, 0, 0, 0, 0]
+        );
+        // anything else non-zero stays raw (lossless)
+        let raw = [1, 9, 9, 9, 2, 1, 0, 0, 0, 0, 0];
         assert_eq!(LedEffect::from_bytes(&raw).to_bytes(), raw);
     }
 

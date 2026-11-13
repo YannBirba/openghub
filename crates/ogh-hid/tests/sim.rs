@@ -233,9 +233,16 @@ fn lighting_zones_host_mode() {
         zones[0].supported_effect_ids(),
         vec![0x00, 0x01, 0x0A, 0x03]
     );
-    // host mode + no getZoneEffect: unknown until we set it
-    assert_eq!(zones[0].current, None);
-    assert_eq!(zones[0].current_source, None);
+    // read back with getZoneEffect, as on the real device (ext caps 0 notwithstanding)
+    let host = LedEffect::Fixed {
+        color: Rgb::new(0x2D, 0x7D, 0x99),
+    };
+    assert_eq!(zones[0].current, Some(host));
+    assert_eq!(zones[0].current_source, Some(EffectSource::Device));
+    assert_eq!(
+        zones[0].current_raw,
+        Some((0x01, [0x2D, 0x7D, 0x99, 0x02, 0, 0, 0, 0, 0, 0]))
+    );
 
     let red = LedEffect::Fixed {
         color: Rgb::new(0xFF, 0, 0),
@@ -243,11 +250,9 @@ fn lighting_zones_host_mode() {
     dev.set_zone_effect(1, &red, true).unwrap();
     let z = h.with(|d| d.zones[1].clone());
     assert_eq!(z.effect_index, 1);
-    assert_eq!(&z.params[..3], &[0xFF, 0, 0]);
+    assert_eq!(&z.params[..4], &[0xFF, 0, 0, 0]);
     assert_eq!(z.persisted.map(|p| p.0), Some(1));
-    let zones = dev.lighting_zones().unwrap();
-    assert_eq!(zones[1].current, Some(red));
-    assert_eq!(zones[1].current_source, Some(EffectSource::SetByHost));
+    assert_eq!(dev.lighting_zones().unwrap()[1].current, Some(red));
 
     // Breathing is effect id 0x0A = index 2, Cycle is 0x03 = index 3 on this device
     let breathe = LedEffect::Breathing {
@@ -258,6 +263,7 @@ fn lighting_zones_host_mode() {
     };
     dev.set_zone_effect(0, &breathe, false).unwrap();
     assert_eq!(h.with(|d| d.zones[0].effect_index), 2);
+    assert_eq!(dev.lighting_zones().unwrap()[0].current, Some(breathe));
     let cycle = LedEffect::Cycle {
         period_ms: 8000,
         intensity: 0,
@@ -265,6 +271,14 @@ fn lighting_zones_host_mode() {
     dev.set_zone_effect(0, &cycle, false).unwrap();
     assert_eq!(h.with(|d| d.zones[0].effect_index), 3);
     assert_eq!(&h.with(|d| d.zones[0].params)[5..8], &[0x1F, 0x40, 0x00]);
+
+    // explicit ramp, like G HUB
+    let p = red.with_ramp(ogh_hid::features::color_led::ramp::NO);
+    dev.set_zone_effect_raw(0, 0x01, &p, false).unwrap();
+    assert_eq!(
+        dev.lighting_zones().unwrap()[0].current_raw,
+        Some((0x01, p))
+    );
 
     let ripple = LedEffect::Raw {
         effect_id: 0x0B,
@@ -278,29 +292,35 @@ fn lighting_zones_host_mode() {
 }
 
 #[test]
-fn lighting_zones_onboard_mode_and_readable_device() {
-    let (mut dev, h) = open();
+fn lighting_fallbacks_when_not_readable() {
+    let t = SimTransport::g502_hero();
+    let h = t.handle();
+    h.with(|d| d.zone_effect_readable = false);
+    let mut dev = Device::from_transport(Box::new(t), &sim::sim_device_info()).unwrap();
+    // host mode, unreadable, nothing set yet
+    let z = dev.lighting_zones().unwrap();
+    assert_eq!((z[0].current, z[0].current_source), (None, None));
+    // set by this host
+    let red = LedEffect::Fixed {
+        color: Rgb::new(0xFF, 0, 0),
+    };
+    dev.set_zone_effect(1, &red, false).unwrap();
+    let z = dev.lighting_zones().unwrap();
+    assert_eq!(z[1].current, Some(red));
+    assert_eq!(z[1].current_source, Some(EffectSource::SetByHost));
+    // onboard mode: LEDs of the active profile
     dev.set_onboard_mode(OnboardMode::Onboard).unwrap();
-    let zones = dev.lighting_zones().unwrap();
-    assert_eq!(zones[0].current, Some(CYAN));
-    assert_eq!(zones[0].current_source, Some(EffectSource::OnboardProfile));
+    let z = dev.lighting_zones().unwrap();
+    assert_eq!(z[0].current, Some(CYAN));
+    assert_eq!(z[0].current_source, Some(EffectSource::OnboardProfile));
     dev.set_current_profile(3).unwrap();
     assert_eq!(
-        dev.lighting_zones().unwrap()[1].current,
+        dev.lighting_zones().unwrap()[0].current,
         Some(LedEffect::Cycle {
             period_ms: 8000,
             intensity: 0
         })
     );
-
-    // A firmware advertising getZoneEffect (ext caps bit 0) is read directly.
-    let t = SimTransport::g502_hero();
-    t.handle().with(|d| d.led_ext_caps = 1);
-    let mut dev = Device::from_transport(Box::new(t), &sim::sim_device_info()).unwrap();
-    let z = dev.lighting_zones().unwrap();
-    assert_eq!(z[0].current, Some(CYAN));
-    assert_eq!(z[0].current_source, Some(EffectSource::Device));
-    drop(h);
 }
 
 #[test]
@@ -425,24 +445,22 @@ fn rom_fallback_for_corrupted_slot() {
 fn macros_are_decoded() {
     let (mut dev, _) = open();
     let m = dev.read_macro(6, 0).unwrap();
+    assert_eq!(m.len(), 8);
     assert_eq!(
-        m,
-        vec![
-            MacroItem::KeyDown {
-                modifiers: 1,
-                key: 6
-            },
-            MacroItem::Delay(30),
-            MacroItem::KeyUp {
-                modifiers: 1,
-                key: 6
-            },
-            MacroItem::End
-        ]
+        m[0],
+        MacroItem::KeyDown {
+            modifiers: 0x01,
+            key: 0xE0
+        }
+    );
+    // the descriptions printed by the probe on the real device
+    assert_eq!(
+        onboard::macros::describe(&m),
+        "↓LCtrl 50 ms ↓F5 50 ms ↑F5 50 ms ↑LCtrl"
     );
     assert_eq!(
         onboard::macros::describe(&dev.read_macro(6, 0x42).unwrap()),
-        "↓Left Click 20 ms ↑Left Click 20 ms ↓Left Click 20 ms ↑Left Click"
+        "↓2 ↑2 155 ms ↓1 ↑1"
     );
 }
 

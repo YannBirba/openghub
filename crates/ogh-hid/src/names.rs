@@ -82,9 +82,17 @@ pub fn key_name(usage: u8) -> String {
     s.to_string()
 }
 
-/// `Ctrl+Shift+A` style name of a key with modifiers.
+/// `Ctrl+Shift+A` style name of a key with modifiers. When the key itself is
+/// a modifier (usages 0xE0..=0xE7), its own bit is not repeated: G HUB
+/// records a Ctrl press in a macro as key 0xE0 *with* modifier bit 0x01
+/// (observed on the real G502 HERO), which reads as just `LCtrl`.
 pub fn key_combo(modifiers: u8, usage: u8) -> String {
-    let mut parts: Vec<String> = modifier_names(modifiers)
+    let own = if (0xE0..=0xE7).contains(&usage) {
+        1u8 << (usage - 0xE0)
+    } else {
+        0
+    };
+    let mut parts: Vec<String> = modifier_names(modifiers & !own)
         .into_iter()
         .map(String::from)
         .collect();
@@ -149,6 +157,8 @@ mod tests {
         assert_eq!(key_combo(0x00, 0x0F), "L");
         assert_eq!(key_combo(0x00, 0x27), "0");
         assert_eq!(key_combo(0x06, 0x00), "Shift+Alt");
+        assert_eq!(key_combo(0x01, 0xE0), "LCtrl");
+        assert_eq!(key_combo(0x03, 0xE0), "Shift+LCtrl");
         assert_eq!(key_name(0x69), "F14");
         assert_eq!(key_name(0x59), "Num1");
         assert_eq!(consumer_name(0xE9), "Volume Up");

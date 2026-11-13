@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use crate::error::{Error, Result};
+use crate::error::{Error, Hidpp20ErrorCode, Result};
 use crate::features::color_led::{self, EffectInfo, LedEffect, LedInfo, ZoneLocation};
 use crate::features::device_name::{self, DeviceKind};
 use crate::features::dpi::{self, DpiList};
@@ -68,9 +68,10 @@ pub enum EffectSource {
 
 /// A LED zone with its capabilities and (when known) current effect.
 ///
-/// On the real G502 HERO (0x8070 v3) `getZoneEffect` is not usable, so in
-/// host mode the current effect is only known once set by the host — the
-/// same situation G HUB is in, which keeps the effect in its own settings.
+/// The current effect is read with `getZoneEffect` whenever the device
+/// answers it — the real G502 HERO (0x8070 v3) does, although its ext caps do
+/// not advertise it. Otherwise the last effect set by this host, then the
+/// active onboard profile's LED, are used.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct LightingZone {
     pub index: u8,
@@ -78,6 +79,9 @@ pub struct LightingZone {
     pub effects: Vec<EffectInfo>,
     pub current: Option<LedEffect>,
     pub current_source: Option<EffectSource>,
+    /// Raw `(effect id, params)` when read from the device (keeps e.g. the
+    /// Fixed ramp byte, which [`LedEffect`] does not model).
+    pub current_raw: Option<(u8, [u8; 10])>,
 }
 
 impl LightingZone {
@@ -97,6 +101,8 @@ pub struct Device {
     index: BTreeMap<u16, u8>,
     led: Option<LedTables>,
     led_cache: BTreeMap<u8, LedEffect>,
+    /// `Some(false)` once `getZoneEffect` failed with an unsupported error.
+    zone_effect_readable: Option<bool>,
 }
 
 impl Device {
@@ -203,6 +209,7 @@ impl Device {
             index,
             led: None,
             led_cache: BTreeMap::new(),
+            zone_effect_readable: None,
         })
     }
 
@@ -310,15 +317,28 @@ impl Device {
         let mut out = Vec::with_capacity(zones.len());
         for (zi, effects) in zones {
             let mut current = None;
-            if info.can_read_effect() {
+            let mut current_raw = None;
+            if self.zone_effect_readable != Some(false) {
                 match color_led::get_zone_effect(&mut self.ch, i, zi.index) {
                     Ok((eidx, params)) => {
-                        current = effects
+                        self.zone_effect_readable = Some(true);
+                        if let Some(id) = effects
                             .get(usize::from(eidx))
                             .and_then(|e| u8::try_from(e.effect_id).ok())
-                            .map(|id| (LedEffect::decode(id, &params), EffectSource::Device));
+                        {
+                            current_raw = Some((id, params));
+                            current = Some((LedEffect::decode(id, &params), EffectSource::Device));
+                        }
                     }
-                    Err(e) => tracing::debug!("getZoneEffect({}) failed: {e}", zi.index),
+                    Err(Error::Hidpp20 {
+                        code: Hidpp20ErrorCode::InvalidFunctionId | Hidpp20ErrorCode::Unsupported,
+                        ..
+                    }) => self.zone_effect_readable = Some(false),
+                    Err(e) => tracing::debug!(
+                        "getZoneEffect({}) failed (advertised: {}): {e}",
+                        zi.index,
+                        info.can_read_effect()
+                    ),
                 }
             }
             if current.is_none() {
@@ -346,6 +366,7 @@ impl Device {
                 effects,
                 current: current.map(|c| c.0),
                 current_source: current.map(|c| c.1),
+                current_raw,
             });
         }
         Ok(out)
@@ -391,6 +412,33 @@ impl Device {
             })?;
         color_led::set_zone_effect(&mut self.ch, i, zone, eidx, &effect.params(), persist)?;
         self.led_cache.insert(zone, *effect);
+        Ok(())
+    }
+
+    /// Low-level variant: effect *id* + raw parameters (e.g. a Fixed colour
+    /// with an explicit [`color_led::ramp`] byte, as G HUB sends).
+    pub fn set_zone_effect_raw(
+        &mut self,
+        zone: u8,
+        effect_id: u8,
+        params: &[u8; 10],
+        persist: bool,
+    ) -> Result<()> {
+        let i = self.require(ids::COLOR_LED_EFFECTS)?;
+        let (_, zones) = self.led_tables()?;
+        let eidx = zones
+            .iter()
+            .find(|(z, _)| z.index == zone)
+            .and_then(|(_, effects)| effects.iter().find(|e| e.effect_id == u16::from(effect_id)))
+            .map(|e| e.index)
+            .ok_or_else(|| {
+                Error::InvalidArgument(format!(
+                    "effect 0x{effect_id:02X} not supported by zone {zone}"
+                ))
+            })?;
+        color_led::set_zone_effect(&mut self.ch, i, zone, eidx, params, persist)?;
+        self.led_cache
+            .insert(zone, LedEffect::decode(effect_id, params));
         Ok(())
     }
 

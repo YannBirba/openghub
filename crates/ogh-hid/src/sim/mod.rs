@@ -13,10 +13,11 @@
 //! report rates, zone effect ids `[00, 01, 0A, 03]`, onboard memory geometry
 //! (model 1, profile format 2, macro format 1, 5 + 5 ROM profiles, 11 buttons,
 //! 16 × 256-byte sectors), host mode, and the decoded contents of user slots
-//! 1–5. Still *invented*: bytes the probe does not print (G-Shift layer,
-//! alternate LEDs, timeouts, profile colour), the ROM profiles, the macro
-//! bytes in sector 6, and whether `getZoneEffect` is supported (modelled as
-//! unsupported, matching the probe's "current ?").
+//! 1–5, the two macros of sector 6, and the host-mode zone effect (Fixed
+//! #2D7D99, ramp "no") returned by `getZoneEffect` — which the device answers
+//! although its 0x8070 ext caps are 0. Still *invented*: bytes the probe does
+//! not print (G-Shift layer, alternate LEDs, timeouts, profile colour, macro
+//! padding) and the ROM profiles.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
@@ -91,7 +92,10 @@ pub struct SimDevice {
     pub dpi_list: DpiList,
     pub report_period_ms: u8,
     pub report_bitmap: u8,
+    pub led_nv_caps: u16,
     pub led_ext_caps: u16,
+    /// Whether `getZoneEffect` (0x8070 fn 14) answers.
+    pub zone_effect_readable: bool,
     pub zones: Vec<SimZone>,
     pub onboard: OnboardDescription,
     pub onboard_mode: u8,
@@ -167,32 +171,35 @@ fn observed_profile(
     p
 }
 
-/// Invented macro sector: macros at offsets 0x00 and 0x42 (the offsets the
-/// real profiles reference).
+/// Macro sector 6: the two macros decoded from the real device (offsets 0x00
+/// and 0x42). Item bytes are re-encoded from the decoded items; the padding
+/// between and after them is invented.
 fn macro_sector(size: usize) -> Vec<u8> {
     use crate::features::onboard::macros::MacroItem as M;
     let enc = |items: &[M]| items.iter().flat_map(M::encode).collect::<Vec<u8>>();
+    let key = |modifiers, key| (modifiers, key);
+    let (ctrl, f5, two, one) = (key(0x01, 0xE0), key(0x00, 0x3E), key(0, 0x1F), key(0, 0x1E));
+    let down = |(modifiers, key): (u8, u8)| M::KeyDown { modifiers, key };
+    let up = |(modifiers, key): (u8, u8)| M::KeyUp { modifiers, key };
     let mut d = vec![0xFF; size];
+    // "↓LCtrl 50 ms ↓F5 50 ms ↑F5 50 ms ↑LCtrl"
     let a = enc(&[
-        M::KeyDown {
-            modifiers: 0x01,
-            key: 0x06,
-        },
-        M::Delay(30),
-        M::KeyUp {
-            modifiers: 0x01,
-            key: 0x06,
-        },
+        down(ctrl),
+        M::Delay(50),
+        down(f5),
+        M::Delay(50),
+        up(f5),
+        M::Delay(50),
+        up(ctrl),
         M::End,
     ]);
+    // "↓2 ↑2 155 ms ↓1 ↑1"
     let b = enc(&[
-        M::ButtonsDown(0x0001),
-        M::Delay(20),
-        M::ButtonsUp(0x0001),
-        M::Delay(20),
-        M::ButtonsDown(0x0001),
-        M::Delay(20),
-        M::ButtonsUp(0x0001),
+        down(two),
+        up(two),
+        M::Delay(155),
+        down(one),
+        up(one),
         M::End,
     ]);
     d[..a.len()].copy_from_slice(&a);
@@ -332,6 +339,10 @@ impl SimDevice {
                 memory.insert(ROM_BASE + n, rom);
             }
         }
+        let host_fixed = LedEffect::Fixed {
+            color: Rgb::new(0x2D, 0x7D, 0x99),
+        }
+        .with_ramp(crate::features::color_led::ramp::NO);
         let zone = |location| SimZone {
             location,
             effects: vec![
@@ -341,7 +352,8 @@ impl SimDevice {
                 u16::from(effect_id::CYCLE),
             ],
             effect_index: 1,
-            params: cyan.params(),
+            // Host-mode colour set by G HUB, read back from the real device.
+            params: host_fixed,
             persisted: None,
         };
         const HE: u8 = 0x60; // hidden + engineering
@@ -382,7 +394,9 @@ impl SimDevice {
             },
             report_period_ms: 1,
             report_bitmap: 0x8B,
+            led_nv_caps: 0x0003,
             led_ext_caps: 0x0000,
+            zone_effect_readable: true,
             zones: vec![zone(1), zone(2)],
             onboard,
             onboard_mode: 2,
@@ -425,6 +439,9 @@ impl SimDevice {
         }
         self.current_dpi_index = u8::try_from(idx).unwrap_or(0);
         self.report_period_ms = p.report_rate_ms.max(1);
+        if self.onboard_mode != 1 {
+            return; // host mode: LEDs are driven by the host (0x8070)
+        }
         for (zone, led) in self.zones.iter_mut().zip(p.leds.iter()) {
             let id = u16::from(led.effect_id());
             if let Some(i) = zone.effects.iter().position(|e| *e == id) {
@@ -650,7 +667,8 @@ impl SimDevice {
         match f {
             0 => {
                 let [eh, el] = self.led_ext_caps.to_be_bytes();
-                Ok(vec![zone_count, 0x00, 0x00, eh, el])
+                let [nh, nl] = self.led_nv_caps.to_be_bytes();
+                Ok(vec![zone_count, nh, nl, eh, el])
             }
             1 => {
                 let z = self
@@ -702,8 +720,8 @@ impl SimDevice {
                 Ok(vec![p[0]])
             }
             14 => {
-                if self.led_ext_caps & 1 == 0 {
-                    // Modelled after the real G502 HERO (0x8070 v3): no getZoneEffect.
+                // The real G502 HERO answers fn 14 although ext caps bit 0 is clear.
+                if !self.zone_effect_readable {
                     return Err(Hidpp20ErrorCode::InvalidFunctionId);
                 }
                 let z = self

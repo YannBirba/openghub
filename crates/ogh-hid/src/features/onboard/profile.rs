@@ -240,6 +240,10 @@ pub struct OnboardProfile {
     /// Original name bytes, reused when `name` is unchanged (lossless writes).
     #[serde(skip)]
     name_raw: Vec<u8>,
+    /// Original LED bytes (208..252), reused for unchanged effects so that
+    /// unmodelled bytes such as the Fixed ramp survive a rewrite.
+    #[serde(skip)]
+    leds_raw: Vec<u8>,
 }
 
 impl PartialEq for OnboardProfile {
@@ -360,6 +364,7 @@ impl OnboardProfile {
             alt_leds: [led(d, OFF_ALT_LEDS), led(d, OFF_ALT_LEDS + 11)],
             tail: d[KNOWN_LEN..d.len() - 2].to_vec(),
             name_raw,
+            leds_raw: d[OFF_LEDS..KNOWN_LEN].to_vec(),
         })
     }
 
@@ -403,11 +408,14 @@ impl OnboardProfile {
             encode_name(&self.name)
         };
         d[OFF_NAME..OFF_NAME + NAME_LEN].copy_from_slice(&name);
-        for (i, e) in self.leds.iter().enumerate() {
-            d[OFF_LEDS + 11 * i..OFF_LEDS + 11 * i + 11].copy_from_slice(&e.to_bytes());
-        }
-        for (i, e) in self.alt_leds.iter().enumerate() {
-            d[OFF_ALT_LEDS + 11 * i..OFF_ALT_LEDS + 11 * i + 11].copy_from_slice(&e.to_bytes());
+        for (slot, e) in self.leds.iter().chain(self.alt_leds.iter()).enumerate() {
+            let off = OFF_LEDS + 11 * slot;
+            let raw = self
+                .leds_raw
+                .get(11 * slot..11 * slot + 11)
+                .and_then(|r| <[u8; 11]>::try_from(r).ok())
+                .filter(|r| LedEffect::from_bytes(r) == *e);
+            d[off..off + 11].copy_from_slice(&raw.unwrap_or_else(|| e.to_bytes()));
         }
         let tail_room = sector_size - 2 - KNOWN_LEN;
         let n = self.tail.len().min(tail_room);
@@ -442,6 +450,7 @@ impl OnboardProfile {
             alt_leds: [LedEffect::Off; LED_SLOTS],
             tail: Vec::new(),
             name_raw: Vec::new(),
+            leds_raw: Vec::new(),
         }
     }
 }
@@ -517,6 +526,18 @@ mod tests {
         s[5] ^= 0x40;
         assert!(matches!(OnboardProfile::parse(&s), Err(Error::Crc { .. })));
         assert!(OnboardProfile::parse_unchecked(&s).is_ok());
+    }
+
+    #[test]
+    fn unchanged_led_ramp_preserved() {
+        let mut s = OnboardProfile::blank().to_sector(256).unwrap();
+        s[208..212].copy_from_slice(&[0x01, 0x2D, 0x7D, 0x99]);
+        s[212] = 0x02; // ramp NO
+        crc::seal_sector(&mut s);
+        let mut p = OnboardProfile::parse(&s).unwrap();
+        assert_eq!(p.to_sector(256).unwrap(), s);
+        p.leds[0] = LedEffect::Off;
+        assert_eq!(p.to_sector(256).unwrap()[208..219], [0; 11]);
     }
 
     #[test]
