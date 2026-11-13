@@ -2,11 +2,16 @@
 //!
 //! ```text
 //! ogh-agent [--port N] [--db PATH | --memory] [--sim] [--no-hardware]
-//!           [--import-ghub PATH] [--no-foreground] [--no-ws]
+//!           [--import-ghub PATH | --no-ghub-import] [--no-foreground] [--no-ws]
 //!           [--no-button-remap] [--no-tray]
 //! ```
 //! The port can also be set with `OGH_AGENT_PORT`; the log level with
 //! `OGH_LOG` (`error`, `warn`, `info`, `debug`, `trace`).
+//!
+//! On the first run (new settings file) G HUB's `settings.db` is imported
+//! when found (`OGH_GHUB_SETTINGS` overrides its location); it is read
+//! through a private copy and never modified. `--no-ghub-import` disables
+//! this.
 //!
 //! The agent stops on Ctrl-C or with the tray's *Quit agent*. On macOS the
 //! tray (`NSStatusItem`) needs the main thread: the AppKit loop runs there
@@ -21,7 +26,7 @@ use ogh_agent::{Agent, AgentConfig, AgentHandle, ForegroundConfig, StoreLocation
 use tracing::level_filters::LevelFilter;
 
 const USAGE: &str = "usage: ogh-agent [--port N] [--db PATH | --memory] [--sim] [--no-hardware]
-                 [--import-ghub PATH] [--no-foreground] [--no-ws]
+                 [--import-ghub PATH | --no-ghub-import] [--no-foreground] [--no-ws]
                  [--no-button-remap] [--no-tray]";
 
 /// Command line: agent configuration and process options.
@@ -48,6 +53,7 @@ fn parse_args() -> Result<Options, String> {
             "--sim" => cfg.simulate_g502 = true,
             "--no-hardware" => cfg.scan_hardware = false,
             "--import-ghub" => cfg.import_ghub = Some(PathBuf::from(value("--import-ghub")?)),
+            "--no-ghub-import" => cfg.auto_import_ghub = false,
             "--no-foreground" => cfg.foreground = ForegroundConfig::Disabled,
             "--no-ws" => cfg.listen = None,
             "--no-button-remap" => cfg.remap_buttons = false,

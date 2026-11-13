@@ -40,6 +40,7 @@ mod db;
 pub mod devices;
 mod engine;
 mod error;
+pub mod ghub_import;
 mod hotplug;
 pub mod keys;
 #[cfg(feature = "tray")]

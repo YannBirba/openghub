@@ -164,18 +164,29 @@ fn open_store(config: &AgentConfig) -> Result<Store, AgentError> {
             s
         }
     };
+    let empty = store.list_applications()?.is_empty();
     if let Some(path) = &config.import_ghub {
-        if store.list_applications()?.is_empty() {
+        if empty {
             import(&mut store, path)?;
         } else {
             tracing::warn!("store not empty: G HUB settings not imported");
+        }
+    } else if empty && config.auto_import_ghub && matches!(config.store, StoreLocation::File(_)) {
+        match crate::ghub_import::default_settings_path().filter(|p| p.is_file()) {
+            Some(path) => {
+                if let Err(e) = import(&mut store, &path) {
+                    tracing::warn!("cannot import G HUB settings from {}: {e}", path.display());
+                }
+            }
+            None => tracing::info!("first run: no G HUB settings found to import"),
         }
     }
     Ok(store)
 }
 
+/// Imports G HUB's settings through a private copy (the file is only read).
 fn import(store: &mut Store, path: &Path) -> Result<(), AgentError> {
-    let report = store.import_ghub_settings_db(path)?;
+    let report = crate::ghub_import::import_copy(store, path)?;
     tracing::info!(?report, "imported G HUB settings from {}", path.display());
     Ok(())
 }

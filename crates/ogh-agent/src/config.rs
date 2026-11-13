@@ -65,6 +65,10 @@ pub struct AgentConfig {
     pub store: StoreLocation,
     /// G HUB `settings.db` imported when the store is empty.
     pub import_ghub: Option<PathBuf>,
+    /// When the settings file is new (empty store), import G HUB's own
+    /// `settings.db` if one is found (see [`crate::ghub_import`]). Ignored
+    /// for in-memory stores and when `import_ghub` is set.
+    pub auto_import_ghub: bool,
     /// Attach a simulated G502 HERO (`sim:g502-hero`) at start-up.
     pub simulate_g502: bool,
     /// Discover real HID++ devices (and watch hotplug).
@@ -87,6 +91,7 @@ impl Default for AgentConfig {
         Self {
             store: StoreLocation::default_file().unwrap_or(StoreLocation::Memory),
             import_ghub: None,
+            auto_import_ghub: true,
             simulate_g502: false,
             scan_hardware: true,
             listen: Some(SocketAddr::new(
@@ -107,6 +112,7 @@ impl AgentConfig {
         Self {
             store: StoreLocation::Memory,
             import_ghub: None,
+            auto_import_ghub: false,
             simulate_g502: true,
             scan_hardware: false,
             listen: None,
