@@ -35,7 +35,6 @@ pub const LANGUAGES: &[(&str, &str)] = &[
 /// Strings that G HUB has no key for (Open G HUB specific UI).
 /// Each entry: key, en-US, fr-FR.
 const EXTRAS: &[(&str, &str, &str)] = &[
-    ("OGH_HOME_LAYOUT_GRID", "Grid", "Grille"),
     ("OGH_HOME_LAYOUT_CAROUSEL", "Carousel", "Carrousel"),
     ("OGH_EFFECT_OFF", "Off", "Désactivé"),
     ("OGH_ONBOARD_MEMORY", "On-board memory", "Mémoire intégrée"),
@@ -64,8 +63,6 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_ONBOARD_SLOT", "Profile {N}", "Profil {N}"),
     ("OGH_DPI_RANGE", "{MIN}–{MAX} DPI, step {STEP}", "{MIN}–{MAX} PPP, pas de {STEP}"),
     ("OGH_MINUTES", "{N} min", "{N} min"),
-    ("OGH_GENERAL", "General", "Général"),
-    ("OGH_APPLICATION", "Application", "Application"),
 ];
 
 type Table = HashMap<String, String>;
@@ -145,8 +142,18 @@ pub fn set_language(code: &str) {
     }
 }
 
-/// Translates `key`.
+/// Translates `key`, injecting `{BRAND}` like G HUB's `STRING()` helper.
+/// Open G HUB has no vendor brand, so the placeholder collapses away.
 pub fn t(key: &str) -> SharedString {
+    let raw = lookup(key);
+    if raw.contains("{BRAND}") {
+        let text = raw.replace("{BRAND}", "");
+        return text.split_whitespace().collect::<Vec<_>>().join(" ").into();
+    }
+    raw
+}
+
+fn lookup(key: &str) -> SharedString {
     let Ok(cat) = CATALOG.read() else {
         return SharedString::from(key.to_string());
     };
@@ -185,5 +192,6 @@ mod tests {
         assert_eq!(t("SOME_UNKNOWN_KEY_FOR_TEST").as_ref(), "SOME_UNKNOWN_KEY_FOR_TEST");
         assert_eq!(t_args("OGH_DPI_LEVEL", &[("N", "3")]).as_ref(), "Level 3");
         assert_eq!(t("PROFILE_NAME_DEFAULT").as_ref(), "Default");
+        assert_eq!(t("NO_DEVICES_DETECTED").as_ref(), "Connect Your Gear");
     }
 }

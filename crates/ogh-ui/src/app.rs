@@ -26,7 +26,6 @@ pub enum Route {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SettingsTab {
     General,
-    Notifications,
     About,
 }
 
@@ -274,14 +273,20 @@ impl OpenGHubApp {
             return vec![];
         };
         let caps = &d.capabilities;
+        // Order follows G HUB's menu builder: a mouse leads with DPI, then
+        // assignments and lighting; other devices list DPI last.
         let mut tools = Vec::new();
+        let dpi_first = d.device_type == crate::mock::DeviceType::Mouse;
+        if dpi_first && caps.dpi.is_some() {
+            tools.push(Tool::Sensitivity);
+        }
         if caps.assignments {
             tools.push(Tool::Assignments);
         }
         if !caps.lighting_zones.is_empty() {
             tools.push(Tool::Lighting);
         }
-        if caps.dpi.is_some() {
+        if !dpi_first && caps.dpi.is_some() {
             tools.push(Tool::Sensitivity);
         }
         if caps.webcam {

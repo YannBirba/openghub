@@ -96,9 +96,27 @@ impl OpenGHubApp {
                     )),
             );
 
-        let body = match layout {
-            HomeLayout::Carousel => self.render_carousel(seq, window, cx),
-            HomeLayout::Grid => self.render_grid(seq, window, cx),
+        let body = if count == 0 {
+            div()
+                .flex_1()
+                .flex()
+                .flex_col()
+                .items_center()
+                .justify_center()
+                .gap(space::LG)
+                .child(icon(IconName::Usb, px(48.), color::text_muted()))
+                .child(
+                    div()
+                        .text_size(text_size::TITLE)
+                        .text_color(color::text_secondary())
+                        .child(t("NO_DEVICES_DETECTED")),
+                )
+                .into_any_element()
+        } else {
+            match layout {
+                HomeLayout::Carousel => self.render_carousel(seq, window, cx),
+                HomeLayout::Grid => self.render_grid(seq, window, cx),
+            }
         };
 
         div()

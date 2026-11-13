@@ -15,7 +15,6 @@ use crate::widgets::{Segment, caption, icon, section, segmented, toggle_row};
 fn tab_icon(tab: SettingsTab) -> IconName {
     match tab {
         SettingsTab::General => IconName::SlidersHorizontal,
-        SettingsTab::Notifications => IconName::BellRing,
         SettingsTab::About => IconName::Info,
     }
 }
@@ -23,7 +22,6 @@ fn tab_icon(tab: SettingsTab) -> IconName {
 fn tab_label(tab: SettingsTab) -> SharedString {
     match tab {
         SettingsTab::General => t("SETTINGS_GENERAL_TAB"),
-        SettingsTab::Notifications => t("SETTINGS_NOTIFICATIONS_HEADER"),
         SettingsTab::About => t("SETTINGS_ABOUT_TAB"),
     }
 }
@@ -57,7 +55,7 @@ impl OpenGHubApp {
                     .child(t("SETTINGS")),
             )
             .children(
-                [SettingsTab::General, SettingsTab::Notifications, SettingsTab::About]
+                [SettingsTab::General, SettingsTab::About]
                     .into_iter()
                     .enumerate()
                     .map(|(i, tab)| {
@@ -95,7 +93,6 @@ impl OpenGHubApp {
         .progress;
         let content = match current {
             SettingsTab::General => self.settings_general(cx),
-            SettingsTab::Notifications => self.settings_notifications(cx),
             SettingsTab::About => self.settings_about(),
         };
 
@@ -157,7 +154,7 @@ impl OpenGHubApp {
                 })),
             },
             Segment {
-                label: t("OGH_HOME_LAYOUT_GRID"),
+                label: t("HOME_CARD_VIEW"),
                 selected: config.home_layout == HomeLayout::Grid,
                 on_click: Box::new(cx.listener(|this, _, _, cx| {
                     this.store.configuration.home_layout = HomeLayout::Grid;
@@ -165,39 +162,42 @@ impl OpenGHubApp {
                 })),
             },
         ];
+        // Section order follows G HUB: general settings, notifications,
+        // language; Open G HUB adds animations and the home layout.
         div()
             .flex()
             .flex_col()
             .gap(space::LG)
             .child(
-                card().child(caption(t("APPLICATION_SETTINGS_AUTOSTART_HEADER"))).child(toggle_row(
-                    "autolaunch",
-                    t("APPLICATION_SETTINGS_AUTOSTART_TOGGLE"),
-                    None,
-                    config.autolaunch,
-                    cx.listener(|this, checked: &bool, _, cx| {
-                        this.store.configuration.autolaunch = *checked;
-                        cx.notify();
-                    }),
-                )),
+                card()
+                    .child(caption(t("SETTINGS_GENERAL_SETTINGS_HEADER")))
+                    .child(toggle_row(
+                        "autolaunch",
+                        t("APPLICATION_SETTINGS_AUTOSTART_TOGGLE"),
+                        None,
+                        config.autolaunch,
+                        cx.listener(|this, checked: &bool, _, cx| {
+                            this.store.configuration.autolaunch = *checked;
+                            cx.notify();
+                        }),
+                    ))
+                    .child(toggle_row(
+                        "animations",
+                        t("OGH_ANIMATIONS_TOGGLE"),
+                        Some(t("OGH_ANIMATIONS_DESCRIPTION")),
+                        config.animations_enabled,
+                        cx.listener(|this, checked: &bool, _, cx| this.set_animations(*checked, cx)),
+                    )),
             )
+            .child(self.settings_notifications(cx))
             .child(card().child(section(t("SETTINGS_LANGUAGE_HEADER")).child(languages)))
-            .child(
-                card().child(caption(t("OGH_ANIMATIONS_HEADER"))).child(toggle_row(
-                    "animations",
-                    t("OGH_ANIMATIONS_TOGGLE"),
-                    Some(t("OGH_ANIMATIONS_DESCRIPTION")),
-                    config.animations_enabled,
-                    cx.listener(|this, checked: &bool, _, cx| this.set_animations(*checked, cx)),
-                )),
-            )
             .child(card().child(section(t("NEW_NAVIGATON_HOME")).child(segmented("home-layout", layout_segments))))
     }
 
     fn settings_notifications(&mut self, cx: &mut Context<Self>) -> Div {
         let config = self.store.configuration.clone();
         card()
-            .child(caption(t("APPLICATION_SETTINGS_NOTIFICATIONS_HEADER")))
+            .child(caption(t("SETTINGS_NOTIFICATIONS_HEADER")))
             .child(toggle_row(
                 "notif-system",
                 t("SETTINGS_SYSTEM_NOTIFICATIONS"),
