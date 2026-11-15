@@ -217,11 +217,11 @@ async fn onboard_mode_restores_native_buttons() {
         json!({"onboardMode": true}),
     )
     .await;
-    until("identity", || {
+    until("identity and spy stopped", || {
         mapping(&a)[..11] == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+            && !a.sim_handle(DEV).unwrap().lock().spy_active
     })
     .await;
-    assert!(!a.sim_handle(DEV).unwrap().lock().spy_active);
     set(
         &a,
         &format!("/onboard_profiles/{DEV}/onboard_mode"),
