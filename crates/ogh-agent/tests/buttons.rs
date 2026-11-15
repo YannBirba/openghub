@@ -104,6 +104,54 @@ async fn keystroke_assignment_is_typed() {
     a.shutdown().await;
 }
 
+/// A `MACRO_PLAYBACK` card as the UI stores it (Ctrl+C, no repeat): pressing
+/// the bound button plays its simple sequence through the input backend.
+#[tokio::test]
+async fn macro_card_plays_its_sequence_on_press() {
+    let (a, rec) = agent().await;
+    let card = json!({
+        "id": "macro-copy-1",
+        "name": "Copier",
+        "attribute": "MACRO_PLAYBACK",
+        "macro": {
+            "type": "SEQUENCE",
+            "id": "macro-copy-1",
+            "name": "Copier",
+            "actionName": "Copier",
+            "onboardable": true,
+            "sequence": {
+                "simpleSequence": {
+                    "interruptible": false,
+                    "components": [
+                        {"keyboard": {"hidUsage": "224", "isDown": true, "displayName": "Ctrl"}, "type": "INVALID", "name": ""},
+                        {"keyboard": {"hidUsage": "6", "isDown": true, "displayName": "c"}, "type": "INVALID", "name": ""},
+                        {"keyboard": {"hidUsage": "6", "isDown": false, "displayName": "c"}, "type": "INVALID", "name": ""},
+                        {"keyboard": {"hidUsage": "224", "isDown": false, "displayName": "Ctrl"}, "type": "INVALID", "name": ""}
+                    ]
+                },
+                "useSimpleActions": true,
+                "useDefaultDelay": false
+            }
+        }
+    });
+    set(&a, "/card", card).await;
+    assign(&a, "g502hero_g4_m1", "macro-copy-1").await;
+    let sim = a.sim_handle(DEV).unwrap();
+    sim.press_button(3);
+    until("macro played", || rec.events().len() == 4).await;
+    assert_eq!(
+        rec.events(),
+        [
+            InputEvent::key(0xE0, true),
+            InputEvent::key(0x06, true),
+            InputEvent::key(0x06, false),
+            InputEvent::key(0xE0, false),
+        ]
+    );
+    sim.release_button(3);
+    a.shutdown().await;
+}
+
 #[tokio::test]
 async fn dpi_buttons_drive_the_sensor() {
     let (a, _) = agent().await;
