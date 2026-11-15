@@ -57,7 +57,7 @@ struct OfficialStage {
     views: usize,
 }
 
-fn official_zone(name: &str) -> Option<ZoneType> {
+pub(crate) fn official_zone(name: &str) -> Option<ZoneType> {
     match name {
         "ZONE_PRIMARY" => Some(ZoneType::Primary),
         "ZONE_BRANDING" => Some(ZoneType::Branding),

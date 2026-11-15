@@ -12,6 +12,8 @@ use crate::i18n::{t, t_args};
 use crate::lighting::{self, Hsl, PREFABS, PaletteKind};
 use crate::mock::{Device, DeviceConfig, Effect, ZoneLighting};
 use crate::theme::{color, glow, radius, space, text_size};
+use crate::views::device::{official_zone, zone_color};
+use crate::views::official_art::DEVICE_PX;
 use crate::widgets::{Segment, SliderId, TrackStyle, icon, section, segmented, value_slider};
 use crate::widgets::FocusRing;
 
@@ -34,6 +36,53 @@ fn same_color(a: Hsl, b: Hsl) -> bool {
 }
 
 impl OpenGHubApp {
+    /// The device drawn with its official image: each zone glows in its
+    /// current colour and the zone being edited is outlined.
+    fn lighting_preview(
+        &mut self,
+        device: &Device,
+        config: &DeviceConfig,
+        zone_index: usize,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        const W: f32 = 220.0;
+        let views = self.model_art(device, cx)?.views.clone()?.views;
+        let view = views.iter().find(|v| !v.zones.is_empty())?.clone();
+        let image = self.depot_image(&view.path, DEVICE_PX, cx)?;
+        let (ow, oh) = (view.width.max(1.0), view.height.max(1.0));
+        let h = W * oh / ow;
+        let selected = config.lighting.get(zone_index).map(|z| z.zone);
+        let mut stage = div()
+            .relative()
+            .w(px(W))
+            .h(px(h))
+            .child(img(image).absolute().top_0().left_0().w(px(W)).h(px(h)));
+        for z in &view.zones {
+            let Some(zone) = official_zone(&z.zone) else {
+                continue;
+            };
+            let Some(state) = config.lighting.iter().find(|l| l.zone == zone) else {
+                continue;
+            };
+            let Some(base) = zone_color(state, 0.0) else {
+                continue;
+            };
+            stage = stage.child(
+                div()
+                    .absolute()
+                    .left(px(z.x / ow * W))
+                    .top(px(z.y / oh * h))
+                    .w(px(z.w / ow * W))
+                    .h(px(z.h / oh * h))
+                    .rounded(radius::SM)
+                    .bg(base.opacity(0.85))
+                    .shadow(glow(base, 1.2))
+                    .when(selected == Some(zone), |d| d.border_2().border_color(color::accent())),
+            );
+        }
+        Some(div().flex().justify_center().child(stage).into_any_element())
+    }
+
     pub fn render_lighting_panel(
         &mut self,
         device: &Device,
@@ -69,10 +118,12 @@ impl OpenGHubApp {
         })
         .collect();
 
+        let preview = self.lighting_preview(device, config, zone_index, cx);
         let mut body = div()
             .flex()
             .flex_col()
             .gap(space::XL)
+            .when_some(preview, |d, p| d.child(p))
             .child(self.sync_card(device, cx))
             .child(segmented("light-tabs", tabs));
 
