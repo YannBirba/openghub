@@ -1,6 +1,7 @@
 //! Device page: tool rail, illustration with button hotspots and live
 //! lighting preview, and the spring-driven side panel.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use gpui_kit::assets::IconName;
@@ -10,8 +11,9 @@ use gpui_kit::*;
 
 use crate::app::{OpenGHubApp, Tool};
 use crate::views::assignments::DraggedCard;
+use crate::views::official_art::DEVICE_PX;
 use crate::i18n::{t, t_args};
-use crate::mock::{Device, DeviceConfig, Effect, Side, ZoneLighting};
+use crate::mock::{Device, DeviceConfig, Effect, Hotspot, Side, ZoneLighting, ZoneSpot, ZoneType};
 use crate::theme::{color, glow, layout, motion, radius, space, text_size};
 use crate::widgets::{device_art, device_art_aspect, fit_art, icon, pill};
 use crate::widgets::FocusRing;
@@ -42,6 +44,24 @@ pub fn zone_color(z: &ZoneLighting, phase: f32) -> Option<Hsla> {
             Some(hsla(z.hue / 360.0, z.sat, z.lum, level * b))
         }
         Effect::Cycle => Some(hsla(((z.hue / 360.0) + phase).fract(), z.sat.max(0.6), z.lum, level)),
+    }
+}
+
+/// The device as drawn on the page: its official view when G HUB's depots
+/// provide one (image, button markers and lighting zones from the depot),
+/// otherwise the mock device and the vector illustration.
+struct OfficialStage {
+    device: Device,
+    image: Option<Arc<RenderImage>>,
+    aspect: f32,
+    views: usize,
+}
+
+fn official_zone(name: &str) -> Option<ZoneType> {
+    match name {
+        "ZONE_PRIMARY" => Some(ZoneType::Primary),
+        "ZONE_BRANDING" => Some(ZoneType::Branding),
+        _ => None,
     }
 }
 
@@ -222,6 +242,59 @@ impl OpenGHubApp {
             }))
     }
 
+    fn official_stage(&mut self, device: &Device, cx: &mut Context<Self>) -> OfficialStage {
+        let views = self
+            .model_art(device, cx)
+            .and_then(|a| a.views.clone())
+            .map(|v| v.views)
+            .unwrap_or_default();
+        let fallback = OfficialStage {
+            device: device.clone(),
+            image: None,
+            aspect: device_art_aspect(device.device_type),
+            views: 0,
+        };
+        let index = self.device_ui(&device.id).map(|u| u.view).unwrap_or(0).min(views.len().saturating_sub(1));
+        let Some(view) = views.get(index).cloned() else {
+            return fallback;
+        };
+        let Some(image) = self.depot_image(&view.path, DEVICE_PX, cx) else {
+            return fallback;
+        };
+        let (w, h) = (view.width.max(1.0), view.height.max(1.0));
+        let mut owned = device.clone();
+        owned.hotspots = device
+            .hotspots
+            .iter()
+            .filter_map(|hs| {
+                let key = format!("{}_{}_m1", device.slot_prefix, hs.slot);
+                let m = view.markers.iter().find(|m| m.slot_id == key)?;
+                Some(Hotspot {
+                    marker: (m.marker.x / w, m.marker.y / h),
+                    side: if m.label.x < m.marker.x { Side::Left } else { Side::Right },
+                    ..hs.clone()
+                })
+            })
+            .collect();
+        owned.capabilities.lighting_zones = view
+            .zones
+            .iter()
+            .filter_map(|z| {
+                Some(ZoneSpot {
+                    zone: official_zone(&z.zone)?,
+                    center: ((z.x + z.w / 2.0) / w, (z.y + z.h / 2.0) / h),
+                    size: (z.w / w, z.h / h),
+                })
+            })
+            .collect();
+        OfficialStage {
+            device: owned,
+            image: Some(image),
+            aspect: view.width / view.height.max(1.0),
+            views: views.len(),
+        }
+    }
+
     fn render_stage(
         &mut self,
         device: &Device,
@@ -234,11 +307,13 @@ impl OpenGHubApp {
         let viewport = window.viewport_size();
         let stage_w = f32::from(viewport.width) - f32::from(layout::TOOL_RAIL_WIDTH) - inset_right;
         let stage_h = f32::from(viewport.height) - f32::from(layout::TOP_BAR_HEIGHT) - 120.0;
+        let OfficialStage { device: owned, image, aspect, views } = self.official_stage(device, cx);
+        let device = &owned;
         let show_labels = !device.hotspots.is_empty()
             && matches!(tool, None | Some(Tool::Assignments));
         let side_cols = if show_labels { 2.0 * LABEL_COL } else { 0.0 };
         let (art_w, art_h) = fit_art(
-            device_art_aspect(device.device_type),
+            aspect,
             (stage_w - side_cols - 96.0).max(160.0),
             stage_h.clamp(200.0, 560.0),
         );
@@ -270,6 +345,20 @@ impl OpenGHubApp {
             })
             .when(show_labels && stage_layer.shifted, |d| {
                 d.child(pill(t("DEVICE_ASSIGNMENTS_TOGGLE_G_SHIFT"), color::warning()))
+            })
+            .when(views > 1, |d| {
+                let id = device.id.clone();
+                d.child(crate::widgets::icon_button(
+                    "device-view",
+                    IconName::RefreshCw,
+                    false,
+                    cx.listener(move |this, _, _, cx| {
+                        if let Some(ui) = this.device_ui_mut(&id) {
+                            ui.view = (ui.view + 1) % views;
+                        }
+                        cx.notify();
+                    }),
+                ))
             });
 
         let mut art = div()
@@ -278,14 +367,11 @@ impl OpenGHubApp {
             .h(px(art_h))
             .flex_none();
 
-        art = art.child(
-            img(device_art(device.device_type))
-                .absolute()
-                .left(px(col))
-                .top_0()
-                .w(px(art_w))
-                .h(px(art_h)),
-        );
+        let picture = match image {
+            Some(official) => img(official),
+            None => img(device_art(device.device_type)),
+        };
+        art = art.child(picture.absolute().left(px(col)).top_0().w(px(art_w)).h(px(art_h)));
 
         // Live lighting preview drawn over the illustration's LED areas.
         let reduce = !crate::app::ambient_motion(window, cx);
