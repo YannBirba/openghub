@@ -57,6 +57,8 @@ pub struct Snapshot {
     pub active: String,
     pub persistent: String,
     pub cards: Vec<AgentCard>,
+    /// Active onboard slot per device id, zero-based.
+    pub onboard_active: HashMap<String, usize>,
 }
 
 fn payload<T: serde::de::DeserializeOwned>(r: &Response) -> Option<T> {
@@ -108,7 +110,29 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         .into_iter()
         .filter(|c| c.mouse_settings.is_some() || c.firmware_lighting_settings.is_some())
         .collect();
-    Ok(Snapshot { devices: devices.device_infos, mouse, applications, profiles, active, persistent, cards })
+    #[derive(serde::Deserialize, Default)]
+    #[serde(default, rename_all = "camelCase")]
+    struct OnboardSlot {
+        onboard_slot_id: String,
+    }
+    let mut onboard_active = HashMap::new();
+    for d in &devices.device_infos {
+        let path = format!("/onboard_profiles/{}/active_profile", d.id);
+        let slot = payload::<OnboardSlot>(&client.get(&path)).unwrap_or_default().onboard_slot_id;
+        if let Some(n) = slot.strip_prefix("PROFILE_").and_then(|n| n.parse::<usize>().ok()) {
+            onboard_active.insert(d.id.clone(), n.saturating_sub(1));
+        }
+    }
+    Ok(Snapshot {
+        devices: devices.device_infos,
+        mouse,
+        applications,
+        profiles,
+        active,
+        persistent,
+        cards,
+        onboard_active,
+    })
 }
 
 fn device_type(s: &str) -> DeviceType {
@@ -345,6 +369,11 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         .iter()
         .map(|d| map_device(d, snap.mouse.get(&d.id), &templates))
         .collect();
+    for d in &mut devices {
+        if let Some(slot) = snap.onboard_active.get(&d.id) {
+            d.onboard_active = *slot;
+        }
+    }
     if app.agent.as_ref().is_some_and(|a| a.kind == LinkKind::Demo) {
         for t in &templates {
             if !devices.iter().any(|d| d.id == t.id || d.model_id == t.model_id) {

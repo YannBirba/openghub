@@ -37,10 +37,20 @@ impl OpenGHubApp {
                 .when(enabled, |d| d.cursor_pointer().hover(|s| s.bg(color::surface_2())))
                 .when(!enabled, |d| d.opacity(0.5))
                 .on_click(cx.listener(move |this, _, _, cx| {
+                    let mut selected = false;
                     if let Some(d) = this.store.device_mut(&id) {
                         if d.onboard_mode {
                             d.onboard_active = i;
+                            selected = true;
                         }
+                    }
+                    if selected {
+                        this.agent_call(
+                            ogh_protocol::Verb::Set,
+                            format!("/onboard_profiles/{id}/active_profile"),
+                            serde_json::json!({"onboardSlotId": format!("PROFILE_{}", i + 1)}),
+                            cx,
+                        );
                     }
                     cx.notify();
                 }))
@@ -77,6 +87,12 @@ impl OpenGHubApp {
                     if let Some(d) = this.store.device_mut(&id_toggle) {
                         d.onboard_mode = *checked;
                     }
+                    this.agent_call(
+                        ogh_protocol::Verb::Set,
+                        format!("/onboard_profiles/{id_toggle}/onboard_mode"),
+                        serde_json::json!({"onboardMode": checked}),
+                        cx,
+                    );
                     cx.notify();
                 }),
             ))

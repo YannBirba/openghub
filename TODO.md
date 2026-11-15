@@ -23,7 +23,8 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 - ☑ ogh-ui phase 2 : Jeux & applications (virtualisé), éditeur de macros, onglets éclairage + palettes, assignations glisser-déposer/G-Shift/M-state, polices Inter/JetBrains Mono, clavier/focus, bandeau agent déconnecté — 22 tests
 - ☑ ogh-ui ↔ ogh-agent : connexion (agent existant 9110 / lancement détaché / in-process), lecture + écritures profils, applications, assignations, DPI, éclairage
 - ☑ ogh-ui : envoi des macros à l'agent (MACRO_PLAYBACK via SET /card puis /assignment, test bout en bout)
-- ☐ ogh-ui : aperçu éclairage en direct, panneau mémoire et caméra sur données réelles
+- ◐ ogh-ui : mémoire intégrée branchée sur l'agent (mode intégré et slot actif lus et écrits ; noms, sauvegarde de profil et occupation restent à faire)
+- ☐ ogh-ui : aperçu éclairage en direct et panneau caméra sur données réelles
 - ◐ Conformance G HUB : 418 cas enregistrés, score 26 % → corrections en cours dans ogh-agent
 - ☑ ogh-agent : 26 chemins API G HUB, abonnements, moteur de profils (verrou > manuel > premier plan > Bureau), hotplug événementiel, WebSocket 9110 — repos : 6,6 Mo RSS, 0 % CPU, 0,03 réveil/s, binaire 4,8 Mo
 - ☑ ogh-agent : boutons physiques → assignations/macros (0x8110 MouseButtonSpy, simulateur), icône de zone de notification (Windows/Linux SNI/macOS) — repos 8,6 Mo, 0 % CPU
@@ -39,8 +40,8 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 - ☐ Assignations (slot → card) : touches, souris, média, macros, système
 - ☐ Sensibilité DPI (niveaux, DPI shift, défaut, report rate)
 - ☐ LIGHTSYNC (effets firmware : fixe, cycle, respiration, off ; palettes)
-- ☐ Mémoire intégrée (onboard profiles)
-- ☐ Éditeur de macros
+- ◐ Mémoire intégrée (onboard profiles) : mode et slot actif sur l'agent
+- ☑ Éditeur de macros : envoi à l'agent et lecture des séquences vérifiés par test
 - ☐ Réglages application
 - ☐ Webcam (StreamCam) — UVC
 - ☐ Scripts Lua (API G-series)

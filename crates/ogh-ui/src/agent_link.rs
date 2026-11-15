@@ -436,4 +436,30 @@ mod tests {
         assert_eq!(stored["macro"]["type"], "SEQUENCE");
         assert_eq!(stored["macro"]["sequence"]["simpleSequence"]["components"].as_array().unwrap().len(), 4);
     }
+
+    /// Onboard memory set from the UI (mode and active slot) is read back by
+    /// the snapshot the UI refreshes from.
+    #[test]
+    fn onboard_mode_and_active_slot_round_trip_through_the_snapshot() {
+        let agent = Agent::start_in_background(AgentConfig::simulated().with_port(0)).expect("agent");
+        let port = agent.ws_addr().expect("ws listening").port();
+        let client = AgentClient::ws(WsClient::connect(port).expect("connect"), LinkKind::Attached);
+        let dev = "dev00000000";
+        let mode = client.request(
+            Verb::Set,
+            &format!("/onboard_profiles/{dev}/onboard_mode"),
+            Some(serde_json::json!({"onboardMode": true})),
+        );
+        assert!(mode.code().is_success(), "{:?}", mode.result);
+        let slot = client.request(
+            Verb::Set,
+            &format!("/onboard_profiles/{dev}/active_profile"),
+            Some(serde_json::json!({"onboardSlotId": "PROFILE_3"})),
+        );
+        assert!(slot.code().is_success(), "{:?}", slot.result);
+        let snap = crate::agent_sync::fetch(&client).expect("snapshot");
+        assert_eq!(snap.onboard_active.get(dev), Some(&2), "PROFILE_3 is slot index 2");
+        let info = snap.devices.iter().find(|d| d.id == dev).expect("device listed");
+        assert!(info.onboard_mode, "onboard mode read back");
+    }
 }
