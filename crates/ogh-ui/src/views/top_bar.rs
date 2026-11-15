@@ -242,6 +242,7 @@ impl OpenGHubApp {
         let apps: Vec<_> = self
             .store
             .applications
+            .clone()
             .iter()
             .map(|a| {
                 let profiles: Vec<(String, String)> = self
@@ -249,7 +250,15 @@ impl OpenGHubApp {
                     .profiles_of(&a.id)
                     .map(|p| (p.id.clone(), p.name.clone()))
                     .collect();
-                (a.name.clone(), a.is_custom, profiles)
+                (a.clone(), profiles)
+            })
+            .collect();
+        let apps: Vec<_> = apps
+            .into_iter()
+            .map(|(app, profiles)| {
+                let display = t(&app.name).to_string();
+                let poster = self.poster_image(&app, &display, cx);
+                (display, app.is_custom, poster, profiles)
             })
             .collect();
         div()
@@ -269,7 +278,7 @@ impl OpenGHubApp {
             .border_color(color::border_strong())
             .shadow(elevation())
             .child(div().px(space::SM).py(space::SM).child(caption(t("APPLICATION_OVERLAY_APPLICATIONS_TITLE"))))
-            .children(apps.into_iter().map(|(app_name, is_custom, profiles)| {
+            .children(apps.into_iter().map(|(app_name, is_custom, poster, profiles)| {
                 div()
                     .flex()
                     .flex_col()
@@ -284,12 +293,21 @@ impl OpenGHubApp {
                             .text_size(text_size::SMALL)
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(color::text_secondary())
-                            .child(icon(
-                                if is_custom { IconName::Gamepad2 } else { IconName::Monitor },
-                                px(14.),
-                                color::text_muted(),
-                            ))
-                            .child(t(&app_name)),
+                            .child(match poster {
+                                Some(image) => img(image)
+                                    .w(px(18.))
+                                    .h(px(24.))
+                                    .rounded(radius::SM)
+                                    .object_fit(ObjectFit::Cover)
+                                    .into_any_element(),
+                                None => icon(
+                                    if is_custom { IconName::Gamepad2 } else { IconName::Monitor },
+                                    px(14.),
+                                    color::text_muted(),
+                                )
+                                .into_any_element(),
+                            })
+                            .child(app_name),
                     )
                     .children(profiles.into_iter().map(|(pid, pname)| {
                         let is_active = pid == active;

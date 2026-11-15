@@ -9,6 +9,7 @@ use crate::i18n::{t, t_args};
 use crate::mock::{Device, DeviceConfig, default_config};
 use crate::theme::{color, radius, space, text_size};
 use crate::views::lighting::value_row;
+use crate::views::official_art::DEVICE_PX;
 use crate::widgets::{
     Segment, SliderId, TrackStyle, ghost_button, icon, section, segmented, toggle_row, value_slider,
 };
@@ -115,10 +116,33 @@ impl OpenGHubApp {
         }
         let id_af = device_id.clone();
         let id_ae = device_id.clone();
+        let preview = self
+            .store
+            .device(&device_id)
+            .cloned()
+            .and_then(|d| self.model_art(&d, cx))
+            .and_then(|a| a.views.clone())
+            .and_then(|v| v.views.first().map(|view| view.path.clone()))
+            .and_then(|path| self.depot_image(&path, DEVICE_PX, cx));
         div()
             .flex()
             .flex_col()
             .gap(space::XL)
+            .when_some(preview, |d, image| {
+                d.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .h(px(180.))
+                        .p(space::MD)
+                        .rounded(radius::LG)
+                        .bg(color::bg())
+                        .border_1()
+                        .border_color(color::border())
+                        .child(img(image).h_full().w_full().object_fit(ObjectFit::Contain)),
+                )
+            })
             .child(sliders)
             .child(
                 section(t("WEBCAM_CAMERA"))
