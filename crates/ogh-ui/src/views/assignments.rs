@@ -55,9 +55,6 @@ impl OpenGHubApp {
     /// `SET /assignment` on the active profile (empty card = default).
     /// Macros are still local-only, so their assignments are not sent.
     pub fn push_assignment(&mut self, slot_id: String, card_id: String, cx: &mut Context<Self>) {
-        if self.store.macros.iter().any(|m| m.id == card_id) {
-            return;
-        }
         let profile = self.store.active_profile.clone();
         self.agent_call(
             ogh_protocol::Verb::Set,

@@ -112,6 +112,8 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_MACRO_EMPTY", "Add at least one action: record keystrokes or pick a step below.", "Ajoutez au moins une action : enregistrez des frappes ou choisissez une étape."),
     ("OGH_MACRO_SAVED", "Macro {NAME} saved", "Macro {NAME} enregistrée"),
     ("OGH_MACRO_ASSIGNED", "Macro {NAME} assigned to {SLOT}", "Macro {NAME} assignée à {SLOT}"),
+    ("OGH_MACRO_UNKNOWN_KEY", "Key {KEY} is not supported in macros yet.", "La touche {KEY} n'est pas encore prise en charge dans les macros."),
+    ("OGH_MACRO_UNSUPPORTED_STEP", "{STEP} steps cannot be saved to the device yet.", "Les étapes {STEP} ne peuvent pas encore être enregistrées sur l'appareil."),
     ("OGH_KEY_PLACEHOLDER", "Key name, e.g. F5, Ctrl, A", "Nom de la touche, par ex. F5, Ctrl, A"),
     ("OGH_STEP_KEYSTROKE", "KEYSTROKE", "FRAPPE"),
     ("OGH_STEP_COUNT", "{N} actions", "{N} actions"),

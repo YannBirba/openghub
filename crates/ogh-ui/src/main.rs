@@ -8,6 +8,7 @@ mod depot;
 mod fonts;
 mod i18n;
 mod lighting;
+mod macro_card;
 mod macros;
 mod mock;
 mod theme;

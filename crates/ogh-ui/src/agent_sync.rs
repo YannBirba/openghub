@@ -489,22 +489,31 @@ impl OpenGHubApp {
 
     /// Sends a write; on failure notifies and reloads the agent's state.
     pub fn agent_call(&mut self, verb: Verb, path: impl Into<String>, payload: Value, cx: &mut Context<Self>) {
+        self.agent_calls(vec![(verb, path.into(), payload)], cx);
+    }
+
+    /// Sends several requests in order on one background task; stops at the
+    /// first refusal, so a card is stored before the assignment that uses it.
+    pub fn agent_calls(&mut self, calls: Vec<(Verb, String, Value)>, cx: &mut Context<Self>) {
         let Some(client) = self.agent.clone() else { return };
-        let path = path.into();
         cx.spawn(async move |this, cx| {
-            let p = path.clone();
-            let resp = cx.background_spawn(async move { client.request(verb, &p, Some(payload)) }).await;
-            if !resp.code().is_success() {
-                let what = resp.result.as_ref().map(|r| r.what.clone()).unwrap_or_default();
-                tracing::warn!(%path, code = resp.code().as_str(), %what, "agent write refused");
-                let _ = this.update(cx, |this, cx| {
-                    this.push_toast(
-                        t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", resp.code().as_str())]),
-                        NoticeKind::Warning,
-                        cx,
-                    );
-                    this.refresh_from_agent(cx);
-                });
+            for (verb, path, payload) in calls {
+                let c = client.clone();
+                let p = path.clone();
+                let resp = cx.background_spawn(async move { c.request(verb, &p, Some(payload)) }).await;
+                if !resp.code().is_success() {
+                    let what = resp.result.as_ref().map(|r| r.what.clone()).unwrap_or_default();
+                    tracing::warn!(%path, code = resp.code().as_str(), %what, "agent write refused");
+                    let _ = this.update(cx, |this, cx| {
+                        this.push_toast(
+                            t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", resp.code().as_str())]),
+                            NoticeKind::Warning,
+                            cx,
+                        );
+                        this.refresh_from_agent(cx);
+                    });
+                    return;
+                }
             }
         })
         .detach();

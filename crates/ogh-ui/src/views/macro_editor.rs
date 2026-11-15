@@ -14,6 +14,7 @@ use gpui_kit::*;
 
 use crate::app::{Confirm, ConfirmAction, NoticeKind, OpenGHubApp};
 use crate::i18n::{t, t_args};
+use crate::macro_card;
 use crate::macros::{self, DEMO_RECORDING, Issue, Lane, MacroDef, MediaKey, MouseBtn, RepeatMode, Step, TEXT_MAX};
 use crate::theme::{color, glow, layout, motion, radius, space, text_size};
 use crate::widgets::{ButtonKind, Segment, button, caption, icon, icon_button, pill, segmented, text_field};
@@ -237,13 +238,36 @@ impl OpenGHubApp {
         let draft = ed.draft.clone();
         let target = ed.target_slot.clone();
         let name = draft.name.trim().to_string();
+        let mut card = match macro_card::card(&draft) {
+            Ok(card) => card,
+            Err(err) => {
+                self.push_toast(macro_card::message(&err).into(), NoticeKind::Warning, cx);
+                return;
+            }
+        };
         let id = self.store.save_macro(draft);
         if let Some(ed) = self.macro_editor.as_mut() {
             ed.draft.id = id.clone();
             ed.original = Some(ed.draft.clone());
         }
+        card.id = id.clone();
+        if let Some(m) = card.macro_.as_mut() {
+            m.id = id.clone();
+        }
+        let mut calls = vec![(
+            ogh_protocol::Verb::Set,
+            "/card".to_string(),
+            serde_json::to_value(&card).unwrap_or_default(),
+        )];
+        let profile = self.store.active_profile.clone();
         match target {
             Some(slot) => {
+                calls.push((
+                    ogh_protocol::Verb::Set,
+                    "/assignment".to_string(),
+                    serde_json::json!({"profileId": profile, "slotId": slot, "cardId": id}),
+                ));
+                self.agent_calls(calls, cx);
                 self.store.assign(slot.clone(), id);
                 let short = slot.split('_').nth(1).unwrap_or(&slot).to_uppercase();
                 self.push_toast(
@@ -252,7 +276,10 @@ impl OpenGHubApp {
                     cx,
                 );
             }
-            None => self.push_toast(t_args("OGH_MACRO_SAVED", &[("NAME", &name)]), NoticeKind::Success, cx),
+            None => {
+                self.agent_calls(calls, cx);
+                self.push_toast(t_args("OGH_MACRO_SAVED", &[("NAME", &name)]), NoticeKind::Success, cx);
+            }
         }
         self.close_macro_editor(cx);
     }

@@ -391,4 +391,49 @@ mod tests {
         let missing = client.get("/no/such/path");
         assert!(!missing.code().is_success());
     }
+
+    /// A macro drafted in the editor reaches the agent as a `MACRO_PLAYBACK`
+    /// card, can be assigned to a button, and reads back unchanged.
+    #[test]
+    fn macro_card_is_stored_and_assigned_by_the_agent() {
+        use crate::macro_card;
+        use crate::macros::{Lane, MacroDef, RepeatMode, Step};
+        let agent = Agent::start_in_background(AgentConfig::simulated().with_port(0)).expect("agent");
+        let port = agent.ws_addr().expect("ws listening").port();
+        let client = AgentClient::ws(WsClient::connect(port).expect("connect"), LinkKind::Attached);
+        let mut def = MacroDef::new("macro-copy-1".into(), "desktop".into());
+        def.name = "Copier".into();
+        def.mode = RepeatMode::NoRepeat;
+        def.steps = vec![
+            (Lane::Press, Step::KeyDown("Ctrl".into())),
+            (Lane::Press, Step::KeyDown("c".into())),
+            (Lane::Press, Step::KeyUp("c".into())),
+            (Lane::Press, Step::KeyUp("Ctrl".into())),
+        ];
+        let card = serde_json::to_value(macro_card::card(&def).expect("convertible")).unwrap();
+        let set = client.request(Verb::Set, "/card", Some(card));
+        assert!(set.code().is_success(), "{:?}", set.result);
+        let profile = client.get("/profiles").payload.unwrap().fields["profiles"][0]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let slot = "g502hero_g4_m1";
+        let assigned = client.request(
+            Verb::Set,
+            "/assignment",
+            Some(serde_json::json!({"profileId": profile, "slotId": slot, "cardId": "macro-copy-1"})),
+        );
+        assert!(assigned.code().is_success(), "{:?}", assigned.result);
+        let cards = client.request(Verb::Get, "/cards", Some(serde_json::json!({})));
+        let stored = cards.payload.unwrap().fields["cards"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["id"] == "macro-copy-1")
+            .cloned()
+            .expect("macro card stored");
+        assert_eq!(stored["attribute"], "MACRO_PLAYBACK");
+        assert_eq!(stored["macro"]["type"], "SEQUENCE");
+        assert_eq!(stored["macro"]["sequence"]["simpleSequence"]["components"].as_array().unwrap().len(), 4);
+    }
 }
