@@ -376,6 +376,9 @@ pub struct ProfileSlot {
     /// Sector the data was actually read from (ROM when the user one was invalid).
     pub source_sector: u16,
     pub from_rom: bool,
+    /// Bytes of the user sector that differ from erased flash (0xFF); 0 for
+    /// a ROM fallback. Used for the per-slot occupancy.
+    pub used_bytes: u16,
     pub profile: OnboardProfile,
 }
 
@@ -388,6 +391,14 @@ pub struct OnboardProfiles {
     pub active: u16,
     pub directory_valid: bool,
     pub slots: Vec<ProfileSlot>,
+    /// Share of the user profile and macro sectors that holds data, in
+    /// percent. HYPOTHESIS: G HUB's own "% used" formula is not observed.
+    pub storage_used_percent: u8,
+}
+
+/// Bytes of a sector that differ from erased flash.
+fn used_count(sector: &[u8]) -> u16 {
+    u16::try_from(sector.iter().filter(|b| **b != 0xFF).count()).unwrap_or(u16::MAX)
 }
 
 /// Reads description, mode, directory and every profile (read-only).
@@ -422,10 +433,14 @@ pub fn read_all(ch: &mut Channel, idx: u8) -> Result<OnboardProfiles> {
     let mut slots = Vec::with_capacity(entries.len());
     for (i, e) in entries.iter().enumerate() {
         let n = u16::try_from(i).unwrap_or(0);
+        let mut used_bytes = 0;
         let user = if directory_valid && desc.is_user_profile_sector(e.sector) {
             read_sector(ch, idx, e.sector, desc.sector_size)
                 .ok()
-                .and_then(|d| OnboardProfile::parse(&d).ok())
+                .and_then(|d| {
+                    used_bytes = used_count(&d);
+                    OnboardProfile::parse(&d).ok()
+                })
         } else {
             None
         };
@@ -443,15 +458,32 @@ pub fn read_all(ch: &mut Channel, idx: u8) -> Result<OnboardProfiles> {
             enabled: e.enabled,
             source_sector: source,
             from_rom,
+            used_bytes: if from_rom { 0 } else { used_bytes },
             profile,
         });
     }
+    let (mut used, mut total) = (0u64, 0u64);
+    for sector in 1..u16::from(desc.sector_count) {
+        if !(desc.is_user_profile_sector(sector) || desc.is_macro_sector(sector)) {
+            continue;
+        }
+        if let Ok(d) = read_sector(ch, idx, sector, desc.sector_size) {
+            used += u64::from(used_count(&d));
+            total += d.len() as u64;
+        }
+    }
+    let storage_used_percent = if total == 0 {
+        0
+    } else {
+        u8::try_from((used * 100 + total / 2) / total).unwrap_or(100)
+    };
     Ok(OnboardProfiles {
         description: desc,
         mode,
         active,
         directory_valid,
         slots,
+        storage_used_percent,
     })
 }
 

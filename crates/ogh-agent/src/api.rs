@@ -32,6 +32,28 @@ use crate::types::{
     UpdatesStatus,
 };
 
+/// One slot of the overview (`/onboard_profiles/<id>/slots`).
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OnboardSlotView {
+    onboard_slot_id: String,
+    enabled: bool,
+    /// Empty string for a slot without data.
+    name: String,
+    empty: bool,
+    /// Share of the slot's sector that holds data, in percent.
+    used_percent: u8,
+}
+
+/// Overview of the onboard memory (`/onboard_profiles/<id>/slots`).
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OnboardSlotsView {
+    active_profile: String,
+    storage_used_percent: u8,
+    slots: Vec<OnboardSlotView>,
+}
+
 /// `SET /onboard_profiles/<id>/profile` payload: which onboard slot to write
 /// and which software profile to copy into it.
 #[derive(Debug, serde::Deserialize)]
@@ -66,6 +88,7 @@ enum Route {
     OnboardActive,
     OnboardMode,
     OnboardSave,
+    OnboardSlots,
     LightingState,
     Palette(&'static str),
     /// Compatibility routes (see [`crate::compat`]), keyed by template.
@@ -159,6 +182,10 @@ const ROUTES: &[(&str, Spec)] = &[
     (
         "/onboard_profiles/%(id)s/profile",
         spec(Route::OnboardSave, "S"),
+    ),
+    (
+        "/onboard_profiles/%(id)s/slots",
+        spec(Route::OnboardSlots, "G"),
     ),
     ("/lighting/%(id)s/state", spec(Route::LightingState, "GS")),
     (
@@ -485,6 +512,7 @@ impl Inner {
             Route::OnboardActive => self.onboard_active(req, p).await,
             Route::OnboardMode => self.onboard_mode(req, p).await,
             Route::OnboardSave => self.onboard_save(req, p).await,
+            Route::OnboardSlots => self.onboard_slots(p).await,
             Route::LightingState => self.lighting_state(req, p).await,
             Route::Palette(name) => self.palette(req, name),
             Route::LightingSleep => self.lighting_sleep(req),
@@ -1091,6 +1119,39 @@ impl Inner {
         self.db
             .read(|c| c.setting::<u16>(&keys::onboard_active(sig)))
             .unwrap_or(1)
+    }
+
+    /// `GET /onboard_profiles/<id>/slots` (agent extension): name, state and
+    /// occupancy of every slot, for the on-board slots overlay.
+    async fn onboard_slots(&self, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        let dev = self.devices.get(device_id(p)?)?;
+        require_feature(&dev, ids::ONBOARD_PROFILES)?;
+        let profiles = dev.worker.call(|d| d.read_onboard_profiles()).await??;
+        let size = u32::from(profiles.description.sector_size).max(1);
+        let slots = profiles
+            .slots
+            .iter()
+            .map(|s| {
+                let empty = s.from_rom || s.used_bytes == 0;
+                OnboardSlotView {
+                    onboard_slot_id: format!("PROFILE_{}", s.slot),
+                    enabled: s.enabled,
+                    name: if empty {
+                        String::new()
+                    } else {
+                        s.profile.name.clone().unwrap_or_default()
+                    },
+                    empty,
+                    used_percent: u8::try_from(u32::from(s.used_bytes) * 100 / size).unwrap_or(100),
+                }
+            })
+            .collect();
+        let view = OnboardSlotsView {
+            active_profile: format!("PROFILE_{}", self.onboard_slot(&dev, profiles.active)),
+            storage_used_percent: profiles.storage_used_percent,
+            slots,
+        };
+        pack(urls::onboard_slots(), &view)
     }
 
     /// `SET /onboard_profiles/<id>/profile`: copies a software profile into an

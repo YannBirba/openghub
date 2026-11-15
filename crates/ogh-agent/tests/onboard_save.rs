@@ -141,3 +141,64 @@ async fn a_button_action_the_memory_cannot_store_is_refused() {
     assert!(r.result.as_ref().unwrap().what.contains("G4"), "{:?}", r.result);
     a.shutdown().await;
 }
+
+/// F-ONB-02: the slots overview lists every slot with its name, state and
+/// occupancy, and follows a profile saved into a slot.
+#[tokio::test]
+async fn slots_overview_reports_names_state_and_occupancy() {
+    let a = agent().await;
+    let before = get(&a, &format!("/onboard_profiles/{DEV}/slots")).await;
+    let slots = before["slots"].as_array().unwrap();
+    assert_eq!(slots.len(), 5, "G502 HERO has 5 onboard slots: {before}");
+    for (i, s) in slots.iter().enumerate() {
+        assert_eq!(s["onboardSlotId"], format!("PROFILE_{}", i + 1));
+        assert!(s["usedPercent"].as_u64().unwrap() <= 100);
+    }
+    let memory = before["storageUsedPercent"].as_u64().unwrap();
+    assert!((1..=100).contains(&memory), "memory occupancy {memory}%");
+
+    set(
+        &a,
+        "/card",
+        json!({
+            "id": "dpi-card-2",
+            "name": "DPI",
+            "attribute": "MOUSE_SETTINGS",
+            "mouseSettings": {
+                "reportRate": {"value": 1000},
+                "dpiTable": {"levels": [800], "defaultDpi": 800, "shiftDpi": 800, "activeDpi": 800}
+            }
+        }),
+    )
+    .await;
+    set(
+        &a,
+        "/assignment",
+        json!({"slotId": "g502hero_mouse_settings", "cardId": "dpi-card-2"}),
+    )
+    .await;
+    let profile = get(&a, "/profile/active").await["id"].as_str().unwrap().to_string();
+    let profile_name = get(&a, "/profiles").await["profiles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["id"] == profile)
+        .unwrap()["name"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    set(
+        &a,
+        &format!("/onboard_profiles/{DEV}/profile"),
+        json!({"onboardSlotId": "PROFILE_3", "profileId": profile}),
+    )
+    .await;
+
+    let after = get(&a, &format!("/onboard_profiles/{DEV}/slots")).await;
+    let slot3 = &after["slots"].as_array().unwrap()[2];
+    assert_eq!(slot3["name"], profile_name, "slot 3 shows the saved profile name");
+    assert_eq!(slot3["empty"], false);
+    assert!(slot3["usedPercent"].as_u64().unwrap() > 0);
+    assert_eq!(after["activeProfile"], "PROFILE_1");
+    a.shutdown().await;
+}

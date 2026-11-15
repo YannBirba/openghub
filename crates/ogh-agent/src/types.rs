@@ -85,6 +85,11 @@ pub mod urls {
     pub fn onboard_slot() -> TypeUrl {
         t("onboard_profiles", "ProfileSlot")
     }
+    /// Slot overview of the agent's own `/onboard_profiles/<id>/slots` path
+    /// (not a G HUB message).
+    pub fn onboard_slots() -> TypeUrl {
+        t("ogh", "OnboardSlots")
+    }
     /// `devices.OnboardMode` (observed).
     pub fn onboard_mode() -> TypeUrl {
         t("devices", "OnboardMode")
