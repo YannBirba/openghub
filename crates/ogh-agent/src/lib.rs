@@ -42,6 +42,7 @@ mod engine;
 mod error;
 pub mod ghub_import;
 mod hotplug;
+mod onboard_save;
 pub mod keys;
 #[cfg(feature = "tray")]
 pub mod tray;

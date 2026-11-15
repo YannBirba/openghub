@@ -1,0 +1,161 @@
+//! Copies a software profile (DPI, report rate, lighting, buttons) into an
+//! onboard memory slot, so the mouse keeps it without the agent.
+//!
+//! Only actions the onboard format can express are written. Anything else
+//! (macros, media keys beyond the consumer table, profile cycling…) is refused
+//! with an error naming the button, instead of being stored as a wrong action.
+//!
+//! HYPOTHESIS (not confirmed on hardware): LED effect `i` is written to the
+//! i-th lighting zone reported by the device, and button `Gn` to binding `n-1`.
+
+use ogh_hid::features::onboard::profile::special;
+use ogh_hid::features::onboard::{ButtonBinding, OnboardProfile};
+use ogh_model::macros::{MacroKind, MouseAction};
+use ogh_model::slot::SlotId;
+use ogh_model::{Card, CardAttribute};
+
+use crate::db::Cache;
+use crate::devices::convert::{led_effect, zone_type};
+use crate::devices::Connected;
+use crate::engine::card_for_slot;
+use crate::error::{ApiError, ApiResult};
+
+/// Consumer-control usage (page 0x0C) of a media key name.
+fn consumer_usage(usage: &str) -> Option<u16> {
+    Some(match usage {
+        "PLAY_PAUSE" => 0x00CD,
+        "NEXT_TRACK" => 0x00B5,
+        "PREVIOUS_TRACK" => 0x00B6,
+        "STOP" => 0x00B7,
+        "MUTE" => 0x00E2,
+        "VOLUME_UP" => 0x00E9,
+        "VOLUME_DOWN" => 0x00EA,
+        _ => return None,
+    })
+}
+
+/// Onboard binding of a button card, or `None` when it cannot be expressed.
+pub(crate) fn binding_for(card: Option<&Card>) -> Option<ButtonBinding> {
+    let Some(card) = card else {
+        return Some(ButtonBinding::Disabled);
+    };
+    if card.attribute == CardAttribute::Invalid {
+        return Some(ButtonBinding::Disabled);
+    }
+    let special = |function| ButtonBinding::Special { function, data: 0 };
+    match card.macro_.as_ref()?.kind() {
+        MacroKind::Keystroke(k) => {
+            let key = u8::try_from(k.code).ok()?;
+            let modifiers = k
+                .modifiers
+                .iter()
+                .filter(|m| (224..=231).contains(*m))
+                .fold(0u8, |acc, m| acc | (1 << (m - 224)));
+            Some(ButtonBinding::Key { modifiers, key })
+        }
+        MacroKind::Mouse(m) => match m.action {
+            MouseAction::Button if (1..=16).contains(&m.hid_usage) => {
+                Some(ButtonBinding::MouseButtons(1 << (m.hid_usage - 1)))
+            }
+            MouseAction::WheelUp => Some(special(special::SCROLL_UP)),
+            MouseAction::WheelDown => Some(special(special::SCROLL_DOWN)),
+            MouseAction::WheelLeft => Some(special(special::TILT_LEFT)),
+            MouseAction::WheelRight => Some(special(special::TILT_RIGHT)),
+            MouseAction::DpiUp => Some(special(special::NEXT_DPI)),
+            MouseAction::DpiDown => Some(special(special::PREV_DPI)),
+            MouseAction::DpiCycle => Some(special(special::CYCLE_DPI)),
+            MouseAction::DpiDefault => Some(special(special::DEFAULT_DPI)),
+            MouseAction::DpiShift => Some(special(special::SHIFT_DPI)),
+            _ => None,
+        },
+        MacroKind::Media(m) => consumer_usage(&m.usage).map(ButtonBinding::Consumer),
+        MacroKind::Device(a) => match a.action.as_str() {
+            "G_SHIFT" => Some(special(special::G_SHIFT)),
+            // HYPOTHESIS: G HUB's profile cycle maps to cycling the onboard slots.
+            "PROFILE_CYCLE" => Some(special(special::CYCLE_PROFILE)),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// The onboard profile that holds the software profile `profile_id` on `dev`,
+/// built on `base` (the slot's current contents, so fields not modelled here
+/// are kept). Refuses a button whose action the memory cannot store.
+pub(crate) fn onboard_profile_for(
+    c: &Cache,
+    profile_id: &str,
+    dev: &Connected,
+    base: &OnboardProfile,
+    button_count: usize,
+) -> ApiResult<OnboardProfile> {
+    let profile = c
+        .profile(profile_id)
+        .ok_or_else(|| ApiError::invalid_arg(format!("unknown profile '{profile_id}'")))?;
+    let prefix = dev.info.slot_prefix.clone();
+    let mut out = base.clone();
+    out.name = Some(profile.name.clone());
+
+    let mouse_slot = SlotId::mouse_settings(&prefix).to_string();
+    if let Some(ms) = card_for_slot(c, profile_id, dev, &mouse_slot).and_then(|card| card.mouse_settings) {
+        let t = &ms.dpi_table;
+        let levels: Vec<u16> = t
+            .levels
+            .iter()
+            .filter(|v| **v != 0)
+            .take(out.dpi.len())
+            .filter_map(|v| u16::try_from(*v).ok())
+            .collect();
+        if !levels.is_empty() {
+            out.dpi = [0; 5];
+            out.dpi[..levels.len()].copy_from_slice(&levels);
+            let index = |v: u32| {
+                levels
+                    .iter()
+                    .position(|l| u32::from(*l) == v)
+                    .unwrap_or(0) as u8
+            };
+            out.default_dpi_index = index(t.default_dpi);
+            out.shift_dpi_index = index(t.shift_dpi);
+        }
+        if let Some(period) = match ms.report_rate.value {
+            1000 => Some(1u8),
+            500 => Some(2),
+            250 => Some(4),
+            125 => Some(8),
+            _ => None,
+        } {
+            out.report_rate_ms = period;
+        }
+    }
+
+    let light_slot = SlotId::firmware_lighting(&prefix).to_string();
+    if let Some(fl) = card_for_slot(c, profile_id, dev, &light_slot).and_then(|card| card.firmware_lighting_settings) {
+        for e in &fl.effects {
+            let Some(pos) = dev.probe.zones.iter().position(|z| zone_type(z.location) == e.zone_type) else {
+                continue;
+            };
+            let Some(effect) = led_effect(e) else { continue };
+            if let Some(led) = out.leds.get_mut(pos) {
+                *led = effect;
+            }
+        }
+    }
+
+    out.buttons.resize(button_count.max(out.buttons.len()), ButtonBinding::Disabled);
+    for g in 1..=button_count {
+        let slot = SlotId::Button {
+            prefix: prefix.clone(),
+            g: g as u32,
+            m: 1,
+            shifted: false,
+        }
+        .to_string();
+        let card = card_for_slot(c, profile_id, dev, &slot);
+        let binding = binding_for(card.as_ref()).ok_or_else(|| {
+            ApiError::invalid_arg(format!("button G{g} cannot be stored in onboard memory"))
+        })?;
+        out.buttons[g - 1] = binding;
+    }
+    Ok(out)
+}

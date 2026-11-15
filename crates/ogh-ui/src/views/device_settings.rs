@@ -18,6 +18,7 @@ impl OpenGHubApp {
     pub fn render_onboard_panel(&mut self, device: &Device, cx: &mut Context<Self>) -> AnyElement {
         let count = device.capabilities.onboard_profiles.unwrap_or(0);
         let id_toggle = device.id.clone();
+        let device_id_save = device.id.clone();
         let enabled = device.onboard_mode;
         let active = device.onboard_active;
         let slots = div().flex().flex_col().gap(space::XS).children((0..count).map(|i| {
@@ -97,6 +98,23 @@ impl OpenGHubApp {
                 }),
             ))
             .child(section(t("APPLICATION_OVERLAY_PROFILES_TITLE")).child(slots))
+            .when(enabled, |d| {
+                d.child(div().flex().child(ghost_button(
+                    "onboard-save",
+                    t("OGH_ONBOARD_SAVE_HERE"),
+                    cx.listener(move |this, _, _, cx| {
+                        let slot = this.store.device(&device_id_save).map_or(0, |d| d.onboard_active) + 1;
+                        let profile = this.store.active_profile.clone();
+                        this.agent_call(
+                            ogh_protocol::Verb::Set,
+                            format!("/onboard_profiles/{device_id_save}/profile"),
+                            serde_json::json!({"onboardSlotId": format!("PROFILE_{slot}"), "profileId": profile}),
+                            cx,
+                        );
+                        cx.notify();
+                    }),
+                )))
+            })
             .into_any_element()
     }
 

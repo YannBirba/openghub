@@ -62,6 +62,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_DEVICE_CONNECTED", "{DEVICE} connected", "{DEVICE} connecté"),
     ("OGH_BATTERY_LEVEL", "{DEVICE} battery at {LEVEL}%", "Batterie de {DEVICE} à {LEVEL} %"),
     ("OGH_ONBOARD_SLOT", "Profile {N}", "Profil {N}"),
+    ("OGH_ONBOARD_SAVE_HERE", "Save the current profile to the selected slot", "Enregistrer le profil actuel dans le profil sélectionné"),
     ("OGH_DPI_RANGE", "{MIN}–{MAX} DPI, step {STEP}", "{MIN}–{MAX} PPP, pas de {STEP}"),
     ("OGH_MINUTES", "{N} min", "{N} min"),
     ("OGH_NAME_TOO_LONG", "Names are limited to {MAX} characters ({LEN} entered).", "Les noms sont limités à {MAX} caractères ({LEN} saisis)."),

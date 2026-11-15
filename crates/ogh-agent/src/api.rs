@@ -32,6 +32,15 @@ use crate::types::{
     UpdatesStatus,
 };
 
+/// `SET /onboard_profiles/<id>/profile` payload: which onboard slot to write
+/// and which software profile to copy into it.
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct OnboardSavePayload {
+    onboard_slot_id: String,
+    profile_id: String,
+}
+
 /// Every implemented path.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Route {
@@ -56,6 +65,7 @@ enum Route {
     OnboardProfiles,
     OnboardActive,
     OnboardMode,
+    OnboardSave,
     LightingState,
     Palette(&'static str),
     /// Compatibility routes (see [`crate::compat`]), keyed by template.
@@ -145,6 +155,10 @@ const ROUTES: &[(&str, Spec)] = &[
     (
         "/onboard_profiles/%(id)s/onboard_mode",
         spec(Route::OnboardMode, "GSU"),
+    ),
+    (
+        "/onboard_profiles/%(id)s/profile",
+        spec(Route::OnboardSave, "S"),
     ),
     ("/lighting/%(id)s/state", spec(Route::LightingState, "GS")),
     (
@@ -470,6 +484,7 @@ impl Inner {
             }
             Route::OnboardActive => self.onboard_active(req, p).await,
             Route::OnboardMode => self.onboard_mode(req, p).await,
+            Route::OnboardSave => self.onboard_save(req, p).await,
             Route::LightingState => self.lighting_state(req, p).await,
             Route::Palette(name) => self.palette(req, name),
             Route::LightingSleep => self.lighting_sleep(req),
@@ -1076,6 +1091,47 @@ impl Inner {
         self.db
             .read(|c| c.setting::<u16>(&keys::onboard_active(sig)))
             .unwrap_or(1)
+    }
+
+    /// `SET /onboard_profiles/<id>/profile`: copies a software profile into an
+    /// onboard slot (see [`crate::onboard_save`]). The slot is read back and
+    /// must match what was written, or the request fails.
+    async fn onboard_save(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        let dev = self.devices.get(device_id(p)?)?;
+        require_feature(&dev, ids::ONBOARD_PROFILES)?;
+        let OnboardSavePayload {
+            onboard_slot_id,
+            profile_id,
+        } = payload(req)?;
+        let slot = parse_slot_name(&onboard_slot_id)
+            .ok_or_else(|| ApiError::invalid_arg(format!("bad slot '{onboard_slot_id}'")))?;
+        let before = dev.worker.call(|d| d.read_onboard_profiles()).await??;
+        let target = before
+            .slots
+            .iter()
+            .find(|s| u16::from(s.slot) == slot)
+            .ok_or_else(|| ApiError::invalid_arg(format!("no onboard slot {slot}")))?;
+        let sector = target.sector;
+        let buttons = dev.worker.call(|d| d.spy_button_count()).await?? as usize;
+        let profile = self
+            .db
+            .read(|c| crate::onboard_save::onboard_profile_for(c, &profile_id, &dev, &target.profile, buttons))?;
+        let written = profile.clone();
+        dev.worker
+            .call(move |d| d.write_onboard_profile(sector, &written))
+            .await??;
+        let after = dev.worker.call(|d| d.read_onboard_profiles()).await??;
+        let stored = after.slots.iter().find(|s| u16::from(s.slot) == slot);
+        if stored.map(|s| &s.profile) != Some(&profile) {
+            return Err(ApiError::invalid_arg(format!(
+                "onboard slot {slot} does not hold the profile that was written"
+            )));
+        }
+        let out = ProfileSlotPayload {
+            onboard_slot_id: format!("PROFILE_{slot}"),
+        };
+        self.publish(&req.path, urls::onboard_slot(), &out);
+        pack(urls::onboard_slot(), &out)
     }
 
     async fn onboard_mode(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
