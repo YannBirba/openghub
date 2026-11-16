@@ -70,16 +70,6 @@ fn mouse_button(b: MouseBtn) -> u32 {
     }
 }
 
-fn media_usage(m: MediaKey) -> &'static str {
-    match m {
-        MediaKey::PlayPause => "PLAY_PAUSE",
-        MediaKey::Next => "NEXT_TRACK",
-        MediaKey::Previous => "PREVIOUS_TRACK",
-        MediaKey::Stop => "STOP",
-        MediaKey::Mute => "MUTE",
-    }
-}
-
 fn block(def: &MacroDef, lane: Lane) -> Result<SequenceBlock, CardError> {
     let mut components = Vec::new();
     for (_, step) in def.steps.iter().filter(|(l, _)| *l == lane) {
