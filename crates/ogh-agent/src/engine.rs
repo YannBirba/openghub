@@ -241,7 +241,17 @@ impl Inner {
             )
         });
         let want_mouse = mouse_assigned || touched(&mouse_slot);
-        let want_light = light_assigned || touched(&light_slot);
+        // LIGHTSYNC (F-LGT-12): the profile's sync card replaces the device's
+        // own lighting effects on every device that has zones.
+        let sync_effects: Option<Vec<ogh_model::LightingEffect>> = self.db.read(|c| {
+            c.profile(&active)
+                .map(|p| p.sync_lighting_card.clone())
+                .filter(|id| !id.is_empty())
+                .and_then(|id| c.card(&id).cloned())
+                .and_then(|card| card.sync_lighting_settings)
+                .map(|s| s.effects)
+        });
+        let want_light = light_assigned || touched(&light_slot) || sync_effects.is_some();
         let (mouse_card, light_card) = self.db.read(|c| {
             (
                 want_mouse
@@ -294,9 +304,13 @@ impl Inner {
             mark(&mouse_slot);
         }
 
-        if let Some(fl) = light_card.and_then(|c| c.firmware_lighting_settings) {
-            let writes: Vec<_> = fl
-                .effects
+        let light_effects = sync_effects.or_else(|| {
+            light_card
+                .and_then(|c| c.firmware_lighting_settings)
+                .map(|fl| fl.effects)
+        });
+        if let Some(effects) = light_effects {
+            let writes: Vec<_> = effects
                 .iter()
                 .filter_map(|e| {
                     let zone = dev
