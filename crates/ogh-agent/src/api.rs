@@ -886,8 +886,11 @@ impl Inner {
                 card.attribute
             )));
         }
-        if let Some(ms) = &card.mouse_settings {
+        if let Some(ms) = card.mouse_settings.as_mut() {
             LOOSE_DPI.validate_table(&ms.dpi_table)?;
+            // F-DPI-01: levels are stored in ascending order, without repeats.
+            ms.dpi_table.levels.sort_unstable();
+            ms.dpi_table.levels.dedup();
         }
         self.db.write(|c| c.upsert_card(card.clone()));
         self.publish(

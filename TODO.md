@@ -38,7 +38,7 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 - ◐ Accueil : liste/carrousel des appareils (UI faite, branchement agent à faire)
 - ☐ Profils & applications (création, détection jeux, bascule auto, profil persistant)
 - ☐ Assignations (slot → card) : touches, souris, média, macros, système
-- ☐ Sensibilité DPI (niveaux, DPI shift, défaut, report rate)
+- ◐ Sensibilité DPI : niveaux triés (F-DPI-01, test dpi_features), limite 5 niveaux, défaut/actif, DPI shift tenu, plage lue sur l'appareil (F-DPI-05) ; taux de rapport (F-DPI-06) et persistance par profil à tester côté agent
 - ☐ LIGHTSYNC (effets firmware : fixe, cycle, respiration, off ; palettes)
 - ◐ Mémoire intégrée (onboard profiles) : mode, slot actif et sauvegarde d'un profil dans un slot (F-ONB-03, test sur G502 simulée)
 - ☑ Éditeur de macros : envoi à l'agent et lecture des séquences vérifiés par test
