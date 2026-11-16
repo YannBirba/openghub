@@ -26,6 +26,10 @@ async fn get(a: &AgentHandle, path: &str) -> Value {
     r.payload.map(|p| p.to_value()).unwrap_or(Value::Null)
 }
 
+fn ok(r: &ogh_protocol::Response) {
+    assert_eq!(r.code(), ResultCode::Success, "{:?}", r.result);
+}
+
 fn profile(list: &Value, id: &str) -> Value {
     list["profiles"]
         .as_array()
@@ -85,5 +89,47 @@ async fn profile_copy_keeps_assignments_and_can_be_renamed_and_deleted() {
     let end = get(&a, "/profiles").await;
     assert_eq!(end["profiles"].as_array().unwrap().len(), before["profiles"].as_array().unwrap().len());
     assert_eq!(get(&a, "/profile/active").await["id"], original_id.as_str());
+    a.shutdown().await;
+}
+
+/// F-PRO-13: a persistent profile applies everywhere and turns automatic
+/// switching off: a game coming to the foreground does not change it.
+#[tokio::test]
+async fn persistent_profile_disables_automatic_switching() {
+    let a = agent().await;
+    let desktop = get(&a, "/profile/active").await["id"].as_str().unwrap().to_string();
+    let app = set(
+        &a,
+        "/application",
+        json!({"name": "Some Game", "userPaths": ["C:\\Games\\Some\\game.exe"]}),
+    )
+    .await;
+    let app_id = app["applicationId"].as_str().unwrap().to_string();
+    let game = get(&a, "/profiles").await["profiles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["applicationId"] == app_id.as_str())
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    set(&a, "/profile/persistent", json!({"id": desktop})).await;
+    assert_eq!(get(&a, "/profile/active").await["id"], desktop.as_str());
+
+    a.set_foreground_executable(Some(r"C:\Games\Some\game.exe")).await;
+    assert_eq!(
+        get(&a, "/profile/active").await["id"],
+        desktop.as_str(),
+        "the game does not switch the persistent profile"
+    );
+    assert_ne!(game, desktop);
+
+    // Releasing the lock lets the foreground application choose again.
+    ok(&a.send(Verb::Remove, "/profile/persistent", &json!({})).await);
+    a.set_foreground_executable(None).await;
+    a.set_foreground_executable(Some(r"C:\Games\Some\game.exe")).await;
+    assert_eq!(get(&a, "/profile/active").await["id"], game.as_str());
     a.shutdown().await;
 }

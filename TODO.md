@@ -39,7 +39,7 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 - ◐ Profils & applications : création, copie avec assignations, renommage, suppression (tests profiles.rs, api.rs) ; bascule auto au premier plan (api.rs profile_switch_applies_dpi_to_device) ; profil persistant à vérifier
 - ☐ Assignations (slot → card) : touches, souris, média, macros, système
 - ◐ Sensibilité DPI : niveaux triés (F-DPI-01, test dpi_features), limite 5 niveaux, défaut/actif, DPI shift tenu, plage lue sur l'appareil (F-DPI-05) ; taux de rapport (F-DPI-06, test dpi_features) et persistance par profil (F-DPI-07, test dpi_features) couverts
-- ☐ LIGHTSYNC (effets firmware : fixe, cycle, respiration, off ; palettes)
+- ◐ LIGHTSYNC : effets firmware OFF/FIXED/CYCLE/BREATHING et leurs paramètres relus sur le simulateur (tests lighting.rs) ; plage de période 1000–20000 ms non vérifiée ; palettes et sync à faire
 - ◐ Mémoire intégrée (onboard profiles) : mode, slot actif et sauvegarde d'un profil dans un slot (F-ONB-03, test sur G502 simulée)
 - ☑ Éditeur de macros : envoi à l'agent et lecture des séquences vérifiés par test
 - ☐ Réglages application

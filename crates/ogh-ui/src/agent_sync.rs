@@ -393,6 +393,18 @@ pub fn zones_from_card(card: &AgentCard, base: &[ZoneLighting]) -> Vec<ZoneLight
 /// Applies a snapshot to the store. `templates` are the bundled device
 /// illustrations; `extras` (demo mode) are simulated devices the agent does
 /// not provide. Returns the device configs read from the agent's cards.
+/// `SET /profile` payload for a profile: its identity and its slot
+/// assignments (the cards carry the device settings).
+pub fn profile_body(p: &crate::mock::Profile) -> Value {
+    json!({
+        "id": p.id,
+        "name": p.name,
+        "applicationId": p.application_id,
+        "activeForApplication": p.active_for_application,
+        "assignments": p.assignments.iter().map(|a| json!({"slotId": a.slot_id, "cardId": a.card_id})).collect::<Vec<_>>(),
+    })
+}
+
 pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     let templates = app.templates.clone();
     let mut devices: Vec<Device> = snap
@@ -586,13 +598,7 @@ impl OpenGHubApp {
     /// Full profile JSON for `SET /profile`.
     pub fn push_profile(&mut self, profile_id: &str, cx: &mut Context<Self>) {
         let Some(p) = self.store.profiles.iter().find(|p| p.id == profile_id) else { return };
-        let body = json!({
-            "id": p.id,
-            "name": p.name,
-            "applicationId": p.application_id,
-            "activeForApplication": p.active_for_application,
-            "assignments": p.assignments.iter().map(|a| json!({"slotId": a.slot_id, "cardId": a.card_id})).collect::<Vec<_>>(),
-        });
+        let body = profile_body(p);
         self.agent_call(Verb::Set, "/profile", body, cx);
     }
 
@@ -824,5 +830,35 @@ mod tests {
         assert_eq!((back[1].period_ms, back[1].brightness), (4000, 60));
         let white = hsl_of_hex("#ffffff").expect("hex");
         assert!(white.l > 0.99);
+    }
+}
+
+#[cfg(test)]
+mod profile_tests {
+    use super::profile_body;
+    use crate::mock::{Assignment, Profile};
+    use serde_json::json;
+
+    /// A duplicate sent to the agent carries the source's assignments, so
+    /// the copy plays the same cards (DPI, lighting, buttons).
+    #[test]
+    fn duplicate_body_carries_the_assignments() {
+        let source = Profile {
+            id: "src".into(),
+            name: "Bureau copy".into(),
+            application_id: "app".into(),
+            active_for_application: true,
+            assignments: vec![Assignment {
+                slot_id: "g502hero_mouse_settings".into(),
+                card_id: "card-1".into(),
+            }],
+        };
+        let body = profile_body(&source);
+        assert_eq!(body["id"], "src");
+        assert_eq!(body["applicationId"], "app");
+        assert_eq!(
+            body["assignments"],
+            json!([{"slotId": "g502hero_mouse_settings", "cardId": "card-1"}])
+        );
     }
 }
