@@ -7,6 +7,7 @@ use gpui_kit::*;
 use crate::app::{DragTarget, OpenGHubApp};
 use crate::i18n::{t, t_args};
 use crate::mock::{Device, DeviceConfig, default_config};
+use crate::widgets::pill;
 use crate::theme::{color, radius, space, text_size};
 use crate::views::lighting::value_row;
 use crate::views::official_art::DEVICE_PX;
@@ -24,6 +25,7 @@ impl OpenGHubApp {
         let slots = div().flex().flex_col().gap(space::XS).children((0..count).map(|i| {
             let id = device.id.clone();
             let is_active = i == active;
+            let info = device.onboard_slots.get(i).cloned().unwrap_or_default();
             div()
                 .id(ElementId::NamedInteger("onboard-slot".into(), i as u64))
                 .flex()
@@ -63,9 +65,22 @@ impl OpenGHubApp {
                 .child(
                     div()
                         .flex_1()
-                        .text_size(text_size::BODY)
-                        .child(t_args("OGH_ONBOARD_SLOT", &[("N", &(i + 1).to_string())])),
+                        .flex()
+                        .flex_col()
+                        .gap(px(2.))
+                        .child(div().text_size(text_size::BODY).child(if info.empty || info.name.is_empty() {
+                            t_args("OGH_ONBOARD_SLOT", &[("N", &(i + 1).to_string())])
+                        } else {
+                            info.name.clone().into()
+                        }))
+                        .child(
+                            div()
+                                .text_size(text_size::CAPTION)
+                                .text_color(color::text_muted())
+                                .child(t_args("OGH_ONBOARD_USED", &[("STORAGE", &info.used_percent.to_string())])),
+                        ),
                 )
+                .when(!info.enabled, |d| d.child(pill(t("OGH_ONBOARD_DISABLED"), color::text_muted())))
                 .when(is_active, |d| {
                     d.child(
                         div()
@@ -97,7 +112,16 @@ impl OpenGHubApp {
                     cx.notify();
                 }),
             ))
-            .child(section(t("APPLICATION_OVERLAY_PROFILES_TITLE")).child(slots))
+            .child(
+                section(t("APPLICATION_OVERLAY_PROFILES_TITLE"))
+                    .child(
+                        div()
+                            .text_size(text_size::CAPTION)
+                            .text_color(color::text_muted())
+                            .child(t_args("OGH_ONBOARD_USED", &[("STORAGE", &device.onboard_storage.to_string())])),
+                    )
+                    .child(slots),
+            )
             .when(enabled, |d| {
                 d.child(div().flex().child(ghost_button(
                     "onboard-save",

@@ -462,4 +462,19 @@ mod tests {
         let info = snap.devices.iter().find(|d| d.id == dev).expect("device listed");
         assert!(info.onboard_mode, "onboard mode read back");
     }
+
+    /// The slots overlay gets one entry per slot, with its occupancy and
+    /// enabled state, from the agent's overview path.
+    #[test]
+    fn onboard_slot_overview_reaches_the_snapshot() {
+        let agent = Agent::start_in_background(AgentConfig::simulated().with_port(0)).expect("agent");
+        let port = agent.ws_addr().expect("ws listening").port();
+        let client = AgentClient::ws(WsClient::connect(port).expect("connect"), LinkKind::Attached);
+        let snap = crate::agent_sync::fetch(&client).expect("snapshot");
+        let (storage, slots) = snap.onboard_slots.get("dev00000000").expect("overview read");
+        assert!((1..=100).contains(storage), "memory {storage}%");
+        assert_eq!(slots.len(), 5, "G502 HERO has 5 slots");
+        assert!(slots.iter().all(|s| s.used_percent <= 100));
+        assert!(slots.iter().any(|s| s.enabled), "at least one slot enabled");
+    }
 }

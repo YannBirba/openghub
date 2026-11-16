@@ -126,6 +126,15 @@ pub struct Capabilities {
     pub sleep_timer: bool,
 }
 
+/// One on-board profile slot.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct OnboardSlot {
+    pub name: String,
+    pub empty: bool,
+    pub enabled: bool,
+    pub used_percent: u8,
+}
+
 /// A connected device (`deviceInfos[]`).
 #[derive(Clone, Debug)]
 pub struct Device {
@@ -144,6 +153,10 @@ pub struct Device {
     pub hotspots: Vec<Hotspot>,
     pub onboard_mode: bool,
     pub onboard_active: usize,
+    /// Slots of the on-board memory, as the agent reports them.
+    pub onboard_slots: Vec<OnboardSlot>,
+    /// Share of the on-board memory in use, percent.
+    pub onboard_storage: u8,
     pub angle_snapping: bool,
     pub sleep_minutes: u32,
     pub simulated: bool,
@@ -557,6 +570,8 @@ impl MockStore {
                 hotspots: mouse_hotspots(),
                 onboard_mode: false,
                 onboard_active: 0,
+                onboard_slots: vec![],
+                onboard_storage: 0,
                 angle_snapping: false,
                 sleep_minutes: 0,
                 simulated: false,
@@ -581,6 +596,8 @@ impl MockStore {
                 hotspots: vec![],
                 onboard_mode: false,
                 onboard_active: 0,
+                onboard_slots: vec![],
+                onboard_storage: 0,
                 angle_snapping: false,
                 sleep_minutes: 0,
                 simulated: false,
@@ -612,6 +629,8 @@ impl MockStore {
                 hotspots: keyboard_hotspots(),
                 onboard_mode: false,
                 onboard_active: 0,
+                onboard_slots: vec![],
+                onboard_storage: 0,
                 angle_snapping: false,
                 sleep_minutes: 5,
                 simulated: true,
@@ -641,6 +660,8 @@ impl MockStore {
                 hotspots: vec![],
                 onboard_mode: false,
                 onboard_active: 0,
+                onboard_slots: vec![],
+                onboard_storage: 0,
                 angle_snapping: false,
                 sleep_minutes: 30,
                 simulated: true,

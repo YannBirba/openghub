@@ -28,6 +28,7 @@ use crate::app::{NoticeKind, OpenGHubApp};
 use crate::i18n::t_args;
 use crate::lighting::Hsl;
 use crate::mock::{
+    OnboardSlot,
     Application, Assignment, Capabilities, ConnectionType, Device, DeviceConfig, DeviceType, DpiCaps, Effect, Profile,
     ZoneLighting, ZoneSpot, ZoneType,
 };
@@ -59,6 +60,8 @@ pub struct Snapshot {
     pub cards: Vec<AgentCard>,
     /// Active onboard slot per device id, zero-based.
     pub onboard_active: HashMap<String, usize>,
+    /// Onboard memory overview per device id: (memory used %, slots).
+    pub onboard_slots: HashMap<String, (u8, Vec<OnboardSlot>)>,
 }
 
 fn payload<T: serde::de::DeserializeOwned>(r: &Response) -> Option<T> {
@@ -112,15 +115,40 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         .collect();
     #[derive(serde::Deserialize, Default)]
     #[serde(default, rename_all = "camelCase")]
-    struct OnboardSlot {
+    struct ActiveSlot {
         onboard_slot_id: String,
     }
     let mut onboard_active = HashMap::new();
     for d in &devices.device_infos {
         let path = format!("/onboard_profiles/{}/active_profile", d.id);
-        let slot = payload::<OnboardSlot>(&client.get(&path)).unwrap_or_default().onboard_slot_id;
+        let slot = payload::<ActiveSlot>(&client.get(&path)).unwrap_or_default().onboard_slot_id;
         if let Some(n) = slot.strip_prefix("PROFILE_").and_then(|n| n.parse::<usize>().ok()) {
             onboard_active.insert(d.id.clone(), n.saturating_sub(1));
+        }
+    }
+    #[derive(serde::Deserialize, Default)]
+    #[serde(default, rename_all = "camelCase")]
+    struct SlotItem {
+        name: String,
+        empty: bool,
+        enabled: bool,
+        used_percent: u8,
+    }
+    #[derive(serde::Deserialize, Default)]
+    #[serde(default, rename_all = "camelCase")]
+    struct SlotsView {
+        storage_used_percent: u8,
+        slots: Vec<SlotItem>,
+    }
+    let mut onboard_slots = HashMap::new();
+    for d in &devices.device_infos {
+        if let Some(view) = payload::<SlotsView>(&client.get(&format!("/onboard_profiles/{}/slots", d.id))) {
+            let slots = view
+                .slots
+                .into_iter()
+                .map(|s| OnboardSlot { name: s.name, empty: s.empty, enabled: s.enabled, used_percent: s.used_percent })
+                .collect();
+            onboard_slots.insert(d.id.clone(), (view.storage_used_percent, slots));
         }
     }
     Ok(Snapshot {
@@ -132,6 +160,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         persistent,
         cards,
         onboard_active,
+        onboard_slots,
     })
 }
 
@@ -240,6 +269,8 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
         hotspots,
         onboard_mode: info.onboard_mode,
         onboard_active: 0,
+        onboard_slots: vec![],
+        onboard_storage: 0,
         angle_snapping: false,
         sleep_minutes: 0,
         thumbnail: (!info.thumbnail.is_empty()).then(|| info.thumbnail.clone()),
@@ -372,6 +403,10 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     for d in &mut devices {
         if let Some(slot) = snap.onboard_active.get(&d.id) {
             d.onboard_active = *slot;
+        }
+        if let Some((storage, slots)) = snap.onboard_slots.get(&d.id) {
+            d.onboard_storage = *storage;
+            d.onboard_slots = slots.clone();
         }
     }
     if app.agent.as_ref().is_some_and(|a| a.kind == LinkKind::Demo) {
