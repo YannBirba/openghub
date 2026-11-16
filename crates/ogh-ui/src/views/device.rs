@@ -65,6 +65,22 @@ pub(crate) fn official_zone(name: &str) -> Option<ZoneType> {
     }
 }
 
+/// Notice on a panel the device's memory mode disables (F-ONB-09).
+fn onboard_banner(text: SharedString) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(space::SM)
+        .px(space::MD)
+        .py(space::SM)
+        .rounded(radius::MD)
+        .border_1()
+        .border_color(color::warning().opacity(0.5))
+        .bg(color::warning().opacity(0.08))
+        .child(icon(IconName::TriangleAlert, px(16.), color::warning()))
+        .child(div().text_size(text_size::SMALL).text_color(color::text_secondary()).child(text))
+}
+
 /// A hotspot label positioned next to the illustration.
 struct PlacedLabel {
     index: usize,
@@ -627,6 +643,16 @@ impl OpenGHubApp {
             Tool::Camera => self.render_camera_panel(config, window, cx),
             Tool::Settings => self.render_device_settings_panel(device, cx),
         };
+        let body = match tool.onboard_unavailable_key().filter(|_| device.onboard_mode) {
+            Some(key) => div()
+                .flex()
+                .flex_col()
+                .gap(space::LG)
+                .child(onboard_banner(t(key)))
+                .child(div().opacity(0.45).occlude().child(body))
+                .into_any_element(),
+            None => body,
+        };
         let device_id = device.id.clone();
         div()
             .id("tool-panel")
@@ -685,5 +711,21 @@ impl OpenGHubApp {
                     .py(space::LG)
                     .child(body),
             )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::app::Tool;
+
+    /// F-ONB-09: only the DPI and LIGHTSYNC panels are disabled by the
+    /// device's memory mode; the others keep working.
+    #[test]
+    fn only_dpi_and_lighting_need_host_mode() {
+        assert!(Tool::Sensitivity.onboard_unavailable_key().is_some());
+        assert!(Tool::Lighting.onboard_unavailable_key().is_some());
+        for tool in [Tool::Assignments, Tool::Onboard, Tool::Camera, Tool::Settings] {
+            assert!(tool.onboard_unavailable_key().is_none(), "{tool:?} stays available");
+        }
     }
 }

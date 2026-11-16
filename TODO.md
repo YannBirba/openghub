@@ -43,5 +43,6 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 - ◐ Mémoire intégrée (onboard profiles) : mode, slot actif et sauvegarde d'un profil dans un slot (F-ONB-03, test sur G502 simulée)
 - ☑ Éditeur de macros : envoi à l'agent et lecture des séquences vérifiés par test
 - ☐ Réglages application
-- ☐ Webcam (StreamCam) — UVC
+- ☐ Webcam (StreamCam) — UVC (F-CAM-*) : pas de contrôle UVC côté agent ; à concevoir avec le matériel
 - ☐ Scripts Lua (API G-series)
+- ☑ F-ONB-09 : bandeau sur les panneaux DPI et LIGHTSYNC en mode intégré (test device.rs)

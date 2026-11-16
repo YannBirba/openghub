@@ -65,6 +65,16 @@ impl Tool {
             Self::Settings => "OGH_DEVICE_SETTINGS",
         }
     }
+
+    /// Message shown instead of a panel that the device's own memory mode
+    /// disables (F-ONB-09). `None` for panels that work in both modes.
+    pub fn onboard_unavailable_key(self) -> Option<&'static str> {
+        match self {
+            Self::Sensitivity => Some("OGH_ONBOARD_DPI_UNAVAILABLE"),
+            Self::Lighting => Some("OGH_ONBOARD_LIGHTING_UNAVAILABLE"),
+            Self::Assignments | Self::Onboard | Self::Camera | Self::Settings => None,
+        }
+    }
 }
 
 /// A deferred change applied to lighting zones.
