@@ -85,6 +85,10 @@ pub mod urls {
     pub fn onboard_slot() -> TypeUrl {
         t("onboard_profiles", "ProfileSlot")
     }
+    /// Result of the agent's own `/macros/validate` (not a G HUB message).
+    pub fn macro_validation() -> TypeUrl {
+        t("ogh", "MacroValidation")
+    }
     /// Slot overview of the agent's own `/onboard_profiles/<id>/slots` path
     /// (not a G HUB message).
     pub fn onboard_slots() -> TypeUrl {

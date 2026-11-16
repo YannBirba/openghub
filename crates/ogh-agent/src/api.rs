@@ -32,6 +32,23 @@ use crate::types::{
     UpdatesStatus,
 };
 
+/// `GET /macros/validate` payload: the macro to check. HYPOTHESIS: G HUB
+/// answers a GET without this payload with "Wrong payload format!" (observed);
+/// the field name is ours.
+#[derive(Debug, serde::Deserialize)]
+struct MacroValidatePayload {
+    #[serde(rename = "macro")]
+    macro_: ogh_model::Macro,
+}
+
+/// Answer of `GET /macros/validate`.
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MacroValidation {
+    valid: bool,
+    issues: Vec<crate::macro_validate::MacroIssue>,
+}
+
 /// One slot of the overview (`/onboard_profiles/<id>/slots`).
 #[derive(Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -89,6 +106,7 @@ enum Route {
     OnboardMode,
     OnboardSave,
     OnboardSlots,
+    MacrosValidate,
     LightingState,
     Palette(&'static str),
     /// Compatibility routes (see [`crate::compat`]), keyed by template.
@@ -187,6 +205,7 @@ const ROUTES: &[(&str, Spec)] = &[
         "/onboard_profiles/%(id)s/slots",
         spec(Route::OnboardSlots, "G"),
     ),
+    ("/macros/validate", spec(Route::MacrosValidate, "G")),
     ("/lighting/%(id)s/state", spec(Route::LightingState, "GS")),
     (
         "/lighting/palette/gsignature",
@@ -513,6 +532,7 @@ impl Inner {
             Route::OnboardMode => self.onboard_mode(req, p).await,
             Route::OnboardSave => self.onboard_save(req, p).await,
             Route::OnboardSlots => self.onboard_slots(p).await,
+            Route::MacrosValidate => self.macros_validate(req),
             Route::LightingState => self.lighting_state(req, p).await,
             Route::Palette(name) => self.palette(req, name),
             Route::LightingSleep => self.lighting_sleep(req),
@@ -1122,6 +1142,24 @@ impl Inner {
         self.db
             .read(|c| c.setting::<u16>(&keys::onboard_active(sig)))
             .unwrap_or(1)
+    }
+
+    /// `GET /macros/validate`: lists the keystroke problems of a sequence
+    /// macro (F-MAC-13). A macro without a sequence has none to check.
+    fn macros_validate(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        let MacroValidatePayload { macro_ } = payload(req)?;
+        let issues = macro_
+            .sequence
+            .as_ref()
+            .map(crate::macro_validate::validate)
+            .unwrap_or_default();
+        pack(
+            urls::macro_validation(),
+            &MacroValidation {
+                valid: issues.is_empty(),
+                issues,
+            },
+        )
     }
 
     /// `GET /onboard_profiles/<id>/slots` (agent extension): name, state and

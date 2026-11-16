@@ -38,7 +38,6 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/lighting/effect/presets", "GP"),
     ("/lighting/lamparray/state", "GUP"),
     ("/lighting/viewer/state", "GP"),
-    ("/macros/validate", "GP"),
     ("/mouse/%(id)s/dpi_shift", "GU"),
     ("/mouse/%(id)s/dpi_always_on", "GS"),
     ("/gshift", "GSU"),
@@ -209,7 +208,7 @@ impl Inner {
                     json!({ "list": list }),
                 )
             }
-            "/lighting/effect/info" | "/lighting/effect/presets" | "/macros/validate" => Err(
+            "/lighting/effect/info" | "/lighting/effect/presets" => Err(
                 ApiError::new(ogh_protocol::ResultCode::NotImplemented, "not implemented"),
             ),
             // HYPOTHESIS: Open G HUB does not expose LampArray; the device
