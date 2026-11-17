@@ -46,7 +46,8 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 - ☐ Webcam (StreamCam) — UVC (F-CAM-*) : pas de contrôle UVC côté agent ; à concevoir avec le matériel
 - ☐ Scripts Lua (API G-series)
 - ☑ F-ONB-09 : bandeau sur les panneaux DPI et LIGHTSYNC en mode intégré (test device.rs)
-- ◐ F-NOT-01 : durée de glissement 350 ms et vie de 5 s testées (theme.rs) ; F-SET-11 : tailles de fenêtre testées (theme.rs) ; F-ONG-01 : état du splash testé (app.rs), rendu non vu ; F-HOM-08 : prédicat de recherche testé (validate.rs), champ de recherche UI à brancher ; F-NOT-02 et F-ASG-02 : à faire
+- ◐ F-NOT-01 : durée de glissement 350 ms et vie de 5 s testées (theme.rs) ; F-SET-11 : tailles de fenêtre testées (theme.rs) ; F-ONG-01 : état du splash testé (app.rs), rendu non vu ; F-HOM-08 : prédicat de recherche testé (validate.rs), champ de recherche UI à brancher ; F-NOT-02 : Entrée valide ou refuse selon le danger, Échap refuse (test confirm_tests) ; F-HOM-08 : champ de recherche branché dans le menu profil (rendu non vu) ; F-ASG-02 : le dépôt est câblé côté UI, non testé
+- ☑ Installation Windows : scripts/package-windows.sh (zip), scripts/build-windows.ps1 (release natif), scripts/install-windows.ps1 ; voir docs/windows-install.md. Build debug Windows vérifié depuis WSL ; release croisée bloquée par fxc.exe ; installeur PowerShell non exécuté (pas de PowerShell ici)
 - ☑ F-ASG-05 (clic souris) et F-ASG-06 (touche média) : tests actions.rs
 - ☑ F-TRY-04 : relance de l'agent seulement après 60 s d'absence (tests connection.rs, agent_link.rs) ; backoff 1-2-4-8-16 s déjà testé
 - ☑ F-PAI-08 (USB seulement, test devices.rs ; LIGHTSPEED/Bluetooth/Unifying non couverts) ; F-MAC-14 couvert par api.rs (suppression d'une card retire ses assignations)

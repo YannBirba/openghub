@@ -11,11 +11,36 @@ use gpui_kit::*;
 
 use crate::i18n::{self, t, t_args};
 use crate::theme::{space, text_size};
+use gpui_kit::component::input::InputState;
 use crate::mock::{CardCategory, MockStore, ZoneLighting, frac_to_dpi};
 use crate::theme::{color, motion};
 use crate::widgets::{BoundsRegistry, SliderId, frac_at};
 
-gpui_kit::actions!(ogh, [Dismiss, FocusNext, FocusPrev]);
+gpui_kit::actions!(ogh, [Dismiss, FocusNext, FocusPrev, AcceptDialog]);
+
+/// A key pressed while a confirmation is open (F-NOT-02).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConfirmKey {
+    Enter,
+    Escape,
+}
+
+/// What the confirmation does with a key. Escape always refuses. Enter accepts
+/// an ordinary request and refuses a dangerous one, so the safe answer is the
+/// default for deletions and discards.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConfirmAnswer {
+    Accept,
+    Refuse,
+}
+
+pub fn confirm_answer(key: ConfirmKey, danger: bool) -> ConfirmAnswer {
+    match key {
+        ConfirmKey::Escape => ConfirmAnswer::Refuse,
+        ConfirmKey::Enter if danger => ConfirmAnswer::Refuse,
+        ConfirmKey::Enter => ConfirmAnswer::Accept,
+    }
+}
 
 /// Key context of the root view.
 pub const KEY_CONTEXT: &str = "OpenGHub";
@@ -24,6 +49,7 @@ pub const KEY_CONTEXT: &str = "OpenGHub";
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("escape", Dismiss, Some(KEY_CONTEXT)),
+        KeyBinding::new("enter", AcceptDialog, Some(KEY_CONTEXT)),
         KeyBinding::new("tab", FocusNext, Some(KEY_CONTEXT)),
         KeyBinding::new("shift-tab", FocusPrev, Some(KEY_CONTEXT)),
     ]);
@@ -234,6 +260,9 @@ pub struct OpenGHubApp {
     pub hovered_card: Option<usize>,
     pub hovered_hotspot: Option<&'static str>,
     pub profile_menu_open: bool,
+    /// Search field of the profile menu (F-HOM-08) and its current text.
+    pub profile_search: Option<Entity<InputState>>,
+    pub profile_query: String,
     pub notifications_open: bool,
     pub notices: Vec<Notice>,
     pub unread: usize,
@@ -292,6 +321,8 @@ impl OpenGHubApp {
             notices: Vec::new(),
             unread: 0,
             toasts: Vec::new(),
+            profile_search: None,
+            profile_query: String::new(),
             startup: Startup::default(),
             next_toast: 0,
             drag: None,
@@ -557,6 +588,20 @@ impl OpenGHubApp {
         cx.notify();
     }
 
+    /// Enter in an open confirmation: accept or refuse, by [`confirm_answer`].
+    pub fn enter_confirm(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(danger) = self.confirm.as_ref().map(|c| c.danger) else {
+            return;
+        };
+        match confirm_answer(ConfirmKey::Enter, danger) {
+            ConfirmAnswer::Accept => self.accept_confirm(false, window, cx),
+            ConfirmAnswer::Refuse => {
+                self.confirm = None;
+                cx.notify();
+            }
+        }
+    }
+
     pub fn accept_confirm(&mut self, alternative: bool, window: &mut Window, cx: &mut Context<Self>) {
         let Some(confirm) = self.confirm.take() else {
             return;
@@ -781,8 +826,11 @@ impl OpenGHubApp {
     /// Escape: closes the topmost layer (dialog → editor → overlay → menu →
     /// device panel).
     fn dismiss(&mut self, cx: &mut Context<Self>) {
-        if self.confirm.is_some() {
-            self.confirm = None;
+        if let Some(danger) = self.confirm.as_ref().map(|c| c.danger) {
+            // Escape refuses the open confirmation (F-NOT-02).
+            if confirm_answer(ConfirmKey::Escape, danger) == ConfirmAnswer::Refuse {
+                self.confirm = None;
+            }
         } else if self.apps.adding {
             self.apps.adding = false;
         } else if self.apps.renaming.is_some() {
@@ -914,6 +962,7 @@ impl Render for OpenGHubApp {
                 .key_context(KEY_CONTEXT)
                 .track_focus(&self.focus)
                 .on_action(cx.listener(|this, _: &Dismiss, _, cx| this.dismiss(cx)))
+                .on_action(cx.listener(|this, _: &AcceptDialog, window, cx| this.enter_confirm(window, cx)))
                 .on_action(cx.listener(|_, _: &FocusNext, window, cx| window.focus_next(cx)))
                 .on_action(cx.listener(|_, _: &FocusPrev, window, cx| window.focus_prev(cx)))
                 .relative()
@@ -975,5 +1024,20 @@ mod startup_tests {
         assert!(!startup.splash_shown());
         startup.settle();
         assert!(!startup.splash_shown(), "later answers do not bring it back");
+    }
+}
+
+#[cfg(test)]
+mod confirm_tests {
+    use super::{confirm_answer, ConfirmAnswer, ConfirmKey};
+
+    /// F-NOT-02: Escape refuses; Enter accepts an ordinary request and
+    /// refuses a dangerous one.
+    #[test]
+    fn keys_answer_a_confirmation_by_its_danger() {
+        assert_eq!(confirm_answer(ConfirmKey::Escape, false), ConfirmAnswer::Refuse);
+        assert_eq!(confirm_answer(ConfirmKey::Escape, true), ConfirmAnswer::Refuse);
+        assert_eq!(confirm_answer(ConfirmKey::Enter, false), ConfirmAnswer::Accept);
+        assert_eq!(confirm_answer(ConfirmKey::Enter, true), ConfirmAnswer::Refuse);
     }
 }

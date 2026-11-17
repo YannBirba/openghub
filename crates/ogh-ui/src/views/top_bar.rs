@@ -9,6 +9,8 @@ use gpui_kit::*;
 
 use crate::app::{NoticeKind, OpenGHubApp, Route};
 use crate::i18n::t;
+use crate::validate::matches_query;
+use gpui_kit::component::input::{Input, InputEvent, InputState};
 use crate::theme::{color, elevation, layout, motion, radius, space, text_size};
 use crate::widgets::{caption, icon, icon_button};
 use crate::widgets::FocusRing;
@@ -104,6 +106,9 @@ impl OpenGHubApp {
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.profile_menu_open = !this.profile_menu_open;
                         this.notifications_open = false;
+                        // A fresh search each time the menu opens.
+                        this.profile_search = None;
+                        this.profile_query.clear();
                         cx.notify();
                     }))
                     .child(
@@ -202,6 +207,9 @@ impl OpenGHubApp {
     /// Dropdown menus with a click-away backdrop, animated with presence.
     pub fn render_overlays(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut out = Vec::new();
+        if self.profile_menu_open {
+            self.ensure_profile_search(window, cx);
+        }
         let profile = Presence::new("profile-menu", self.profile_menu_open)
             .transition(Transition::new(motion::OVERLAY))
             .sample(window, cx);
@@ -237,8 +245,25 @@ impl OpenGHubApp {
         out
     }
 
+    /// Creates the search field once per opening of the profile menu.
+    fn ensure_profile_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.profile_search.is_some() {
+            return;
+        }
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder(t("OGH_PROFILE_SEARCH")));
+        self.subscriptions.push(cx.subscribe_in(&input, window, |this, state, ev: &InputEvent, _, cx| {
+            if matches!(ev, InputEvent::Change) {
+                this.profile_query = state.read(cx).value().to_string();
+                cx.notify();
+            }
+        }));
+        self.profile_search = Some(input);
+    }
+
     fn profile_menu(&mut self, p: f32, cx: &mut Context<Self>) -> impl IntoElement {
         let active = self.store.active_profile.clone();
+        let query = self.profile_query.clone();
+        let search = self.profile_search.clone();
         let apps: Vec<_> = self
             .store
             .applications
@@ -252,6 +277,19 @@ impl OpenGHubApp {
                     .collect();
                 (a.clone(), profiles)
             })
+            .collect();
+        // Search (F-HOM-08): keep the profiles whose name matches, and the
+        // applications that still have one.
+        let apps: Vec<_> = apps
+            .into_iter()
+            .map(|(app, profiles)| {
+                let profiles: Vec<_> = profiles
+                    .into_iter()
+                    .filter(|(_, name)| matches_query(&t(name), &query))
+                    .collect();
+                (app, profiles)
+            })
+            .filter(|(_, profiles)| !profiles.is_empty() || query.trim().is_empty())
             .collect();
         let apps: Vec<_> = apps
             .into_iter()
@@ -278,6 +316,7 @@ impl OpenGHubApp {
             .border_color(color::border_strong())
             .shadow(elevation())
             .child(div().px(space::SM).py(space::SM).child(caption(t("APPLICATION_OVERLAY_APPLICATIONS_TITLE"))))
+            .children(search.map(|input| div().px(space::SM).pb(space::SM).child(Input::new(&input))))
             .children(apps.into_iter().map(|(app_name, is_custom, poster, profiles)| {
                 div()
                     .flex()
