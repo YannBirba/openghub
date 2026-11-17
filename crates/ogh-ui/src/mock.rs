@@ -1084,6 +1084,23 @@ mod tests {
         assert!(store.profiles_of(app).any(|p| p.name == "Boss"));
     }
 
+    /// F-ASG-02: a card dropped on a button is written to the slot of the
+    /// layer being edited (M-state and G-Shift), and no other layer changes.
+    #[test]
+    fn drop_on_a_button_writes_only_the_current_layer() {
+        let mut store = MockStore::new("en-US".into());
+        let dev = store.devices[0].clone();
+        let hs = dev.hotspots[7].clone(); // g4
+        let card = builtin_card_id(0x03, 0x01);
+        let m2_shifted = Layer { mstate: 2, shifted: true };
+        store.assign(dev.slot_id_in(hs.slot, m2_shifted), card.clone());
+        assert_eq!(store.explicit_assignment("g502hero_g4_m2_shifted").as_deref(), Some(card.as_str()));
+        assert!(store.explicit_assignment("g502hero_g4_m1").is_none(), "base layer untouched");
+        assert!(store.explicit_assignment("g502hero_g4_m2").is_none(), "M2 without G-Shift untouched");
+        assert!(store.assigned_card_in(&dev, &hs, m2_shifted).is_some());
+        assert!(store.assigned_card_in(&dev, &hs, Layer::BASE).is_some(), "base still shows the default card");
+    }
+
     #[test]
     fn layers_and_restore_default() {
         let store_base = MockStore::new("en-US".into());
