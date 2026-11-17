@@ -517,34 +517,7 @@ impl OpenGHubApp {
 
     /// Tools offered for a device, derived from its capabilities.
     pub fn tools_for(&self, device_id: &str) -> Vec<Tool> {
-        let Some(d) = self.store.device(device_id) else {
-            return vec![];
-        };
-        let caps = &d.capabilities;
-        // Order follows G HUB's menu builder: a mouse leads with DPI, then
-        // assignments and lighting; other devices list DPI last.
-        let mut tools = Vec::new();
-        let dpi_first = d.device_type == crate::mock::DeviceType::Mouse;
-        if dpi_first && caps.dpi.is_some() {
-            tools.push(Tool::Sensitivity);
-        }
-        if caps.assignments {
-            tools.push(Tool::Assignments);
-        }
-        if !caps.lighting_zones.is_empty() {
-            tools.push(Tool::Lighting);
-        }
-        if !dpi_first && caps.dpi.is_some() {
-            tools.push(Tool::Sensitivity);
-        }
-        if caps.webcam {
-            tools.push(Tool::Camera);
-        }
-        if caps.onboard_profiles.is_some() {
-            tools.push(Tool::Onboard);
-        }
-        tools.push(Tool::Settings);
-        tools
+        self.store.device(device_id).map(tools_for_device).unwrap_or_default()
     }
 
     pub fn device_ui_mut(&mut self, device_id: &str) -> Option<&mut DeviceUi> {
@@ -1039,5 +1012,71 @@ mod confirm_tests {
         assert_eq!(confirm_answer(ConfirmKey::Escape, true), ConfirmAnswer::Refuse);
         assert_eq!(confirm_answer(ConfirmKey::Enter, false), ConfirmAnswer::Accept);
         assert_eq!(confirm_answer(ConfirmKey::Enter, true), ConfirmAnswer::Refuse);
+    }
+}
+
+/// The rail's tools for a device (F-DEV-02). Order follows G HUB's menu
+/// builder: a mouse leads with DPI, then assignments and lighting; other
+/// devices list DPI last. Settings always comes last.
+pub fn tools_for_device(d: &crate::mock::Device) -> Vec<Tool> {
+    let caps = &d.capabilities;
+    let mut tools = Vec::new();
+    let dpi_first = d.device_type == crate::mock::DeviceType::Mouse;
+    if dpi_first && caps.dpi.is_some() {
+        tools.push(Tool::Sensitivity);
+    }
+    if caps.assignments {
+        tools.push(Tool::Assignments);
+    }
+    if !caps.lighting_zones.is_empty() {
+        tools.push(Tool::Lighting);
+    }
+    if !dpi_first && caps.dpi.is_some() {
+        tools.push(Tool::Sensitivity);
+    }
+    if caps.webcam {
+        tools.push(Tool::Camera);
+    }
+    if caps.onboard_profiles.is_some() {
+        tools.push(Tool::Onboard);
+    }
+    tools.push(Tool::Settings);
+    tools
+}
+
+#[cfg(test)]
+mod tools_tests {
+    use super::{tools_for_device, Tool};
+    use crate::mock::{Device, DeviceType, MockStore};
+
+    fn sample(id: &str) -> Device {
+        let mut d = MockStore::new("en-US".into()).devices.remove(0);
+        d.id = id.into();
+        d
+    }
+
+    /// F-DEV-02: a G502 gets DPI first, then assignments and lighting,
+    /// onboard memory, and settings last.
+    #[test]
+    fn a_mouse_lists_its_tools_in_g_hub_order() {
+        let mouse = sample("dev00000000");
+        assert_eq!(mouse.device_type, DeviceType::Mouse);
+        assert_eq!(
+            tools_for_device(&mouse),
+            vec![Tool::Sensitivity, Tool::Assignments, Tool::Lighting, Tool::Onboard, Tool::Settings]
+        );
+    }
+
+    /// F-DEV-02: a device without DPI or onboard memory loses those tools.
+    #[test]
+    fn a_device_without_dpi_or_onboard_memory_loses_them() {
+        let mut plain = sample("dev-plain");
+        plain.capabilities.dpi = None;
+        plain.capabilities.onboard_profiles = None;
+        plain.device_type = DeviceType::Keyboard;
+        let tools = tools_for_device(&plain);
+        assert!(!tools.contains(&Tool::Sensitivity));
+        assert!(!tools.contains(&Tool::Onboard));
+        assert_eq!(tools.last(), Some(&Tool::Settings));
     }
 }
