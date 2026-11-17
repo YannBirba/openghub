@@ -505,6 +505,7 @@ impl OpenGHubApp {
         self.agent = Some(client.clone());
         self.link.connected = true;
         self.link.reconnecting = false;
+        self.link.down_since = None;
         self.link.generation += 1;
         if was_down && self.link.ever_connected {
             self.push_toast(crate::i18n::t("OGH_AGENT_RECONNECTED"), NoticeKind::Success, cx);

@@ -22,6 +22,14 @@ pub fn backoff(attempt: u32) -> u64 {
     BACKOFF_S[(attempt as usize).min(BACKOFF_S.len() - 1)]
 }
 
+/// How long the agent must stay absent before the UI starts a new one
+/// (F-TRY-04).
+pub const RELAUNCH_AFTER: Duration = Duration::from_secs(60);
+
+pub fn may_relaunch(down_for: Duration) -> bool {
+    down_for >= RELAUNCH_AFTER
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct AgentLink {
     pub connected: bool,
@@ -35,6 +43,8 @@ pub struct AgentLink {
     pub simulate_outage: bool,
     /// Bumped on every state change so stale timers stop.
     pub generation: u64,
+    /// When the agent was lost (`None` while connected).
+    pub down_since: Option<std::time::Instant>,
 }
 
 impl OpenGHubApp {
@@ -43,6 +53,7 @@ impl OpenGHubApp {
         self.link.attempt = 0;
         self.link.reconnecting = false;
         self.link.countdown = backoff(0);
+        self.link.down_since.get_or_insert_with(std::time::Instant::now);
         self.link.generation += 1;
         self.schedule_reconnect(cx);
         cx.notify();
@@ -88,10 +99,13 @@ impl OpenGHubApp {
         let generation = self.link.generation;
         let simulate_failure = self.link.simulate_outage && !manual;
         let was_ws = self.link.ever_connected && !self.link.simulate_outage;
+        let relaunch = self.link.down_since.is_some_and(|since| may_relaunch(since.elapsed()));
         cx.spawn(async move |this, cx| {
             let started = std::time::Instant::now();
             let res = if simulate_failure {
                 Err("simulated outage".to_string())
+            } else if was_ws && !relaunch {
+                cx.background_spawn(async { crate::agent_link::AgentClient::attach_ws() }).await
             } else if was_ws {
                 cx.background_spawn(async { crate::agent_link::AgentClient::reconnect_ws() }).await
             } else {
@@ -204,11 +218,19 @@ impl OpenGHubApp {
 
 #[cfg(test)]
 mod tests {
-    use super::backoff;
+    use super::{backoff, may_relaunch};
 
     #[test]
     fn backoff_caps_at_sixteen_seconds() {
         let seq: Vec<u64> = (0..7).map(backoff).collect();
         assert_eq!(seq, vec![1, 2, 4, 8, 16, 16, 16]);
+    }
+
+    /// F-TRY-04: a missing agent is restarted only after a minute away.
+    #[test]
+    fn agent_is_relaunched_only_after_a_minute() {
+        use std::time::Duration;
+        assert!(!may_relaunch(Duration::from_secs(59)));
+        assert!(may_relaunch(Duration::from_secs(60)));
     }
 }

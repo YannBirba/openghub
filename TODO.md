@@ -46,5 +46,7 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 - ☐ Webcam (StreamCam) — UVC (F-CAM-*) : pas de contrôle UVC côté agent ; à concevoir avec le matériel
 - ☐ Scripts Lua (API G-series)
 - ☑ F-ONB-09 : bandeau sur les panneaux DPI et LIGHTSYNC en mode intégré (test device.rs)
+- ☑ F-ASG-05 (clic souris) et F-ASG-06 (touche média) : tests actions.rs
+- ☑ F-TRY-04 : relance de l'agent seulement après 60 s d'absence (tests connection.rs, agent_link.rs) ; backoff 1-2-4-8-16 s déjà testé
 - ☑ F-PAI-08 (USB seulement, test devices.rs ; LIGHTSPEED/Bluetooth/Unifying non couverts) ; F-MAC-14 couvert par api.rs (suppression d'une card retire ses assignations)
 - ☑ F-MAC-13 : validation côté agent (GET /macros/validate, appui sans relâchement et relâchement sans appui, par voie ; tests macro_validate.rs). Souris : pas de paire à vérifier dans une card (clic unique)

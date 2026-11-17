@@ -99,6 +99,16 @@ impl AgentClient {
         Self::in_process(AgentConfig::simulated(), LinkKind::Demo)
     }
 
+    /// Attaches to an agent that is already running, without starting one
+    /// (F-TRY-04: the UI relaunches the agent only after a long absence).
+    pub fn attach_ws() -> Result<Self, String> {
+        Self::attach_ws_on(agent_port())
+    }
+
+    fn attach_ws_on(port: u16) -> Result<Self, String> {
+        WsClient::connect(port).map(|ws| Self::ws(ws, LinkKind::Attached))
+    }
+
     /// Reconnects to an agent process (WebSocket only).
     pub fn reconnect_ws() -> Result<Self, String> {
         let port = agent_port();
@@ -476,5 +486,15 @@ mod tests {
         assert_eq!(slots.len(), 5, "G502 HERO has 5 slots");
         assert!(slots.iter().all(|s| s.used_percent <= 100));
         assert!(slots.iter().any(|s| s.enabled), "at least one slot enabled");
+    }
+
+    /// F-TRY-04: attaching never starts an agent. With nothing listening it
+    /// fails at once, where a start would wait for one to come up.
+    #[test]
+    fn attach_does_not_start_an_agent() {
+        let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let started = std::time::Instant::now();
+        assert!(AgentClient::attach_ws_on(port).is_err());
+        assert!(started.elapsed() < std::time::Duration::from_secs(1), "no agent start");
     }
 }
