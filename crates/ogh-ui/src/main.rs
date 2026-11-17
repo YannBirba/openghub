@@ -19,6 +19,7 @@ mod widgets;
 use std::time::Instant;
 
 use gpui_kit::component::TitleBar;
+use crate::theme::layout;
 use gpui_kit::*;
 
 fn init_logging() {
@@ -53,10 +54,14 @@ fn main() {
             }
         })
         .detach();
-        let bounds = Bounds::centered(None, size(px(1280.), px(800.)), cx);
+        let bounds = Bounds::centered(
+            None,
+            size(layout::WINDOW_DEFAULT_WIDTH, layout::WINDOW_DEFAULT_HEIGHT),
+            cx,
+        );
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
-            window_min_size: Some(size(px(1024.), px(768.))),
+            window_min_size: Some(size(layout::WINDOW_MIN_WIDTH, layout::WINDOW_MIN_HEIGHT)),
             window_decorations: decorations(),
             app_id: Some("open-g-hub".into()),
             ..TitleBar::window_options()

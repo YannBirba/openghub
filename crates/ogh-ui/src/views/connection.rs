@@ -49,6 +49,7 @@ pub struct AgentLink {
 
 impl OpenGHubApp {
     pub fn agent_disconnected(&mut self, cx: &mut Context<Self>) {
+        self.startup.settle();
         self.link.connected = false;
         self.link.attempt = 0;
         self.link.reconnecting = false;

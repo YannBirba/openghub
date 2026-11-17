@@ -66,6 +66,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_ONBOARD_DISABLED", "Disabled", "Désactivé"),
     ("OGH_ONBOARD_DPI_UNAVAILABLE", "DPI is not available in on-board memory mode. Turn that mode off to change it.", "Le DPI n'est pas disponible en mode mémoire intégrée. Désactivez ce mode pour le régler."),
     ("OGH_ONBOARD_LIGHTING_UNAVAILABLE", "LIGHTSYNC is not available in on-board memory mode. Turn that mode off to change it.", "LIGHTSYNC n'est pas disponible en mode mémoire intégrée. Désactivez ce mode pour le régler."),
+    ("OGH_SPLASH_STARTING", "Starting…", "Démarrage…"),
     ("OGH_ONBOARD_SAVE_HERE", "Save the current profile to the selected slot", "Enregistrer le profil actuel dans le profil sélectionné"),
     ("OGH_DPI_RANGE", "{MIN}–{MAX} DPI, step {STEP}", "{MIN}–{MAX} PPP, pas de {STEP}"),
     ("OGH_MINUTES", "{N} min", "{N} min"),

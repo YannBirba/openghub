@@ -502,6 +502,7 @@ impl OpenGHubApp {
     pub fn on_agent_connected(&mut self, client: AgentClient, cx: &mut Context<Self>) {
         tracing::debug!(kind = ?client.kind, "agent connected");
         let was_down = !self.link.connected;
+        self.startup.settle();
         self.agent = Some(client.clone());
         self.link.connected = true;
         self.link.reconnecting = false;

@@ -10,6 +10,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use crate::i18n::{self, t, t_args};
+use crate::theme::{space, text_size};
 use crate::mock::{CardCategory, MockStore, ZoneLighting, frac_to_dpi};
 use crate::theme::{color, motion};
 use crate::widgets::{BoundsRegistry, SliderId, frac_at};
@@ -179,6 +180,48 @@ pub struct Notice {
     pub kind: NoticeKind,
 }
 
+/// Start-up state: the splash stays up until the agent has answered once,
+/// either with a snapshot or with a failure (F-ONG-01).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Startup {
+    settled: bool,
+}
+
+impl Startup {
+    pub fn settle(&mut self) {
+        self.settled = true;
+    }
+
+    pub fn splash_shown(&self) -> bool {
+        !self.settled
+    }
+}
+
+/// Full-window splash: the name and a line saying what is happening.
+fn render_splash() -> AnyElement {
+    div()
+        .id("splash")
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+        .occlude()
+        .bg(color::bg())
+        .flex()
+        .flex_col()
+        .items_center()
+        .justify_center()
+        .gap(space::SM)
+        .child(div().text_size(text_size::DISPLAY).font_weight(FontWeight::BOLD).child("Open G HUB"))
+        .child(
+            div()
+                .text_size(text_size::SMALL)
+                .text_color(color::text_muted())
+                .child(t("OGH_SPLASH_STARTING")),
+        )
+        .into_any_element()
+}
+
 pub struct OpenGHubApp {
     pub store: MockStore,
     pub route: Route,
@@ -195,6 +238,8 @@ pub struct OpenGHubApp {
     pub notices: Vec<Notice>,
     pub unread: usize,
     pub toasts: Vec<Toast>,
+    /// Splash shown until the first answer from the agent (F-ONG-01).
+    pub startup: Startup,
     next_toast: u64,
     pub drag: Option<DragTarget>,
     pub bounds: BoundsRegistry,
@@ -247,6 +292,7 @@ impl OpenGHubApp {
             notices: Vec::new(),
             unread: 0,
             toasts: Vec::new(),
+            startup: Startup::default(),
             next_toast: 0,
             drag: None,
             bounds: Rc::default(),
@@ -860,6 +906,7 @@ impl Render for OpenGHubApp {
         let confirm = self.render_confirm(window, cx);
         let overlays = self.render_overlays(window, cx);
         let toasts = self.render_toasts(window, cx);
+        let splash = self.startup.splash_shown().then(render_splash);
 
         window_border().shadow_size(px(0.)).child(
             div()
@@ -909,7 +956,24 @@ impl Render for OpenGHubApp {
                 .children(macro_overlay)
                 .children(overlays)
                 .children(confirm)
+                .children(splash)
                 .child(toasts),
         )
+    }
+}
+
+#[cfg(test)]
+mod startup_tests {
+    use super::Startup;
+
+    /// F-ONG-01: the splash stays up until the agent has answered once.
+    #[test]
+    fn splash_lasts_until_the_first_agent_answer() {
+        let mut startup = Startup::default();
+        assert!(startup.splash_shown());
+        startup.settle();
+        assert!(!startup.splash_shown());
+        startup.settle();
+        assert!(!startup.splash_shown(), "later answers do not bring it back");
     }
 }

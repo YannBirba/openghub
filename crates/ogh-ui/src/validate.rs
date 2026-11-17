@@ -59,6 +59,13 @@ pub fn truncate_chars(name: &str, max: usize) -> String {
 
 /// Makes `base` unique among `taken` by appending " 2", " 3"… while staying
 /// within `max` characters.
+/// Case-insensitive match of a search `query` against a name (F-HOM-08).
+/// An empty query matches everything.
+pub fn matches_query(name: &str, query: &str) -> bool {
+    let q = query.trim().to_lowercase();
+    q.is_empty() || name.to_lowercase().contains(&q)
+}
+
 pub fn unique_name<'a>(base: &str, taken: impl IntoIterator<Item = &'a str> + Clone, max: usize) -> String {
     let exists = |candidate: &str| {
         let lower = candidate.to_lowercase();
@@ -241,5 +248,14 @@ mod tests {
         assert_eq!(err.name, Some(NameError::Duplicate));
         let err = new_application(&"n".repeat(65), "C:\\b.exe", existing).unwrap_err();
         assert_eq!(err.name, Some(NameError::TooLong { len: 65, max: 64 }));
+    }
+
+    /// F-HOM-08: profiles are found by name, ignoring case and spacing.
+    #[test]
+    fn profile_search_is_case_insensitive_and_trims_the_query() {
+        assert!(matches_query("Bureau", ""));
+        assert!(matches_query("Bureau", "  BUR "));
+        assert!(matches_query("Raid copy", "copy"));
+        assert!(!matches_query("Bureau", "raid"));
     }
 }

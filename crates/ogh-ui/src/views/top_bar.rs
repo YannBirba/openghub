@@ -457,7 +457,7 @@ impl OpenGHubApp {
         let mut items = Vec::new();
         for toast in &self.toasts {
             let sample = Presence::new(ElementId::NamedInteger("toast".into(), toast.id), toast.visible)
-                .transition(Transition::new(motion::PAGE_ENTER))
+                .transition(Transition::new(motion::TOAST_SLIDE))
                 .sample(window, cx);
             if !sample.should_render() {
                 gone.push(toast.id);

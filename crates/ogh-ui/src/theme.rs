@@ -126,6 +126,11 @@ pub mod text_size {
 pub mod layout {
     use gpui_kit::{Pixels, px};
     pub const TOP_BAR_HEIGHT: Pixels = px(56.);
+    /// Window opened at this size, and never smaller (F-SET-11).
+    pub const WINDOW_DEFAULT_WIDTH: Pixels = px(1280.);
+    pub const WINDOW_DEFAULT_HEIGHT: Pixels = px(800.);
+    pub const WINDOW_MIN_WIDTH: Pixels = px(1024.);
+    pub const WINDOW_MIN_HEIGHT: Pixels = px(768.);
     pub const TOOL_RAIL_WIDTH: Pixels = px(84.);
     pub const PANEL_WIDTH: Pixels = px(380.);
 }
@@ -157,6 +162,8 @@ pub mod motion {
     }
 
     pub const PAGE_ENTER: Duration = Duration::from_millis(320);
+    /// Toast slide-in from the bottom edge (F-NOT-01).
+    pub const TOAST_SLIDE: Duration = Duration::from_millis(350);
     pub const PAGE_EXIT: Duration = Duration::from_millis(180);
     pub const STAGGER_STEP: Duration = Duration::from_millis(55);
     pub const OVERLAY: Duration = Duration::from_millis(180);
@@ -246,4 +253,21 @@ pub fn apply(cx: &mut App) {
             .with_damping(0.8)
             .with_epsilon(0.1);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{layout, motion};
+    use gpui_kit::Pixels;
+    use std::time::Duration;
+
+    /// F-SET-11 and F-NOT-01: the window and the toast timings the spec gives.
+    #[test]
+    fn window_and_toast_timings_match_the_spec() {
+        let f = |p: Pixels| f32::from(p);
+        assert_eq!((f(layout::WINDOW_DEFAULT_WIDTH), f(layout::WINDOW_DEFAULT_HEIGHT)), (1280.0, 800.0));
+        assert_eq!((f(layout::WINDOW_MIN_WIDTH), f(layout::WINDOW_MIN_HEIGHT)), (1024.0, 768.0));
+        assert_eq!(motion::TOAST_SLIDE, Duration::from_millis(350));
+        assert_eq!(motion::TOAST_LIFETIME, Duration::from_secs(5));
+    }
 }
