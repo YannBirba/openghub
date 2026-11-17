@@ -162,7 +162,6 @@ pub struct ZoneRect {
 /// One view of a device (front, side).
 #[derive(Clone, Debug)]
 pub struct View {
-    pub key: String,
     pub path: PathBuf,
     pub width: f32,
     pub height: f32,
@@ -298,7 +297,7 @@ fn parse_views(model: &str, dir: &Path, manifest: &str, read: impl Fn(&str) -> O
                     .collect()
             })
             .unwrap_or_default();
-        views.push(View { key: key.into(), path, width, height, markers, zones });
+        views.push(View { path, width, height, markers, zones });
     }
     Some(DeviceViews { views })
 }

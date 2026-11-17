@@ -17,7 +17,7 @@ use ogh_model::macros::{
 use ogh_model::{Card, Macro};
 
 use crate::i18n::{t_args};
-use crate::macros::{Lane, MacroDef, MediaKey, MouseBtn, RepeatMode, Step};
+use crate::macros::{Lane, MacroDef, MouseBtn, RepeatMode, Step};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CardError {
@@ -156,6 +156,7 @@ pub fn message(err: &CardError) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::macros::MediaKey;
 
     fn def(mode: RepeatMode, steps: Vec<(Lane, Step)>) -> MacroDef {
         let mut m = MacroDef::new("mac-1".into(), "app".into());
