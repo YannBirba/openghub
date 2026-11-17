@@ -9,6 +9,17 @@ Contenu du dossier
 - locales\       : les traductions (le français et l'anglais suffisent).
 - install-windows.ps1 : installe l'application pour ton utilisateur.
 
+Important : ce dossier doit venir d'un build de RELEASE fait sur Windows
+(scripts\build-windows.ps1). Un build de debug produit depuis WSL n'ouvre
+aucune fenêtre sur une autre machine : GPUI y charge ses shaders depuis le
+chemin de compilation (le dossier du registre Cargo de WSL), introuvable
+sous Windows (erreur « Creating DirectX render pipelines … os error 3 »).
+
+Journal
+-------
+L'interface écrit son journal dans %LOCALAPPDATA%\OpenGHUB\ogh-ui.log,
+même sans console. Envoie ce fichier en cas de problème.
+
 Installation
 ------------
 1. Dézippe l'archive où tu veux.

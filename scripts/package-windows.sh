@@ -11,6 +11,12 @@ target=x86_64-pc-windows-gnu
 profile=debug
 flags=()
 if [[ "${RELEASE:-0}" == 1 ]]; then profile=release; flags=(--release); fi
+if [[ "$profile" == debug && "${FORCE_DEBUG:-0}" != 1 ]]; then
+  echo "A debug build cannot run on another machine: GPUI loads its DirectX shaders" >&2
+  echo "from the build machine's path (src/shaders.hlsl). Build on Windows with" >&2
+  echo "scripts/build-windows.ps1 instead. FORCE_DEBUG=1 to package it anyway." >&2
+  exit 1
+fi
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target/win}"
 cargo build "${flags[@]}" --target "$target" -p ogh-ui -p ogh-agent
 
