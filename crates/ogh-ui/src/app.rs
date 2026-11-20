@@ -223,6 +223,29 @@ impl Startup {
     }
 }
 
+/// "Device connected" notices (plus low-battery warnings) for `devices`.
+pub fn device_greetings<'a>(devices: impl Iterator<Item = &'a crate::mock::Device>) -> Vec<Notice> {
+    let mut out = Vec::new();
+    let mut low = Vec::new();
+    for d in devices {
+        out.push(Notice {
+            text: t_args("OGH_DEVICE_CONNECTED", &[("DEVICE", &d.display_name)]),
+            kind: NoticeKind::Info,
+        });
+        if let Some(b) = d.battery.filter(|b| *b < 20) {
+            low.push(Notice {
+                text: t_args(
+                    "OGH_BATTERY_LEVEL",
+                    &[("DEVICE", &d.display_name), ("LEVEL", &b.to_string())],
+                ),
+                kind: NoticeKind::Warning,
+            });
+        }
+    }
+    out.extend(low);
+    out
+}
+
 /// Full-window splash: the name and a line saying what is happening.
 fn render_splash() -> AnyElement {
     div()
@@ -349,33 +372,16 @@ impl OpenGHubApp {
             app.link.simulate_outage = true;
             app.agent_disconnected(cx);
         } else if std::env::var("OGH_NO_AGENT").is_err() {
+            // The agent's first snapshot fills the device list (and greets
+            // each device); until then the splash stays up. Showing the
+            // demo catalogue meanwhile made simulated devices (StreamCam…)
+            // flash on screen at launch.
+            app.store.devices.clear();
             app.start_agent(cx);
         }
-        let greetings: Vec<(SharedString, NoticeKind)> = app
-            .store
-            .devices
-            .iter()
-            .map(|d| {
-                (
-                    t_args("OGH_DEVICE_CONNECTED", &[("DEVICE", &d.display_name)]),
-                    NoticeKind::Info,
-                )
-            })
-            .chain(app.store.devices.iter().filter_map(|d| {
-                d.battery.filter(|b| *b < 20).map(|b| {
-                    (
-                        t_args(
-                            "OGH_BATTERY_LEVEL",
-                            &[("DEVICE", &d.display_name), ("LEVEL", &b.to_string())],
-                        ),
-                        NoticeKind::Warning,
-                    )
-                })
-            }))
-            .collect();
-        for (text, kind) in greetings {
-            app.notices.push(Notice { text, kind });
-            app.unread += 1;
+        let greetings = device_greetings(app.store.devices.iter());
+        for notice in greetings {
+            app.push_notice(notice);
         }
         app.apply_start_route(window, cx);
         app
@@ -625,6 +631,12 @@ impl OpenGHubApp {
     }
 
     // ── toasts & notifications ──────────────────────────────────────────────
+
+    /// Adds an unread entry to the notification panel (no toast).
+    pub fn push_notice(&mut self, notice: Notice) {
+        self.notices.push(notice);
+        self.unread += 1;
+    }
 
     pub fn push_toast(&mut self, text: SharedString, kind: NoticeKind, cx: &mut Context<Self>) {
         if !self.store.configuration.notifications_enabled {
@@ -997,6 +1009,17 @@ mod startup_tests {
         assert!(!startup.splash_shown());
         startup.settle();
         assert!(!startup.splash_shown(), "later answers do not bring it back");
+    }
+
+    /// One "connected" notice per device given, nothing for an empty list
+    /// (the real agent's devices are greeted from its first snapshot).
+    #[test]
+    fn greetings_follow_the_given_devices() {
+        let store = crate::mock::MockStore::new("en".into());
+        assert!(super::device_greetings(std::iter::empty()).is_empty());
+        let notices = super::device_greetings(store.devices.iter().take(1));
+        assert_eq!(notices.len(), 1 + usize::from(store.devices[0].battery.is_some_and(|b| b < 20)));
+        assert!(notices[0].text.contains(store.devices[0].display_name.as_str()));
     }
 }
 

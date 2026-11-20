@@ -430,6 +430,11 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             }
         }
     }
+    let known: HashSet<String> = app.store.devices.iter().map(|d| d.id.clone()).collect();
+    let greetings = crate::app::device_greetings(devices.iter().filter(|d| !known.contains(&d.id)));
+    for notice in greetings {
+        app.push_notice(notice);
+    }
     let store = &mut app.store;
     store.devices = devices;
     if !snap.applications.is_empty() {
@@ -502,7 +507,6 @@ impl OpenGHubApp {
     pub fn on_agent_connected(&mut self, client: AgentClient, cx: &mut Context<Self>) {
         tracing::debug!(kind = ?client.kind, "agent connected");
         let was_down = !self.link.connected;
-        self.startup.settle();
         self.agent = Some(client.clone());
         self.link.connected = true;
         self.link.reconnecting = false;
@@ -552,6 +556,9 @@ impl OpenGHubApp {
             let snap = cx.background_spawn(async move { fetch(&client) }).await;
             let _ = this.update(cx, |this, cx| {
                 this.refresh_pending = false;
+                // The splash covers the window until the first answer, so
+                // no placeholder device list is ever shown.
+                this.startup.settle();
                 match snap {
                     Ok(snap) => {
                         apply(this, snap);

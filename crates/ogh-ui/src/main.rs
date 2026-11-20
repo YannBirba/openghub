@@ -1,4 +1,7 @@
 //! Open G HUB desktop UI (GPUI + gpui-kit).
+// Release builds are a GUI app on Windows: no console window next to the UI.
+// The log goes to %LOCALAPPDATA%\OpenGHUB\ogh-ui.log either way.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod agent_link;
 mod agent_sync;
