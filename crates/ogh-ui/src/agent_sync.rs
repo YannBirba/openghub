@@ -495,7 +495,8 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     // Cards the assignments name: user macros (from G HUB or the editor)
     // and built-ins outside the panel's list (key combinations like
     // `Ctrl + F5`). Without them an assigned button showed "empty".
-    for c in snap.cards.iter().filter(|c| c.macro_.is_some() && !c.read_only) {
+    // G HUB's imported macros are read-only cards: listed too.
+    for c in snap.cards.iter().filter(|c| c.macro_.is_some() && !ogh_model::card_id::is_builtin(&c.id)) {
         let entry = crate::mock::Card {
             id: c.id.clone(),
             name: if c.name.is_empty() { crate::i18n::t("OGH_MACRO_UNNAMED").to_string() } else { c.name.clone() },
