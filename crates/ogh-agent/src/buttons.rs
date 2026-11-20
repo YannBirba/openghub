@@ -584,6 +584,7 @@ impl Inner {
                 .collect()
         };
         if dev.probe.onboard_mode {
+            tracing::info!(device = %ev.device, "button event ignored: onboard memory mode");
             return;
         }
         for (index, down) in changes {
@@ -645,7 +646,14 @@ impl Inner {
         if let Some(st) = lock(&self.buttons.devices).get_mut(id) {
             st.held.insert(index, held);
         }
-        tracing::debug!(%id, %slot_id, ?handling, "button down");
+        tracing::info!(
+            %id,
+            %slot_id,
+            card = %card.as_ref().map(|c| format!("{} {}", c.id, c.name)).unwrap_or_else(|| "(none)".into()),
+            ?handling,
+            profile = %self.active_profile(),
+            "button down"
+        );
         self.record(ButtonEvent {
             device_id: id.clone(),
             slot_id,
@@ -722,6 +730,7 @@ impl Inner {
             .get_mut(id)
             .and_then(|s| s.held.remove(&index))
             .unwrap_or(Held::Nothing);
+        tracing::info!(%id, button = index + 1, ?held, "button up");
         let handling = match held {
             Held::Macro { trigger } => {
                 self.buttons.send_input(InputJob::Release(trigger));

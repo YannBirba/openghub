@@ -515,23 +515,33 @@ impl Inner {
         }
         let inner = self.clone();
         let mut stop = self.shutdown.subscribe();
+        // Direct query of the foreground window, the truth once events
+        // settle: Windows reports focus changes out of order (alt-tab into
+        // a game: the game, then explorer's closing task switcher 5 ms
+        // later), which left the desktop profile active in game.
+        let watcher = Arc::new(Mutex::new(ogh_input::platform_watcher()));
         tokio::spawn(async move {
             loop {
                 tokio::select! {
                     p = rx.recv() => match p {
                         Some(mut p) => {
-                            // A burst of focus changes (alt-tab, a game
-                            // starting): only the last one matters.
+                            tokio::time::sleep(FOREGROUND_SETTLE).await;
                             while let Ok(next) = rx.try_recv() {
                                 p = next;
                             }
+                            let w = watcher.clone();
+                            let now = tokio::task::spawn_blocking(move || lock(&w).foreground())
+                                .await
+                                .ok()
+                                .flatten();
+                            let p = now.or(p);
                             let exe = p.map(|p| p.exe_path.to_string_lossy().into_owned());
                             match exe.as_deref() {
                                 Some(e) if !is_transient_foreground(e) => inner.set_foreground(Some(e)).await,
                                 // Unreadable process (elevated, exiting) or a
                                 // transient system / own window: keep the
                                 // current application.
-                                _ => tracing::debug!(?exe, "foreground ignored"),
+                                _ => tracing::info!(?exe, "foreground ignored"),
                             }
                         }
                         None => break,
@@ -562,6 +572,9 @@ impl Inner {
         self.refresh_active().await;
     }
 }
+
+/// Wait after a focus event before reading the real foreground window.
+const FOREGROUND_SETTLE: Duration = Duration::from_millis(80);
 
 /// Windows that briefly take the focus without the user switching
 /// application: Open G HUB itself, the shell's task switcher, start menu,
