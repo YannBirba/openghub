@@ -6,6 +6,7 @@
 mod agent_link;
 mod agent_sync;
 mod app;
+mod config_sync;
 mod assets;
 mod depot;
 mod fonts;

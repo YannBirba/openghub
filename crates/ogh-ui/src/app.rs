@@ -175,6 +175,12 @@ pub enum ConfirmAction {
     SaveMacro,
     /// Leave the macro editor without saving.
     DiscardMacro,
+    /// First-launch offer: import G HUB's settings (refusing declines it).
+    OfferGhubImport,
+    /// Replace the configuration with G HUB's settings.
+    ImportGhub,
+    /// Replace the configuration with a file.
+    ImportConfig(std::path::PathBuf),
 }
 
 pub struct Confirm {
@@ -582,6 +588,17 @@ impl OpenGHubApp {
         cx.notify();
     }
 
+    /// Closes the open confirmation without accepting it.
+    pub fn refuse_confirm(&mut self, cx: &mut Context<Self>) {
+        if let Some(c) = self.confirm.take() {
+            if matches!(c.action, ConfirmAction::OfferGhubImport) {
+                // Declined: the agent will not offer it again.
+                self.import_ghub(false, cx);
+            }
+        }
+        cx.notify();
+    }
+
     /// Enter in an open confirmation: accept or refuse, by [`confirm_answer`].
     pub fn enter_confirm(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(danger) = self.confirm.as_ref().map(|c| c.danger) else {
@@ -589,10 +606,7 @@ impl OpenGHubApp {
         };
         match confirm_answer(ConfirmKey::Enter, danger) {
             ConfirmAnswer::Accept => self.accept_confirm(false, window, cx),
-            ConfirmAnswer::Refuse => {
-                self.confirm = None;
-                cx.notify();
-            }
+            ConfirmAnswer::Refuse => self.refuse_confirm(cx),
         }
     }
 
@@ -614,6 +628,8 @@ impl OpenGHubApp {
                 self.macro_open = false;
             }
             ConfirmAction::SaveMacro => self.commit_macro(window, cx),
+            ConfirmAction::OfferGhubImport | ConfirmAction::ImportGhub => self.import_ghub(true, cx),
+            ConfirmAction::ImportConfig(path) => self.import_config_file(path, cx),
             ConfirmAction::DiscardMacro => self.close_macro_editor(cx),
             ConfirmAction::DeleteProfile(id) => {
                 let name = self
@@ -844,7 +860,7 @@ impl OpenGHubApp {
         if let Some(danger) = self.confirm.as_ref().map(|c| c.danger) {
             // Escape refuses the open confirmation (F-NOT-02).
             if confirm_answer(ConfirmKey::Escape, danger) == ConfirmAnswer::Refuse {
-                self.confirm = None;
+                self.refuse_confirm(cx);
             }
         } else if self.apps.adding {
             self.apps.adding = false;

@@ -86,6 +86,7 @@ enum Route {
     DevicesList,
     DevicesKnown,
     DevicesStateChanged,
+    AgentQuit,
     Profiles,
     ProfilesUpdate,
     ProfileActive,
@@ -102,6 +103,9 @@ enum Route {
     MouseInfo,
     MouseDpi,
     WebcamControls,
+    GhubImport,
+    ConfigExport,
+    ConfigImport,
     OnboardProfiles,
     OnboardActive,
     OnboardMode,
@@ -165,6 +169,9 @@ const ROUTES: &[(&str, Spec)] = &[
         "/devices/state/changed",
         spec(Route::DevicesStateChanged, "U"),
     ),
+    // Open G HUB extension: broadcast when the agent quits (tray "Quit"),
+    // so the UI closes with it.
+    ("/agent/quit", spec(Route::AgentQuit, "U")),
     ("/profiles", spec(Route::Profiles, "G")),
     ("/profiles/update", spec(Route::ProfilesUpdate, "U")),
     ("/profile/active", spec(Route::ProfileActive, "GSU")),
@@ -187,6 +194,9 @@ const ROUTES: &[(&str, Spec)] = &[
     ("/mouse/%(id)s/info", spec(Route::MouseInfo, "G")),
     ("/mouse/%(id)s/dpi", spec(Route::MouseDpi, "GSU")),
     ("/webcam/%(id)s/controls", spec(Route::WebcamControls, "GS")),
+    ("/ghub/import", spec(Route::GhubImport, "GS")),
+    ("/config/export", spec(Route::ConfigExport, "SP")),
+    ("/config/import", spec(Route::ConfigImport, "SP")),
     (
         "/onboard_profiles/%(id)s/profiles",
         spec(Route::OnboardProfiles, "GU"),
@@ -527,6 +537,30 @@ impl Inner {
             }
             Route::MouseDpi => self.mouse_dpi(req, p).await,
             Route::WebcamControls => self.webcam_controls(req, p).await,
+            Route::GhubImport => {
+                if req.verb == Verb::Set {
+                    let r: crate::config_io::GhubImportRequest = payload(req)?;
+                    let out = self.ghub_import(r).await?;
+                    pack(urls::import_result(), &out)
+                } else {
+                    pack(urls::ghub_import_status(), &self.ghub_import_status())
+                }
+            }
+            Route::ConfigExport => {
+                let r: crate::config_io::ConfigFileRequest = payload(req)?;
+                let path = self.export_config(&r.path).await?;
+                pack(
+                    urls::config_file(),
+                    &crate::config_io::ConfigFileRequest {
+                        path: path.display().to_string(),
+                    },
+                )
+            }
+            Route::ConfigImport => {
+                let r: crate::config_io::ConfigFileRequest = payload(req)?;
+                let out = self.import_from(std::path::Path::new(&r.path)).await?;
+                pack(urls::import_result(), &out)
+            }
             Route::OnboardProfiles => {
                 let dev = self.devices.get(device_id(p)?)?;
                 require_feature(&dev, ids::ONBOARD_PROFILES)?;
@@ -553,7 +587,7 @@ impl Inner {
                 Map::new(),
             ))),
             Route::Compat(tpl) => self.compat(tpl, req, p).await,
-            Route::DevicesStateChanged | Route::ProfilesUpdate | Route::CardsUpdated => {
+            Route::DevicesStateChanged | Route::ProfilesUpdate | Route::CardsUpdated | Route::AgentQuit => {
                 Err(ApiError::no_such_path())
             }
         }

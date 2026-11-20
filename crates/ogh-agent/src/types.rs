@@ -73,6 +73,18 @@ pub mod urls {
     pub fn mouse_info() -> TypeUrl {
         t("mouse", "Info")
     }
+    /// `config.GhubImportStatus` (Open G HUB extension).
+    pub fn ghub_import_status() -> TypeUrl {
+        t("config", "GhubImportStatus")
+    }
+    /// `config.ImportResult` (Open G HUB extension).
+    pub fn import_result() -> TypeUrl {
+        t("config", "ImportResult")
+    }
+    /// `config.File` (Open G HUB extension).
+    pub fn config_file() -> TypeUrl {
+        t("config", "File")
+    }
     /// `webcam.Controls` (Open G HUB extension).
     pub fn webcam_controls() -> TypeUrl {
         t("webcam", "Controls")

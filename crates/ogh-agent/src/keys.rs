@@ -39,6 +39,8 @@ pub const PATH_PROFILE_PERSISTENT: &str = "/profile/persistent";
 pub const PATH_PROFILES_UPDATE: &str = "/profiles/update";
 /// `/profiles/persistent_features`.
 pub const PATH_PERSISTENT_FEATURES: &str = "/profiles/persistent_features";
+/// `/agent/quit` (Open G HUB extension): the agent is quitting.
+pub const PATH_AGENT_QUIT: &str = "/agent/quit";
 /// `/devices/state/changed`.
 pub const PATH_DEVICE_STATE: &str = "/devices/state/changed";
 /// `/applications`.

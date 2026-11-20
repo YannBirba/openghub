@@ -89,6 +89,15 @@ impl Agent {
         let store = open_store(&config)?;
         let (db, dirty_rx) = Db::load(store)?;
         let db = Arc::new(db);
+        // Installs that imported G HUB silently on their first run (before
+        // the import became a question) are not asked again.
+        db.write(|c| {
+            if c.settings.contains_key(keys::FIRST_RUN_VERSION)
+                && !c.settings.contains_key(crate::config_io::GHUB_IMPORT_OFFERED)
+            {
+                c.set_setting_value(crate::config_io::GHUB_IMPORT_OFFERED, Value::Bool(true));
+            }
+        });
         first_run(&db);
         let (shutdown, _) = watch::channel(false);
         let (buttons, spy_rx) = Buttons::new(config.remap_buttons, config.input.clone());
@@ -227,7 +236,7 @@ fn import(store: &mut Store, path: &Path) -> Result<(), AgentError> {
 
 /// First run: the desktop application with its default profile, as G HUB
 /// creates them.
-fn first_run(db: &Db) {
+pub(crate) fn first_run(db: &Db) {
     db.write(|c| {
         if !c.apps.iter().any(|a| a.is_desktop()) {
             let id = uuid::Uuid::new_v4().to_string();

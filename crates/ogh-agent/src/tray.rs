@@ -259,7 +259,17 @@ impl TrayModel for Model {
                 let paused = !inner.auto_switch_paused();
                 self.run(async move { inner.set_auto_switch_paused(paused).await });
             }
-            ID_QUIT => inner.quit.notify_one(),
+            ID_QUIT => {
+                // The UI closes too (it listens to this broadcast); the
+                // pause lets the WebSocket deliver it before the agent stops.
+                self.rt.spawn(async move {
+                    inner
+                        .bus
+                        .publish(ogh_protocol::Broadcast::new(keys::PATH_AGENT_QUIT, None));
+                    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+                    inner.quit.notify_one();
+                });
+            }
             n if n >= ID_PROFILE_BASE => {
                 let profile = usize::try_from(n - ID_PROFILE_BASE)
                     .ok()

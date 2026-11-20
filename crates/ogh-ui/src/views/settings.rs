@@ -10,7 +10,7 @@ use crate::app::{OpenGHubApp, SettingsTab};
 use crate::i18n::{LANGUAGES, t, t_args};
 use crate::mock::HomeLayout;
 use crate::theme::{color, motion, radius, space, text_size};
-use crate::widgets::{Segment, caption, icon, section, segmented, toggle_row};
+use crate::widgets::{ButtonKind, Segment, button, caption, icon, section, segmented, toggle_row};
 use crate::widgets::FocusRing;
 
 fn tab_icon(tab: SettingsTab) -> IconName {
@@ -194,7 +194,47 @@ impl OpenGHubApp {
             )
             .child(self.settings_notifications(cx))
             .child(card().child(section(t("SETTINGS_LANGUAGE_HEADER")).child(languages)))
+            .child(self.settings_config(cx))
             .child(card().child(section(t("NEW_NAVIGATON_HOME")).child(segmented("home-layout", layout_segments))))
+    }
+
+    /// Export / import of the whole configuration.
+    fn settings_config(&mut self, cx: &mut Context<Self>) -> Div {
+        let connected = self.agent.is_some();
+        card().child(
+            section(t("OGH_CONFIG_HEADER"))
+                .child(
+                    div()
+                        .text_size(text_size::SMALL)
+                        .text_color(color::text_secondary())
+                        .child(t("OGH_CONFIG_DESCRIPTION")),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap(space::SM)
+                        .child(button(
+                            "config-export",
+                            t("OGH_CONFIG_EXPORT"),
+                            ButtonKind::Ghost,
+                            cx.listener(|this, _, _, cx| this.export_config(cx)),
+                        ))
+                        .child(button(
+                            "config-import",
+                            t("OGH_CONFIG_IMPORT"),
+                            ButtonKind::Ghost,
+                            cx.listener(|this, _, _, cx| this.pick_config_file(cx)),
+                        ))
+                        .child(button(
+                            "config-import-ghub",
+                            t("OGH_CONFIG_IMPORT_GHUB"),
+                            ButtonKind::Ghost,
+                            cx.listener(|this, _, _, cx| this.confirm_ghub_import(cx)),
+                        ))
+                        .when(!connected, |d| d.opacity(0.5)),
+                ),
+        )
     }
 
     fn settings_notifications(&mut self, cx: &mut Context<Self>) -> Div {

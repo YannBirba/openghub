@@ -36,6 +36,7 @@ mod bus;
 pub mod buttons;
 mod compat;
 pub mod config;
+mod config_io;
 mod db;
 pub mod devices;
 mod engine;

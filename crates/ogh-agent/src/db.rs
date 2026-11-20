@@ -311,6 +311,42 @@ impl Db {
         Ok(n)
     }
 
+    /// The whole configuration as a G HUB settings document (pending
+    /// changes written first). Blocking.
+    pub fn export_document(&self) -> Result<ogh_model::GhubSettingsDocument, AgentError> {
+        self.flush_now()?;
+        Ok(lock(&self.store).export_ghub_document()?)
+    }
+
+    /// Replaces the store contents with `f` (an import), keeping the
+    /// settings listed in `keep`, then reloads the cache. Blocking.
+    pub fn replace_with(
+        &self,
+        keep: &[&str],
+        f: impl FnOnce(&mut Store) -> Result<ogh_store::ImportReport, AgentError>,
+    ) -> Result<ogh_store::ImportReport, AgentError> {
+        self.flush_now()?;
+        let kept: Vec<(String, Value)> = self.read(|c| {
+            keep.iter()
+                .filter_map(|k| c.settings.get(*k).map(|v| ((*k).to_owned(), v.clone())))
+                .collect()
+        });
+        let mut store = lock(&self.store);
+        let report = f(&mut store)?;
+        for (k, v) in &kept {
+            store.set_setting(k, v)?;
+        }
+        let fresh = Cache {
+            apps: store.list_applications()?,
+            profiles: store.list_profiles()?,
+            cards: store.list_cards(&CardFilter::default())?,
+            settings: store.list_settings()?.into_iter().collect(),
+            pending: BTreeSet::new(),
+        };
+        *lock(&self.cache) = fresh;
+        Ok(report)
+    }
+
     /// Flushes on the blocking pool.
     pub async fn flush(self: &Arc<Self>) {
         let db = self.clone();

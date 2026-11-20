@@ -67,7 +67,8 @@ pub struct AgentConfig {
     pub import_ghub: Option<PathBuf>,
     /// When the settings file is new (empty store), import G HUB's own
     /// `settings.db` if one is found (see [`crate::ghub_import`]). Ignored
-    /// for in-memory stores and when `import_ghub` is set.
+    /// for in-memory stores and when `import_ghub` is set. Off by default:
+    /// the UI asks the user first (`GET/SET /ghub/import`).
     pub auto_import_ghub: bool,
     /// Attach a simulated G502 HERO (`sim:g502-hero`) at start-up.
     pub simulate_g502: bool,
@@ -91,7 +92,7 @@ impl Default for AgentConfig {
         Self {
             store: StoreLocation::default_file().unwrap_or(StoreLocation::Memory),
             import_ghub: None,
-            auto_import_ghub: true,
+            auto_import_ghub: false,
             simulate_g502: false,
             scan_hardware: true,
             listen: Some(SocketAddr::new(

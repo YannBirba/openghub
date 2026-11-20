@@ -8,10 +8,10 @@
 //! The port can also be set with `OGH_AGENT_PORT`; the log level with
 //! `OGH_LOG` (`error`, `warn`, `info`, `debug`, `trace`).
 //!
-//! On the first run (new settings file) G HUB's `settings.db` is imported
-//! when found (`OGH_GHUB_SETTINGS` overrides its location); it is read
-//! through a private copy and never modified. `--no-ghub-import` disables
-//! this.
+//! G HUB's `settings.db` (`OGH_GHUB_SETTINGS` overrides its location) is
+//! imported when the user accepts the UI's first-launch offer
+//! (`SET /ghub/import`), or at start with `--import-ghub PATH`; it is read
+//! through a private copy and never modified.
 //!
 //! The agent stops on Ctrl-C or with the tray's *Quit agent*. On macOS the
 //! tray (`NSStatusItem`) needs the main thread: the AppKit loop runs there

@@ -588,6 +588,7 @@ impl OpenGHubApp {
         self.link.ever_connected = true;
         self.refresh_from_agent(cx);
         if first && client.kind != LinkKind::Demo {
+            self.offer_ghub_import(cx);
             cx.spawn(async move |this, cx| {
                 let running = cx.background_spawn(async { crate::ghub_check::ghub_running() }).await;
                 if running {
@@ -608,6 +609,19 @@ impl OpenGHubApp {
                     if this.update(cx, |this, cx| this.refresh_from_agent(cx)).is_err() {
                         break;
                     }
+                }
+            })
+            .detach();
+        }
+        // Tray "Quit": the agent stops, the window closes with it.
+        {
+            let client = client.clone();
+            cx.spawn(async move |_, cx| {
+                let rx = cx.background_spawn(async move { client.subscribe("/agent/quit") }).await;
+                let Some(mut rx) = rx else { return };
+                if rx.recv().await.is_some() {
+                    tracing::info!("agent quit from the tray: closing");
+                    let _ = cx.update(|cx| cx.quit());
                 }
             })
             .detach();

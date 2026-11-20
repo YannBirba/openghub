@@ -32,12 +32,16 @@ impl OpenGHubApp {
                 )
             })
             .unwrap_or_default();
+        let later = self
+            .confirm
+            .as_ref()
+            .is_some_and(|c| matches!(c.action, crate::app::ConfirmAction::OfferGhubImport));
         let (scrim, card) = modal(
             "confirm-scrim",
             sample.progress,
             px(420.),
             cx.listener(|this, _, _, cx| {
-                this.confirm = None;
+                this.refuse_confirm(cx);
                 cx.notify();
             }),
         );
@@ -58,10 +62,10 @@ impl OpenGHubApp {
                                 .gap(space::SM)
                                 .child(button(
                                     "confirm-cancel",
-                                    t("BUTTON_CANCEL"),
+                                    if later { t("OGH_GHUB_IMPORT_LATER") } else { t("BUTTON_CANCEL") },
                                     ButtonKind::Ghost,
                                     cx.listener(|this, _, _, cx| {
-                                        this.confirm = None;
+                                        this.refuse_confirm(cx);
                                         cx.notify();
                                     }),
                                 ))
