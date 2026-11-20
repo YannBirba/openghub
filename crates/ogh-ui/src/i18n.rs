@@ -187,21 +187,57 @@ static CATALOG: LazyLock<RwLock<Catalog>> = LazyLock::new(|| {
 
 /// Picks a supported language code from a POSIX locale such as `fr_FR.UTF-8`.
 pub fn system_language() -> String {
-    let raw = ["LC_ALL", "LC_MESSAGES", "LANG"]
+    let env = ["LC_ALL", "LC_MESSAGES", "LANG"]
         .iter()
         .filter_map(|var| std::env::var(var).ok())
-        .find(|v| !v.is_empty() && v != "C" && v != "POSIX")
-        .unwrap_or_default();
+        .find(|v| !v.is_empty() && v != "C" && v != "POSIX");
+    // Windows has no LANG: its display language comes from the OS.
+    let raw = env.or_else(os_ui_language).unwrap_or_default();
+    match_language(&raw)
+}
+
+/// Best supported language for a locale string (`fr_FR.UTF-8`, `fr-FR`,
+/// `fr-CA`, `fr`): exact match, else same base language, else English.
+pub fn match_language(raw: &str) -> String {
     let base = raw.split('.').next().unwrap_or_default().replace('_', "-");
-    if LANGUAGES.iter().any(|(code, _)| *code == base) {
-        return base;
+    if let Some((code, _)) = LANGUAGES.iter().find(|(code, _)| code.eq_ignore_ascii_case(&base)) {
+        return (*code).to_string();
     }
-    let prefix = base.split('-').next().unwrap_or_default().to_string();
+    let prefix = base.split('-').next().unwrap_or_default().to_ascii_lowercase();
+    if prefix.is_empty() {
+        return "en-US".into();
+    }
     LANGUAGES
         .iter()
         .find(|(code, _)| code.starts_with(&format!("{prefix}-")))
         .map(|(code, _)| (*code).to_string())
         .unwrap_or_else(|| "en-US".into())
+}
+
+/// First preferred display language of the Windows user (`fr-FR`).
+#[cfg(windows)]
+fn os_ui_language() -> Option<String> {
+    use windows_sys::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
+    let mut count = 0u32;
+    let mut len = 0u32;
+    // SAFETY: size query, then a buffer of the reported length (UTF-16,
+    // double-NUL-terminated list).
+    unsafe {
+        if GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, std::ptr::null_mut(), &mut len) == 0 || len == 0 {
+            return None;
+        }
+        let mut buf = vec![0u16; len as usize];
+        if GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, buf.as_mut_ptr(), &mut len) == 0 {
+            return None;
+        }
+        let first: Vec<u16> = buf.iter().copied().take_while(|c| *c != 0).collect();
+        (!first.is_empty()).then(|| String::from_utf16_lossy(&first))
+    }
+}
+
+#[cfg(not(windows))]
+fn os_ui_language() -> Option<String> {
+    None
 }
 
 /// Switches the active language. Unknown languages fall back to English.
@@ -261,6 +297,19 @@ pub fn t_args(key: &str, args: &[(&str, &str)]) -> SharedString {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Windows reports `fr-FR`, POSIX `fr_FR.UTF-8`; regional variants fall
+    /// back to the base language, unknown ones to English.
+    #[test]
+    fn matches_os_locale_strings() {
+        assert_eq!(match_language("fr-FR"), "fr-FR");
+        assert_eq!(match_language("fr_FR.UTF-8"), "fr-FR");
+        assert_eq!(match_language("fr-CA"), "fr-FR");
+        assert_eq!(match_language("de"), "de-DE");
+        assert_eq!(match_language("pt-PT"), "pt-BR");
+        assert_eq!(match_language("xx-YY"), "en-US");
+        assert_eq!(match_language(""), "en-US");
+    }
 
     #[test]
     fn falls_back_to_key_and_substitutes() {
