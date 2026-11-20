@@ -1024,6 +1024,40 @@ impl Inner {
         } else {
             profile_id
         };
+        // A slot locked by a persistent feature (G HUB "use the same
+        // settings in every profile", e.g. the G502's DPI and lighting) is
+        // configured by its persistent assignment: writing the profile
+        // instead was silently ignored (the device kept the persistent card).
+        let locked = self.db.read(|c| {
+            ogh_model::resolution::is_locked_slot(&crate::engine::persistent_features(c), &slot_id)
+        });
+        if locked && !card_id.is_empty() {
+            let known = self.db.read(|c| c.card(&card_id).is_some()) || builtin_or_default(&card_id).is_some();
+            if !known {
+                return Err(ApiError::not_found(format!("card '{card_id}' not found")));
+            }
+            let pf = self.db.write(|c| -> ApiResult<PersistentFeatures> {
+                let mut pf = crate::engine::persistent_features(c);
+                match pf.assignments.iter_mut().find(|a| a.slot_id == slot_id) {
+                    Some(a) => a.card_id = card_id.clone(),
+                    None => pf.assignments.push(ogh_model::Assignment {
+                        slot_id: slot_id.clone(),
+                        card_id: card_id.clone(),
+                        ..Default::default()
+                    }),
+                }
+                c.set_setting(keys::PERSISTENT_FEATURES, &pf)?;
+                Ok(pf)
+            })?;
+            tracing::info!(%slot_id, %card_id, "persistent assignment updated");
+            self.publish(keys::PATH_PERSISTENT_FEATURES, urls::persistent_features(), &pf);
+            self.apply_all().await;
+            let profile = self
+                .db
+                .read(|c| c.profile(&profile_id).cloned())
+                .ok_or_else(|| ApiError::not_found(format!("profile '{profile_id}' not found")))?;
+            return pack(urls::profile(), &profile);
+        }
         let profile = self.db.write(|c| -> ApiResult<Profile> {
             if !card_id.is_empty()
                 && c.card(&card_id).is_none()

@@ -317,6 +317,52 @@ async fn persistent_features_override_profile() {
     assert_eq!(sim_dpi(&a), 3200);
 }
 
+/// Assigning a card to a slot locked by a persistent feature (the way G HUB
+/// stores "same DPI in every profile") changes the persistent assignment,
+/// which the device uses; the profile is left alone.
+#[tokio::test]
+async fn assignment_to_a_locked_slot_updates_the_persistent_card() {
+    let a = agent().await;
+    let card = |dpi: u32| {
+        json!({"attribute": "MOUSE_SETTINGS",
+               "mouseSettings": {"reportRate": {"value": 1000},
+                                 "dpiTable": {"levels": [dpi], "defaultDpi": dpi,
+                                              "shiftDpi": dpi, "activeDpi": dpi}}})
+    };
+    let first = set(&a, "/card", card(800)).await;
+    set(
+        &a,
+        "/profiles/persistent_features",
+        json!({"features": [{"type": "MOUSE_SETTINGS", "configuringSlots": ["g502hero_mouse_settings"],
+                              "devicePrefix": "g502hero"}],
+               "assignments": [{"slotId": "g502hero_mouse_settings", "cardId": first["id"]}]}),
+    )
+    .await;
+    assert_eq!(sim_dpi(&a), 800);
+    let second = set(&a, "/card", card(1600)).await;
+    let active = get(&a, "/profile/active").await["id"].as_str().unwrap().to_owned();
+    let profile = set(
+        &a,
+        "/assignment",
+        json!({"profileId": active, "slotId": "g502hero_mouse_settings", "cardId": second["id"]}),
+    )
+    .await;
+    assert!(
+        profile["assignments"].as_array().unwrap().iter().all(|x| x["slotId"] != "g502hero_mouse_settings"),
+        "the profile is not written: {profile}"
+    );
+    let pf = get(&a, "/profiles/persistent_features").await;
+    let assigned = pf["assignments"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|x| x["slotId"] == "g502hero_mouse_settings")
+        .unwrap()["cardId"]
+        .clone();
+    assert_eq!(assigned, second["id"]);
+    assert_eq!(sim_dpi(&a), 1600, "the device follows the new persistent card");
+}
+
 #[tokio::test]
 async fn profiles_crud() {
     let a = agent().await;

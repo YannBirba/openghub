@@ -53,6 +53,8 @@ fn intern(s: &str) -> &'static str {
 pub struct Snapshot {
     /// Language saved by the agent (`GET /configuration`), empty if unset.
     pub language: String,
+    /// Persistent features: slots configured once for every profile.
+    pub persistent_features: ogh_model::PersistentFeatures,
     /// The agent's configuration (start with the session, notifications).
     pub configuration: Option<ogh_model::Configuration>,
     /// UVC controls of each webcam (`GET /webcam/<id>/controls`).
@@ -194,10 +196,13 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         }
     }
     let configuration = payload::<ogh_model::Configuration>(&client.get("/configuration"));
+    let persistent_features =
+        payload::<ogh_model::PersistentFeatures>(&client.get("/profiles/persistent_features")).unwrap_or_default();
     let language = configuration.as_ref().map(|c| c.language.clone()).unwrap_or_default();
     Ok(Snapshot {
         language,
         configuration,
+        persistent_features,
         camera_controls,
         devices: devices.device_infos,
         mouse,
@@ -581,8 +586,18 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         let Some(device) = store.device(&id).cloned() else { continue };
         let ms_slot = ogh_model::SlotId::mouse_settings(device.slot_prefix).to_string();
         let light_slot = ogh_model::SlotId::firmware_lighting(device.slot_prefix).to_string();
-        let ms_card = assignments.get(&ms_slot).and_then(|c| snap.cards.iter().find(|x| &x.id == c));
-        let light_card = assignments.get(&light_slot).and_then(|c| snap.cards.iter().find(|x| &x.id == c));
+        // The card the agent applies: a persistent feature (same settings in
+        // every profile) wins over the profile, as in G HUB.
+        let effective = |slot: &str| -> Option<String> {
+            if ogh_model::resolution::is_locked_slot(&snap.persistent_features, slot) {
+                if let Some(a) = snap.persistent_features.assignments.iter().find(|a| a.slot_id == slot) {
+                    return Some(a.card_id.clone());
+                }
+            }
+            assignments.get(slot).cloned()
+        };
+        let ms_card = effective(&ms_slot).and_then(|c| snap.cards.iter().find(|x| x.id == c));
+        let light_card = effective(&light_slot).and_then(|c| snap.cards.iter().find(|x| x.id == c));
         let Some(config) = store.config_mut(&id) else { continue };
         if let (Some(ms), Some(mouse)) = (ms_card.and_then(|c| c.mouse_settings.as_ref()), config.mouse.as_mut()) {
             let levels: Vec<u32> = ms.dpi_table.levels.iter().copied().filter(|v| *v > 0).collect();
