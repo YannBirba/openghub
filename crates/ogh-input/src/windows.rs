@@ -8,7 +8,7 @@ use windows_sys::Win32::System::Threading::{
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY,
-    KEYEVENTF_KEYUP, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
+    KEYEVENTF_KEYUP, KEYEVENTF_SCANCODE, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
     MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP,
     MOUSEEVENTF_WHEEL, MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, MOUSEINPUT,
 };
@@ -38,8 +38,12 @@ impl SendInputSynth {
         Self::default()
     }
 
+    /// A HID usage is a physical key position: it is sent as its scan code
+    /// (`KEYEVENTF_SCANCODE`), so the active layout decides the character
+    /// (the AZERTY `"` key stays that key) and games reading scan codes see
+    /// the right key. Keys without a scan code fall back to the virtual key.
     fn key_input(key: WinKey, down: bool) -> INPUT {
-        let mut flags = 0;
+        let mut flags = if key.scan != 0 { KEYEVENTF_SCANCODE } else { 0 };
         if key.extended {
             flags |= KEYEVENTF_EXTENDEDKEY;
         }
@@ -50,7 +54,7 @@ impl SendInputSynth {
             r#type: INPUT_KEYBOARD,
             Anonymous: INPUT_0 {
                 ki: KEYBDINPUT {
-                    wVk: key.vk,
+                    wVk: if key.scan != 0 { 0 } else { key.vk },
                     wScan: key.scan,
                     dwFlags: flags,
                     time: 0,

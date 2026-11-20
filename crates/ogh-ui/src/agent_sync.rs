@@ -140,7 +140,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         .unwrap_or_default()
         .cards
         .into_iter()
-        .filter(|c| c.mouse_settings.is_some() || c.firmware_lighting_settings.is_some())
+        .filter(|c| c.mouse_settings.is_some() || c.firmware_lighting_settings.is_some() || c.macro_.is_some())
         .collect();
     #[derive(serde::Deserialize, Default)]
     #[serde(default, rename_all = "camelCase")]
@@ -491,6 +491,32 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     let greetings = crate::app::device_greetings(devices.iter().filter(|d| !known.contains(&d.id)));
     for notice in greetings {
         app.push_notice(notice);
+    }
+    // Cards the assignments name: user macros (from G HUB or the editor)
+    // and built-ins outside the panel's list (key combinations like
+    // `Ctrl + F5`). Without them an assigned button showed "empty".
+    for c in snap.cards.iter().filter(|c| c.macro_.is_some() && !c.read_only) {
+        let entry = crate::mock::Card {
+            id: c.id.clone(),
+            name: if c.name.is_empty() { crate::i18n::t("OGH_MACRO_UNNAMED").to_string() } else { c.name.clone() },
+            category: crate::mock::CardCategory::Macros,
+        };
+        match app.store.cards.iter_mut().find(|x| x.id == c.id) {
+            Some(x) => *x = entry,
+            None => app.store.cards.push(entry),
+        }
+    }
+    let referenced: Vec<String> = snap
+        .profiles
+        .iter()
+        .flat_map(|p| p.assignments.iter().map(|a| a.card_id.clone()))
+        .collect();
+    for id in referenced {
+        if app.store.card(&id).is_none() {
+            if let Some(card) = crate::cards::card_for_id(&id) {
+                app.store.cards.push(card);
+            }
+        }
     }
     let store = &mut app.store;
     store.devices = devices;

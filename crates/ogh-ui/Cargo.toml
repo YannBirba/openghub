@@ -15,6 +15,8 @@ serde_json = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 ogh-agent = { workspace = true }
+# HID usage → scan code table (keys.rs: key labels of the user's layout).
+ogh-input = { workspace = true }
 ogh-protocol = { workspace = true }
 ogh-model = { workspace = true }
 # WebSocket client to an agent running in its own process.
@@ -24,7 +26,7 @@ futures-util = { version = "0.3", default-features = false, features = ["sink", 
 
 [target.'cfg(windows)'.dependencies]
 # Display language of the Windows user (i18n), G HUB detection (ghub_check).
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_Diagnostics_ToolHelp"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_Diagnostics_ToolHelp", "Win32_UI_Input_KeyboardAndMouse"] }
 
 [build-dependencies]
 # Application icon resource of the Windows executable (build.rs).

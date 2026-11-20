@@ -710,6 +710,8 @@ impl Inner {
                 self.cycle_profile().await;
                 (Handling::ProfileCycle, Held::Nothing)
             }
+            // Diverted and swallowed: the button does nothing.
+            MacroKind::Ghub(a) if a.action == "DISABLE_GHUB_SLOT" => (Handling::None, Held::Nothing),
             _ => (Handling::Unsupported, Held::Nothing),
         }
     }

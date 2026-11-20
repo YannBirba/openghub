@@ -4586,6 +4586,7 @@ dependencies = [
  "gpui-kit",
  "image",
  "ogh-agent",
+ "ogh-input",
  "ogh-model",
  "ogh-protocol",
  "serde",

@@ -438,18 +438,29 @@ impl OpenGHubApp {
                 d.child(pill(t("DEVICE_ASSIGNMENTS_TOGGLE_G_SHIFT"), color::warning()))
             })
             .when(views > 1, |d| {
-                let id = device.id.clone();
-                d.child(crate::widgets::icon_button(
-                    "device-view",
-                    IconName::RefreshCw,
-                    false,
-                    cx.listener(move |this, _, _, cx| {
-                        if let Some(ui) = this.device_ui_mut(&id) {
-                            ui.view = (ui.view + 1) % views;
+                // Top / side views: the side buttons (G4, G5, G6 on a G502)
+                // are only on the side view.
+                let current = self.device_ui(&device.id).map(|u| u.view).unwrap_or(0).min(views - 1);
+                let segments: Vec<crate::widgets::Segment> = (0..views)
+                    .map(|i| {
+                        let id = device.id.clone();
+                        crate::widgets::Segment {
+                            label: match i {
+                                0 => t("OGH_VIEW_TOP"),
+                                1 => t("OGH_VIEW_SIDE"),
+                                n => format!("{}", n + 1).into(),
+                            },
+                            selected: i == current,
+                            on_click: Box::new(cx.listener(move |this, _, _, cx| {
+                                if let Some(ui) = this.device_ui_mut(&id) {
+                                    ui.view = i;
+                                }
+                                cx.notify();
+                            })),
                         }
-                        cx.notify();
-                    }),
-                ))
+                    })
+                    .collect();
+                d.child(crate::widgets::segmented("device-view", segments))
             });
 
         let mut art = div()

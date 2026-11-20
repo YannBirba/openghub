@@ -406,10 +406,12 @@ fn mouse_hotspots() -> Vec<Hotspot> {
         Hotspot { slot: "g3", marker: (0.50, 0.255), side: Side::Right, default_card: "02-03" },
         Hotspot { slot: "g7", marker: (0.297, 0.343), side: Side::Left, default_card: "04-01" },
         Hotspot { slot: "g8", marker: (0.297, 0.419), side: Side::Left, default_card: "04-02" },
-        Hotspot { slot: "g9", marker: (0.50, 0.36), side: Side::Right, default_card: "04-03" },
-        Hotspot { slot: "g6", marker: (0.127, 0.464), side: Side::Left, default_card: "04-04" },
+        Hotspot { slot: "g9", marker: (0.50, 0.36), side: Side::Right, default_card: "09-01" },
+        Hotspot { slot: "g6", marker: (0.127, 0.464), side: Side::Left, default_card: "04-03" },
         Hotspot { slot: "g4", marker: (0.157, 0.564), side: Side::Left, default_card: "02-05" },
         Hotspot { slot: "g5", marker: (0.163, 0.645), side: Side::Left, default_card: "02-04" },
+        Hotspot { slot: "g10", marker: (0.65, 0.32), side: Side::Right, default_card: "04-0c" },
+        Hotspot { slot: "g11", marker: (0.43, 0.32), side: Side::Left, default_card: "04-0b" },
     ]
 }
 
@@ -419,58 +421,14 @@ fn keyboard_hotspots() -> Vec<Hotspot> {
         Hotspot { slot: "g2", marker: (0.07, 0.50), side: Side::Left, default_card: "01-3b" },
         Hotspot { slot: "g3", marker: (0.07, 0.64), side: Side::Left, default_card: "01-3c" },
         Hotspot { slot: "g4", marker: (0.89, 0.22), side: Side::Right, default_card: "03-01" },
-        Hotspot { slot: "g5", marker: (0.94, 0.22), side: Side::Right, default_card: "03-02" },
+        Hotspot { slot: "g5", marker: (0.94, 0.22), side: Side::Right, default_card: "03-05" },
     ]
 }
 
 impl MockStore {
     pub fn new(language: String) -> Self {
-        let cards = vec![
-            card("02-01", "ASSIGNMENT_NAME_PRIMARY_CLICK", CardCategory::System),
-            card("02-02", "ASSIGNMENT_NAME_SECONDARY_CLICK", CardCategory::System),
-            card("02-03", "ASSIGNMENT_NAME_MIDDLE_CLICK", CardCategory::System),
-            card("02-04", "ASSIGNMENT_NAME_BACK", CardCategory::System),
-            card("02-05", "ASSIGNMENT_NAME_FORWARD", CardCategory::System),
-            card("02-06", "ASSIGNMENT_NAME_BUTTON_DOUBLE_CLICK", CardCategory::System),
-            card("04-01", "ASSIGNMENT_NAME_DPI_UP", CardCategory::System),
-            card("04-02", "ASSIGNMENT_NAME_DPI_DOWN", CardCategory::System),
-            card("04-03", "ASSIGNMENT_NAME_DPI_CYCLE", CardCategory::System),
-            card("04-04", "ASSIGNMENT_NAME_DPI_SHIFT", CardCategory::System),
-            card("04-05", "ASSIGNMENT_NAME_DPI_DEFAULT", CardCategory::System),
-            card("09-01", "ASSIGNMENT_NAME_G_SHIFT", CardCategory::System),
-            card("09-02", "ASSIGNMENT_NAME_PROFILE_CYCLE", CardCategory::System),
-            card("09-03", "ASSIGNMENT_NAME_BATTERY_LIFE", CardCategory::System),
-            card("08-01", "ASSIGNMENT_NAME_GHUB_CYCLE_GHUB_PROFILE", CardCategory::System),
-            card("08-02", "ASSIGNMENT_NAME_GHUB_DISABLE_GHUB_SLOT", CardCategory::System),
-            card("03-01", "ASSIGNMENT_NAME_MEDIA_PLAY_PAUSE", CardCategory::Commands),
-            card("03-02", "ASSIGNMENT_NAME_NEXT_TRACK", CardCategory::Commands),
-            card("03-03", "ASSIGNMENT_NAME_PREVIOUS_TRACK", CardCategory::Commands),
-            card("03-04", "ASSIGNMENT_NAME_MEDIA_STOP", CardCategory::Commands),
-            card("03-05", "ASSIGNMENT_NAME_MUTE_SPEAKERS", CardCategory::Commands),
-            card("03-06", "ASSIGNMENT_NAME_MUTE_MICROPHONE", CardCategory::Commands),
-            card("06-01", "ASSIGNMENT_NAME_SYSTEM_LOCK_SCREEN", CardCategory::Commands),
-            card("03-07", "ASSIGNMENT_NAME_VOLUME_UP", CardCategory::Commands),
-            card("03-08", "ASSIGNMENT_NAME_VOLUME_DOWN", CardCategory::Commands),
-            card("03-09", "ASSIGNMENT_NAME_VOLUME_MUTE", CardCategory::Commands),
-            card("07-01", "ASSIGNMENT_NAME_SYSTEM_WINDOWS_COPY", CardCategory::Actions),
-            card("07-02", "ASSIGNMENT_NAME_SYSTEM_WINDOWS_PASTE", CardCategory::Actions),
-            card("07-03", "ASSIGNMENT_NAME_SYSTEM_WINDOWS_UNDO", CardCategory::Actions),
-            card("0a-01", "OGH_ACTION_SCREENSHOT", CardCategory::Actions),
-            card("0a-02", "OGH_ACTION_RECORD", CardCategory::Actions),
-            card("0a-03", "OGH_ACTION_MARKER", CardCategory::Actions),
-            card("0a-04", "OGH_ACTION_SCENE", CardCategory::Actions),
-            card("0a-05", "OGH_ACTION_PUSH_TO_TALK", CardCategory::Actions),
-            card("01-3a", "F1", CardCategory::Keys),
-            card("01-3b", "F2", CardCategory::Keys),
-            card("01-3c", "F3", CardCategory::Keys),
-            card("01-3d", "F4", CardCategory::Keys),
-            card("01-43", "F10", CardCategory::Keys),
-            card("01-29", "Esc", CardCategory::Keys),
-            card("01-2b", "Tab", CardCategory::Keys),
-            card("01-2c", "Space", CardCategory::Keys),
-            card("01-04", "A", CardCategory::Keys),
-            card("01-1a", "W", CardCategory::Keys),
-        ];
+        // Built-ins as the agent defines them (see `crate::cards`).
+        let mut cards = crate::cards::builtin_cards();
 
         let applications = vec![
             Application { id: DESKTOP_APP.into(), name: "APPLICATION_NAME_DESKTOP".into(), is_custom: false, exe_path: None, poster_url: None },
@@ -512,7 +470,7 @@ impl MockStore {
                 active_for_application: true,
                 assignments: vec![Assignment {
                     slot_id: "g502hero_g6_m1".into(),
-                    card_id: builtin_card_id(0x04, 0x04),
+                    card_id: builtin_card_id(0x04, 0x03),
                 }],
             },
             Profile {
@@ -669,15 +627,6 @@ impl MockStore {
             },
         ];
 
-        let mut cards = cards;
-        for c in &mut cards {
-            // Ids were written as "TT-VV" above for readability.
-            if let Some((tt, vv)) = c.id.split_once('-') {
-                let tt = u8::from_str_radix(tt, 16).unwrap_or(0);
-                let vv = u8::from_str_radix(vv, 16).unwrap_or(0);
-                c.id = builtin_card_id(tt, vv);
-            }
-        }
 
         let demo_macro = MacroDef {
             id: "6d61630a-0000-4000-8000-000000000001".into(),
@@ -983,10 +932,6 @@ impl MockStore {
                 .unwrap_or_else(|| default_config(device)),
         )
     }
-}
-
-fn card(id: &str, name: &str, category: CardCategory) -> Card {
-    Card { id: id.into(), name: name.into(), category }
 }
 
 /// Factory defaults for a device.

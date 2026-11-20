@@ -294,6 +294,9 @@ pub struct OpenGHubApp {
     /// Search field of the assignments panel (all card categories).
     pub card_search: Option<Entity<InputState>>,
     pub card_query: String,
+    /// Modifiers combined with a key picked in the Keys tab (bitmask:
+    /// Ctrl, Shift, Alt, Win = bits 0–3, as in G HUB's keystroke ids).
+    pub key_mods: u8,
     pub profile_query: String,
     pub notifications_open: bool,
     pub notices: Vec<Notice>,
@@ -360,6 +363,7 @@ impl OpenGHubApp {
             profile_search: None,
             card_search: None,
             card_query: String::new(),
+            key_mods: 0,
             profile_query: String::new(),
             startup: Startup::default(),
             next_toast: 0,

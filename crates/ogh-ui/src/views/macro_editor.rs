@@ -73,10 +73,10 @@ fn step_icon(step: &Step) -> IconName {
 /// Human label of a displayed row (one step, or a collapsed down+up pair).
 fn row_label(steps: &[&Step]) -> SharedString {
     match steps {
-        [Step::KeyDown(k), Step::KeyUp(_)] => k.clone().into(),
+        [Step::KeyDown(k), Step::KeyUp(_)] => crate::keys::display(k).into(),
         [Step::MouseDown(b), Step::MouseUp(_)] => t(b.label_key()),
-        [Step::KeyDown(k)] => format!("{k}  ↓").into(),
-        [Step::KeyUp(k)] => format!("{k}  ↑").into(),
+        [Step::KeyDown(k)] => format!("{}  ↓", crate::keys::display(k)).into(),
+        [Step::KeyUp(k)] => format!("{}  ↑", crate::keys::display(k)).into(),
         [Step::MouseDown(b)] => format!("{}  ↓", t(b.label_key())).into(),
         [Step::MouseUp(b)] => format!("{}  ↑", t(b.label_key())).into(),
         [Step::Delay(ms)] => format!("{} · {}", t("MACRO_EDITOR_DELAY"), macros::format_delay(*ms)).into(),
@@ -917,7 +917,7 @@ impl OpenGHubApp {
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .hover(|s| s.border_color(color::accent().opacity(0.6)).text_color(color::accent()))
                                     .on_click(cx.listener(move |this, _, _, cx| this.pick_key(name, cx)))
-                                    .child(name)
+                                    .child(crate::keys::label(k))
                             })),
                     )
                 })

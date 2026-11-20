@@ -1,7 +1,12 @@
-//! Keyboard keys a macro can press: display name, USB HID usage (Keyboard
-//! page 0x07, *HID Usage Tables* 1.4 §10) and the names GPUI reports for
-//! them. Shared by the recorder, the key picker search and the conversion
-//! of macro steps to G HUB cards.
+//! Keyboard keys a macro can press: name, USB HID usage (Keyboard page
+//! 0x07, *HID Usage Tables* 1.4 §10) and the names GPUI reports for them.
+//! Shared by the recorder, the key pickers and the conversion of macro steps
+//! to G HUB cards.
+//!
+//! A HID usage is a **physical key position** (as in G HUB): names are those
+//! of the US layout, and [`label`] shows what the key types on the user's
+//! layout (`3` is labelled `"` on a French AZERTY keyboard). Recording maps
+//! a typed character back to its physical key ([`from_gpui`]).
 
 /// One key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,6 +77,8 @@ pub const KEYS: &[Key] = &[
     key(",", 0x36, &["comma", "<"]),
     key(".", 0x37, &["period", ">"]),
     key("/", 0x38, &["slash", "?"]),
+    key("Non-US \\", 0x64, &["iso", "<", ">"]),
+    key("Non-US #", 0x32, &["iso #"]),
     key("Caps Lock", 0x39, &["capslock", "verr maj"]),
     key("F1", 0x3A, &[]),
     key("F2", 0x3B, &[]),
@@ -163,7 +170,7 @@ pub fn search(query: &str) -> Vec<&'static Key> {
     }
     let rank = |k: &Key| -> Option<u8> {
         let name = k.name.to_lowercase();
-        if name == q || k.aliases.iter().any(|a| *a == q) {
+        if name == q || k.aliases.iter().any(|a| *a == q) || label(k).to_lowercase() == q {
             Some(0)
         } else if name.starts_with(&q) {
             Some(1)
@@ -197,9 +204,130 @@ pub fn from_gpui(key: &str) -> Option<&'static Key> {
         "numlock" => "Num Lock",
         "menu" | "contextmenu" | "apps" => "Menu",
         "space" | " " => "Space",
-        _ => return find(&k),
+        _ => {
+            let mut chars = key.chars();
+            if let (Some(c), None) = (chars.next(), chars.next()) {
+                if let Some(k) = layout::usage_of_char(c).and_then(by_usage) {
+                    return Some(k);
+                }
+            }
+            return find(&k);
+        }
     };
     find(name)
+}
+
+/// The key of a HID usage.
+pub fn by_usage(usage: u32) -> Option<&'static Key> {
+    KEYS.iter().find(|k| k.usage == usage)
+}
+
+/// What the key types on the user's layout (upper case), for character
+/// keys; the key name otherwise.
+pub fn label(key: &Key) -> String {
+    if (0x04..=0x38).contains(&key.usage) || key.usage == 0x64 || key.usage == 0x32 {
+        if let Some(c) = layout::char_of_usage(key.usage) {
+            return c;
+        }
+    }
+    key.name.to_owned()
+}
+
+/// [`label`] of a key name (unknown names are shown as they are).
+pub fn display(name: &str) -> String {
+    find(name).map(label).unwrap_or_else(|| name.to_owned())
+}
+
+/// `Ctrl + Shift + F5` for a usage and modifier usages (224–231).
+pub fn combo_label(usage: u32, modifiers: &[u32]) -> String {
+    let mut parts: Vec<String> = modifiers
+        .iter()
+        .filter_map(|m| by_usage(*m))
+        .map(|k| k.name.trim_start_matches("Left ").to_owned())
+        .collect();
+    if let Some(k) = by_usage(usage) {
+        parts.push(label(k));
+    }
+    parts.join(" + ")
+}
+
+/// The user's keyboard layout (Windows); other systems use the US names.
+#[cfg(windows)]
+mod layout {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+        GetKeyboardLayout, MapVirtualKeyExW, ToUnicodeEx, VkKeyScanExW, MAPVK_VK_TO_VSC,
+        MAPVK_VSC_TO_VK_EX,
+    };
+
+    /// Character typed by the key at `usage` without modifiers.
+    pub fn char_of_usage(usage: u32) -> Option<String> {
+        let wk = ogh_input::keymap::windows_key(u16::try_from(usage).ok()?)?;
+        if wk.scan == 0 || wk.extended {
+            return None;
+        }
+        // SAFETY: plain layout queries with stack buffers; flag 4 keeps the
+        // keyboard state untouched (dead keys included).
+        unsafe {
+            let hkl = GetKeyboardLayout(0);
+            let vk = MapVirtualKeyExW(u32::from(wk.scan), MAPVK_VSC_TO_VK_EX, hkl);
+            if vk == 0 {
+                return None;
+            }
+            let state = [0u8; 256];
+            let mut buf = [0u16; 8];
+            let n = ToUnicodeEx(vk, u32::from(wk.scan), state.as_ptr(), buf.as_mut_ptr(), 8, 4, hkl);
+            let len = match n {
+                n if n > 0 => n as usize,
+                -1 => 1, // dead key (^ on AZERTY): its own character
+                _ => return None,
+            };
+            let s = String::from_utf16_lossy(&buf[..len]);
+            let s = s.trim();
+            (!s.is_empty() && !s.chars().any(char::is_control)).then(|| s.to_uppercase())
+        }
+    }
+
+    /// Physical key (HID usage) typing `c` on the user's layout.
+    pub fn usage_of_char(c: char) -> Option<u32> {
+        let mut units = [0u16; 2];
+        let encoded = c.encode_utf16(&mut units);
+        if encoded.len() != 1 {
+            return None;
+        }
+        // SAFETY: plain layout queries.
+        unsafe {
+            let hkl = GetKeyboardLayout(0);
+            let r = VkKeyScanExW(encoded[0], hkl);
+            if r == -1 {
+                return None;
+            }
+            let vk = (r as u16 & 0xFF) as u32;
+            let scan = MapVirtualKeyExW(vk, MAPVK_VK_TO_VSC, hkl);
+            if scan == 0 {
+                return None;
+            }
+            super::KEYS
+                .iter()
+                .map(|k| k.usage)
+                .find(|u| {
+                    u16::try_from(*u)
+                        .ok()
+                        .and_then(ogh_input::keymap::windows_key)
+                        .is_some_and(|w| u32::from(w.scan) == scan && !w.extended)
+                })
+        }
+    }
+}
+
+#[cfg(not(windows))]
+mod layout {
+    pub fn char_of_usage(_usage: u32) -> Option<String> {
+        None
+    }
+
+    pub fn usage_of_char(_c: char) -> Option<u32> {
+        None
+    }
 }
 
 #[cfg(test)]
@@ -232,6 +360,15 @@ mod tests {
         assert_eq!(from_gpui("left").map(|k| k.name), Some("Left"));
         assert_eq!(from_gpui("f5").map(|k| k.name), Some("F5"));
         assert_eq!(from_gpui("space").map(|k| k.name), Some("Space"));
+    }
+
+    #[test]
+    fn combos_and_labels() {
+        // Without a layout (tests run on Linux) labels are the US names.
+        assert_eq!(combo_label(0x3E, &[0xE0]), "Ctrl + F5");
+        assert_eq!(combo_label(0x04, &[0xE0, 0xE1]), "Ctrl + Shift + A");
+        assert_eq!(display("Page Up"), "Page Up");
+        assert_eq!(by_usage(0x20).map(|k| k.name), Some("3"));
     }
 
     #[test]

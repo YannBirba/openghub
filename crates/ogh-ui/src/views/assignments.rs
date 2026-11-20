@@ -81,13 +81,69 @@ impl OpenGHubApp {
         input
     }
 
+    /// `card_id` with the Keys tab modifiers added when it is a plain key
+    /// (`F5` + Ctrl → the `Ctrl + F5` card, registered for display).
+    fn with_key_mods(&mut self, card_id: &str) -> String {
+        use ogh_model::card_id::{BuiltinCardId, BuiltinCategory};
+        let Some(b) = BuiltinCardId::decode(card_id) else {
+            return card_id.to_owned();
+        };
+        if b.category != BuiltinCategory::Keystroke || b.modifiers != 0 || self.key_mods == 0 {
+            return card_id.to_owned();
+        }
+        let mods = ogh_model::card_id::modifier_usages(self.key_mods);
+        let Some(id) = crate::cards::keystroke_id(u32::from(b.value), &mods) else {
+            return card_id.to_owned();
+        };
+        if self.store.card(&id).is_none() {
+            if let Some(card) = crate::cards::card_for_id(&id) {
+                self.store.cards.push(card);
+            }
+        }
+        id
+    }
+
+    /// "Combine with: Ctrl Shift Alt Win" toggles of the Keys tab.
+    fn key_mods_row(&mut self, cx: &mut Context<Self>) -> Div {
+        let mods = self.key_mods;
+        div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(px(6.))
+            .child(
+                div()
+                    .text_size(text_size::CAPTION)
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(color::text_muted())
+                    .child(t("OGH_KEY_MODIFIERS").to_uppercase()),
+            )
+            .children([("Ctrl", 0u8), ("Shift", 1), ("Alt", 2), ("Win", 3)].into_iter().map(|(label, bit)| {
+                let on = mods & (1 << bit) != 0;
+                div()
+                    .id(ElementId::NamedInteger("key-mod".into(), u64::from(bit)))
+                    .px(space::SM)
+                    .py(px(3.))
+                    .rounded(radius::SM)
+                    .cursor_pointer()
+                    .focus_ring()
+                    .text_size(text_size::SMALL)
+                    .font_weight(FontWeight::BOLD)
+                    .border_1()
+                    .border_color(if on { color::accent().opacity(0.6) } else { color::border() })
+                    .bg(if on { color::accent_soft() } else { color::bg() })
+                    .text_color(if on { color::accent() } else { color::text_secondary() })
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.key_mods ^= 1 << bit;
+                        cx.notify();
+                    }))
+                    .child(label)
+            }))
+    }
+
     /// Id of the built-in "Disabled" card (the button does nothing).
     fn disabled_card_id(&self) -> Option<String> {
-        self.store
-            .cards
-            .iter()
-            .find(|c| c.name == "ASSIGNMENT_NAME_GHUB_DISABLE_GHUB_SLOT")
-            .map(|c| c.id.clone())
+        Some(crate::cards::disabled_id())
     }
 
     /// Assigns `card_id` to `slot` of `device_id` on the panel's current layer.
@@ -302,17 +358,31 @@ impl OpenGHubApp {
         // ── cards ──
         let macro_app = self.store.active_profile().map(|p| p.application_id.clone()).unwrap_or_default();
         let searching = !query.trim().is_empty();
-        let cards: Vec<(String, String)> = if searching {
-            // Search spans every category (macros of this application too).
+        // Macros: those of the editor (this application), then the ones the
+        // agent holds (imported from G HUB), once each.
+        let local_macros: Vec<(String, String)> =
+            self.store.macros_of(&macro_app).map(|m| (m.id.clone(), m.name.clone())).collect();
+        let editable: std::collections::HashSet<String> = local_macros.iter().map(|m| m.0.clone()).collect();
+        let mut macros = local_macros.clone();
+        macros.extend(
             self.store
                 .cards
                 .iter()
+                .filter(|c| c.category == CardCategory::Macros && !editable.contains(&c.id))
+                .map(|c| (c.id.clone(), c.name.clone())),
+        );
+        let cards: Vec<(String, String)> = if searching {
+            // Search spans every category.
+            self.store
+                .cards
+                .iter()
+                .filter(|c| c.category != CardCategory::Macros)
                 .map(|c| (c.id.clone(), c.name.clone()))
-                .chain(self.store.macros_of(&macro_app).map(|m| (m.id.clone(), m.name.clone())))
+                .chain(macros.iter().cloned())
                 .filter(|(_, name)| crate::validate::matches_query(&t(name), &query))
                 .collect()
         } else if tab == CardCategory::Macros {
-            self.store.macros_of(&macro_app).map(|m| (m.id.clone(), m.name.clone())).collect()
+            macros
         } else {
             self.store
                 .cards
@@ -375,13 +445,14 @@ impl OpenGHubApp {
                 .on_drag(dragged, |card, _, _, cx| cx.new(|_| card.clone()))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     if let Some(slot) = slot {
-                        this.assign_card(&id, slot, card_id.clone(), cx);
+                        let card = this.with_key_mods(&card_id);
+                        this.assign_card(&id, slot, card, cx);
                     }
                 }))
                 .child(icon(IconName::GripVertical, px(14.), color::text_disabled()))
                 .child(div().flex_1().truncate().child(display))
                 .when(is_current, |d| d.child(icon(IconName::Check, px(14.), color::accent())))
-                .when(is_macros, |d| {
+                .when(is_macros && editable.contains(&edit_id), |d| {
                     d.child(
                         crate::widgets::icon_button(
                             ElementId::NamedInteger("macro-edit".into(), i as u64),
@@ -405,6 +476,7 @@ impl OpenGHubApp {
             .children(mstate_row)
             .child(status)
             .child(Input::new(&search).cleanable(true))
+            .when(tab == CardCategory::Keys || searching, |d| d.child(self.key_mods_row(cx)))
             .when(!searching, |d| d.child(tabs))
             .children(macros_header)
             .children(no_match)

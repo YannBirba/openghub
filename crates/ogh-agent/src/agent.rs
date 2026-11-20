@@ -519,10 +519,20 @@ impl Inner {
             loop {
                 tokio::select! {
                     p = rx.recv() => match p {
-                        Some(p) => {
+                        Some(mut p) => {
+                            // A burst of focus changes (alt-tab, a game
+                            // starting): only the last one matters.
+                            while let Ok(next) = rx.try_recv() {
+                                p = next;
+                            }
                             let exe = p.map(|p| p.exe_path.to_string_lossy().into_owned());
-                            tracing::debug!(?exe, "foreground process");
-                            inner.set_foreground(exe.as_deref()).await;
+                            match exe.as_deref() {
+                                Some(e) if !is_transient_foreground(e) => inner.set_foreground(Some(e)).await,
+                                // Unreadable process (elevated, exiting) or a
+                                // transient system / own window: keep the
+                                // current application.
+                                _ => tracing::debug!(?exe, "foreground ignored"),
+                            }
                         }
                         None => break,
                     },
@@ -545,12 +555,42 @@ impl Inner {
             if s.foreground_app == app {
                 return;
             }
-            tracing::debug!(?exe, ?app, "foreground application changed");
+            tracing::info!(?exe, ?app, "foreground application changed");
             s.foreground_app = app;
             s.manual = None;
         }
         self.refresh_active().await;
     }
+}
+
+/// Windows that briefly take the focus without the user switching
+/// application: Open G HUB itself, the shell's task switcher, start menu,
+/// search, notification centre, input method, lock screen. Switching to the
+/// desktop profile for them made a game's profile flicker off.
+pub(crate) fn is_transient_foreground(exe: &str) -> bool {
+    const TRANSIENT: &[&str] = &[
+        "ogh-ui",
+        "ogh-agent",
+        "shellexperiencehost",
+        "startmenuexperiencehost",
+        "searchhost",
+        "searchapp",
+        "searchui",
+        "textinputhost",
+        "lockapp",
+        "applicationframehost",
+        "shellhost",
+        "ctfmon",
+        "taskmgr",
+        "consent",
+    ];
+    let name = exe
+        .rsplit(['\\', '/'])
+        .next()
+        .unwrap_or(exe)
+        .to_ascii_lowercase();
+    let stem = name.strip_suffix(".exe").unwrap_or(&name);
+    TRANSIENT.contains(&stem)
 }
 
 /// Handle on a running agent. Cheap to clone, `Send + Sync`; every method
@@ -753,5 +793,19 @@ impl AgentHandle {
         self.flush().await;
         lock(&self.inner.foreground_monitor).take();
         let _ = self.inner.shutdown.send(true);
+    }
+}
+
+#[cfg(test)]
+mod foreground_tests {
+    use super::is_transient_foreground;
+
+    #[test]
+    fn transient_windows_are_recognised() {
+        assert!(is_transient_foreground(r"C:\Windows\SystemApps\ShellExperienceHost_cw5n1h2txyewy\ShellExperienceHost.exe"));
+        assert!(is_transient_foreground(r"C:\Users\me\AppData\Local\Programs\OpenGHUB\ogh-ui.exe"));
+        assert!(is_transient_foreground("/usr/bin/ogh-ui"));
+        assert!(!is_transient_foreground(r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe"));
+        assert!(!is_transient_foreground(r"C:\Windows\explorer.exe"));
     }
 }

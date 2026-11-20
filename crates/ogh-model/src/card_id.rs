@@ -256,11 +256,20 @@ const BUILTIN_ACTIONS: &[(u8, u8, &str, &str)] = &[
         "CYCLE_SOFTWARE_BRIGHTNESS",
     ),
     (0x08, 0x01, "CYCLE_GHUB_PROFILE", "CYCLE_GHUB_PROFILE"),
+    // HYPOTHESIS: values of the two other G HUB actions of the front-end
+    // (`DISABLE_GHUB_SLOT`, `DEFAULT_GHUB_SLOT`), not seen on the live agent.
+    (0x08, 0x02, "DISABLE_GHUB_SLOT", "DISABLE_GHUB_SLOT"),
+    (0x08, 0x03, "DEFAULT_GHUB_SLOT", "DEFAULT_GHUB_SLOT"),
     (0x09, 0x01, "PROFILE_CYCLE", "PROFILE_CYCLE"),
     (0x09, 0x05, "G_SHIFT", "G_SHIFT"),
     (0x09, 0x06, "BATTERY_LIFE", "BATTERY_LIFE"),
     (0x09, 0x07, "G_SHIFT_DEFAULT", "G_SHIFT_DEFAULT"),
 ];
+
+/// `(TT, VV, card name, action)` of every non-keystroke built-in card.
+pub fn builtin_actions() -> &'static [(u8, u8, &'static str, &'static str)] {
+    BUILTIN_ACTIONS
+}
 
 /// Ids of every non-keystroke built-in card known to Open G HUB.
 pub fn known_builtin_ids() -> impl Iterator<Item = BuiltinCardId> {

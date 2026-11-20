@@ -6,6 +6,7 @@
 mod agent_link;
 mod agent_sync;
 mod app;
+mod cards;
 mod config_sync;
 mod assets;
 mod depot;

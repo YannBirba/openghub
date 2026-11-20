@@ -140,6 +140,10 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_CONFIG_IMPORT_GHUB", "Import from G HUB", "Importer depuis G HUB"),
     ("OGH_CONFIG_REPLACE_TITLE", "Replace the configuration?", "Remplacer la configuration ?"),
     ("OGH_CONFIG_REPLACE_MESSAGE", "Your current games, profiles, assignments, macros and lighting will be replaced by those of {SOURCE}.", "Tes jeux, profils, assignations, macros et éclairages actuels seront remplacés par ceux de {SOURCE}."),
+    ("OGH_VIEW_TOP", "Top", "Dessus"),
+    ("OGH_VIEW_SIDE", "Side", "Côté"),
+    ("OGH_MACRO_UNNAMED", "Macro", "Macro"),
+    ("OGH_KEY_MODIFIERS", "Combine with", "Combiner avec"),
     ("OGH_KEY_UNKNOWN", "Unknown key: {KEY}", "Touche inconnue : {KEY}"),
     ("OGH_STEP_KEYSTROKE", "KEYSTROKE", "FRAPPE"),
     ("OGH_STEP_COUNT", "{N} actions", "{N} actions"),
@@ -281,6 +285,13 @@ pub fn t(key: &str) -> SharedString {
         return text.split_whitespace().collect::<Vec<_>>().join(" ").into();
     }
     raw
+}
+
+/// `true` when `key` has an English text (catalogue or Open G HUB extra).
+pub fn has(key: &str) -> bool {
+    CATALOG
+        .read()
+        .is_ok_and(|cat| cat.english.contains_key(key) || cat.extras_en.contains_key(key))
 }
 
 fn lookup(key: &str) -> SharedString {
