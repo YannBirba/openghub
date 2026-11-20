@@ -9,11 +9,10 @@ Contenu du dossier
 - locales\       : les traductions (le français et l'anglais suffisent).
 - install-windows.ps1 : installe l'application pour ton utilisateur.
 
-Important : ce dossier doit venir d'un build de RELEASE fait sur Windows
-(scripts\build-windows.ps1). Un build de debug produit depuis WSL n'ouvre
-aucune fenêtre sur une autre machine : GPUI y charge ses shaders depuis le
-chemin de compilation (le dossier du registre Cargo de WSL), introuvable
-sous Windows (erreur « Creating DirectX render pipelines … os error 3 »).
+Les shaders DirectX de l'interface sont embarqués dans ogh-ui.exe et
+compilés au lancement par d3dcompiler_47.dll (fourni avec Windows 10 et 11).
+Le paquet produit depuis WSL (scripts/package-windows.sh) fonctionne donc
+sur n'importe quel Windows, sans SDK ni Rust installés.
 
 Journal
 -------

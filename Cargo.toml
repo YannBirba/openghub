@@ -34,6 +34,14 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
+# GPUI's Windows backend, patched to compile its DirectX shaders at runtime
+# from the embedded HLSL source (see vendor/gpui-pre-windows/src/directx_renderer.rs,
+# mod shader_resources). Upstream needs fxc.exe for release builds and reads the
+# build machine's source path in debug builds, so a package cross-compiled from
+# WSL could not start on another Windows machine.
+[patch.crates-io]
+gpui-pre-windows = { path = "vendor/gpui-pre-windows" }
+
 [profile.dev.package."*"]
 opt-level = 1
 

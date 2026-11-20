@@ -1,5 +1,5 @@
-# Release build of Open G HUB on Windows (needs rustup and the Windows SDK,
-# whose fxc.exe compiles GPUI's shaders). Run from the repository root:
+# Release build of Open G HUB on Windows (needs rustup; GPUI's shaders are
+# compiled at runtime, so no Windows SDK is required). Run from the repository root:
 #   powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1
 $ErrorActionPreference = "Stop"
 cargo build --release -p ogh-ui -p ogh-agent

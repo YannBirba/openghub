@@ -2,21 +2,16 @@
 # Builds a Windows package of Open G HUB from WSL (or Linux with the mingw
 # toolchain) and zips it under dist/.
 #
-#   scripts/package-windows.sh            debug build (works from WSL)
-#   RELEASE=1 scripts/package-windows.sh  release build (needs fxc.exe, so
-#                                         build on Windows: scripts/build-windows.ps1)
+#   scripts/package-windows.sh          release build (default)
+#   DEBUG=1 scripts/package-windows.sh  debug build
+# Both run on any Windows 10/11: the vendored GPUI backend compiles its
+# DirectX shaders at runtime from the source embedded in ogh-ui.exe.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 target=x86_64-pc-windows-gnu
-profile=debug
-flags=()
-if [[ "${RELEASE:-0}" == 1 ]]; then profile=release; flags=(--release); fi
-if [[ "$profile" == debug && "${FORCE_DEBUG:-0}" != 1 ]]; then
-  echo "A debug build cannot run on another machine: GPUI loads its DirectX shaders" >&2
-  echo "from the build machine's path (src/shaders.hlsl). Build on Windows with" >&2
-  echo "scripts/build-windows.ps1 instead. FORCE_DEBUG=1 to package it anyway." >&2
-  exit 1
-fi
+profile=release
+flags=(--release)
+if [[ "${DEBUG:-0}" == 1 ]]; then profile=debug; flags=(); fi
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target/win}"
 cargo build "${flags[@]}" --target "$target" -p ogh-ui -p ogh-agent
 
