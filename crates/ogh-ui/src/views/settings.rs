@@ -181,6 +181,7 @@ impl OpenGHubApp {
                         config.autolaunch,
                         cx.listener(|this, checked: &bool, _, cx| {
                             this.store.configuration.autolaunch = *checked;
+                            this.push_configuration("autolaunch", serde_json::json!(*checked), cx);
                             cx.notify();
                         }),
                     ))
@@ -248,6 +249,7 @@ impl OpenGHubApp {
                 config.notifications_enabled,
                 cx.listener(|this, checked: &bool, _, cx| {
                     this.store.configuration.notifications_enabled = *checked;
+                            this.push_configuration("notificationsEnabled", serde_json::json!(*checked), cx);
                     cx.notify();
                 }),
             ))
@@ -258,6 +260,7 @@ impl OpenGHubApp {
                 config.low_battery_notifications_enabled,
                 cx.listener(|this, checked: &bool, _, cx| {
                     this.store.configuration.low_battery_notifications_enabled = *checked;
+                            this.push_configuration("lowBatteryNotificationsEnabled", serde_json::json!(*checked), cx);
                     cx.notify();
                 }),
             ))
@@ -268,6 +271,7 @@ impl OpenGHubApp {
                 config.lock_notifications_enabled,
                 cx.listener(|this, checked: &bool, _, cx| {
                     this.store.configuration.lock_notifications_enabled = *checked;
+                            this.push_configuration("lockNotificationsEnabled", serde_json::json!(*checked), cx);
                     cx.notify();
                 }),
             ))

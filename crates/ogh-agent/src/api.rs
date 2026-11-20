@@ -1095,6 +1095,7 @@ impl Inner {
             _ => Map::new(),
         };
         merged.extend(fields.clone());
+        let autolaunch = fields.get("autolaunch").and_then(Value::as_bool);
         serde_json::from_value::<Configuration>(Value::Object(merged))
             .map_err(|_| ApiError::wrong_payload())?;
         self.db.write(|c| {
@@ -1112,6 +1113,12 @@ impl Inner {
             }
             c.set_setting_value(keys::CONFIGURATION_EXTRA, Value::Object(extra));
         });
+        if let Some(on) = autolaunch {
+            match crate::autostart::set(on) {
+                Ok(()) => tracing::info!(on, "start with the session"),
+                Err(e) => tracing::warn!("start with the session not changed: {e}"),
+            }
+        }
         let cfg = self.configuration();
         self.publish(keys::PATH_CONFIGURATION, urls::configuration(), &cfg);
         pack(urls::configuration(), &cfg)
@@ -1138,10 +1145,17 @@ impl Inner {
                 .map_err(|e| ApiError::runtime(e.to_string()))?
                 .map_err(ApiError::runtime)?;
         }
-        let controls = tokio::task::spawn_blocking(move || crate::webcam::read_controls(&path))
-            .await
-            .map_err(|e| ApiError::runtime(e.to_string()))?
-            .map_err(ApiError::runtime)?;
+        let controls = match (&cam.controls, req.verb == Verb::Set) {
+            (Some(c), false) => c.clone(),
+            _ => {
+                let c = tokio::task::spawn_blocking(move || crate::webcam::read_controls(&path))
+                    .await
+                    .map_err(|e| ApiError::runtime(e.to_string()))?
+                    .map_err(ApiError::runtime)?;
+                self.cache_camera_controls(id, c.clone());
+                c
+            }
+        };
         let out = crate::webcam::Controls { controls };
         if req.verb == Verb::Set {
             self.publish(&req.path, urls::webcam_controls(), &out);

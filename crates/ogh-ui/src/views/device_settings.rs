@@ -71,7 +71,8 @@ impl OpenGHubApp {
                         .child(div().text_size(text_size::BODY).child(if info.empty || info.name.is_empty() {
                             t_args("OGH_ONBOARD_SLOT", &[("N", &(i + 1).to_string())])
                         } else {
-                            info.name.clone().into()
+                            // Names written by G HUB are localisation keys.
+                            t(&info.name)
                         }))
                         .child(
                             div()
@@ -97,7 +98,7 @@ impl OpenGHubApp {
             .child(toggle_row(
                 "onboard-toggle",
                 t("DEVICE_SETTINGS_ONBOARD_MEMORY_HEADER"),
-                Some(t("DEVICE_ONBOARDING_ONBOARD_MODE_HELPER_TEXT")),
+                Some(t("OGH_ONBOARD_MODE_DESCRIPTION")),
                 enabled,
                 cx.listener(move |this, checked: &bool, _, cx| {
                     if let Some(d) = this.store.device_mut(&id_toggle) {
@@ -147,6 +148,10 @@ impl OpenGHubApp {
             return div().into_any_element();
         };
         let device_id = self.current_device_id().unwrap_or_default();
+        // Real camera: every control it exposes, as read by the agent.
+        if let Some(controls) = self.cam_controls.get(&device_id).cloned().filter(|c| !c.is_empty()) {
+            return self.render_camera_controls(&device_id, &controls, window, cx);
+        }
         let drag = self.drag;
         let mut sliders = div().flex().flex_col().gap(space::LG);
         for (id, label, value) in [
@@ -234,6 +239,60 @@ impl OpenGHubApp {
             .into_any_element()
     }
 
+    /// One section per UVC control: an "auto" switch when the camera has an
+    /// automatic mode, and a slider (inactive while automatic).
+    fn render_camera_controls(
+        &mut self,
+        device_id: &str,
+        controls: &[crate::agent_sync::WebcamControl],
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let drag = self.drag;
+        let mut body = div().flex().flex_col().gap(space::LG);
+        for (i, c) in controls.iter().enumerate() {
+            let Ok(n) = u8::try_from(i) else { break };
+            let id = SliderId::CamControl(n);
+            let (label, auto_label) = camera_labels(&c.name);
+            let mut sec = section(t(label));
+            if c.auto_supported {
+                let dev = device_id.to_owned();
+                let name = c.name.clone();
+                sec = sec.child(toggle_row(
+                    ElementId::NamedInteger("cam-auto".into(), i as u64),
+                    t(auto_label),
+                    None,
+                    c.auto,
+                    cx.listener(move |this, checked: &bool, _, cx| {
+                        if let Some(c) = this.cam_controls.get_mut(&dev).and_then(|cs| cs.iter_mut().find(|c| c.name == name)) {
+                            c.auto = *checked;
+                        }
+                        this.push_camera(&dev, &name, None, Some(*checked), cx);
+                        cx.notify();
+                    }),
+                ));
+            }
+            let auto = c.auto_supported && c.auto;
+            let slider = value_slider(
+                id,
+                c.frac(),
+                drag == Some(DragTarget::Slider(id)),
+                TrackStyle::Fill,
+                color::text(),
+                &self.bounds,
+                cx.listener(move |this, ev: &MouseDownEvent, _, cx| {
+                    this.begin_drag(DragTarget::Slider(id), ev.position, cx)
+                }),
+                window,
+                cx,
+            );
+            let row = value_row(slider, format!("{}%", (c.frac() * 100.0).round() as u32));
+            sec = sec.child(div().when(auto, |d| d.opacity(0.4).occlude()).child(row));
+            body = body.child(sec);
+        }
+        body.into_any_element()
+    }
+
     pub fn render_device_settings_panel(&mut self, device: &Device, cx: &mut Context<Self>) -> AnyElement {
         let caps = &device.capabilities;
         let mut body = div().flex().flex_col().gap(space::XL);
@@ -249,10 +308,11 @@ impl OpenGHubApp {
         };
         body = body.child(
             section(t("DEVICE_SETTINGS_FIRMWARE_HEADER"))
-                .child(info(t("HOME_TOOLTIP_DEVICE_SETTINGS"), device.display_name.clone()))
-                .child(info(t("CONNECTION_TYPE_USB").replace("USB", "PID").into(), format!("0x{:04X}", device.pid)))
-                .child(info(t_args("DEVICE_SETTINGS_FIRMWARE_VERSION", &[("VERSION", "")]), device.firmware.to_string()))
-                .child(info(t(device.connection.label_key()), device.signature.clone())),
+                .child(info(t("OGH_INFO_MODEL"), device.display_name.clone()))
+                .child(info(t("OGH_INFO_CONNECTION"), t(device.connection.label_key()).to_string()))
+                .child(info("PID".into(), format!("0x{:04X}", device.pid)))
+                .child(info(t("OGH_INFO_FIRMWARE"), device.firmware.to_string()))
+                .child(info(t("OGH_INFO_SIGNATURE"), device.signature.clone())),
         );
 
         if caps.angle_snapping {
@@ -304,5 +364,22 @@ impl OpenGHubApp {
             }),
         )));
         body.into_any_element()
+    }
+}
+
+/// `(label, automatic-mode label)` of a webcam control.
+fn camera_labels(name: &str) -> (&'static str, &'static str) {
+    match name {
+        "brightness" => ("WEBCAM_VIDEO_BRIGHTNESS", "OGH_AUTO"),
+        "contrast" => ("WEBCAM_VIDEO_CONTRAST", "OGH_AUTO"),
+        "saturation" => ("WEBCAM_COLOR_SATURATION", "OGH_AUTO"),
+        "sharpness" => ("WEBCAM_VIDEO_SHARPNESS", "OGH_AUTO"),
+        "whiteBalance" => ("WEBCAM_WHITE_BALANCE", "WEBCAM_AUTO_WHITE_BALANCE"),
+        "gain" => ("OGH_CAM_GAIN", "OGH_AUTO"),
+        "backlightCompensation" => ("OGH_CAM_BACKLIGHT", "OGH_AUTO"),
+        "zoom" => ("WEBCAM_CAMERA_ZOOM", "OGH_AUTO"),
+        "focus" => ("OGH_CAM_FOCUS", "WEBCAM_CAMERA_AUTO_FOCUS"),
+        "exposure" => ("OGH_CAM_EXPOSURE", "WEBCAM_AUTO_EXPOSURE"),
+        _ => ("OGH_CAM_OTHER", "OGH_AUTO"),
     }
 }

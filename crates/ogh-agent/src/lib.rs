@@ -32,6 +32,7 @@
 
 mod agent;
 mod api;
+mod autostart;
 mod bus;
 pub mod buttons;
 mod compat;

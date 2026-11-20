@@ -742,7 +742,9 @@ impl OpenGHubApp {
                     .flex()
                     .items_center()
                     .justify_between()
-                    .child(div().text_size(text_size::SMALL).child(t("MACRO_EDITOR_MACRO_OPTIONS_SHOW_UP_DOWN_KEYPRESS")))
+                    .gap(space::SM)
+                    // min_w_0 lets the label wrap instead of overflowing the sidebar.
+                    .child(div().flex_1().min_w_0().text_size(text_size::SMALL).child(t("MACRO_EDITOR_MACRO_OPTIONS_SHOW_UP_DOWN_KEYPRESS")))
                     .child(
                         Switch::new("macro-show-updown")
                             .checked(show_up_down)

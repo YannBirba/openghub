@@ -327,6 +327,11 @@ pub struct OpenGHubApp {
     pub config_push_pending: bool,
     /// The agent's saved language was applied (first snapshot).
     pub language_synced: bool,
+    /// Application of each agent macro card (Macros tab: only the active
+    /// profile's application, as in G HUB).
+    pub macro_apps: HashMap<String, String>,
+    /// `OGH_START` waits for the agent's devices.
+    pub start_route_pending: bool,
     /// UVC controls of the webcams (raw ranges for the sliders).
     pub cam_controls: HashMap<String, Vec<crate::agent_sync::WebcamControl>>,
     pub focus: FocusHandle,
@@ -383,6 +388,8 @@ impl OpenGHubApp {
             art: Default::default(),
             config_push_pending: false,
             language_synced: false,
+            start_route_pending: false,
+            macro_apps: HashMap::new(),
             cam_controls: HashMap::new(),
             focus: cx.focus_handle(),
             subscriptions,
@@ -408,8 +415,19 @@ impl OpenGHubApp {
         for notice in greetings {
             app.push_notice(notice);
         }
-        app.apply_start_route(window, cx);
+        // With a real agent the devices arrive with its first answer: the
+        // start route waits for them (see `render`).
+        app.start_route_pending = std::env::var("OGH_START").is_ok();
+        if app.agent_answered_or_offline() {
+            app.start_route_pending = false;
+            app.apply_start_route(window, cx);
+        }
         app
+    }
+
+    /// The device list is final: demo / no-agent mode, or the agent answered.
+    fn agent_answered_or_offline(&self) -> bool {
+        !self.startup.splash_shown() || std::env::var("OGH_DEMO").is_ok_and(|v| v != "0") || std::env::var("OGH_NO_AGENT").is_ok()
     }
 
     /// Developer convenience: `OGH_START=settings`, `OGH_START=device/dev00000000/lighting`
@@ -493,7 +511,8 @@ impl OpenGHubApp {
                             mstate: 1,
                             shifted: std::env::var("OGH_START_GSHIFT").is_ok(),
                         },
-                        view: 0,
+                        // OGH_START_VIEW=1: side view.
+                        view: std::env::var("OGH_START_VIEW").ok().and_then(|v| v.parse().ok()).unwrap_or(0),
                     },
                 );
                 self.route = Route::Device(id);
@@ -724,6 +743,12 @@ impl OpenGHubApp {
             return;
         };
         // Webcam sliders are written on release (one UVC write per drag).
+        if let (DragTarget::Slider(SliderId::CamControl(n)), Some(device_id)) = (target, self.current_device_id()) {
+            let control = self.cam_controls.get(&device_id).and_then(|cs| cs.get(usize::from(n))).cloned();
+            if let Some(c) = control {
+                self.push_camera(&device_id, &c.name, Some(c.frac()), Some(false), cx);
+            }
+        }
         if let (DragTarget::Slider(id), Some(device_id)) = (target, self.current_device_id()) {
             let cam = self.store.config(&device_id).and_then(|c| c.camera);
             let control = match id {
@@ -804,6 +829,12 @@ impl OpenGHubApp {
             }
             DragTarget::Slider(SliderId::DpiTrack) => {}
             DragTarget::Slider(SliderId::Speed | SliderId::Brightness | SliderId::Hue) => {}
+            DragTarget::Slider(SliderId::CamControl(n)) => {
+                if let Some(c) = self.cam_controls.get_mut(&device_id).and_then(|cs| cs.get_mut(usize::from(n))) {
+                    c.value = c.value_at(f);
+                    c.auto = false;
+                }
+            }
             DragTarget::Slider(id @ (SliderId::CamZoom
             | SliderId::CamBrightness
             | SliderId::CamContrast
@@ -972,6 +1003,10 @@ fn cx_easing_enter(cx: &App) -> gpui_kit::base::Easing {
 
 impl Render for OpenGHubApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.start_route_pending && self.agent_answered_or_offline() {
+            self.start_route_pending = false;
+            self.apply_start_route(window, cx);
+        }
         // Page transitions: the leaving page keeps rendering until it faded out.
         self.sync_configs(cx);
         let route = self.route.clone();

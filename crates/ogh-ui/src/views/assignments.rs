@@ -260,20 +260,23 @@ impl OpenGHubApp {
                             .child(div().flex_1().child(t_args("OGH_ASSIGNED_TO", &[("SLOT", &h.slot.to_uppercase())])))
                             .when(layer.shifted, |d| d.child(crate::widgets::pill(t("DEVICE_ASSIGNMENTS_TOGGLE_G_SHIFT"), color::warning()))),
                     )
+                    // Name on its own line (the actions below used to squeeze
+                    // it to "…").
+                    .child(
+                        div()
+                            .w_full()
+                            .truncate()
+                            .text_size(text_size::LARGE)
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(if current.is_some() { color::text() } else { color::text_muted() })
+                            .child(current.as_ref().map(|c| c.1.clone()).unwrap_or_else(|| t("OGH_LAYER_EMPTY"))),
+                    )
                     .child(
                         div()
                             .flex()
+                            .flex_wrap()
                             .items_center()
                             .gap(space::SM)
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .truncate()
-                                    .text_size(text_size::LARGE)
-                                    .font_weight(FontWeight::BOLD)
-                                    .text_color(if current.is_some() { color::text() } else { color::text_muted() })
-                                    .child(current.as_ref().map(|c| c.1.clone()).unwrap_or_else(|| t("OGH_LAYER_EMPTY"))),
-                            )
                             .when(!is_disabled, |d| {
                                 let id = device_id.clone();
                                 let card = disabled_id.clone();
@@ -369,6 +372,7 @@ impl OpenGHubApp {
                 .cards
                 .iter()
                 .filter(|c| c.category == CardCategory::Macros && !editable.contains(&c.id))
+                .filter(|c| self.macro_apps.get(&c.id).is_none_or(|a| *a == macro_app))
                 .map(|c| (c.id.clone(), c.name.clone())),
         );
         let cards: Vec<(String, String)> = if searching {

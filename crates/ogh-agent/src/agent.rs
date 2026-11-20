@@ -52,6 +52,8 @@ pub(crate) struct Inner {
 pub(crate) struct Camera {
     pub id: String,
     pub info: crate::webcam::CameraInfo,
+    /// Last read controls (DirectShow reads take ~100 ms: served from here).
+    pub controls: Option<Vec<crate::webcam::Control>>,
 }
 
 impl Camera {
@@ -117,6 +119,14 @@ impl Agent {
             }
         });
         first_run(&db);
+        // Installed agent: the startup entry follows the saved setting.
+        if matches!(config.store, StoreLocation::File(_)) {
+            if let Some(on) = db.read(|c| c.setting::<bool>("autostart")) {
+                if let Err(e) = crate::autostart::set(on) {
+                    tracing::warn!("start with the session not applied: {e}");
+                }
+            }
+        }
         let (shutdown, _) = watch::channel(false);
         let (buttons, spy_rx) = Buttons::new(config.remap_buttons, config.input.clone());
         let inner = Arc::new(Inner {
@@ -362,7 +372,7 @@ impl Inner {
                     continue;
                 }
                 let n = (0..).find(|n| !cams.iter().any(|c| c.id == format!("cam{n:08}"))).unwrap_or(0);
-                let cam = Camera { id: format!("cam{n:08}"), info };
+                let cam = Camera { id: format!("cam{n:08}"), info, controls: None };
                 cams.push(cam.clone());
                 added.push(cam);
             }
@@ -379,6 +389,13 @@ impl Inner {
             tracing::info!(id = %cam.id, name = %cam.info.name, serial = %cam.info.serial, ext = info.device_ext, "webcam attached");
             self.remember_known(&info);
             self.publish_device(&info);
+        }
+    }
+
+    /// Stores the controls read from webcam `id`.
+    pub(crate) fn cache_camera_controls(&self, id: &str, controls: Vec<crate::webcam::Control>) {
+        if let Some(c) = lock(&self.cameras).iter_mut().find(|c| c.id == id) {
+            c.controls = Some(controls);
         }
     }
 

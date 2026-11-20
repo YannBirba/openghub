@@ -1,0 +1,43 @@
+# UI test helper (Windows): starts a separate ogh-ui window on a screen
+# (OGH_START route, connected to the running agent), optionally clicks
+# window-relative points, and saves a screenshot of the window.
+#   powershell -File ui-shot.ps1 -Exe <ogh-ui.exe> -Start <route> -Out <png>
+#     [-View 1] [-Clicks "x,y;x,y"] [-Wait 7]
+param([string]$Exe, [string]$Start = "", [string]$Out, [string]$View = "", [string]$Clicks = "", [int]$Wait = 7)
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+public class U {
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, UIntPtr e);
+  [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int hh, bool r);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint f);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint f, UIntPtr e);
+  public struct RECT { public int L, T, R, B; }
+}
+"@
+$env:OGH_WINDOW_TITLE = "OGH-TEST"
+if ($Start) { $env:OGH_START = $Start } else { Remove-Item Env:OGH_START -EA SilentlyContinue }
+if ($View) { $env:OGH_START_VIEW = $View } else { Remove-Item Env:OGH_START_VIEW -EA SilentlyContinue }
+$p = Start-Process $Exe -PassThru
+$h = [IntPtr]::Zero
+for ($i = 0; $i -lt 40 -and $h -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 200; $p.Refresh(); $h = $p.MainWindowHandle }
+[U]::MoveWindow($h, 40, 40, 1300, 820, $true) | Out-Null
+# Alt tap: Windows then lets this process take the foreground.
+[U]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [U]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+[U]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x0003) | Out-Null   # HWND_TOPMOST, no move / size
+[U]::SetForegroundWindow($h) | Out-Null
+Start-Sleep ($Wait - 3)
+$r = New-Object U+RECT; [U]::GetWindowRect($h, [ref]$r) | Out-Null
+foreach ($c in ($Clicks -split ";" | Where-Object { $_ })) {
+  $xy = $c -split ","
+  [U]::SetCursorPos($r.L + [int]$xy[0], $r.T + [int]$xy[1]) | Out-Null
+  Start-Sleep -Milliseconds 150
+  [U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+  Start-Sleep -Milliseconds 900
+}
+Add-Type -AssemblyName System.Drawing
+$b = New-Object System.Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
+$g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.L, $r.T, 0, 0, $b.Size); $b.Save($Out)
+Stop-Process -Id $p.Id -Force

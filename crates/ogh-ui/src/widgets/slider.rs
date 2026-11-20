@@ -28,11 +28,24 @@ pub enum SliderId {
     CamBrightness,
     CamContrast,
     CamSaturation,
+    /// Webcam control `n` of the agent's list (`/webcam/<id>/controls`).
+    CamControl(u8),
 }
 
 impl SliderId {
     fn index(self) -> u64 {
-        self as u64
+        match self {
+            Self::DpiTrack => 0,
+            Self::ShiftDpi => 1,
+            Self::Speed => 2,
+            Self::Brightness => 3,
+            Self::Hue => 4,
+            Self::CamZoom => 5,
+            Self::CamBrightness => 6,
+            Self::CamContrast => 7,
+            Self::CamSaturation => 8,
+            Self::CamControl(n) => 100 + u64::from(n),
+        }
     }
 }
 

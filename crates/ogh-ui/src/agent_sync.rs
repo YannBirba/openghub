@@ -53,6 +53,8 @@ fn intern(s: &str) -> &'static str {
 pub struct Snapshot {
     /// Language saved by the agent (`GET /configuration`), empty if unset.
     pub language: String,
+    /// The agent's configuration (start with the session, notifications).
+    pub configuration: Option<ogh_model::Configuration>,
     /// UVC controls of each webcam (`GET /webcam/<id>/controls`).
     pub camera_controls: HashMap<String, Vec<WebcamControl>>,
     pub devices: Vec<DeviceInfo>,
@@ -191,11 +193,11 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
             camera_controls.insert(d.id.clone(), c.controls);
         }
     }
-    let language = payload::<ogh_model::Configuration>(&client.get("/configuration"))
-        .map(|c| c.language)
-        .unwrap_or_default();
+    let configuration = payload::<ogh_model::Configuration>(&client.get("/configuration"));
+    let language = configuration.as_ref().map(|c| c.language.clone()).unwrap_or_default();
     Ok(Snapshot {
         language,
+        configuration,
         camera_controls,
         devices: devices.device_infos,
         mouse,
@@ -456,6 +458,14 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     // not undo a choice still on its way to the agent.
     if !app.language_synced {
         app.language_synced = true;
+        // Saved preferences (the toggles used to be lost at restart).
+        if let Some(c) = &snap.configuration {
+            let cfg = &mut app.store.configuration;
+            cfg.autolaunch = c.autolaunch;
+            cfg.notifications_enabled = c.notifications_enabled;
+            cfg.low_battery_notifications_enabled = c.low_battery_notifications_enabled;
+            cfg.lock_notifications_enabled = c.lock_notifications_enabled;
+        }
         if !snap.language.is_empty() {
             let code = crate::i18n::match_language(&snap.language);
             if code != app.store.configuration.language {
@@ -498,6 +508,9 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     // `Ctrl + F5`). Without them an assigned button showed "empty".
     // G HUB's imported macros are read-only cards: listed too.
     for c in snap.cards.iter().filter(|c| c.macro_.is_some() && !ogh_model::card_id::is_builtin(&c.id)) {
+        if !c.application_id.is_empty() {
+            app.macro_apps.insert(c.id.clone(), c.application_id.clone());
+        }
         let entry = crate::mock::Card {
             id: c.id.clone(),
             name: if c.name.is_empty() { crate::i18n::t("OGH_MACRO_UNNAMED").to_string() } else { c.name.clone() },
@@ -522,7 +535,9 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     }
     let store = &mut app.store;
     store.devices = devices;
-    app.cam_controls = snap.camera_controls.clone();
+    if app.drag.is_none() {
+        app.cam_controls = snap.camera_controls.clone();
+    }
     for (id, controls) in &snap.camera_controls {
         let Some(cam) = store.config_mut(id).and_then(|c| c.camera.as_mut()) else { continue };
         let get = |n: &str| controls.iter().find(|c| c.name == n);
@@ -553,7 +568,16 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         .map(|p| p.assignments.iter().map(|a| (a.slot_id.clone(), a.card_id.clone())).collect())
         .unwrap_or_default();
     let device_ids: Vec<String> = store.devices.iter().map(|d| d.id.clone()).collect();
+    // A local edit not pushed yet (debounce, drag in progress) wins over
+    // the agent's copy: overwriting it here undid the edit (a deleted DPI
+    // level came back).
+    let busy = app.drag.is_some() || app.config_push_pending;
     for id in device_ids {
+        let key = (active.clone(), id.clone());
+        let local = store.config(&id);
+        if busy || (app.pushed_configs.contains_key(&key) && local.as_ref() != app.pushed_configs.get(&key)) {
+            continue;
+        }
         let Some(device) = store.device(&id).cloned() else { continue };
         let ms_slot = ogh_model::SlotId::mouse_settings(device.slot_prefix).to_string();
         let light_slot = ogh_model::SlotId::firmware_lighting(device.slot_prefix).to_string();
@@ -740,6 +764,13 @@ impl OpenGHubApp {
             body["auto"] = json!(a);
         }
         self.agent_call(Verb::Set, format!("/webcam/{device_id}/controls"), body, cx);
+    }
+
+    /// Saves one configuration member (`autolaunch`, `notificationsEnabled`…).
+    pub fn push_configuration(&mut self, field: &str, value: Value, cx: &mut Context<Self>) {
+        let mut body = serde_json::Map::new();
+        body.insert(field.to_owned(), value);
+        self.agent_call(Verb::Set, "/configuration", Value::Object(body), cx);
     }
 
     /// Full profile JSON for `SET /profile`.
