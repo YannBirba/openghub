@@ -4,6 +4,7 @@
 use gpui_kit::assets::IconName;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use gpui_kit::component::input::{Input, InputEvent, InputState};
 
 use crate::app::OpenGHubApp;
 use crate::i18n::{t, t_args};
@@ -64,6 +65,31 @@ impl OpenGHubApp {
         );
     }
 
+    /// Creates the card search field on first use.
+    fn ensure_card_search(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Entity<InputState> {
+        if let Some(input) = &self.card_search {
+            return input.clone();
+        }
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder(t("OGH_CARD_SEARCH")));
+        self.subscriptions.push(cx.subscribe_in(&input, window, |this, state, ev: &InputEvent, _, cx| {
+            if matches!(ev, InputEvent::Change) {
+                this.card_query = state.read(cx).value().to_string();
+                cx.notify();
+            }
+        }));
+        self.card_search = Some(input.clone());
+        input
+    }
+
+    /// Id of the built-in "Disabled" card (the button does nothing).
+    fn disabled_card_id(&self) -> Option<String> {
+        self.store
+            .cards
+            .iter()
+            .find(|c| c.name == "ASSIGNMENT_NAME_GHUB_DISABLE_GHUB_SLOT")
+            .map(|c| c.id.clone())
+    }
+
     /// Assigns `card_id` to `slot` of `device_id` on the panel's current layer.
     pub fn assign_card(&mut self, device_id: &str, slot: &'static str, card_id: String, cx: &mut Context<Self>) {
         let layer = self.device_ui(device_id).map(|u| u.layer).unwrap_or_default();
@@ -78,7 +104,10 @@ impl OpenGHubApp {
         cx.notify();
     }
 
-    pub fn render_assignments_panel(&mut self, device: &Device, _window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    pub fn render_assignments_panel(&mut self, device: &Device, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let search = self.ensure_card_search(window, cx);
+        let query = self.card_query.clone();
+        let disabled_id = self.disabled_card_id();
         let device_id = device.id.clone();
         let (tab, slot, layer) = self
             .device_ui(&device_id)
@@ -154,6 +183,7 @@ impl OpenGHubApp {
         let status = match &hotspot {
             Some(h) => {
                 let restore_slot = slot_id.clone();
+                let is_disabled = current.as_ref().map(|c| &c.0) == disabled_id.as_ref() || disabled_id.is_none();
                 div()
                     .flex()
                     .flex_col()
@@ -188,32 +218,33 @@ impl OpenGHubApp {
                                     .text_color(if current.is_some() { color::text() } else { color::text_muted() })
                                     .child(current.as_ref().map(|c| c.1.clone()).unwrap_or_else(|| t("OGH_LAYER_EMPTY"))),
                             )
+                            .when(!is_disabled, |d| {
+                                let id = device_id.clone();
+                                let card = disabled_id.clone();
+                                d.child(status_action(
+                                    "disable-slot",
+                                    IconName::X,
+                                    t("DEVICE_ASSIGNMENTS_BUTTON_DISABLE"),
+                                    cx.listener(move |this, _, _, cx| {
+                                        if let (Some(slot), Some(card)) = (slot, card.clone()) {
+                                            this.assign_card(&id, slot, card, cx);
+                                        }
+                                    }),
+                                ))
+                            })
                             .when(customised, |d| {
-                                d.child(
-                                    div()
-                                        .id("restore-default")
-                                        .flex()
-                                        .items_center()
-                                        .gap(px(6.))
-                                        .px(space::SM)
-                                        .py(px(4.))
-                                        .rounded(radius::SM)
-                                        .cursor_pointer()
-                                        .focus_ring()
-                                        .text_size(text_size::CAPTION)
-                                        .font_weight(FontWeight::BOLD)
-                                        .text_color(color::text_secondary())
-                                        .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
-                                        .on_click(cx.listener(move |this, _, _, cx| {
-                                            if let Some(slot) = &restore_slot {
-                                                this.store.unassign(slot);
-                                                this.push_assignment(slot.clone(), String::new(), cx);
-                                            }
-                                            cx.notify();
-                                        }))
-                                        .child(icon(IconName::Undo2, px(13.), color::text_secondary()))
-                                        .child(t("OGH_RESTORE_DEFAULT").to_uppercase()),
-                                )
+                                d.child(status_action(
+                                    "restore-default",
+                                    IconName::Undo2,
+                                    t("OGH_RESTORE_DEFAULT"),
+                                    cx.listener(move |this, _, _, cx| {
+                                        if let Some(slot) = &restore_slot {
+                                            this.store.unassign(slot);
+                                            this.push_assignment(slot.clone(), String::new(), cx);
+                                        }
+                                        cx.notify();
+                                    }),
+                                ))
                             }),
                     )
             }
@@ -270,7 +301,17 @@ impl OpenGHubApp {
 
         // ── cards ──
         let macro_app = self.store.active_profile().map(|p| p.application_id.clone()).unwrap_or_default();
-        let cards: Vec<(String, String)> = if tab == CardCategory::Macros {
+        let searching = !query.trim().is_empty();
+        let cards: Vec<(String, String)> = if searching {
+            // Search spans every category (macros of this application too).
+            self.store
+                .cards
+                .iter()
+                .map(|c| (c.id.clone(), c.name.clone()))
+                .chain(self.store.macros_of(&macro_app).map(|m| (m.id.clone(), m.name.clone())))
+                .filter(|(_, name)| crate::validate::matches_query(&t(name), &query))
+                .collect()
+        } else if tab == CardCategory::Macros {
             self.store.macros_of(&macro_app).map(|m| (m.id.clone(), m.name.clone())).collect()
         } else {
             self.store
@@ -280,7 +321,14 @@ impl OpenGHubApp {
                 .map(|c| (c.id.clone(), c.name.clone()))
                 .collect()
         };
-        let is_macros = tab == CardCategory::Macros;
+        let is_macros = tab == CardCategory::Macros && !searching;
+        let no_match = (searching && cards.is_empty()).then(|| {
+            div()
+                .px(space::MD)
+                .text_size(text_size::SMALL)
+                .text_color(color::text_muted())
+                .child(t("OGH_CARD_SEARCH_EMPTY"))
+        });
         let macros_header = is_macros.then(|| {
             let target = slot_id.clone();
             div()
@@ -356,9 +404,37 @@ impl OpenGHubApp {
             .child(segmented("assign-layer", layer_segments))
             .children(mstate_row)
             .child(status)
-            .child(tabs)
+            .child(Input::new(&search).cleanable(true))
+            .when(!searching, |d| d.child(tabs))
             .children(macros_header)
+            .children(no_match)
             .child(list)
             .into_any_element()
     }
+}
+
+/// Small text action of the assignment status row.
+fn status_action(
+    id: &'static str,
+    glyph: IconName,
+    label: SharedString,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .items_center()
+        .gap(px(6.))
+        .px(space::SM)
+        .py(px(4.))
+        .rounded(radius::SM)
+        .cursor_pointer()
+        .focus_ring()
+        .text_size(text_size::CAPTION)
+        .font_weight(FontWeight::BOLD)
+        .text_color(color::text_secondary())
+        .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
+        .on_click(on_click)
+        .child(icon(glyph, px(13.), color::text_secondary()))
+        .child(label.to_uppercase())
 }

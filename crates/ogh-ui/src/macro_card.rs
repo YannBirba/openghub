@@ -27,37 +27,10 @@ pub enum CardError {
     Unsupported(&'static str),
 }
 
-/// HID keyboard usage of a key name typed in the macro editor.
+/// HID keyboard usage of a key name of the macro editor
+/// (see [`crate::keys`]).
 pub fn hid_usage(key: &str) -> Option<u32> {
-    let k = key.trim().to_ascii_lowercase();
-    let mut chars = k.chars();
-    if let (Some(c), None) = (chars.next(), chars.next()) {
-        match c {
-            'a'..='z' => return Some(0x04 + (c as u32 - 'a' as u32)),
-            '1'..='9' => return Some(0x1E + (c as u32 - '1' as u32)),
-            '0' => return Some(0x27),
-            _ => {}
-        }
-    }
-    match k.as_str() {
-        "enter" | "return" => Some(0x28),
-        "esc" | "escape" => Some(0x29),
-        "backspace" => Some(0x2A),
-        "tab" => Some(0x2B),
-        "space" => Some(0x2C),
-        "ctrl" | "control" | "lctrl" => Some(0xE0),
-        "shift" | "lshift" => Some(0xE1),
-        "alt" | "lalt" => Some(0xE2),
-        "win" | "super" | "lwin" => Some(0xE3),
-        "rctrl" => Some(0xE4),
-        "rshift" => Some(0xE5),
-        "ralt" => Some(0xE6),
-        f => f
-            .strip_prefix('f')
-            .and_then(|n| n.parse::<u32>().ok())
-            .filter(|n| (1..=12).contains(n))
-            .map(|n| 0x3A + n - 1),
-    }
+    crate::keys::usage(key)
 }
 
 fn mouse_button(b: MouseBtn) -> u32 {
@@ -175,7 +148,7 @@ mod tests {
         assert_eq!(hid_usage("Ctrl"), Some(0xE0));
         assert_eq!(hid_usage("F5"), Some(0x3E));
         assert_eq!(hid_usage("f12"), Some(0x45));
-        assert_eq!(hid_usage("F13"), None);
+        assert_eq!(hid_usage("F13"), Some(0x68));
         assert_eq!(hid_usage("hyperkey"), None);
     }
 

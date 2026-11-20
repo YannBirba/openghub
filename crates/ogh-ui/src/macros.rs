@@ -330,10 +330,6 @@ pub fn rows(m: &MacroDef, lane: Lane, show_up_down: bool) -> Vec<Row> {
     out
 }
 
-/// Keystrokes produced by the simulated recorder (stands in for
-/// `ogh-input`'s hook until it is wired): types "gg" then Enter.
-pub const DEMO_RECORDING: &[(&str, u32)] = &[("G", 92), ("G", 71), ("Enter", 134), ("Space", 58), ("W", 210)];
-
 #[cfg(test)]
 mod tests {
     use super::*;

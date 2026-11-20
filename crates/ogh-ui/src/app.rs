@@ -285,6 +285,9 @@ pub struct OpenGHubApp {
     pub profile_menu_open: bool,
     /// Search field of the profile menu (F-HOM-08) and its current text.
     pub profile_search: Option<Entity<InputState>>,
+    /// Search field of the assignments panel (all card categories).
+    pub card_search: Option<Entity<InputState>>,
+    pub card_query: String,
     pub profile_query: String,
     pub notifications_open: bool,
     pub notices: Vec<Notice>,
@@ -347,6 +350,8 @@ impl OpenGHubApp {
             unread: 0,
             toasts: Vec::new(),
             profile_search: None,
+            card_search: None,
+            card_query: String::new(),
             profile_query: String::new(),
             startup: Startup::default(),
             next_toast: 0,
@@ -411,7 +416,7 @@ impl OpenGHubApp {
                 }
                 Some("record") => {
                     self.open_macro_editor(None, Some("g502hero_g4_m1".into()), window, cx);
-                    self.toggle_recording(cx);
+                    self.toggle_recording(window, cx);
                 }
                 _ => self.open_macro_editor(None, None, window, cx),
             },

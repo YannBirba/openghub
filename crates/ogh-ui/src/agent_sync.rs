@@ -533,8 +533,21 @@ impl OpenGHubApp {
         if was_down && self.link.ever_connected {
             self.push_toast(crate::i18n::t("OGH_AGENT_RECONNECTED"), NoticeKind::Success, cx);
         }
+        let first = !self.link.ever_connected;
         self.link.ever_connected = true;
         self.refresh_from_agent(cx);
+        if first && client.kind != LinkKind::Demo {
+            cx.spawn(async move |this, cx| {
+                let running = cx.background_spawn(async { crate::ghub_check::ghub_running() }).await;
+                if running {
+                    tracing::warn!("Logitech G HUB (lghub_agent.exe) is running");
+                    let _ = this.update(cx, |this, cx| {
+                        this.push_toast(crate::i18n::t("OGH_GHUB_RUNNING"), NoticeKind::Warning, cx);
+                    });
+                }
+            })
+            .detach();
+        }
         for path in ["/devices/state/changed", "/profiles/update", "/applications", "/profile/active"] {
             let client = client.clone();
             cx.spawn(async move |this, cx| {

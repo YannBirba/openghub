@@ -1,5 +1,5 @@
 //! Macro editor overlay (G HUB's `MACRO_EDITOR`): name, repeat mode, step
-//! lanes, recording (simulated until `ogh-input` is wired), standard delays,
+//! lanes, recording (keys pressed while the editor has focus), standard delays,
 //! validation with the agent's result codes, and assignment to the button
 //! selected in the Assignments panel.
 
@@ -15,7 +15,7 @@ use gpui_kit::*;
 use crate::app::{Confirm, ConfirmAction, NoticeKind, OpenGHubApp};
 use crate::i18n::{t, t_args};
 use crate::macro_card;
-use crate::macros::{self, DEMO_RECORDING, Issue, Lane, MacroDef, MediaKey, MouseBtn, RepeatMode, Step, TEXT_MAX};
+use crate::macros::{self, Issue, Lane, MacroDef, MediaKey, MouseBtn, RepeatMode, Step, TEXT_MAX};
 use crate::theme::{color, glow, layout, motion, radius, space, text_size};
 use crate::widgets::{ButtonKind, Segment, button, caption, icon, icon_button, pill, segmented, text_field};
 use crate::widgets::FocusRing;
@@ -43,6 +43,14 @@ pub struct MacroEditor {
     pub lane: Lane,
     pub recording: bool,
     pub rec_gen: u64,
+    /// Focus target while recording: key events of the editor reach it.
+    pub rec_focus: FocusHandle,
+    /// Time of the last recorded event (delays between steps).
+    pub rec_last: Option<std::time::Instant>,
+    /// Modifier state last seen (modifiers arrive as state changes).
+    pub rec_mods: Modifiers,
+    /// Keys currently held (auto-repeat and stray releases are ignored).
+    pub rec_down: Vec<&'static str>,
     pub show_up_down: bool,
     pub composer: Option<Composer>,
     pub composer_error: Option<SharedString>,
@@ -144,6 +152,10 @@ impl OpenGHubApp {
             lane: Lane::Press,
             recording: false,
             rec_gen: 0,
+            rec_focus: cx.focus_handle(),
+            rec_last: None,
+            rec_mods: Modifiers::default(),
+            rec_down: Vec::new(),
             show_up_down: false,
             composer: None,
             composer_error: None,
@@ -298,41 +310,106 @@ impl OpenGHubApp {
         ed.draft.steps.push((lane, step));
     }
 
-    pub fn toggle_recording(&mut self, cx: &mut Context<Self>) {
+    /// Starts or stops recording. While recording, the editor has focus
+    /// and every key pressed or released in it becomes a step (with the
+    /// real delay between them unless the macro uses the default delay).
+    pub fn toggle_recording(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(ed) = self.macro_editor.as_mut() else {
             return;
         };
         ed.recording = !ed.recording;
         ed.rec_gen += 1;
-        if !ed.recording {
-            cx.notify();
+        if ed.recording {
+            ed.rec_last = None;
+            ed.rec_mods = window.modifiers();
+            ed.rec_down.clear();
+            window.focus(&ed.rec_focus, cx);
+        } else {
+            // Release what is still held so the macro stays balanced.
+            for name in std::mem::take(&mut ed.rec_down) {
+                Self::push_step(ed, Step::KeyUp(name.into()));
+            }
+        }
+        cx.notify();
+    }
+
+    /// Records a key transition (`name` from [`crate::keys`]).
+    fn record_key(&mut self, name: &'static str, down: bool, cx: &mut Context<Self>) {
+        let Some(ed) = self.macro_editor.as_mut().filter(|e| e.recording) else {
+            return;
+        };
+        let held = ed.rec_down.contains(&name);
+        if down == held {
+            return; // auto-repeat, or a release of a key pressed before recording
+        }
+        if down {
+            ed.rec_down.push(name);
+        } else {
+            ed.rec_down.retain(|k| *k != name);
+        }
+        let now = std::time::Instant::now();
+        if let Some(last) = ed.rec_last {
+            if !ed.draft.use_default_delay {
+                let ms = now.duration_since(last).as_millis().clamp(1, 60_000) as u32;
+                Self::push_step(ed, Step::Delay(ms));
+            }
+        }
+        ed.rec_last = Some(now);
+        let name = name.to_string();
+        Self::push_step(ed, if down { Step::KeyDown(name) } else { Step::KeyUp(name) });
+        cx.notify();
+    }
+
+    fn on_record_key_down(&mut self, ev: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if !self.macro_editor.as_ref().is_some_and(|e| e.recording) {
             return;
         }
-        let generation = ed.rec_gen;
-        // Simulated input tracker: replays a short keystroke script at human
-        // pace. Only runs while recording, so it costs nothing otherwise.
-        cx.spawn(async move |this, cx| {
-            for (key, delay) in DEMO_RECORDING {
-                cx.background_executor().timer(Duration::from_millis((*delay as u64).max(220))).await;
-                let alive = this.update(cx, |this, cx| {
-                    let Some(ed) = this.macro_editor.as_mut().filter(|e| e.recording && e.rec_gen == generation) else {
-                        return false;
-                    };
-                    if !ed.draft.use_default_delay {
-                        Self::push_step(ed, Step::Delay(*delay));
-                    }
-                    Self::push_step(ed, Step::KeyDown((*key).into()));
-                    Self::push_step(ed, Step::KeyUp((*key).into()));
-                    cx.notify();
-                    true
-                });
-                if !matches!(alive, Ok(true)) {
-                    break;
-                }
+        cx.stop_propagation();
+        if ev.is_held {
+            return;
+        }
+        match crate::keys::from_gpui(&ev.keystroke.key) {
+            Some(k) => self.record_key(k.name, true, cx),
+            None => tracing::debug!(key = %ev.keystroke.key, "key not recordable"),
+        }
+    }
+
+    fn on_record_key_up(&mut self, ev: &KeyUpEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if !self.macro_editor.as_ref().is_some_and(|e| e.recording) {
+            return;
+        }
+        cx.stop_propagation();
+        if let Some(k) = crate::keys::from_gpui(&ev.keystroke.key) {
+            self.record_key(k.name, false, cx);
+        }
+    }
+
+    fn on_record_modifiers(&mut self, ev: &ModifiersChangedEvent, _: &mut Window, cx: &mut Context<Self>) {
+        let Some(ed) = self.macro_editor.as_mut().filter(|e| e.recording) else {
+            return;
+        };
+        let (old, new) = (ed.rec_mods, ev.modifiers);
+        ed.rec_mods = new;
+        for (was, is, name) in [
+            (old.control, new.control, "Left Ctrl"),
+            (old.shift, new.shift, "Left Shift"),
+            (old.alt, new.alt, "Left Alt"),
+            (old.platform, new.platform, "Left Win"),
+        ] {
+            if was != is {
+                self.record_key(name, is, cx);
             }
-        })
-        .detach();
-        cx.notify();
+        }
+    }
+
+    /// Adds a press + release of `name` (key picker) and closes the composer.
+    fn pick_key(&mut self, name: &'static str, cx: &mut Context<Self>) {
+        self.edit_draft(cx, |ed| {
+            Self::push_step(ed, Step::KeyDown(name.into()));
+            Self::push_step(ed, Step::KeyUp(name.into()));
+            ed.composer = None;
+            ed.composer_error = None;
+        });
     }
 
     fn open_composer(&mut self, kind: Composer, window: &mut Window, cx: &mut Context<Self>) {
@@ -370,10 +447,10 @@ impl OpenGHubApp {
         let trimmed = value.trim();
         let result: Result<Vec<Step>, SharedString> = match kind {
             Composer::Keystroke if trimmed.is_empty() => Err(t("OGH_KEY_PLACEHOLDER")),
-            Composer::Keystroke => {
-                let key = trimmed.to_string();
-                Ok(vec![Step::KeyDown(key.clone()), Step::KeyUp(key)])
-            }
+            Composer::Keystroke => match crate::keys::find(trimmed).or_else(|| crate::keys::search(trimmed).first().copied()) {
+                Some(k) => Ok(vec![Step::KeyDown(k.name.into()), Step::KeyUp(k.name.into())]),
+                None => Err(t_args("OGH_KEY_UNKNOWN", &[("KEY", trimmed)])),
+            },
             Composer::Text if trimmed.is_empty() => Err(t("MACRO_EDITOR_TEXT_PLACEHOLDER")),
             Composer::Text if value.chars().count() > TEXT_MAX => Err(t_args(
                 "OGH_NAME_TOO_LONG",
@@ -410,9 +487,14 @@ impl OpenGHubApp {
         let header = self.macro_header(cx);
         let sidebar = self.macro_sidebar(cx);
         let steps = self.macro_steps(&issues, window, cx);
+        let rec_focus = self.macro_editor.as_ref().map(|e| e.rec_focus.clone()).expect("editor open");
         Some(
             div()
                 .id("macro-editor")
+                .track_focus(&rec_focus)
+                .on_key_down(cx.listener(Self::on_record_key_down))
+                .on_key_up(cx.listener(Self::on_record_key_up))
+                .on_modifiers_changed(cx.listener(Self::on_record_modifiers))
                 .absolute()
                 .top(layout::TOP_BAR_HEIGHT)
                 .left_0()
@@ -686,10 +768,11 @@ impl OpenGHubApp {
         let rows = macros::rows(&ed.draft, lane, ed.show_up_down);
         let steps: Vec<Step> = ed.draft.steps.iter().map(|(_, s)| s.clone()).collect();
         let composer_input = self.macro_inputs.as_ref().map(|i| i.composer.clone());
-        let composer_len = composer_input
+        let composer_value = composer_input
             .as_ref()
-            .map(|i| i.read(cx).value().chars().count())
-            .unwrap_or(0);
+            .map(|i| i.read(cx).value().to_string())
+            .unwrap_or_default();
+        let composer_len = composer_value.chars().count();
         let ambient = crate::app::ambient_motion(window, cx);
 
         let lane_tabs = (mode == RepeatMode::Sequence).then(|| {
@@ -738,7 +821,7 @@ impl OpenGHubApp {
             .text_size(text_size::SMALL)
             .font_weight(FontWeight::BOLD)
             .text_color(color::danger())
-            .on_click(cx.listener(|this, _, _, cx| this.toggle_recording(cx)))
+            .on_click(cx.listener(|this, _, window, cx| this.toggle_recording(window, cx)))
             .child(rec_dot)
             .child(if recording { t("MACRO_EDITOR_STOP_RECORDING") } else { t("MACRO_EDITOR_RECORD") });
 
@@ -807,6 +890,37 @@ impl OpenGHubApp {
                     composer_error,
                     (kind == Composer::Text).then_some((composer_len, TEXT_MAX)),
                 ))
+                .when(kind == Composer::Keystroke, |d| {
+                    // Live key search: click a key to add it.
+                    let hits = crate::keys::search(&composer_value);
+                    d.child(
+                        div()
+                            .id("key-picker")
+                            .flex()
+                            .flex_wrap()
+                            .gap(px(6.))
+                            .max_h(px(168.))
+                            .overflow_y_scroll()
+                            .children(hits.into_iter().take(60).enumerate().map(|(i, k)| {
+                                let name = k.name;
+                                div()
+                                    .id(ElementId::NamedInteger("key-hit".into(), i as u64))
+                                    .px(space::SM)
+                                    .py(px(4.))
+                                    .rounded(radius::SM)
+                                    .border_1()
+                                    .border_color(color::border())
+                                    .bg(color::bg())
+                                    .cursor_pointer()
+                                    .focus_ring()
+                                    .text_size(text_size::SMALL)
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .hover(|s| s.border_color(color::accent().opacity(0.6)).text_color(color::accent()))
+                                    .on_click(cx.listener(move |this, _, _, cx| this.pick_key(name, cx)))
+                                    .child(name)
+                            })),
+                    )
+                })
                 .child(
                     div()
                         .flex()

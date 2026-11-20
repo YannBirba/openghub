@@ -23,8 +23,8 @@ tokio-tungstenite = "0.30"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 
 [target.'cfg(windows)'.dependencies]
-# Display language of the Windows user (i18n::system_language).
-windows-sys = { version = "0.61", features = ["Win32_Globalization"] }
+# Display language of the Windows user (i18n), G HUB detection (ghub_check).
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_Diagnostics_ToolHelp"] }
 
 [build-dependencies]
 # Application icon resource of the Windows executable (build.rs).
