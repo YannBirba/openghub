@@ -47,6 +47,81 @@ pub fn zone_color(z: &ZoneLighting, phase: f32) -> Option<Hsla> {
     }
 }
 
+/// Lighting zones drawn over (`behind == false`) or under (`behind`, for
+/// official images with LED cut-outs) a device picture placed at
+/// `(x, y, w, h)`; zone geometry is normalised to the picture.
+pub fn zone_lights(
+    key: &str,
+    spots: &[ZoneSpot],
+    lighting: &[ZoneLighting],
+    (x0, y0, art_w, art_h): (f32, f32, f32, f32),
+    behind: bool,
+    reduce: bool,
+) -> Vec<AnyElement> {
+    let mut out = Vec::new();
+    for (zi, spot) in spots.iter().enumerate() {
+        let Some(z) = lighting.iter().find(|l| l.zone == spot.zone).cloned() else {
+            continue;
+        };
+        // Still frame (reduced motion / inactive window): breathing at its peak.
+        let still = if z.effect == Effect::Breathing { 0.5 } else { 0.0 };
+        let Some(base) = zone_color(&z, still) else {
+            continue;
+        };
+        let w = spot.size.0 * art_w;
+        let h = spot.size.1 * art_h;
+        let x = x0 + spot.center.0 * art_w - w / 2.0;
+        let y = y0 + spot.center.1 * art_h - h / 2.0;
+        // Behind a picture only the cut-outs show: full color, no glow.
+        // On top, small zones are LEDs (solid core) and large ones are
+        // backlights (a translucent wash), so the illustration stays readable.
+        let backlight = spot.size.0 * spot.size.1 > 0.08;
+        let (fill, glow_k) = match (behind, backlight) {
+            (true, _) => (1.0, 0.0),
+            (false, true) => (0.22, 0.6),
+            (false, false) => (0.8, 1.3),
+        };
+        let paint = move |el: Div, c: Hsla| {
+            let el = el.bg(c.opacity(fill));
+            if glow_k > 0.0 { el.shadow(glow(c, glow_k)) } else { el }
+        };
+        let blob = div()
+            .absolute()
+            .left(px(x))
+            .top(px(y))
+            .w(px(w))
+            .h(px(h))
+            .when(!behind, |d| d.rounded(if backlight { radius::LG } else { radius::PILL }));
+        let blob = paint(blob, base);
+        let animated = matches!(z.effect, Effect::Cycle | Effect::Breathing) && !reduce;
+        if animated {
+            let anim_key = format!(
+                "zone-{key}-{zi}-{behind}-{:?}-{}-{}-{}-{}",
+                z.effect,
+                z.period_ms,
+                z.hue as u32,
+                (z.sat * 100.0) as u32,
+                (z.lum * 100.0) as u32
+            );
+            let z2 = z.clone();
+            out.push(
+                blob.with_animation(
+                    SharedString::from(anim_key),
+                    Animation::new(Duration::from_millis(z.period_ms as u64)).repeat(),
+                    move |el, phase| match zone_color(&z2, phase) {
+                        Some(c) => paint(el, c),
+                        None => el,
+                    },
+                )
+                .into_any_element(),
+            );
+        } else {
+            out.push(blob.into_any_element());
+        }
+    }
+    out
+}
+
 /// The device as drawn on the page: its official view when G HUB's depots
 /// provide one (image, button markers and lighting zones from the depot),
 /// otherwise the mock device and the vector illustration.
@@ -383,65 +458,29 @@ impl OpenGHubApp {
             .h(px(art_h))
             .flex_none();
 
+        // Live lighting preview. Official G HUB images have transparent
+        // cut-outs where the LEDs are (G logo, DPI bars): the zone colors
+        // are painted behind the picture and show through them, as in G HUB.
+        // The vector fallback has no cut-outs, so its zones glow on top.
+        let reduce = !crate::app::ambient_motion(window, cx);
+        let behind = image.is_some();
+        let lights = zone_lights(
+            &device.id,
+            &device.capabilities.lighting_zones,
+            &config.lighting,
+            (col, 0.0, art_w, art_h),
+            behind,
+            reduce,
+        );
         let picture = match image {
             Some(official) => img(official),
             None => img(device_art(device.device_type)),
         };
-        art = art.child(picture.absolute().left(px(col)).top_0().w(px(art_w)).h(px(art_h)));
-
-        // Live lighting preview drawn over the illustration's LED areas.
-        let reduce = !crate::app::ambient_motion(window, cx);
-        for (zi, spot) in device.capabilities.lighting_zones.iter().enumerate() {
-            let Some(z) = config.lighting.iter().find(|l| l.zone == spot.zone).cloned() else {
-                continue;
-            };
-            // Still frame (reduced motion / inactive window): breathing at its peak.
-            let still = if z.effect == Effect::Breathing { 0.5 } else { 0.0 };
-            let Some(base) = zone_color(&z, still) else {
-                continue;
-            };
-            let w = spot.size.0 * art_w;
-            let h = spot.size.1 * art_h;
-            let x = col + spot.center.0 * art_w - w / 2.0;
-            let y = spot.center.1 * art_h - h / 2.0;
-            // Small zones are LEDs (solid core); large ones are backlights
-            // (a translucent wash), so the illustration stays readable.
-            let backlight = spot.size.0 * spot.size.1 > 0.08;
-            let fill = if backlight { 0.22 } else { 0.8 };
-            let blob = div()
-                .absolute()
-                .left(px(x))
-                .top(px(y))
-                .w(px(w))
-                .h(px(h))
-                .rounded(if backlight { radius::LG } else { radius::PILL })
-                .bg(base.opacity(fill))
-                .shadow(glow(base, if backlight { 0.6 } else { 1.3 }));
-            let animated = matches!(z.effect, Effect::Cycle | Effect::Breathing) && !reduce;
-            if animated {
-                let key = format!(
-                    "zone-{}-{zi}-{:?}-{}-{}-{}-{}",
-                    device.id,
-                    z.effect,
-                    z.period_ms,
-                    z.hue as u32,
-                    (z.sat * 100.0) as u32,
-                    (z.lum * 100.0) as u32
-                );
-                let z2 = z.clone();
-                art = art.child(
-                    blob.with_animation(
-                        SharedString::from(key),
-                        Animation::new(Duration::from_millis(z.period_ms as u64)).repeat(),
-                        move |el, phase| match zone_color(&z2, phase) {
-                            Some(c) => el.bg(c.opacity(fill)).shadow(glow(c, if backlight { 0.6 } else { 1.3 })),
-                            None => el,
-                        },
-                    ),
-                );
-            } else {
-                art = art.child(blob);
-            }
+        let picture = picture.absolute().left(px(col)).top_0().w(px(art_w)).h(px(art_h));
+        if behind {
+            art = art.children(lights).child(picture);
+        } else {
+            art = art.child(picture).children(lights);
         }
 
         if !device.hotspots.is_empty() && matches!(tool, None | Some(Tool::Assignments)) {

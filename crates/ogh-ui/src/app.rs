@@ -375,8 +375,12 @@ impl OpenGHubApp {
             // The agent's first snapshot fills the device list (and greets
             // each device); until then the splash stays up. Showing the
             // demo catalogue meanwhile made simulated devices (StreamCam…)
-            // flash on screen at launch.
-            app.store.devices.clear();
+            // flash on screen at launch. The in-process demo agent
+            // (OGH_DEMO) serves this same catalogue, so it stays (and
+            // OGH_START can open one of its devices).
+            if !std::env::var("OGH_DEMO").is_ok_and(|v| v != "0") {
+                app.store.devices.clear();
+            }
             app.start_agent(cx);
         }
         let greetings = device_greetings(app.store.devices.iter());

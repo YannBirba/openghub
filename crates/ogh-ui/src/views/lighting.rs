@@ -10,9 +10,9 @@ use gpui_kit::*;
 use crate::app::{DragTarget, LightTab, OpenGHubApp};
 use crate::i18n::{t, t_args};
 use crate::lighting::{self, Hsl, PREFABS, PaletteKind};
-use crate::mock::{Device, DeviceConfig, Effect, ZoneLighting};
+use crate::mock::{Device, DeviceConfig, Effect, ZoneLighting, ZoneSpot};
 use crate::theme::{color, glow, radius, space, text_size};
-use crate::views::device::{official_zone, zone_color};
+use crate::views::device::{official_zone, zone_lights};
 use crate::views::official_art::DEVICE_PX;
 use crate::widgets::{Segment, SliderId, TrackStyle, icon, section, segmented, value_slider};
 use crate::widgets::FocusRing;
@@ -36,13 +36,15 @@ fn same_color(a: Hsl, b: Hsl) -> bool {
 }
 
 impl OpenGHubApp {
-    /// The device drawn with its official image: each zone glows in its
-    /// current colour and the zone being edited is outlined.
+    /// The device drawn with its official image: each zone shows its
+    /// current colour through the image's LED cut-outs (as in G HUB) and the
+    /// zone being edited is outlined.
     fn lighting_preview(
         &mut self,
         device: &Device,
         config: &DeviceConfig,
         zone_index: usize,
+        reduce: bool,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         const W: f32 = 220.0;
@@ -52,34 +54,44 @@ impl OpenGHubApp {
         let (ow, oh) = (view.width.max(1.0), view.height.max(1.0));
         let h = W * oh / ow;
         let selected = config.lighting.get(zone_index).map(|z| z.zone);
-        let mut stage = div()
+        let spots: Vec<ZoneSpot> = view
+            .zones
+            .iter()
+            .filter_map(|z| {
+                Some(ZoneSpot {
+                    zone: official_zone(&z.zone)?,
+                    center: ((z.x + z.w / 2.0) / ow, (z.y + z.h / 2.0) / oh),
+                    size: (z.w / ow, z.h / oh),
+                })
+            })
+            .collect();
+        let lights = zone_lights(
+            &format!("panel-{}", device.id),
+            &spots,
+            &config.lighting,
+            (0.0, 0.0, W, h),
+            true,
+            reduce,
+        );
+        let outline = spots.iter().find(|s| Some(s.zone) == selected).map(|s| {
+            let (w, hh) = (s.size.0 * W, s.size.1 * h);
+            div()
+                .absolute()
+                .left(px(s.center.0 * W - w / 2.0 - 3.0))
+                .top(px(s.center.1 * h - hh / 2.0 - 3.0))
+                .w(px(w + 6.0))
+                .h(px(hh + 6.0))
+                .rounded(radius::SM)
+                .border_2()
+                .border_color(color::accent())
+        });
+        let stage = div()
             .relative()
             .w(px(W))
             .h(px(h))
-            .child(img(image).absolute().top_0().left_0().w(px(W)).h(px(h)));
-        for z in &view.zones {
-            let Some(zone) = official_zone(&z.zone) else {
-                continue;
-            };
-            let Some(state) = config.lighting.iter().find(|l| l.zone == zone) else {
-                continue;
-            };
-            let Some(base) = zone_color(state, 0.0) else {
-                continue;
-            };
-            stage = stage.child(
-                div()
-                    .absolute()
-                    .left(px(z.x / ow * W))
-                    .top(px(z.y / oh * h))
-                    .w(px(z.w / ow * W))
-                    .h(px(z.h / oh * h))
-                    .rounded(radius::SM)
-                    .bg(base.opacity(0.85))
-                    .shadow(glow(base, 1.2))
-                    .when(selected == Some(zone), |d| d.border_2().border_color(color::accent())),
-            );
-        }
+            .children(lights)
+            .child(img(image).absolute().top_0().left_0().w(px(W)).h(px(h)))
+            .children(outline);
         Some(div().flex().justify_center().child(stage).into_any_element())
     }
 
@@ -118,7 +130,8 @@ impl OpenGHubApp {
         })
         .collect();
 
-        let preview = self.lighting_preview(device, config, zone_index, cx);
+        let reduce = !crate::app::ambient_motion(window, cx);
+        let preview = self.lighting_preview(device, config, zone_index, reduce, cx);
         let mut body = div()
             .flex()
             .flex_col()

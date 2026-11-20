@@ -11,7 +11,7 @@ use gpui_kit::*;
 
 use crate::app::OpenGHubApp;
 use crate::depot::{self, DeviceViews};
-use crate::mock::{Application, Device};
+use crate::mock::{Application, Device, ZoneSpot};
 
 /// Longest side of decoded images, per use.
 pub const THUMB_PX: u32 = 360;
@@ -22,6 +22,38 @@ pub const DEVICE_PX: u32 = 1400;
 pub struct ModelArt {
     pub views: Option<DeviceViews>,
     pub thumbnail: Option<Arc<RenderImage>>,
+    /// Lighting zones of the thumbnail (normalised to it): those of the
+    /// front view when the thumbnail is that view scaled down (same aspect),
+    /// as for G HUB's thumbnails, which keep the LED cut-outs.
+    pub thumb_zones: Vec<ZoneSpot>,
+}
+
+/// Width / height of a decoded image.
+pub fn aspect(image: &RenderImage) -> f32 {
+    let s = image.size(0);
+    s.width.0 as f32 / (s.height.0 as f32).max(1.0)
+}
+
+/// Zones of `views`' front view when `thumb_aspect` matches it (±2 %).
+pub fn thumb_zones(views: Option<&DeviceViews>, thumb_aspect: f32) -> Vec<ZoneSpot> {
+    let Some(front) = views.and_then(|v| v.views.first()) else {
+        return Vec::new();
+    };
+    let (w, h) = (front.width.max(1.0), front.height.max(1.0));
+    if ((w / h) / thumb_aspect - 1.0).abs() > 0.02 {
+        return Vec::new();
+    }
+    front
+        .zones
+        .iter()
+        .filter_map(|z| {
+            Some(ZoneSpot {
+                zone: crate::views::device::official_zone(&z.zone)?,
+                center: ((z.x + z.w / 2.0) / w, (z.y + z.h / 2.0) / h),
+                size: (z.w / w, z.h / h),
+            })
+        })
+        .collect()
 }
 
 #[derive(Default)]
@@ -50,7 +82,11 @@ impl OpenGHubApp {
                         let thumbnail = depot::thumbnail(&m, thumb_url.as_deref())
                             .or_else(|| views.as_ref().and_then(|v| v.views.first()).map(|v| v.path.clone()))
                             .and_then(|p| depot::load(&p, THUMB_PX));
-                        ModelArt { views, thumbnail }
+                        let thumb_zones = thumbnail
+                            .as_ref()
+                            .map(|t| thumb_zones(views.as_ref(), aspect(t)))
+                            .unwrap_or_default();
+                        ModelArt { views, thumbnail, thumb_zones }
                     })
                     .await;
                 let _ = this.update(cx, |this, cx| {

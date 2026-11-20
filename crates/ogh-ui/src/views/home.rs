@@ -185,7 +185,7 @@ impl OpenGHubApp {
             let y = (stage_h - h) / 2.0;
             let id = device.id.clone();
             let card = self
-                .device_card(seq, i, device, look, cx)
+                .device_card(seq, i, device, look, window, cx)
                 .on_click(cx.listener(move |this, _, _, cx| {
                     if this.home_focus == i {
                         this.open_device(id.clone(), cx);
@@ -291,7 +291,7 @@ impl OpenGHubApp {
             let look = CardLook { w: 260.0, h: 320.0, emphasis: hover, entrance, dim: 1.0 };
             let id = device.id.clone();
             tiles.push(
-                self.device_card(seq, i, device, look, cx)
+                self.device_card(seq, i, device, look, window, cx)
                     .on_click(cx.listener(move |this, _, _, cx| this.open_device(id.clone(), cx)))
                     .into_any_element(),
             );
@@ -348,7 +348,8 @@ impl OpenGHubApp {
 
     /// A device card. Emphasis grows the card inside its slot (a scale
     /// without transforms), lifts it and lights its accent glow.
-    fn device_card(&mut self, seq: u64, i: usize, device: &Device, look: CardLook, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn device_card(&mut self, seq: u64, i: usize, device: &Device, look: CardLook, window: &Window, cx: &mut Context<Self>) -> Stateful<Div> {
+        let reduce = !crate::app::ambient_motion(window, cx);
         let e = look.emphasis.clamp(0.0, 1.2);
         let inset = (1.0 - e.min(1.0)) * 8.0;
         let (art_w, art_h) = fit_art(
@@ -357,7 +358,10 @@ impl OpenGHubApp {
             (look.h - 2.0 * inset) * 0.56,
         );
         let art_scale = 0.94 + 0.06 * e.min(1.0);
-        let thumb = self.model_art(device, cx).and_then(|a| a.thumbnail.clone());
+        let art = self.model_art(device, cx);
+        let thumb = art.as_ref().and_then(|a| a.thumbnail.clone());
+        let thumb_zones = art.map(|a| a.thumb_zones.clone()).unwrap_or_default();
+        let lighting = self.store.config(&device.id).map(|c| c.lighting).unwrap_or_default();
         let thumb_box = ((look.w - 2.0 * inset) * 0.8, (look.h - 2.0 * inset) * 0.6);
         let battery = device.battery;
         let charging = device.charging;
@@ -427,13 +431,35 @@ impl OpenGHubApp {
                             .items_center()
                             .justify_center()
                             .map(|d| match thumb {
-                                // Official thumbnail (downscaled at load).
-                                Some(t) => d.child(
-                                    img(t)
-                                        .w(px(thumb_box.0 * art_scale))
-                                        .h(px(thumb_box.1 * art_scale))
-                                        .object_fit(ObjectFit::Contain),
-                                ),
+                                // Official thumbnail (downscaled at load), its
+                                // LED cut-outs lit with the current lighting.
+                                Some(t) => {
+                                    let (w, h) = fit_art(
+                                        crate::views::official_art::aspect(&t),
+                                        thumb_box.0 * art_scale,
+                                        thumb_box.1 * art_scale,
+                                    );
+                                    // Translucent cards (dimmed, entering) would
+                                    // show the zone rectangles through the
+                                    // picture: only opaque cards are lit.
+                                    let opaque = look.entrance * look.dim > 0.98;
+                                    let lights = if !opaque { Vec::new() } else { crate::views::device::zone_lights(
+                                        &format!("home-{}", device.id),
+                                        &thumb_zones,
+                                        &lighting,
+                                        (0.0, 0.0, w, h),
+                                        true,
+                                        reduce,
+                                    ) };
+                                    d.child(
+                                        div()
+                                            .relative()
+                                            .w(px(w))
+                                            .h(px(h))
+                                            .children(lights)
+                                            .child(img(t).absolute().top_0().left_0().w(px(w)).h(px(h))),
+                                    )
+                                }
                                 None => d.child(
                                     img(device_art(device.device_type))
                                         .w(px(art_w * art_scale))
