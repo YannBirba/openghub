@@ -41,3 +41,7 @@ tempfile = "3"
 [[bin]]
 name = "ogh-agent"
 path = "src/bin/ogh-agent.rs"
+
+[build-dependencies]
+# Application icon resource of the Windows executable (build.rs).
+embed-resource = "3"

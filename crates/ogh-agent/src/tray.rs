@@ -3,7 +3,8 @@
 //!
 //! Menu: *Open Open G HUB* (also the primary click), the profiles of the
 //! active profile's application (check mark on the active one; choosing one
-//! activates it), *Pause automatic switching*, *Quit agent*. Everything is
+//! activates it), *All profiles* (one submenu per application, the desktop
+//! first), *Pause automatic switching*, *Quit agent*. Everything is
 //! read synchronously from the agent's in-memory cache when the menu opens;
 //! a task refreshes the tooltip / menu when the active profile or the
 //! profile list changes (bus broadcasts, no polling).
@@ -99,6 +100,14 @@ impl Model {
     }
 }
 
+/// One application of the *All profiles* submenu.
+struct AppProfiles {
+    label: String,
+    is_desktop: bool,
+    /// `(profile id, label)`.
+    profiles: Vec<(String, String)>,
+}
+
 impl Model {
     /// `(application label, [(profile id, label)], active id)`.
     fn profiles(&self) -> (String, Vec<(String, String)>, String) {
@@ -117,6 +126,50 @@ impl Model {
             (app, list, active.clone())
         })
     }
+
+    /// Every application with enabled profiles: the desktop first, then by
+    /// name.
+    fn all_profiles(&self) -> Vec<AppProfiles> {
+        let mut apps: Vec<AppProfiles> = self.inner.db.read(|c| {
+            c.apps
+                .iter()
+                .map(|a| AppProfiles {
+                    label: label(&a.name),
+                    is_desktop: a.name == DESKTOP_APPLICATION_NAME,
+                    profiles: c
+                        .profiles
+                        .iter()
+                        .filter(|p| p.application_id == a.application_id && !p.disabled)
+                        .map(|p| (p.id.clone(), label(&p.name)))
+                        .collect(),
+                })
+                .filter(|a| !a.profiles.is_empty())
+                .collect()
+        });
+        apps.sort_by(|a, b| {
+            b.is_desktop
+                .cmp(&a.is_desktop)
+                .then_with(|| a.label.to_lowercase().cmp(&b.label.to_lowercase()))
+        });
+        apps
+    }
+}
+
+/// Check items for `profiles`, recording each id in `ids` (its index is the
+/// item id minus [`ID_PROFILE_BASE`]).
+fn profile_items(profiles: Vec<(String, String)>, active: &str, ids: &mut Vec<String>) -> Vec<TrayItem> {
+    profiles
+        .into_iter()
+        .map(|(id, name)| {
+            let item = TrayItem::Check {
+                id: ID_PROFILE_BASE + u32::try_from(ids.len()).unwrap_or(0),
+                label: name,
+                checked: id == active,
+            };
+            ids.push(id);
+            item
+        })
+        .collect()
 }
 
 impl TrayModel for Model {
@@ -130,18 +183,14 @@ impl TrayModel for Model {
 
     fn menu(&self) -> Vec<TrayItem> {
         let (app, list, active) = self.profiles();
-        let mut ids = Vec::with_capacity(list.len());
-        let profiles = list
+        let mut ids = Vec::new();
+        let current = profile_items(list, &active, &mut ids);
+        let all = self
+            .all_profiles()
             .into_iter()
-            .enumerate()
-            .map(|(i, (id, name))| {
-                let checked = id == active;
-                ids.push(id);
-                TrayItem::Check {
-                    id: ID_PROFILE_BASE + u32::try_from(i).unwrap_or(0),
-                    label: name,
-                    checked,
-                }
+            .map(|a| TrayItem::Submenu {
+                label: a.label,
+                items: profile_items(a.profiles, &active, &mut ids),
             })
             .collect();
         *lock(&self.shown) = ids;
@@ -158,7 +207,11 @@ impl TrayModel for Model {
                 } else {
                     format!("Active profile ({app})")
                 },
-                items: profiles,
+                items: current,
+            },
+            TrayItem::Submenu {
+                label: "All profiles".into(),
+                items: all,
             },
             TrayItem::Check {
                 id: ID_PAUSE,
@@ -282,7 +335,32 @@ pub fn run_macos_main_loop(agent: &crate::AgentHandle) -> Result<(), ogh_input::
 
 #[cfg(test)]
 mod tests {
-    use super::label;
+    use super::{label, profile_items, TrayItem, ID_PROFILE_BASE};
+
+    /// Ids run on across submenus and map back to the recorded profiles.
+    #[test]
+    fn profile_ids_span_submenus() {
+        let mut ids = Vec::new();
+        let a = profile_items(vec![("p1".into(), "Default".into())], "p2", &mut ids);
+        let b = profile_items(
+            vec![("p2".into(), "Default".into()), ("p3".into(), "Aim".into())],
+            "p2",
+            &mut ids,
+        );
+        assert_eq!(ids, ["p1", "p2", "p3"]);
+        let checks: Vec<(u32, bool)> = a
+            .iter()
+            .chain(&b)
+            .map(|i| match i {
+                TrayItem::Check { id, checked, .. } => (*id, *checked),
+                _ => panic!("profile entries are check items"),
+            })
+            .collect();
+        assert_eq!(
+            checks,
+            [(ID_PROFILE_BASE, false), (ID_PROFILE_BASE + 1, true), (ID_PROFILE_BASE + 2, false)]
+        );
+    }
 
     #[test]
     fn labels() {

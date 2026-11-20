@@ -21,9 +21,9 @@ use windows_sys::Win32::UI::Shell::{
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreateIconIndirect, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyIcon,
     DestroyMenu, DestroyWindow, DispatchMessageW, FindWindowW, GetCursorPos, GetMessageW,
-    GetSystemMetrics, IsIconic, PostMessageW, PostQuitMessage, RegisterClassW,
+    GetSystemMetrics, IsIconic, LoadImageW, PostMessageW, PostQuitMessage, RegisterClassW,
     RegisterWindowMessageW, SetForegroundWindow, ShowWindow, TrackPopupMenu, TranslateMessage,
-    HICON, HMENU, HWND_MESSAGE, ICONINFO, MF_CHECKED, MF_GRAYED, MF_POPUP, MF_SEPARATOR, MF_STRING,
+    HICON, HMENU, HWND_MESSAGE, ICONINFO, IMAGE_ICON, MF_CHECKED, MF_GRAYED, MF_POPUP, MF_SEPARATOR, MF_STRING,
     MSG, SM_CXSMICON, SW_RESTORE, TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON, WM_APP,
     WM_LBUTTONUP, WM_NULL, WM_RBUTTONUP, WNDCLASSW,
 };
@@ -113,7 +113,23 @@ pub(super) fn focus_window(title: &str) -> bool {
 }
 
 /// Builds the HICON of the glyph at the small-icon size of the display.
+/// The application icon embedded in the executable (resource 1, the same
+/// one the UI window uses), at the small-icon size; null when absent.
+fn exe_icon() -> HICON {
+    // SAFETY: plain resource lookup in our own module; the icon is not
+    // LR_SHARED, so it is owned (and destroyed) like the generated one.
+    unsafe {
+        let module = GetModuleHandleW(std::ptr::null());
+        let size = GetSystemMetrics(SM_CXSMICON);
+        LoadImageW(module, 1 as _, IMAGE_ICON, size, size, 0) as HICON
+    }
+}
+
 fn make_icon() -> HICON {
+    let icon = exe_icon();
+    if !icon.is_null() {
+        return icon;
+    }
     // SAFETY: plain GDI calls on locally owned objects; every bitmap is
     // deleted once the icon (which copies them) is created.
     unsafe {

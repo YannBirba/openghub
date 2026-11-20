@@ -21,3 +21,7 @@ ogh-model = { workspace = true }
 tokio = { version = "1", features = ["rt", "sync", "net", "time", "macros"] }
 tokio-tungstenite = "0.30"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+
+[build-dependencies]
+# Application icon resource of the Windows executable (build.rs).
+embed-resource = "3"

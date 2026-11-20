@@ -1,0 +1,3 @@
+// Windows resources: icon 1 is the application icon (Explorer, taskbar,
+// window title bar; GPUI and the tray load it by this id).
+1 ICON "../ogh-ui/assets/app.ico"
