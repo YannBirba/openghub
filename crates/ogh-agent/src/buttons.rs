@@ -646,6 +646,12 @@ impl Inner {
         if let Some(st) = lock(&self.buttons.devices).get_mut(id) {
             st.held.insert(index, held);
         }
+        // Native clicks (left / right button…) only at debug level: a game
+        // session would flood the log.
+        let level_native = matches!(handling, Handling::Native);
+        if level_native {
+            tracing::debug!(%id, %slot_id, "button down (native)");
+        } else {
         tracing::info!(
             %id,
             %slot_id,
@@ -654,6 +660,7 @@ impl Inner {
             profile = %self.active_profile(),
             "button down"
         );
+        }
         self.record(ButtonEvent {
             device_id: id.clone(),
             slot_id,
@@ -730,7 +737,9 @@ impl Inner {
             .get_mut(id)
             .and_then(|s| s.held.remove(&index))
             .unwrap_or(Held::Nothing);
-        tracing::info!(%id, button = index + 1, ?held, "button up");
+        if !matches!(held, Held::Nothing) {
+            tracing::info!(%id, button = index + 1, ?held, "button up");
+        }
         let handling = match held {
             Held::Macro { trigger } => {
                 self.buttons.send_input(InputJob::Release(trigger));
