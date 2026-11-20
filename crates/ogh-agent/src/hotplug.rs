@@ -4,7 +4,8 @@
 //! agent then re-enumerates. Backends:
 //! * Linux: kernel uevents on a `NETLINK_KOBJECT_UEVENT` socket (no udev
 //!   dependency), filtered on the `hidraw` subsystem;
-//! * Windows: `CM_Register_Notification` on the HID device-interface class;
+//! * Windows: `CM_Register_Notification` on the HID device-interface class
+//!   and on video capture devices (webcams);
 //! * macOS: `IOHIDManager` matching / removal callbacks on a run-loop thread.
 //!
 //! When registration fails, [`start`] returns `None` and the agent falls back
@@ -142,9 +143,12 @@ mod imp {
 
     /// `GUID_DEVINTERFACE_HID` {4D1E55B2-F16F-11CF-88CB-001111000030}.
     const GUID_DEVINTERFACE_HID: GUID = GUID::from_u128(0x4d1e55b2_f16f_11cf_88cb_001111000030);
+    /// `KSCATEGORY_CAPTURE` {65E8773D-8F56-11D0-A3B9-00A0C9223196}: video
+    /// capture interfaces, i.e. webcams.
+    const KSCATEGORY_CAPTURE: GUID = GUID::from_u128(0x65e8773d_8f56_11d0_a3b9_00a0c9223196);
 
     pub(super) struct Guard {
-        handle: HCMNOTIFICATION,
+        handles: Vec<HCMNOTIFICATION>,
         context: *mut UnboundedSender<()>,
     }
 
@@ -158,7 +162,9 @@ mod imp {
             // SAFETY: unregistering waits for pending callbacks, after which
             // the context can be freed.
             unsafe {
-                CM_Unregister_Notification(self.handle);
+                for h in &self.handles {
+                    CM_Unregister_Notification(*h);
+                }
                 drop(Box::from_raw(self.context));
             }
         }
@@ -178,35 +184,43 @@ mod imp {
         0
     }
 
-    pub(super) fn start(tx: UnboundedSender<()>) -> io::Result<Guard> {
+    /// Registers `context` for arrivals / removals of `class` interfaces.
+    fn register(class: GUID, context: *const c_void) -> Result<HCMNOTIFICATION, u32> {
         let filter = CM_NOTIFY_FILTER {
             cbSize: std::mem::size_of::<CM_NOTIFY_FILTER>() as u32,
             Flags: 0,
             FilterType: CM_NOTIFY_FILTER_TYPE_DEVICEINTERFACE,
             Reserved: 0,
             u: CM_NOTIFY_FILTER_0 {
-                DeviceInterface: CM_NOTIFY_FILTER_0_0 {
-                    ClassGuid: GUID_DEVINTERFACE_HID,
-                },
+                DeviceInterface: CM_NOTIFY_FILTER_0_0 { ClassGuid: class },
             },
         };
-        let context = Box::into_raw(Box::new(tx));
         let mut handle: HCMNOTIFICATION = std::ptr::null_mut();
         // SAFETY: valid filter, context and out pointer.
-        let r = unsafe {
-            CM_Register_Notification(
-                &filter,
-                context as *const c_void,
-                Some(callback),
-                &mut handle,
-            )
-        };
-        if r != CR_SUCCESS {
-            // SAFETY: registration failed, the context was never shared.
-            unsafe { drop(Box::from_raw(context)) };
-            return Err(io::Error::other(format!("CM_Register_Notification: {r}")));
+        let r = unsafe { CM_Register_Notification(&filter, context, Some(callback), &mut handle) };
+        if r == CR_SUCCESS {
+            Ok(handle)
+        } else {
+            Err(r)
         }
-        Ok(Guard { handle, context })
+    }
+
+    pub(super) fn start(tx: UnboundedSender<()>) -> io::Result<Guard> {
+        let context = Box::into_raw(Box::new(tx));
+        let hid = match register(GUID_DEVINTERFACE_HID, context as *const c_void) {
+            Ok(h) => h,
+            Err(r) => {
+                // SAFETY: registration failed, the context was never shared.
+                unsafe { drop(Box::from_raw(context)) };
+                return Err(io::Error::other(format!("CM_Register_Notification: {r}")));
+            }
+        };
+        let mut handles = vec![hid];
+        match register(KSCATEGORY_CAPTURE, context as *const c_void) {
+            Ok(h) => handles.push(h),
+            Err(r) => tracing::warn!("webcam hotplug notifications unavailable: {r}"),
+        }
+        Ok(Guard { handles, context })
     }
 }
 

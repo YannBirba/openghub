@@ -43,6 +43,39 @@ pub(crate) struct Inner {
     pub quit: tokio::sync::Notify,
     shutdown: watch::Sender<bool>,
     foreground_monitor: Mutex<Option<ForegroundMonitor>>,
+    /// Logitech webcams (UVC, not HID++), by session id.
+    pub cameras: Mutex<Vec<Camera>>,
+}
+
+/// A connected webcam.
+#[derive(Debug, Clone)]
+pub(crate) struct Camera {
+    pub id: String,
+    pub info: crate::webcam::CameraInfo,
+}
+
+impl Camera {
+    /// Device entry of `/devices/list`.
+    pub fn device_info(&self) -> DeviceInfo {
+        let (model, name) = crate::webcam::model(self.info.pid)
+            .map(|(m, n)| (m.to_owned(), n.to_owned()))
+            .unwrap_or_else(|| (format!("webcam_{:04x}", self.info.pid), self.info.name.clone()));
+        DeviceInfo {
+            id: self.id.clone(),
+            pid: u32::from(self.info.pid),
+            state: "ACTIVE".into(),
+            connection_type: "USB".into(),
+            display_connection_type: "USB".into(),
+            device_type: "CAMERA".into(),
+            device_model: model.clone(),
+            device_base_model: model.clone(),
+            display_name: name.clone(),
+            extended_display_name: name,
+            slot_prefix: model.replace('_', ""),
+            device_signature: format!("CAMERA.{model}.1.{:04X}", self.info.pid),
+            ..Default::default()
+        }
+    }
 }
 
 /// Entry point of the agent.
@@ -68,6 +101,7 @@ impl Agent {
             quit: tokio::sync::Notify::new(),
             shutdown,
             foreground_monitor: Mutex::new(None),
+            cameras: Mutex::new(Vec::new()),
         });
         tokio::spawn(flusher(db, dirty_rx, inner.shutdown.subscribe()));
         tokio::spawn(crate::buttons::event_task(
@@ -282,8 +316,56 @@ impl Inner {
         self.shutdown.subscribe()
     }
 
+    /// Re-enumerates webcams; broadcasts each arrival / removal.
+    pub(crate) async fn rescan_cameras(&self) {
+        let found = tokio::task::spawn_blocking(crate::webcam::enumerate)
+            .await
+            .unwrap_or_default();
+        let (added, removed) = {
+            let mut cams = lock(&self.cameras);
+            let removed: Vec<Camera> = cams
+                .iter()
+                .filter(|c| !found.iter().any(|f| f.path == c.info.path))
+                .cloned()
+                .collect();
+            cams.retain(|c| found.iter().any(|f| f.path == c.info.path));
+            let mut added = Vec::new();
+            for info in found {
+                if cams.iter().any(|c| c.info.path == info.path) {
+                    continue;
+                }
+                let n = (0..).find(|n| !cams.iter().any(|c| c.id == format!("cam{n:08}"))).unwrap_or(0);
+                let cam = Camera { id: format!("cam{n:08}"), info };
+                cams.push(cam.clone());
+                added.push(cam);
+            }
+            (added, removed)
+        };
+        for cam in &removed {
+            tracing::info!(id = %cam.id, "webcam detached");
+            let mut info = cam.device_info();
+            info.state = "NOT_CONNECTED".into();
+            self.publish_device(&info);
+        }
+        for cam in &added {
+            tracing::info!(id = %cam.id, name = %cam.info.name, pid = format!("{:04x}", cam.info.pid), "webcam attached");
+            self.publish_device(&cam.device_info());
+        }
+    }
+
+    /// The webcam with session id `id`.
+    pub(crate) fn camera(&self, id: &str) -> Option<Camera> {
+        lock(&self.cameras).iter().find(|c| c.id == id).cloned()
+    }
+
+    /// Device entries of the connected webcams.
+    pub(crate) fn camera_infos(&self) -> Vec<DeviceInfo> {
+        lock(&self.cameras).iter().map(Camera::device_info).collect()
+    }
+
     /// Re-enumerates HID++ devices: attaches new ones, detaches gone ones.
     pub(crate) async fn rescan(&self) {
+        self.rescan_cameras().await;
         let found = match tokio::task::spawn_blocking(ogh_hid::transport::enumerate_hidpp).await {
             Ok(Ok(list)) => list,
             Ok(Err(e)) => {

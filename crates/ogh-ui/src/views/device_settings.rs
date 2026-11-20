@@ -213,6 +213,7 @@ impl OpenGHubApp {
                             if let Some(c) = this.store.config_mut(&id_af).and_then(|c| c.camera.as_mut()) {
                                 c.auto_focus = *checked;
                             }
+                            this.push_camera(&id_af, "focus", None, Some(*checked), cx);
                             cx.notify();
                         }),
                     ))
@@ -225,6 +226,7 @@ impl OpenGHubApp {
                             if let Some(c) = this.store.config_mut(&id_ae).and_then(|c| c.camera.as_mut()) {
                                 c.auto_exposure = *checked;
                             }
+                            this.push_camera(&id_ae, "exposure", None, Some(*checked), cx);
                             cx.notify();
                         }),
                     )),

@@ -48,5 +48,5 @@ Premier lancement
 Limites connues
 ---------------
 - Les écritures sur la vraie souris ne sont pas encore validées.
-- La webcam (StreamCam) et les scripts Lua ne sont pas implémentés.
+- Webcams : détection et réglages image (UVC) sous Windows seulement ; scripts Lua non implémentés.
 - Les traductions autres que l'anglais et le français ne sont pas relues.

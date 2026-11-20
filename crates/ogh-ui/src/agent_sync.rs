@@ -53,6 +53,8 @@ fn intern(s: &str) -> &'static str {
 pub struct Snapshot {
     /// Language saved by the agent (`GET /configuration`), empty if unset.
     pub language: String,
+    /// UVC controls of each webcam (`GET /webcam/<id>/controls`).
+    pub camera_controls: HashMap<String, Vec<WebcamControl>>,
     pub devices: Vec<DeviceInfo>,
     pub mouse: HashMap<String, MouseInfo>,
     pub applications: Vec<AgentApp>,
@@ -64,6 +66,31 @@ pub struct Snapshot {
     pub onboard_active: HashMap<String, usize>,
     /// Onboard memory overview per device id: (memory used %, slots).
     pub onboard_slots: HashMap<String, (u8, Vec<OnboardSlot>)>,
+}
+
+/// One UVC control of a webcam, as served by the agent.
+#[derive(Clone, Debug, Default, PartialEq, serde::Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct WebcamControl {
+    pub name: String,
+    pub min: i32,
+    pub max: i32,
+    pub value: i32,
+    pub auto_supported: bool,
+    pub auto: bool,
+}
+
+impl WebcamControl {
+    /// Position of the value on a `0..=1` slider.
+    pub fn frac(&self) -> f32 {
+        let span = (self.max - self.min).max(1) as f32;
+        ((self.value - self.min) as f32 / span).clamp(0.0, 1.0)
+    }
+
+    /// Raw value of a slider position.
+    pub fn value_at(&self, frac: f32) -> i32 {
+        self.min + ((self.max - self.min) as f32 * frac.clamp(0.0, 1.0)).round() as i32
+    }
 }
 
 fn payload<T: serde::de::DeserializeOwned>(r: &Response) -> Option<T> {
@@ -153,11 +180,23 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
             onboard_slots.insert(d.id.clone(), (view.storage_used_percent, slots));
         }
     }
+    #[derive(serde::Deserialize, Default)]
+    #[serde(default)]
+    struct Controls {
+        controls: Vec<WebcamControl>,
+    }
+    let mut camera_controls = HashMap::new();
+    for d in devices.device_infos.iter().filter(|d| d.device_type == "CAMERA") {
+        if let Some(c) = payload::<Controls>(&client.get(&format!("/webcam/{}/controls", d.id))) {
+            camera_controls.insert(d.id.clone(), c.controls);
+        }
+    }
     let language = payload::<ogh_model::Configuration>(&client.get("/configuration"))
         .map(|c| c.language)
         .unwrap_or_default();
     Ok(Snapshot {
         language,
+        camera_controls,
         devices: devices.device_infos,
         mouse,
         applications,
@@ -455,6 +494,18 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     }
     let store = &mut app.store;
     store.devices = devices;
+    app.cam_controls = snap.camera_controls.clone();
+    for (id, controls) in &snap.camera_controls {
+        let Some(cam) = store.config_mut(id).and_then(|c| c.camera.as_mut()) else { continue };
+        let get = |n: &str| controls.iter().find(|c| c.name == n);
+        if let Some(c) = get("zoom") { cam.zoom = c.frac(); }
+        if let Some(c) = get("brightness") { cam.brightness = c.frac(); }
+        if let Some(c) = get("contrast") { cam.contrast = c.frac(); }
+        if let Some(c) = get("saturation") { cam.saturation = c.frac(); }
+        if let Some(c) = get("focus") { cam.auto_focus = c.auto; }
+        if let Some(c) = get("exposure") { cam.auto_exposure = c.auto; }
+    }
+    let store = &mut app.store;
     if !snap.applications.is_empty() {
         // Locally created macros stay attached to applications that survive.
         store.applications = snap.applications.iter().map(map_application).collect();
@@ -633,6 +684,20 @@ impl OpenGHubApp {
             }
         })
         .detach();
+    }
+
+    /// Sends one webcam control: a slider position (`frac`, manual mode) or
+    /// an automatic mode switch (`auto`).
+    pub fn push_camera(&mut self, device_id: &str, name: &str, frac: Option<f32>, auto: Option<bool>, cx: &mut Context<Self>) {
+        let Some(control) = self.cam_controls.get(device_id).and_then(|cs| cs.iter().find(|c| c.name == name)).cloned() else {
+            return;
+        };
+        let value = frac.map_or(control.value, |f| control.value_at(f));
+        let mut body = json!({ "name": name, "value": value });
+        if let Some(a) = auto {
+            body["auto"] = json!(a);
+        }
+        self.agent_call(Verb::Set, format!("/webcam/{device_id}/controls"), body, cx);
     }
 
     /// Full profile JSON for `SET /profile`.

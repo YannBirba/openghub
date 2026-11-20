@@ -49,6 +49,7 @@ mod locale;
 #[cfg(feature = "tray")]
 pub mod tray;
 pub mod types;
+mod webcam;
 mod ws;
 
 pub use agent::{Agent, AgentHandle};

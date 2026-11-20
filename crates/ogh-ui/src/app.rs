@@ -318,6 +318,8 @@ pub struct OpenGHubApp {
     pub config_push_pending: bool,
     /// The agent's saved language was applied (first snapshot).
     pub language_synced: bool,
+    /// UVC controls of the webcams (raw ranges for the sliders).
+    pub cam_controls: HashMap<String, Vec<crate::agent_sync::WebcamControl>>,
     pub focus: FocusHandle,
     pub subscriptions: Vec<Subscription>,
 }
@@ -371,6 +373,7 @@ impl OpenGHubApp {
             art: Default::default(),
             config_push_pending: false,
             language_synced: false,
+            cam_controls: HashMap::new(),
             focus: cx.focus_handle(),
             subscriptions,
         };
@@ -697,9 +700,24 @@ impl OpenGHubApp {
     }
 
     fn end_drag(&mut self, cx: &mut Context<Self>) {
-        if self.drag.take().is_some() {
-            cx.notify();
+        let Some(target) = self.drag.take() else {
+            return;
+        };
+        // Webcam sliders are written on release (one UVC write per drag).
+        if let (DragTarget::Slider(id), Some(device_id)) = (target, self.current_device_id()) {
+            let cam = self.store.config(&device_id).and_then(|c| c.camera);
+            let control = match id {
+                SliderId::CamZoom => Some(("zoom", cam.as_ref().map(|c| c.zoom))),
+                SliderId::CamBrightness => Some(("brightness", cam.as_ref().map(|c| c.brightness))),
+                SliderId::CamContrast => Some(("contrast", cam.as_ref().map(|c| c.contrast))),
+                SliderId::CamSaturation => Some(("saturation", cam.as_ref().map(|c| c.saturation))),
+                _ => None,
+            };
+            if let Some((name, Some(frac))) = control {
+                self.push_camera(&device_id, name, Some(frac), None, cx);
+            }
         }
+        cx.notify();
     }
 
     pub fn current_device_id(&self) -> Option<String> {

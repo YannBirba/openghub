@@ -73,6 +73,10 @@ pub mod urls {
     pub fn mouse_info() -> TypeUrl {
         t("mouse", "Info")
     }
+    /// `webcam.Controls` (Open G HUB extension).
+    pub fn webcam_controls() -> TypeUrl {
+        t("webcam", "Controls")
+    }
     /// `mouse.Dpi` (Open G HUB extension).
     pub fn mouse_dpi() -> TypeUrl {
         t("mouse", "Dpi")

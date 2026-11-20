@@ -101,6 +101,7 @@ enum Route {
     Configuration,
     MouseInfo,
     MouseDpi,
+    WebcamControls,
     OnboardProfiles,
     OnboardActive,
     OnboardMode,
@@ -185,6 +186,7 @@ const ROUTES: &[(&str, Spec)] = &[
     ("/configuration", spec(Route::Configuration, "GSU")),
     ("/mouse/%(id)s/info", spec(Route::MouseInfo, "G")),
     ("/mouse/%(id)s/dpi", spec(Route::MouseDpi, "GSU")),
+    ("/webcam/%(id)s/controls", spec(Route::WebcamControls, "GS")),
     (
         "/onboard_profiles/%(id)s/profiles",
         spec(Route::OnboardProfiles, "GU"),
@@ -480,7 +482,12 @@ impl Inner {
             Route::DevicesList => pack(
                 urls::device_info_list(),
                 &ogh_model::DeviceInfoList {
-                    device_infos: self.devices.connected(),
+                    device_infos: self
+                        .devices
+                        .connected()
+                        .into_iter()
+                        .chain(self.camera_infos())
+                        .collect(),
                 },
             ),
             Route::DevicesKnown => pack(
@@ -519,6 +526,7 @@ impl Inner {
                 pack(urls::mouse_info(), &info)
             }
             Route::MouseDpi => self.mouse_dpi(req, p).await,
+            Route::WebcamControls => self.webcam_controls(req, p).await,
             Route::OnboardProfiles => {
                 let dev = self.devices.get(device_id(p)?)?;
                 require_feature(&dev, ids::ONBOARD_PROFILES)?;
@@ -1080,6 +1088,33 @@ impl Inner {
     /// Open G HUB extension `/mouse/<id>/dpi`: the live sensor DPI.
     /// `SET {value}` applies immediately (snapped to the sensor grid)
     /// without touching the profile.
+    /// Open G HUB extension `/webcam/<id>/controls`: the UVC image controls
+    /// (`GET`), or one changed (`SET`, answers with all of them).
+    async fn webcam_controls(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        let id = device_id(p)?;
+        let cam = self
+            .camera(id)
+            .ok_or_else(|| ApiError::not_found(format!("webcam '{id}' not found")))?;
+        let path = cam.info.path.clone();
+        if req.verb == Verb::Set {
+            let set: crate::webcam::SetControl = payload(req)?;
+            let path = path.clone();
+            tokio::task::spawn_blocking(move || crate::webcam::set_control(&path, &set))
+                .await
+                .map_err(|e| ApiError::runtime(e.to_string()))?
+                .map_err(ApiError::runtime)?;
+        }
+        let controls = tokio::task::spawn_blocking(move || crate::webcam::read_controls(&path))
+            .await
+            .map_err(|e| ApiError::runtime(e.to_string()))?
+            .map_err(ApiError::runtime)?;
+        let out = crate::webcam::Controls { controls };
+        if req.verb == Verb::Set {
+            self.publish(&req.path, urls::webcam_controls(), &out);
+        }
+        pack(urls::webcam_controls(), &out)
+    }
+
     async fn mouse_dpi(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
         let dev = self.devices.get(device_id(p)?)?;
         require_feature(&dev, ids::ADJUSTABLE_DPI)?;
