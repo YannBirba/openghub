@@ -4,6 +4,7 @@
 //! modifier mask for keystrokes).
 
 use ogh_model::card_id::{builtin_actions, BuiltinCardId, BuiltinCategory};
+use ogh_model::INVALID_CARD_ID;
 
 use crate::keys;
 use crate::mock::{Card, CardCategory};
@@ -30,7 +31,9 @@ fn name_key(name: &str) -> String {
 /// lighting actions of other device kinds, layer placeholders).
 fn tab(category: BuiltinCategory, name: &str) -> Option<CardCategory> {
     match category {
-        _ if matches!(name, "G_SHIFT_DEFAULT" | "DEFAULT_GHUB_SLOT") => None,
+        // Layer placeholder, and actions offered another way (Disabled is
+        // the INVALID card, Default is "restore default").
+        _ if matches!(name, "G_SHIFT_DEFAULT" | "DEFAULT_GHUB_SLOT" | "DISABLE_GHUB_SLOT") => None,
         BuiltinCategory::MouseButton | BuiltinCategory::MouseAction => Some(CardCategory::System),
         BuiltinCategory::Device | BuiltinCategory::Ghub => Some(CardCategory::System),
         BuiltinCategory::Media => Some(CardCategory::Commands),
@@ -61,6 +64,7 @@ pub fn builtin_cards() -> Vec<Card> {
             })
         })
         .collect();
+    out.push(disabled_card());
     out.extend(ACTIONS.iter().filter_map(|&(name, usage, mods)| {
         Some(Card {
             id: keystroke_id(usage, mods)?,
@@ -79,8 +83,12 @@ pub fn builtin_cards() -> Vec<Card> {
 }
 
 /// The card of any built-in id, keystrokes with modifiers included
-/// (`Ctrl + F5`), e.g. for an assignment imported from G HUB.
+/// (`Ctrl + F5`), e.g. for an assignment imported from G HUB. G HUB's
+/// `INVALID` card is how it stores a disabled button.
 pub fn card_for_id(id: &str) -> Option<Card> {
+    if id.eq_ignore_ascii_case(INVALID_CARD_ID) {
+        return Some(disabled_card());
+    }
     let b = BuiltinCardId::decode(id)?;
     if b.category == BuiltinCategory::Keystroke {
         return Some(Card {
@@ -99,9 +107,18 @@ pub fn card_for_id(id: &str) -> Option<Card> {
     })
 }
 
-/// Id of the "Disabled" card (the button does nothing).
+/// Id of the "Disabled" card: G HUB's `INVALID` card (seen on disabled
+/// buttons in G HUB's settings); the agent does nothing for it.
 pub fn disabled_id() -> String {
-    BuiltinCardId::new(BuiltinCategory::Ghub, 0x02).encode()
+    INVALID_CARD_ID.to_owned()
+}
+
+fn disabled_card() -> Card {
+    Card {
+        id: disabled_id(),
+        name: "ASSIGNMENT_NAME_GHUB_DISABLE_GHUB_SLOT".into(),
+        category: CardCategory::System,
+    }
 }
 
 #[cfg(test)]
@@ -119,7 +136,7 @@ mod tests {
         assert_eq!(name_of(0x04, 0x03).as_deref(), Some("ASSIGNMENT_NAME_DPI_SHIFT"));
         assert_eq!(name_of(0x04, 0x04).as_deref(), Some("ASSIGNMENT_NAME_DPI_CYCLE"));
         assert_eq!(name_of(0x02, 0x01).as_deref(), Some("ASSIGNMENT_NAME_PRIMARY_CLICK"));
-        assert_eq!(name_of(0x08, 0x02).as_deref(), Some("ASSIGNMENT_NAME_GHUB_DISABLE_GHUB_SLOT"));
+        assert!(cards.iter().any(|c| c.id == disabled_id()));
         // Every key is offered, the ISO `<>` key included.
         assert!(cards.iter().any(|c| c.id == keystroke_id(0x64, &[]).unwrap()));
     }

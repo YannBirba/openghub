@@ -8,7 +8,7 @@ use windows_sys::Win32::System::Threading::{
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY,
-    KEYEVENTF_KEYUP, KEYEVENTF_SCANCODE, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
+    GetKeyboardLayout, KEYEVENTF_KEYUP, MapVirtualKeyExW, MAPVK_VSC_TO_VK_EX, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
     MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP,
     MOUSEEVENTF_WHEEL, MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, MOUSEINPUT,
 };
@@ -38,23 +38,26 @@ impl SendInputSynth {
         Self::default()
     }
 
-    /// A HID usage is a physical key position: it is sent as its scan code
-    /// (`KEYEVENTF_SCANCODE`), so the active layout decides the character
-    /// (the AZERTY `"` key stays that key) and games reading scan codes see
-    /// the right key. Keys without a scan code fall back to the virtual key.
+    /// A HID usage is a physical key position. The event carries both its
+    /// scan code and the virtual key that scan code gives on the layout of
+    /// the foreground window, exactly like a real keyboard: the AZERTY `"`
+    /// key stays that key, and games reading either field (CS2 / SDL) see
+    /// it. (Scan-code-only injection, `KEYEVENTF_SCANCODE` with no virtual
+    /// key, was missed intermittently by CS2.)
     fn key_input(key: WinKey, down: bool) -> INPUT {
-        let mut flags = if key.scan != 0 { KEYEVENTF_SCANCODE } else { 0 };
+        let mut flags = 0;
         if key.extended {
             flags |= KEYEVENTF_EXTENDEDKEY;
         }
         if !down {
             flags |= KEYEVENTF_KEYUP;
         }
+        let vk = if key.scan != 0 { layout_vk(key).unwrap_or(key.vk) } else { key.vk };
         INPUT {
             r#type: INPUT_KEYBOARD,
             Anonymous: INPUT_0 {
                 ki: KEYBDINPUT {
-                    wVk: if key.scan != 0 { 0 } else { key.vk },
+                    wVk: vk,
                     wScan: key.scan,
                     dwFlags: flags,
                     time: 0,
@@ -130,6 +133,18 @@ impl InputSynth for SendInputSynth {
                 std::io::Error::last_os_error()
             )))
         }
+    }
+}
+
+/// Virtual key of `key`'s scan code on the foreground window's layout.
+fn layout_vk(key: WinKey) -> Option<u16> {
+    // SAFETY: plain window / layout queries.
+    unsafe {
+        let thread = GetWindowThreadProcessId(GetForegroundWindow(), std::ptr::null_mut());
+        let hkl = GetKeyboardLayout(thread);
+        let code = u32::from(key.scan) | if key.extended { 0xE000 } else { 0 };
+        let vk = MapVirtualKeyExW(code, MAPVK_VSC_TO_VK_EX, hkl);
+        u16::try_from(vk).ok().filter(|v| *v != 0)
     }
 }
 
