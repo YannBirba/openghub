@@ -55,14 +55,28 @@ pub(crate) struct Camera {
 }
 
 impl Camera {
-    /// Device entry of `/devices/list`.
-    pub fn device_info(&self) -> DeviceInfo {
+    /// Device entry of `/devices/list`. The model extension (colour
+    /// variant: `streamcam_ext1` is the white StreamCam) comes from the
+    /// known-devices list, which G HUB filled for this serial number.
+    pub fn device_info(&self, known: &KnownList) -> DeviceInfo {
         let (model, name) = crate::webcam::model(self.info.pid)
             .map(|(m, n)| (m.to_owned(), n.to_owned()))
             .unwrap_or_else(|| (format!("webcam_{:04x}", self.info.pid), self.info.name.clone()));
+        let ext = known
+            .known_list
+            .iter()
+            .find(|k| {
+                k.device_type == "CAMERA"
+                    && !self.info.serial.is_empty()
+                    && k.serial_number.eq_ignore_ascii_case(&self.info.serial)
+                    && (k.model_id == model || k.model_id.starts_with(&format!("{model}_ext")))
+            })
+            .map_or(0, |k| k.device_ext);
         DeviceInfo {
             id: self.id.clone(),
             pid: u32::from(self.info.pid),
+            device_ext: ext,
+            device_unit_id: self.info.serial.clone(),
             state: "ACTIVE".into(),
             connection_type: "USB".into(),
             display_connection_type: "USB".into(),
@@ -72,7 +86,11 @@ impl Camera {
             display_name: name.clone(),
             extended_display_name: name,
             slot_prefix: model.replace('_', ""),
-            device_signature: format!("CAMERA.{model}.1.{:04X}", self.info.pid),
+            // G HUB's form: CAMERA.<model>.<ext>.<serial>.
+            device_signature: format!(
+                "CAMERA.{model}.{ext}.{}",
+                if self.info.serial.is_empty() { format!("{:04X}", self.info.pid) } else { self.info.serial.clone() }
+            ),
             ..Default::default()
         }
     }
@@ -352,13 +370,15 @@ impl Inner {
         };
         for cam in &removed {
             tracing::info!(id = %cam.id, "webcam detached");
-            let mut info = cam.device_info();
+            let mut info = cam.device_info(&self.known_list());
             info.state = "NOT_CONNECTED".into();
             self.publish_device(&info);
         }
         for cam in &added {
-            tracing::info!(id = %cam.id, name = %cam.info.name, pid = format!("{:04x}", cam.info.pid), "webcam attached");
-            self.publish_device(&cam.device_info());
+            let info = cam.device_info(&self.known_list());
+            tracing::info!(id = %cam.id, name = %cam.info.name, serial = %cam.info.serial, ext = info.device_ext, "webcam attached");
+            self.remember_known(&info);
+            self.publish_device(&info);
         }
     }
 
@@ -369,7 +389,13 @@ impl Inner {
 
     /// Device entries of the connected webcams.
     pub(crate) fn camera_infos(&self) -> Vec<DeviceInfo> {
-        lock(&self.cameras).iter().map(Camera::device_info).collect()
+        let known = self.known_list();
+        lock(&self.cameras).iter().map(|c| c.device_info(&known)).collect()
+    }
+
+    /// The known-devices list (`devices/known`).
+    fn known_list(&self) -> KnownList {
+        self.db.read(|c| c.setting(keys::KNOWN_DEVICES)).unwrap_or_default()
     }
 
     /// Re-enumerates HID++ devices: attaches new ones, detaches gone ones.

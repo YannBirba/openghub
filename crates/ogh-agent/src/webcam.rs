@@ -24,6 +24,8 @@ pub struct CameraInfo {
     pub pid: u16,
     /// Name given by the driver ("Logitech StreamCam").
     pub name: String,
+    /// USB serial number (`ABCD0001`), empty when the device has none.
+    pub serial: String,
 }
 
 /// One control of a webcam.
@@ -86,6 +88,15 @@ pub fn model(pid: u16) -> Option<(&'static str, &'static str)> {
         0x0919 => ("brio_100", "Brio 100"),
         _ => return None,
     })
+}
+
+/// Serial of a USB device instance id (`USB\VID_046D&PID_0893\ABCD0001`):
+/// its last segment, unless Windows generated it (contains `&`).
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+pub fn serial_from_instance_id(id: &str) -> Option<String> {
+    let last = id.rsplit('\\').next()?;
+    (!last.is_empty() && !last.contains('&') && id.to_ascii_uppercase().starts_with("USB\\"))
+        .then(|| last.to_owned())
 }
 
 /// Logitech webcams currently connected.
@@ -211,9 +222,45 @@ mod imp {
             .into_iter()
             .filter_map(|(_, path, name)| {
                 let (_, pid) = super::usb_ids(&path)?;
-                Some(CameraInfo { path, pid, name })
+                let serial = usb_serial(&path).unwrap_or_default();
+                Some(CameraInfo { path, pid, name, serial })
             })
             .collect())
+    }
+
+    /// USB serial number of the device owning interface `path`: the last
+    /// segment of its parent's instance id (`USB\VID_046D&PID_0893\ABCD0001`).
+    /// Generated instance ids (`7&2bb2…`, no serial) give `None`.
+    fn usb_serial(path: &str) -> Option<String> {
+        use windows_sys::Win32::Devices::DeviceAndDriverInstallation::{
+            CM_Get_Device_IDW, CM_Get_Parent, CM_Locate_DevNodeW, CR_SUCCESS,
+        };
+        // \\?\usb#vid_046d&pid_0893&mi_00#7&2bb2a9b1&0&0000#{guid}\global
+        let inner = path.trim_start_matches(r"\\?\");
+        let parts: Vec<&str> = inner.split('#').collect();
+        if parts.len() < 3 {
+            return None;
+        }
+        let instance = format!("{}\\{}\\{}", parts[0], parts[1], parts[2]);
+        let wide: Vec<u16> = instance.encode_utf16().chain(std::iter::once(0)).collect();
+        // SAFETY: configuration-manager queries with valid buffers.
+        unsafe {
+            let mut node = 0u32;
+            if CM_Locate_DevNodeW(&mut node, wide.as_ptr(), 0) != CR_SUCCESS {
+                return None;
+            }
+            let mut parent = 0u32;
+            if CM_Get_Parent(&mut parent, node, 0) != CR_SUCCESS {
+                return None;
+            }
+            let mut buf = [0u16; 256];
+            if CM_Get_Device_IDW(parent, buf.as_mut_ptr(), buf.len() as u32, 0) != CR_SUCCESS {
+                return None;
+            }
+            let len = buf.iter().position(|c| *c == 0).unwrap_or(buf.len());
+            let id = String::from_utf16_lossy(&buf[..len]);
+            super::serial_from_instance_id(&id)
+        }
     }
 
     /// The two control interfaces of the camera at `path`.
@@ -323,6 +370,12 @@ mod tests {
         let p = r"\\?\usb#vid_046d&pid_0893&mi_00#7&2bb2a9b1&0&0000#{65e8773d-8f56-11d0-a3b9-00a0c9223196}\global";
         assert_eq!(usb_ids(p), Some((0x046D, 0x0893)));
         assert_eq!(usb_ids("no ids"), None);
+    }
+
+    #[test]
+    fn serials_from_instance_ids() {
+        assert_eq!(serial_from_instance_id(r"USB\VID_046D&PID_0893\ABCD0001").as_deref(), Some("ABCD0001"));
+        assert_eq!(serial_from_instance_id(r"USB\VID_046D&PID_0893\7&2BB2A9B1&0&3"), None);
     }
 
     #[test]
