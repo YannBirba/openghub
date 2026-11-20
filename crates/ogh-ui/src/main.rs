@@ -65,8 +65,24 @@ fn init_logging() {
         default_hook(info);
     }));
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("warn"));
-    let _ = tracing_subscriber::fmt().with_env_filter(filter).with_target(false).try_init();
+        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("warn,ogh_ui=info"));
+    // The log file is the only output of the windowed release build.
+    let too_big = std::fs::metadata(&path).is_ok_and(|m| m.len() > 4 << 20);
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(!too_big)
+        .write(true)
+        .truncate(too_big)
+        .open(&path);
+    let _ = match file {
+        Ok(f) => tracing_subscriber::fmt()
+            .with_env_filter(filter)
+            .with_target(false)
+            .with_ansi(false)
+            .with_writer(std::sync::Mutex::new(f))
+            .try_init(),
+        Err(_) => tracing_subscriber::fmt().with_env_filter(filter).with_target(false).try_init(),
+    };
 }
 
 /// Client-side decorations where the compositor expects them (Wayland/X11);

@@ -701,7 +701,14 @@ impl OpenGHubApp {
         cx.spawn(async move |this, cx| {
             // Let bursts of broadcasts settle into one reload.
             cx.background_executor().timer(Duration::from_millis(40)).await;
+            let started = std::time::Instant::now();
             let snap = cx.background_spawn(async move { fetch(&client) }).await;
+            let fetch_ms = started.elapsed().as_millis() as u64;
+            if fetch_ms > 150 {
+                tracing::warn!(fetch_ms, "slow agent refresh");
+            } else {
+                tracing::debug!(fetch_ms, "agent refresh");
+            }
             let _ = this.update(cx, |this, cx| {
                 this.refresh_pending = false;
                 // The splash covers the window until the first answer, so
