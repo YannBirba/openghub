@@ -16,6 +16,9 @@
 //! The agent stops on Ctrl-C or with the tray's *Quit agent*. On macOS the
 //! tray (`NSStatusItem`) needs the main thread: the AppKit loop runs there
 //! and the tokio runtime on a second thread.
+// Release builds are a background process on Windows: no console window
+// (started at login or by the UI); the log goes to ogh-agent.log.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
