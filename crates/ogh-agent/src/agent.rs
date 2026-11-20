@@ -214,7 +214,7 @@ fn first_run(db: &Db) {
             );
             c.set_setting_value(keys::PERSISTENT_PROFILE, Value::Object(Default::default()));
             for (k, v) in [
-                ("language", Value::String("en-US".into())),
+                ("language", Value::String(crate::locale::system_language())),
                 ("home_layout", Value::String("grid".into())),
                 ("notifications_enabled", Value::Bool(true)),
             ] {

@@ -4,7 +4,8 @@
 //! Menu: *Open Open G HUB* (also the primary click), the profiles of the
 //! active profile's application (check mark on the active one; choosing one
 //! activates it), *All profiles* (one submenu per application, the desktop
-//! first), *Pause automatic switching*, *Quit agent*. Everything is
+//! first), *Enable profile switching* (unchecked = paused), *Quit*. Labels
+//! follow the language shared with the UI (see [`crate::locale`]). Everything is
 //! read synchronously from the agent's in-memory cache when the menu opens;
 //! a task refreshes the tooltip / menu when the active profile or the
 //! profile list changes (bus broadcasts, no polling).
@@ -18,6 +19,7 @@ use ogh_model::DESKTOP_APPLICATION_NAME;
 use crate::agent::Inner;
 use crate::db::lock;
 use crate::keys;
+use crate::locale::{self, tr, Table};
 
 const ID_OPEN: u32 = 1;
 const ID_PAUSE: u32 = 2;
@@ -28,8 +30,12 @@ const ID_PROFILE_BASE: u32 = 100;
 /// Title of the UI window (`ogh-ui`).
 const UI_WINDOW_TITLE: &str = "Open G HUB";
 
-/// Display text of a name that may be a G HUB localisation key.
-fn label(name: &str) -> String {
+/// Display text of a name that may be a G HUB localisation key: its
+/// translation in `table`, else a readable form of the key.
+fn label(table: &Table, name: &str) -> String {
+    if let Some(text) = table.get(name).filter(|t| !t.is_empty()) {
+        return text.clone();
+    }
     match name {
         DEFAULT_PROFILE_NAME => "Default".into(),
         DESKTOP_APPLICATION_NAME => "Desktop".into(),
@@ -109,19 +115,31 @@ struct AppProfiles {
 }
 
 impl Model {
+    /// Catalogue of the language shared with the UI (`language` setting),
+    /// else of the OS display language.
+    fn table(&self) -> std::sync::Arc<Table> {
+        let code = self
+            .inner
+            .db
+            .read(|c| c.setting::<String>("language"))
+            .filter(|l| !l.is_empty())
+            .unwrap_or_else(locale::system_language);
+        locale::table(&code)
+    }
+
     /// `(application label, [(profile id, label)], active id)`.
-    fn profiles(&self) -> (String, Vec<(String, String)>, String) {
+    fn profiles(&self, t: &Table) -> (String, Vec<(String, String)>, String) {
         let active = self.inner.active_profile();
         self.inner.db.read(|c| {
             let Some(app_id) = c.profile(&active).map(|p| p.application_id.clone()) else {
                 return (String::new(), Vec::new(), active.clone());
             };
-            let app = c.app(&app_id).map(|a| label(&a.name)).unwrap_or_default();
+            let app = c.app(&app_id).map(|a| label(t, &a.name)).unwrap_or_default();
             let list = c
                 .profiles
                 .iter()
                 .filter(|p| p.application_id == app_id && !p.disabled)
-                .map(|p| (p.id.clone(), label(&p.name)))
+                .map(|p| (p.id.clone(), label(t, &p.name)))
                 .collect();
             (app, list, active.clone())
         })
@@ -129,18 +147,18 @@ impl Model {
 
     /// Every application with enabled profiles: the desktop first, then by
     /// name.
-    fn all_profiles(&self) -> Vec<AppProfiles> {
+    fn all_profiles(&self, t: &Table) -> Vec<AppProfiles> {
         let mut apps: Vec<AppProfiles> = self.inner.db.read(|c| {
             c.apps
                 .iter()
                 .map(|a| AppProfiles {
-                    label: label(&a.name),
+                    label: label(t, &a.name),
                     is_desktop: a.name == DESKTOP_APPLICATION_NAME,
                     profiles: c
                         .profiles
                         .iter()
                         .filter(|p| p.application_id == a.application_id && !p.disabled)
-                        .map(|p| (p.id.clone(), label(&p.name)))
+                        .map(|p| (p.id.clone(), label(t, &p.name)))
                         .collect(),
                 })
                 .filter(|a| !a.profiles.is_empty())
@@ -174,7 +192,8 @@ fn profile_items(profiles: Vec<(String, String)>, active: &str, ids: &mut Vec<St
 
 impl TrayModel for Model {
     fn tooltip(&self) -> String {
-        let (app, list, active) = self.profiles();
+        let t = self.table();
+        let (app, list, active) = self.profiles(&t);
         match list.iter().find(|(id, _)| *id == active) {
             Some((_, name)) => format!("Open G HUB — {app}: {name}"),
             None => "Open G HUB".into(),
@@ -182,11 +201,12 @@ impl TrayModel for Model {
     }
 
     fn menu(&self) -> Vec<TrayItem> {
-        let (app, list, active) = self.profiles();
+        let t = self.table();
+        let (app, list, active) = self.profiles(&t);
         let mut ids = Vec::new();
         let current = profile_items(list, &active, &mut ids);
         let all = self
-            .all_profiles()
+            .all_profiles(&t)
             .into_iter()
             .map(|a| TrayItem::Submenu {
                 label: a.label,
@@ -197,31 +217,35 @@ impl TrayModel for Model {
         vec![
             TrayItem::Action {
                 id: ID_OPEN,
-                label: "Open Open G HUB".into(),
+                label: tr(&t, "TRAY_MENU_LAUNCH", "Launch Open G HUB"),
                 enabled: true,
             },
             TrayItem::Separator,
             TrayItem::Submenu {
-                label: if app.is_empty() {
-                    "Active profile".into()
-                } else {
-                    format!("Active profile ({app})")
+                label: {
+                    let title = tr(&t, "HOME_TOOLTIP_ACTIVE_PROFILE", "Active Profile");
+                    if app.is_empty() { title } else { format!("{title} ({app})") }
                 },
                 items: current,
             },
             TrayItem::Submenu {
-                label: "All profiles".into(),
+                label: tr(&t, "APPLICATION_OVERLAY_APPLICATIONS_TITLE", "Games & Applications"),
                 items: all,
             },
+            // Checked while automatic switching runs (G HUB's wording).
             TrayItem::Check {
                 id: ID_PAUSE,
-                label: "Pause automatic switching".into(),
-                checked: self.inner.auto_switch_paused(),
+                label: tr(
+                    &t,
+                    "APPLICATION_OVERLAY_SETTINGS_PROFILE_SWITCHING_ENABLE",
+                    "Enable profile switching",
+                ),
+                checked: !self.inner.auto_switch_paused(),
             },
             TrayItem::Separator,
             TrayItem::Action {
                 id: ID_QUIT,
-                label: "Quit agent".into(),
+                label: tr(&t, "TRAY_MENU_QUIT", "Quit"),
                 enabled: true,
             },
         ]
@@ -335,7 +359,7 @@ pub fn run_macos_main_loop(agent: &crate::AgentHandle) -> Result<(), ogh_input::
 
 #[cfg(test)]
 mod tests {
-    use super::{label, profile_items, TrayItem, ID_PROFILE_BASE};
+    use super::{label, profile_items, Table, TrayItem, ID_PROFILE_BASE};
 
     /// Ids run on across submenus and map back to the recorded profiles.
     #[test]
@@ -364,9 +388,13 @@ mod tests {
 
     #[test]
     fn labels() {
-        assert_eq!(label("PROFILE_NAME_DEFAULT"), "Default");
-        assert_eq!(label("APPLICATION_NAME_DESKTOP"), "Desktop");
-        assert_eq!(label("EQUALIZER_FPS"), "Equalizer Fps");
-        assert_eq!(label("Counter-Strike 2"), "Counter-Strike 2");
+        let none = Table::new();
+        assert_eq!(label(&none, "PROFILE_NAME_DEFAULT"), "Default");
+        assert_eq!(label(&none, "APPLICATION_NAME_DESKTOP"), "Desktop");
+        assert_eq!(label(&none, "EQUALIZER_FPS"), "Equalizer Fps");
+        assert_eq!(label(&none, "Counter-Strike 2"), "Counter-Strike 2");
+        let fr = crate::locale::table("fr-FR");
+        assert_eq!(label(&fr, "PROFILE_NAME_DEFAULT"), "Par défaut");
+        assert_eq!(label(&fr, "APPLICATION_NAME_DESKTOP"), "Bureau");
     }
 }

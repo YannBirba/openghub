@@ -85,12 +85,49 @@ async fn wait_for_stop(agent: &AgentHandle) {
     }
 }
 
+/// Log file of a detached agent (no console): `ogh-agent.log` next to the
+/// settings (`%LOCALAPPDATA%\\OpenGHUB` on Windows), restarted above 4 MiB.
+fn log_file() -> Option<std::fs::File> {
+    let dir = dirs::data_local_dir()?.join("OpenGHUB");
+    std::fs::create_dir_all(&dir).ok()?;
+    let path = dir.join("ogh-agent.log");
+    let too_big = std::fs::metadata(&path).is_ok_and(|m| m.len() > 4 << 20);
+    std::fs::OpenOptions::new()
+        .create(true)
+        .append(!too_big)
+        .write(true)
+        .truncate(too_big)
+        .open(path)
+        .ok()
+}
+
+/// Logs to the console when there is one, else to [`log_file`]; panics are
+/// logged too.
+fn init_logging(level: LevelFilter) {
+    use std::io::IsTerminal;
+    let file = (!std::io::stderr().is_terminal()).then(log_file).flatten();
+    match file {
+        Some(f) => tracing_subscriber::fmt()
+            .with_max_level(level)
+            .with_ansi(false)
+            .with_writer(std::sync::Mutex::new(f))
+            .init(),
+        None => tracing_subscriber::fmt().with_max_level(level).init(),
+    }
+    tracing::info!("--- ogh-agent {} started", env!("CARGO_PKG_VERSION"));
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        tracing::error!("panic: {info}");
+        default_hook(info);
+    }));
+}
+
 fn main() -> ExitCode {
     let level = std::env::var("OGH_LOG")
         .ok()
         .and_then(|l| l.parse::<LevelFilter>().ok())
         .unwrap_or(LevelFilter::INFO);
-    tracing_subscriber::fmt().with_max_level(level).init();
+    init_logging(level);
     let opts = match parse_args() {
         Ok(o) => o,
         Err(e) => {

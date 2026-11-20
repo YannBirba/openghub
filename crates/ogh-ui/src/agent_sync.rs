@@ -51,6 +51,8 @@ fn intern(s: &str) -> &'static str {
 /// Everything the UI reads from the agent in one refresh.
 #[derive(Default, Debug)]
 pub struct Snapshot {
+    /// Language saved by the agent (`GET /configuration`), empty if unset.
+    pub language: String,
     pub devices: Vec<DeviceInfo>,
     pub mouse: HashMap<String, MouseInfo>,
     pub applications: Vec<AgentApp>,
@@ -151,7 +153,11 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
             onboard_slots.insert(d.id.clone(), (view.storage_used_percent, slots));
         }
     }
+    let language = payload::<ogh_model::Configuration>(&client.get("/configuration"))
+        .map(|c| c.language)
+        .unwrap_or_default();
     Ok(Snapshot {
+        language,
         devices: devices.device_infos,
         mouse,
         applications,
@@ -406,6 +412,18 @@ pub fn profile_body(p: &crate::mock::Profile) -> Value {
 }
 
 pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
+    // The saved language wins over the OS one, once: later snapshots must
+    // not undo a choice still on its way to the agent.
+    if !app.language_synced {
+        app.language_synced = true;
+        if !snap.language.is_empty() {
+            let code = crate::i18n::match_language(&snap.language);
+            if code != app.store.configuration.language {
+                crate::i18n::set_language(&code);
+                app.store.configuration.language = code;
+            }
+        }
+    }
     let templates = app.templates.clone();
     let mut devices: Vec<Device> = snap
         .devices

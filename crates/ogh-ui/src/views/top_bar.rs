@@ -93,8 +93,9 @@ impl OpenGHubApp {
                     .flex()
                     .items_center()
                     .gap(space::MD)
+                    // Fixed 40 px in the 56 px bar: 8 px of air above and below.
+                    .h(px(40.))
                     .px(space::MD)
-                    .py(px(6.))
                     .rounded(radius::LG)
                     .cursor_pointer()
                     .focus_ring()
@@ -116,7 +117,7 @@ impl OpenGHubApp {
                             .flex()
                             .items_center()
                             .justify_center()
-                            .size(px(28.))
+                            .size(px(26.))
                             .rounded(radius::MD)
                             .bg(color::accent_soft())
                             .child(icon(
@@ -133,6 +134,7 @@ impl OpenGHubApp {
                             .child(
                                 div()
                                     .text_size(text_size::CAPTION)
+                                    .line_height(px(14.))
                                     .text_color(if locked { color::warning() } else { color::text_muted() })
                                     .child(if locked {
                                         t("PROFILE_SELECTOR_PERSISTENT_PROFILE_HEADER")
@@ -143,6 +145,7 @@ impl OpenGHubApp {
                             .child(
                                 div()
                                     .text_size(text_size::BODY)
+                                    .line_height(px(18.))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .child(profile_name),
                             ),

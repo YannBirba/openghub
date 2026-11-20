@@ -313,6 +313,8 @@ pub struct OpenGHubApp {
     /// Official images (lazy, background-decoded).
     pub art: crate::views::official_art::ArtCache,
     pub config_push_pending: bool,
+    /// The agent's saved language was applied (first snapshot).
+    pub language_synced: bool,
     pub focus: FocusHandle,
     pub subscriptions: Vec<Subscription>,
 }
@@ -363,6 +365,7 @@ impl OpenGHubApp {
             refresh_pending: false,
             art: Default::default(),
             config_push_pending: false,
+            language_synced: false,
             focus: cx.focus_handle(),
             subscriptions,
         };
@@ -852,6 +855,13 @@ impl OpenGHubApp {
     pub fn set_language(&mut self, code: &str, cx: &mut Context<Self>) {
         i18n::set_language(code);
         self.store.configuration.language = code.to_string();
+        // Saved by the agent: kept across restarts, and the tray follows it.
+        self.agent_call(
+            ogh_protocol::Verb::Set,
+            "/configuration",
+            serde_json::json!({ "language": code }),
+            cx,
+        );
         cx.notify();
     }
 
