@@ -11,7 +11,7 @@ use crate::i18n::{t, t_args};
 use crate::mock::{Device, DeviceConfig, default_config, dpi_to_frac, frac_to_dpi, snap_dpi};
 use crate::theme::{color, glow, motion, radius, space, text_size};
 use crate::widgets::{
-    Segment, SliderId, TrackStyle, bounds_probe, caption, ghost_button, icon, section, segmented,
+    Segment, SliderId, TrackStyle, bounds_probe, caption, ghost_button, icon, section, segmented_spring,
     value_slider,
 };
 use crate::widgets::FocusRing;
@@ -361,7 +361,7 @@ impl OpenGHubApp {
                             ),
                     ),
             )
-            .child(section(t("DEVICE_SETTINGS_ONBOARD_REPORT_RATE")).child(segmented("report-rate", rate_segments)))
+            .child(section(t("DEVICE_SETTINGS_ONBOARD_REPORT_RATE")).child(segmented_spring("report-rate", rate_segments, window, cx)))
             .child(
                 div().flex().child(ghost_button(
                     "dpi-restore",

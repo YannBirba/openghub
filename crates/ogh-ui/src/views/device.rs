@@ -460,7 +460,7 @@ impl OpenGHubApp {
                         }
                     })
                     .collect();
-                d.child(crate::widgets::segmented("device-view", segments))
+                d.child(crate::widgets::segmented_spring("device-view", segments, window, cx))
             });
 
         let mut art = div()

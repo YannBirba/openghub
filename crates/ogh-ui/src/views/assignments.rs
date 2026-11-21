@@ -10,7 +10,7 @@ use crate::app::OpenGHubApp;
 use crate::i18n::{t, t_args};
 use crate::mock::{CardCategory, Device, Layer};
 use crate::theme::{color, elevation, radius, space, text_size};
-use crate::widgets::{ButtonKind, Segment, button, icon, segmented};
+use crate::widgets::{ButtonKind, Segment, button, icon, segmented_spring};
 use crate::widgets::FocusRing;
 
 /// Payload of a card being dragged onto a slot marker.
@@ -476,7 +476,7 @@ impl OpenGHubApp {
             .flex()
             .flex_col()
             .gap(space::LG)
-            .child(segmented("assign-layer", layer_segments))
+            .child(segmented_spring("assign-layer", layer_segments, window, cx))
             .children(mstate_row)
             .child(status)
             .child(Input::new(&search).cleanable(true))

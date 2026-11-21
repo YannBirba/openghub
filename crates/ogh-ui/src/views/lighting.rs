@@ -14,7 +14,7 @@ use crate::mock::{Device, DeviceConfig, Effect, ZoneLighting, ZoneSpot};
 use crate::theme::{color, glow, radius, space, text_size};
 use crate::views::device::{official_zone, zone_lights};
 use crate::views::official_art::DEVICE_PX;
-use crate::widgets::{Segment, SliderId, TrackStyle, icon, section, segmented, value_slider};
+use crate::widgets::{Segment, SliderId, TrackStyle, icon, section, segmented_spring, value_slider};
 use crate::widgets::FocusRing;
 
 fn hsl_color(c: Hsl) -> Hsla {
@@ -138,7 +138,7 @@ impl OpenGHubApp {
             .gap(space::XL)
             .when_some(preview, |d, p| d.child(p))
             .child(self.sync_card(device, cx))
-            .child(segmented("light-tabs", tabs));
+            .child(segmented_spring("light-tabs", tabs, window, cx));
 
         match tab {
             LightTab::Presets => {
@@ -166,7 +166,7 @@ impl OpenGHubApp {
                             }
                         })
                         .collect();
-                    body = body.child(section(t("OGH_LIGHTING_ZONE")).child(segmented("zones", zone_segments)));
+                    body = body.child(section(t("OGH_LIGHTING_ZONE")).child(segmented_spring("zones", zone_segments, window, cx)));
                 }
                 if let Some(zone) = config.lighting.get(zone_index).cloned() {
                     body = body.child(self.effect_controls(&device_id, zone, window, cx));
@@ -345,7 +345,7 @@ impl OpenGHubApp {
             .flex()
             .flex_col()
             .gap(space::XL)
-            .child(section(t("DEVICE_LIGHTING_EFFECT_DROPDOWN_HEADER")).child(segmented("effects", effect_segments)));
+            .child(section(t("DEVICE_LIGHTING_EFFECT_DROPDOWN_HEADER")).child(segmented_spring("effects", effect_segments, window, cx)));
 
         if matches!(zone.effect, Effect::Fixed | Effect::Breathing) {
             let current_hsl = zone_hsl(&zone);

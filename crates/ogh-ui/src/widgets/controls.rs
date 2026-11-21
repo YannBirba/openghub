@@ -109,6 +109,66 @@ pub fn segmented(id: impl Into<SharedString>, segments: Vec<Segment>) -> Div {
         }))
 }
 
+/// [`segmented`] whose selection indicator slides between segments with a
+/// spring (G HUB's tab bars and selectors move, they do not jump).
+pub fn segmented_spring(id: impl Into<SharedString>, segments: Vec<Segment>, window: &mut Window, cx: &mut App) -> Div {
+    let id: SharedString = id.into();
+    let n = segments.len().max(1) as f32;
+    let selected = segments.iter().position(|s| s.selected);
+    let pos = gpui_kit::base::spring(
+        ElementId::Name(format!("segmented-indicator-{id}").into()),
+        selected.unwrap_or(0) as f32,
+        crate::theme::motion::spring_control(),
+        window,
+        cx,
+    );
+    let indicator = selected.map(|_| {
+        div()
+            .absolute()
+            .top_0()
+            .bottom_0()
+            .left(relative(pos / n))
+            .w(relative(1.0 / n))
+            .rounded(radius::SM)
+            .bg(color::accent_soft())
+            .border_1()
+            .border_color(color::accent().opacity(0.35))
+    });
+    div()
+        .w_full()
+        .p(px(3.))
+        .rounded(radius::MD)
+        .bg(color::bg())
+        .border_1()
+        .border_color(color::border())
+        .child(
+            div()
+                .relative()
+                .flex()
+                .w_full()
+                .children(indicator)
+                .children(segments.into_iter().enumerate().map(|(i, seg)| {
+                    let selected = seg.selected;
+                    let on_click = seg.on_click;
+                    div()
+                        .id(ElementId::NamedInteger(id.clone(), i as u64))
+                        .flex_1()
+                        .flex()
+                        .justify_center()
+                        .py(px(6.))
+                        .rounded(radius::SM)
+                        .cursor_pointer()
+                        .focus_ring()
+                        .text_size(text_size::SMALL)
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(if selected { color::accent() } else { color::text_secondary() })
+                        .when(!selected, |d| d.hover(|s| s.text_color(color::text())))
+                        .on_click(move |ev, window, cx| on_click(ev, window, cx))
+                        .child(seg.label)
+                })),
+        )
+}
+
 /// A labelled switch with an optional description.
 pub fn toggle_row(
     id: impl Into<ElementId>,
