@@ -4,7 +4,7 @@
 #   powershell -File ui-shot.ps1 -Exe <ogh-ui.exe> -Start <route> -Out <png>
 #     [-View 1] [-Clicks "x,y;x,y"] [-Wait 7]
 param([string]$Exe, [string]$Start = "", [string]$Out, [string]$View = "", [string]$Clicks = "", [int]$Wait = 7,
-      [string]$Keys = "", [string]$After = "")
+      [string]$Keys = "", [string]$After = "", [int]$Height = 820)
 # -Keys "0x41,0x5A": virtual keys typed after -Clicks; -After: clicks after the keys.
 Add-Type @"
 using System; using System.Runtime.InteropServices;
@@ -25,7 +25,7 @@ if ($View) { $env:OGH_START_VIEW = $View } else { Remove-Item Env:OGH_START_VIEW
 $p = Start-Process $Exe -PassThru
 $h = [IntPtr]::Zero
 for ($i = 0; $i -lt 40 -and $h -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 200; $p.Refresh(); $h = $p.MainWindowHandle }
-[U]::MoveWindow($h, 40, 40, 1300, 820, $true) | Out-Null
+[U]::MoveWindow($h, 40, 20, 1300, $Height, $true) | Out-Null
 # Alt tap: Windows then lets this process take the foreground.
 [U]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [U]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
 [U]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x0003) | Out-Null   # HWND_TOPMOST, no move / size

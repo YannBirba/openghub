@@ -184,7 +184,11 @@ pub fn toggle_row(
         .gap(space::LG)
         .py(space::SM)
         .child(
+            // flex_1 + min_w_0: long text wraps instead of pushing the
+            // switch out of the panel.
             div()
+                .flex_1()
+                .min_w_0()
                 .flex()
                 .flex_col()
                 .gap(px(2.))
