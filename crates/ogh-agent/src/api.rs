@@ -1267,7 +1267,17 @@ impl Inner {
             self.db
                 .write(|c| c.set_setting_value(&keys::onboard_active(&sig), Value::from(slot)));
         }
-        let cur = dev.worker.call(|d| d.current_profile()).await??;
+        // In host mode the device reports profile 0, so the answer is the
+        // stored slot anyway: while the background slot read holds the
+        // device (~1.7 s after attach), give it without queuing behind it.
+        let busy = req.verb == Verb::Get
+            && !dev.probe.onboard_mode
+            && crate::db::lock(&self.onboard_reading).contains(&dev.info.id);
+        let cur = if busy {
+            0
+        } else {
+            dev.worker.call(|d| d.current_profile()).await??
+        };
         let out = ProfileSlotPayload {
             onboard_slot_id: format!("PROFILE_{}", self.onboard_slot(&dev, cur)),
         };
