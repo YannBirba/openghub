@@ -18,6 +18,8 @@ use crate::widgets::FocusRing;
 
 /// Exit of a removed DPI level.
 const DPI_REMOVE: std::time::Duration = std::time::Duration::from_millis(160);
+/// Height of the "add a level" button (its room opens to it).
+const DPI_ADD_H: f32 = 35.0;
 /// Height of a DPI level row (its collapse starts from it).
 const DPI_ROW_H: f32 = 38.0;
 
@@ -319,10 +321,34 @@ impl OpenGHubApp {
         }));
         let id_add = device_id.clone();
         let caps_add = caps.clone();
-        let add = (levels.len() < caps.max_levels).then(|| {
+        // The button fades in when a level is removed below the maximum, and
+        // out when the last free level is used.
+        let add_presence = gpui_kit::base::Presence::new(
+            ElementId::Name(format!("dpi-add-{device_id}").into()),
+            levels.len() < caps.max_levels,
+        )
+        .transition(gpui_kit::base::Transition::new(motion::OVERLAY))
+        .sample(window, cx);
+        let add_p = add_presence.progress;
+        let add = add_presence.should_render().then(|| {
+            // Its room opens with it (height and the list gap), so the
+            // controls below glide down instead of jumping.
+            div()
+                .h(px(DPI_ADD_H * add_p))
+                .min_h(px(0.))
+                .mt(-space::SM * (1.0 - add_p))
+                .overflow_hidden()
+                .opacity(add_p)
+                .child(
             ghost_button("dpi-add", t("OGH_ADD_LEVEL"), cx.listener(move |this, _, _, cx| {
                 let mut new_index = None;
-                if let Some(m) = this.store.config_mut(&id_add).and_then(|c| c.mouse.as_mut()) {
+                if let Some(m) = this
+                    .store
+                    .config_mut(&id_add)
+                    .and_then(|c| c.mouse.as_mut())
+                    // Still fading out once full: clicks do nothing then.
+                    .filter(|m| m.dpi_levels.len() < caps_add.max_levels)
+                {
                     let last = m.dpi_levels.iter().copied().max().unwrap_or(caps_add.default_dpi);
                     m.dpi_levels.push(snap_dpi(last as f32 + 800.0, &caps_add));
                     new_index = Some(m.dpi_levels.len() - 1);
@@ -333,7 +359,7 @@ impl OpenGHubApp {
                     ui.dpi_added = Some((n, key));
                 }
                 cx.notify();
-            }))
+            })))
         });
 
         // ── DPI shift ──
