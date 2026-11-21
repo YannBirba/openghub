@@ -3,7 +3,9 @@
 # window-relative points, and saves a screenshot of the window.
 #   powershell -File ui-shot.ps1 -Exe <ogh-ui.exe> -Start <route> -Out <png>
 #     [-View 1] [-Clicks "x,y;x,y"] [-Wait 7]
-param([string]$Exe, [string]$Start = "", [string]$Out, [string]$View = "", [string]$Clicks = "", [int]$Wait = 7)
+param([string]$Exe, [string]$Start = "", [string]$Out, [string]$View = "", [string]$Clicks = "", [int]$Wait = 7,
+      [string]$Keys = "", [string]$After = "")
+# -Keys "0x41,0x5A": virtual keys typed after -Clicks; -After: clicks after the keys.
 Add-Type @"
 using System; using System.Runtime.InteropServices;
 public class U {
@@ -37,7 +39,22 @@ foreach ($c in ($Clicks -split ";" | Where-Object { $_ })) {
   [U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
   Start-Sleep -Milliseconds 900
 }
-if ($Clicks) { Start-Sleep -Milliseconds 2500 }   # let writes and refreshes settle
+function Click-All($list) {
+  foreach ($c in ($list -split ";" | Where-Object { $_ })) {
+    $xy = $c -split ","
+    [U]::SetCursorPos($r.L + [int]$xy[0], $r.T + [int]$xy[1]) | Out-Null
+    Start-Sleep -Milliseconds 150
+    [U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 900
+  }
+}
+foreach ($k in ($Keys -split "," | Where-Object { $_ })) {
+  $vk = [byte][Convert]::ToInt32($k, 16)
+  [U]::keybd_event($vk, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 120
+  [U]::keybd_event($vk, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300
+}
+Click-All $After
+if ($Clicks -or $Keys -or $After) { Start-Sleep -Milliseconds 2500 }   # let writes and refreshes settle
 Add-Type -AssemblyName System.Drawing
 $b = New-Object System.Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
 $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.L, $r.T, 0, 0, $b.Size); $b.Save($Out)
