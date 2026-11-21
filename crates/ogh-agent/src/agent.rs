@@ -45,6 +45,8 @@ pub(crate) struct Inner {
     foreground_monitor: Mutex<Option<ForegroundMonitor>>,
     /// Logitech webcams (UVC, not HID++), by session id.
     pub cameras: Mutex<Vec<Camera>>,
+    /// The first device scan finished (`GET /devices/list` is complete).
+    pub scan_done: std::sync::atomic::AtomicBool,
     /// This agent, for background tasks started from `&self` methods.
     me: std::sync::OnceLock<std::sync::Weak<Inner>>,
     /// Onboard slot list per device (read once: ~1.5 s of HID reads).
@@ -145,6 +147,7 @@ impl Agent {
             cameras: Mutex::new(Vec::new()),
             onboard_cache: Mutex::new(std::collections::HashMap::new()),
             me: std::sync::OnceLock::new(),
+            scan_done: std::sync::atomic::AtomicBool::new(false),
         });
         let _ = inner.me.set(Arc::downgrade(&inner));
         tokio::spawn(flusher(db, dirty_rx, inner.shutdown.subscribe()));
@@ -160,13 +163,8 @@ impl Agent {
                 tracing::error!("cannot attach the simulated G502: {e}");
             }
         }
-        if config.scan_hardware {
-            inner.rescan().await;
-            tokio::spawn(hotplug_task(inner.clone()));
-        }
-        if let ForegroundConfig::Platform = config.foreground {
-            inner.start_foreground();
-        }
+        // The API opens first (the UI answers in milliseconds); devices are
+        // scanned in the background and announced as they attach.
         let ws_addr = match config.listen {
             Some(addr) => {
                 let listener = TcpListener::bind(addr).await?;
@@ -181,6 +179,21 @@ impl Agent {
             }
             None => None,
         };
+        if config.scan_hardware {
+            let scan = inner.clone();
+            tokio::spawn(async move {
+                let started = std::time::Instant::now();
+                scan.rescan().await;
+                scan.scan_done.store(true, std::sync::atomic::Ordering::Release);
+                tracing::info!(ms = started.elapsed().as_millis() as u64, "initial device scan done");
+                hotplug_task(scan).await;
+            });
+        } else {
+            inner.scan_done.store(true, std::sync::atomic::Ordering::Release);
+        }
+        if let ForegroundConfig::Platform = config.foreground {
+            inner.start_foreground();
+        }
         Ok(AgentHandle {
             inner,
             rt: tokio::runtime::Handle::current(),
@@ -495,7 +508,6 @@ impl Inner {
             .insert(opened)
             .map_err(|e| ApiError::runtime(e.to_string()))?;
         tracing::info!(id = %info.id, name = %info.display_name, "device attached");
-        self.warm_onboard_cache(&info.id);
         let sig = info.device_signature.clone();
         let want_onboard = self
             .db
@@ -526,6 +538,9 @@ impl Inner {
         if let Err(e) = self.apply_to(&dev).await {
             tracing::warn!(id = %info.id, "cannot apply profile: {e}");
         }
+        // After the device is configured: the slot read is long HID traffic
+        // and must not delay the profile (buttons, DPI, lighting).
+        self.warm_onboard_cache(&info.id);
         Ok(info)
     }
 

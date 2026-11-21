@@ -103,7 +103,7 @@ fn main() {
         fonts::register(cx);
         app::bind_keys(cx);
         theme::apply(cx);
-        tracing::debug!(elapsed_ms = started.elapsed().as_millis() as u64, "platform + fonts ready");
+        tracing::info!(elapsed_ms = started.elapsed().as_millis() as u64, "platform + fonts ready");
         // Closing the window ends the UI process; the agent keeps running.
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
@@ -127,7 +127,7 @@ fn main() {
             let title = std::env::var("OGH_WINDOW_TITLE").unwrap_or_else(|_| "Open G HUB".into());
             window.set_window_title(&title);
             window.on_next_frame(move |_, _| {
-                tracing::debug!(
+                tracing::info!(
                     elapsed_ms = started.elapsed().as_millis() as u64,
                     "cold start → first frame"
                 );

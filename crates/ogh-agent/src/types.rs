@@ -73,6 +73,10 @@ pub mod urls {
     pub fn mouse_info() -> TypeUrl {
         t("mouse", "Info")
     }
+    /// `agent.Status` (Open G HUB extension).
+    pub fn agent_status() -> TypeUrl {
+        t("agent", "Status")
+    }
     /// `config.GhubImportStatus` (Open G HUB extension).
     pub fn ghub_import_status() -> TypeUrl {
         t("config", "GhubImportStatus")

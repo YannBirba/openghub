@@ -53,6 +53,8 @@ fn intern(s: &str) -> &'static str {
 pub struct Snapshot {
     /// Language saved by the agent (`GET /configuration`), empty if unset.
     pub language: String,
+    /// The agent finished its first device scan (the device list is final).
+    pub scan_done: bool,
     /// Persistent features: slots configured once for every profile.
     pub persistent_features: ogh_model::PersistentFeatures,
     /// The agent's configuration (start with the session, notifications).
@@ -106,6 +108,13 @@ fn payload<T: serde::de::DeserializeOwned>(r: &Response) -> Option<T> {
 
 /// Fetches a snapshot (blocking, background executor).
 pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Status {
+        scan_done: bool,
+    }
+    // Older agents have no status route: their list is always final.
+    let scan_done = payload::<Status>(&client.get("/agent/status")).is_none_or(|s| s.scan_done);
     let devices: DeviceInfoList = payload(&client.get("/devices/list")).ok_or("GET /devices/list failed")?;
     let mut mouse = HashMap::new();
     for d in &devices.device_infos {
@@ -200,6 +209,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         payload::<ogh_model::PersistentFeatures>(&client.get("/profiles/persistent_features")).unwrap_or_default();
     let language = configuration.as_ref().map(|c| c.language.clone()).unwrap_or_default();
     Ok(Snapshot {
+        scan_done,
         language,
         configuration,
         persistent_features,
@@ -726,9 +736,15 @@ impl OpenGHubApp {
             }
             let _ = this.update(cx, |this, cx| {
                 this.refresh_pending = false;
-                // The splash covers the window until the first answer, so
-                // no placeholder device list is ever shown.
-                this.startup.settle();
+                // The splash covers the window until the agent's device list
+                // is final (it scans in the background right after starting),
+                // so no "no device" screen flashes.
+                let scanning = matches!(&snap, Ok(s) if !s.scan_done);
+                if scanning {
+                    this.rescan_soon(cx);
+                } else {
+                    this.startup.settle();
+                }
                 match snap {
                     Ok(snap) => {
                         apply(this, snap);
@@ -738,6 +754,15 @@ impl OpenGHubApp {
                 }
                 cx.notify();
             });
+        })
+        .detach();
+    }
+
+    /// Refreshes again shortly (agent still scanning its devices).
+    fn rescan_soon(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(Duration::from_millis(100)).await;
+            let _ = this.update(cx, |this, cx| this.refresh_from_agent(cx));
         })
         .detach();
     }

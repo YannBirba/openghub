@@ -87,6 +87,7 @@ enum Route {
     DevicesKnown,
     DevicesStateChanged,
     AgentQuit,
+    AgentStatus,
     Profiles,
     ProfilesUpdate,
     ProfileActive,
@@ -172,6 +173,8 @@ const ROUTES: &[(&str, Spec)] = &[
     // Open G HUB extension: broadcast when the agent quits (tray "Quit"),
     // so the UI closes with it.
     ("/agent/quit", spec(Route::AgentQuit, "U")),
+    // Open G HUB extension: `{scanDone}` once the first device scan ended.
+    ("/agent/status", spec(Route::AgentStatus, "G")),
     ("/profiles", spec(Route::Profiles, "G")),
     ("/profiles/update", spec(Route::ProfilesUpdate, "U")),
     ("/profile/active", spec(Route::ProfileActive, "GSU")),
@@ -537,6 +540,13 @@ impl Inner {
             }
             Route::MouseDpi => self.mouse_dpi(req, p).await,
             Route::WebcamControls => self.webcam_controls(req, p).await,
+            Route::AgentStatus => Ok(Some(AnyPayload::new(
+                urls::agent_status().to_string(),
+                serde_json::json!({ "scanDone": self.scan_done.load(std::sync::atomic::Ordering::Acquire) })
+                    .as_object()
+                    .cloned()
+                    .unwrap_or_default(),
+            ))),
             Route::GhubImport => {
                 if req.verb == Verb::Set {
                     let r: crate::config_io::GhubImportRequest = payload(req)?;
