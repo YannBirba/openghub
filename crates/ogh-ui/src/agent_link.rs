@@ -142,10 +142,16 @@ impl AgentClient {
         if let Some(Value::Object(fields)) = payload {
             req = req.with_payload(AnyPayload::new(String::new(), fields));
         }
-        match &*self.transport {
+        let started = std::time::Instant::now();
+        let resp = match &*self.transport {
             Transport::InProcess(h) => h.request_blocking(req),
             Transport::Ws(ws) => ws.request(req),
+        };
+        let ms = started.elapsed().as_millis() as u64;
+        if ms > 50 {
+            tracing::warn!(path, ms, "slow agent request");
         }
+        resp
     }
 
     pub fn get(&self, path: &str) -> Response {

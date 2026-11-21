@@ -50,9 +50,9 @@ struct MacroValidation {
 }
 
 /// One slot of the overview (`/onboard_profiles/<id>/slots`).
-#[derive(Debug, serde::Serialize)]
+#[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
-struct OnboardSlotView {
+pub(crate) struct OnboardSlotView {
     onboard_slot_id: String,
     enabled: bool,
     /// Empty string for a slot without data.
@@ -63,9 +63,9 @@ struct OnboardSlotView {
 }
 
 /// Overview of the onboard memory (`/onboard_profiles/<id>/slots`).
-#[derive(Debug, serde::Serialize)]
+#[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
-struct OnboardSlotsView {
+pub(crate) struct OnboardSlotsView {
     active_profile: String,
     storage_used_percent: u8,
     slots: Vec<OnboardSlotView>,
@@ -569,6 +569,18 @@ impl Inner {
                 dir.active_profile =
                     format!("PROFILE_{}", self.onboard_slot(&dev, profiles.active));
                 pack(urls::onboard_directory(), &dir)
+            }
+            Route::OnboardActive | Route::OnboardMode | Route::OnboardSave if req.verb != Verb::Get => {
+                // The slot list is cached (a full read takes ~1.5 s): any
+                // write to the onboard memory invalidates it.
+                if let Ok(id) = device_id(p) {
+                    crate::db::lock(&self.onboard_cache).remove(id);
+                }
+                match s.route {
+                    Route::OnboardActive => self.onboard_active(req, p).await,
+                    Route::OnboardMode => self.onboard_mode(req, p).await,
+                    _ => self.onboard_save(req, p).await,
+                }
             }
             Route::OnboardActive => self.onboard_active(req, p).await,
             Route::OnboardMode => self.onboard_mode(req, p).await,
@@ -1284,6 +1296,9 @@ impl Inner {
     async fn onboard_slots(&self, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
         let dev = self.devices.get(device_id(p)?)?;
         require_feature(&dev, ids::ONBOARD_PROFILES)?;
+        if let Some(view) = crate::db::lock(&self.onboard_cache).get(&dev.info.id).cloned() {
+            return pack(urls::onboard_slots(), &view);
+        }
         let profiles = dev.worker.call(|d| d.read_onboard_profiles()).await??;
         let size = u32::from(profiles.description.sector_size).max(1);
         let slots = profiles
@@ -1309,6 +1324,7 @@ impl Inner {
             storage_used_percent: profiles.storage_used_percent,
             slots,
         };
+        crate::db::lock(&self.onboard_cache).insert(dev.info.id.clone(), view.clone());
         pack(urls::onboard_slots(), &view)
     }
 

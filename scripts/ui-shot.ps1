@@ -37,6 +37,7 @@ foreach ($c in ($Clicks -split ";" | Where-Object { $_ })) {
   [U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
   Start-Sleep -Milliseconds 900
 }
+if ($Clicks) { Start-Sleep -Milliseconds 2500 }   # let writes and refreshes settle
 Add-Type -AssemblyName System.Drawing
 $b = New-Object System.Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
 $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.L, $r.T, 0, 0, $b.Size); $b.Save($Out)

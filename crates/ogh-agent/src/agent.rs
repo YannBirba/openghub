@@ -45,6 +45,8 @@ pub(crate) struct Inner {
     foreground_monitor: Mutex<Option<ForegroundMonitor>>,
     /// Logitech webcams (UVC, not HID++), by session id.
     pub cameras: Mutex<Vec<Camera>>,
+    /// Onboard slot list per device (read once: ~1.5 s of HID reads).
+    pub onboard_cache: Mutex<std::collections::HashMap<String, crate::api::OnboardSlotsView>>,
 }
 
 /// A connected webcam.
@@ -139,6 +141,7 @@ impl Agent {
             shutdown,
             foreground_monitor: Mutex::new(None),
             cameras: Mutex::new(Vec::new()),
+            onboard_cache: Mutex::new(std::collections::HashMap::new()),
         });
         tokio::spawn(flusher(db, dirty_rx, inner.shutdown.subscribe()));
         tokio::spawn(crate::buttons::event_task(
@@ -502,6 +505,7 @@ impl Inner {
 
     pub(crate) fn detach(&self, id: &str) -> Option<DeviceInfo> {
         let info = self.devices.detach(id)?;
+        lock(&self.onboard_cache).remove(id);
         self.buttons.forget(id);
         tracing::info!(%id, "device detached");
         self.publish_device(&info);
