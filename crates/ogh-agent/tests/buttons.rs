@@ -104,6 +104,27 @@ async fn keystroke_assignment_is_typed() {
     a.shutdown().await;
 }
 
+/// Unplugging and plugging the mouse back (20 times): the assignment still
+/// types once it is back, from a fresh device (its remap re-applied).
+#[tokio::test]
+async fn assignment_survives_replugging() {
+    let (a, rec) = agent().await;
+    assign(&a, "g502hero_g4_m1", KEY_A).await;
+    for _ in 0..20 {
+        assert!(a.detach_device(DEV).is_some());
+        let info = a.attach_simulated_g502().await.unwrap();
+        assert_eq!(info.id, DEV);
+    }
+    until("back button diverted again", || mapping(&a)[3] == 0).await;
+    let sim = a.sim_handle(DEV).unwrap();
+    sim.press_button(3);
+    until("key down", || rec.events() == [InputEvent::key(0x04, true)]).await;
+    assert_eq!(sim.lock().native_buttons(), 0, "no native back click");
+    sim.release_button(3);
+    until("key up", || rec.events().len() == 2).await;
+    a.shutdown().await;
+}
+
 /// The idle warm-up resolves every button and pushes a dead event through
 /// the pipeline: nothing is ever typed or reported as a press.
 #[tokio::test]

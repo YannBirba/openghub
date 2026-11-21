@@ -57,6 +57,12 @@ pub struct MacroEditor {
     pub attempted: bool,
     /// Slot id to assign the macro to once saved.
     pub target_slot: Option<String>,
+    /// Rows shown at the last render (`usize::MAX`: not rendered yet).
+    pub seen_rows: usize,
+    /// Rows from this index entered with the last growth (they fade in).
+    pub enter_from: usize,
+    /// Changes with every growth: replays the entrance of the new rows.
+    pub enter_key: u64,
 }
 
 fn step_icon(step: &Step) -> IconName {
@@ -161,6 +167,9 @@ impl OpenGHubApp {
             composer_error: None,
             attempted: false,
             target_slot,
+            seen_rows: usize::MAX,
+            enter_from: usize::MAX,
+            enter_key: 0,
         });
         self.macro_open = true;
         self.profile_menu_open = false;
@@ -774,7 +783,20 @@ impl OpenGHubApp {
     }
 
     fn macro_steps(&mut self, issues: &[Issue], window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Rows added since the last render fade and slide in (the opening
+        // list and deletions do not animate).
+        if let Some(ed) = self.macro_editor.as_mut() {
+            let len = macros::rows(&ed.draft, ed.lane, ed.show_up_down).len();
+            if ed.seen_rows != usize::MAX && len > ed.seen_rows {
+                ed.enter_from = ed.seen_rows;
+                ed.enter_key += 1;
+            } else if len < ed.seen_rows {
+                ed.enter_from = usize::MAX;
+            }
+            ed.seen_rows = len;
+        }
         let ed = self.macro_editor.as_ref().expect("editor open");
+        let (enter_from, enter_key) = (ed.enter_from, ed.enter_key);
         let mode = ed.draft.mode;
         let lane = ed.lane;
         let recording = ed.recording;
@@ -1015,7 +1037,7 @@ impl OpenGHubApp {
             } else if ri > 0 {
                 list = list.child(div().h(px(6.)));
             }
-            list = list.child(
+            let row_el =
                 div()
                     .id(ElementId::NamedInteger("macro-row".into(), ri as u64))
                     .flex()
@@ -1132,8 +1154,16 @@ impl OpenGHubApp {
                                 .child(icon(IconName::CircleAlert, px(12.), tint))
                                 .child(issue.message()),
                         )
-                    }),
-            );
+                    });
+            list = if ri >= enter_from {
+                list.child(row_el.with_animation(
+                    ElementId::NamedInteger(format!("macro-row-in-{enter_key}").into(), ri as u64),
+                    Animation::new(motion::OVERLAY).with_easing(ease_out_quint()),
+                    |el, d| el.opacity(d).mt(px((1.0 - d) * -6.0)),
+                ))
+            } else {
+                list.child(row_el)
+            };
         }
 
         let global_issues: Vec<SharedString> = if attempted {
