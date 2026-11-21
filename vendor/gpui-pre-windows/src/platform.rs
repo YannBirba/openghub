@@ -193,11 +193,18 @@ unsafe impl Send for SendDevices {}
 impl WindowsPlatform {
     pub fn new(headless: bool) -> Result<Self> {
         let gpu_init = (!headless).then(|| {
-            std::thread::spawn(|| DirectXDevices::new().map(SendDevices))
+            std::thread::spawn(|| {
+                let t = std::time::Instant::now();
+                let d = DirectXDevices::new().map(SendDevices);
+                log::debug!("platform init: directx devices {} ms (own thread)", t.elapsed().as_millis());
+                d
+            })
         });
+        let __t = std::time::Instant::now();
         unsafe {
             OleInitialize(None).context("unable to initialize Windows OLE")?;
         }
+        log::debug!("platform init: ole {} ms", __t.elapsed().as_millis());
         // A platform that can become windowed needs the real text system from the start: the app
         // keeps the one it's created with.
         let text_system: Arc<dyn PlatformTextSystem> = if !headless {
@@ -205,6 +212,7 @@ impl WindowsPlatform {
         } else {
             Arc::new(gpui::NoopTextSystem::new())
         };
+        log::debug!("platform init: directwrite {} ms", __t.elapsed().as_millis());
 
         let (main_sender, main_receiver) = PriorityQueueReceiver::new();
         let validation_number = if usize::BITS == 64 {
@@ -247,6 +255,7 @@ impl WindowsPlatform {
             .inner
             .take()
             .context("CreateWindowExW did not run correctly")??;
+        log::debug!("platform init: message window {} ms", __t.elapsed().as_millis());
         let mut power_status = SYSTEM_POWER_STATUS::default();
         match unsafe { GetSystemPowerStatus(&mut power_status) } {
             Ok(()) => inner
@@ -265,6 +274,7 @@ impl WindowsPlatform {
             .is_ok_and(|value| value == "true" || value == "1");
         let background_executor = BackgroundExecutor::new(dispatcher.clone());
         let foreground_executor = ForegroundExecutor::new(dispatcher);
+        log::debug!("platform init: executors {} ms", __t.elapsed().as_millis());
 
         let drop_target_helper: Option<IDropTargetHelper> = if !headless {
             Some(unsafe {
@@ -279,6 +289,7 @@ impl WindowsPlatform {
         } else {
             HICON::default()
         };
+        log::debug!("platform init: drop helper + icon {} ms", __t.elapsed().as_millis());
 
         Ok(Self {
             inner,
@@ -429,7 +440,9 @@ impl WindowsPlatform {
 
     /// Creates the DirectX devices that windows draw with, and starts vsync.
     fn attach_gpu(&self) -> Result<()> {
+        let t = std::time::Instant::now();
         let early = self.gpu_init.borrow_mut().take().and_then(|h| h.join().ok());
+        log::debug!("platform init: waited {} ms for directx", t.elapsed().as_millis());
         let devices = match early {
             Some(Ok(SendDevices(d))) => d,
             _ => DirectXDevices::new().context("Creating DirectX devices")?,

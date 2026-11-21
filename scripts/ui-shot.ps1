@@ -4,7 +4,7 @@
 #   powershell -File ui-shot.ps1 -Exe <ogh-ui.exe> -Start <route> -Out <png>
 #     [-View 1] [-Clicks "x,y;x,y"] [-Wait 7]
 param([string]$Exe, [string]$Start = "", [string]$Out, [string]$View = "", [string]$Clicks = "", [int]$Wait = 7,
-      [string]$Keys = "", [string]$After = "", [int]$Height = 820, [int]$SettleMs = -1, [int]$Burst = 1, [int]$BurstMs = 40)
+      [string]$Keys = "", [string]$After = "", [int]$Height = 820, [int]$SettleMs = -1, [int]$Burst = 1, [int]$BurstMs = 40, [string]$Region = "")
 # -Keys "0x41,0x5A": virtual keys typed after -Clicks; -After: clicks after the keys.
 Add-Type @"
 using System; using System.Runtime.InteropServices;
@@ -63,10 +63,15 @@ if ($SettleMs -ge 0) { Start-Sleep -Milliseconds $SettleMs }
 elseif ($Clicks -or $Keys -or $After) { Start-Sleep -Milliseconds 2500 }   # let writes and refreshes settle
 # -Burst N: N captures every -BurstMs ms (name_0.png …), to see a motion.
 $shots = [math]::Max(1, $Burst)
+# -Region "x,y,w,h" (window coordinates): smaller captures, faster bursts.
+$cx = 0; $cy = 0; $cw = $r.R - $r.L; $ch = $r.B - $r.T
+if ($Region) { $q = $Region -split ","; $cx = [int]$q[0]; $cy = [int]$q[1]; $cw = [int]$q[2]; $ch = [int]$q[3] }
 $frames = @()
+$clock = [Diagnostics.Stopwatch]::StartNew()
 for ($fi = 0; $fi -lt $shots; $fi++) {
-  $b = New-Object System.Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
-  $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.L, $r.T, 0, 0, $b.Size)
+  $b = New-Object System.Drawing.Bitmap $cw, $ch
+  $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.L + $cx, $r.T + $cy, 0, 0, $b.Size)
+  if ($shots -gt 1) { "frame $fi at $($clock.ElapsedMilliseconds) ms" }
   $frames += $b
   if ($fi -lt $shots - 1) { Start-Sleep -Milliseconds $BurstMs }
 }
