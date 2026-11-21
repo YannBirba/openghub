@@ -706,7 +706,8 @@ impl OpenGHubApp {
                             .flex()
                             .items_center()
                             .justify_between()
-                            .child(div().text_size(text_size::SMALL).child(t("MACRO_EDITOR_DEFAULT_DELAY_TEXT")))
+                            .gap(space::SM)
+                            .child(div().flex_1().min_w_0().text_size(text_size::SMALL).child(t("MACRO_EDITOR_DEFAULT_DELAY_TEXT")))
                             .child(
                                 Switch::new("macro-default-delay")
                                     .checked(use_default)

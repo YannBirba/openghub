@@ -4,7 +4,7 @@
 #   powershell -File ui-shot.ps1 -Exe <ogh-ui.exe> -Start <route> -Out <png>
 #     [-View 1] [-Clicks "x,y;x,y"] [-Wait 7]
 param([string]$Exe, [string]$Start = "", [string]$Out, [string]$View = "", [string]$Clicks = "", [int]$Wait = 7,
-      [string]$Keys = "", [string]$After = "", [int]$Height = 820, [int]$SettleMs = -1)
+      [string]$Keys = "", [string]$After = "", [int]$Height = 820, [int]$SettleMs = -1, [int]$Burst = 1, [int]$BurstMs = 40)
 # -Keys "0x41,0x5A": virtual keys typed after -Clicks; -After: clicks after the keys.
 Add-Type @"
 using System; using System.Runtime.InteropServices;
@@ -32,12 +32,15 @@ for ($i = 0; $i -lt 40 -and $h -eq [IntPtr]::Zero; $i++) { Start-Sleep -Millisec
 [U]::SetForegroundWindow($h) | Out-Null
 Start-Sleep ($Wait - 3)
 $r = New-Object U+RECT; [U]::GetWindowRect($h, [ref]$r) | Out-Null
-foreach ($c in ($Clicks -split ";" | Where-Object { $_ })) {
-  $xy = $c -split ","
+Add-Type -AssemblyName System.Drawing   # loaded before clicking: captures follow clicks closely
+$clickList = @($Clicks -split ";" | Where-Object { $_ })
+for ($ci = 0; $ci -lt $clickList.Count; $ci++) {
+  $xy = $clickList[$ci] -split ","
   [U]::SetCursorPos($r.L + [int]$xy[0], $r.T + [int]$xy[1]) | Out-Null
   Start-Sleep -Milliseconds 150
   [U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
-  Start-Sleep -Milliseconds 900
+  # -SettleMs: no pause after the last click (animation capture).
+  if ($SettleMs -lt 0 -or $ci -lt $clickList.Count - 1 -or $Keys -or $After) { Start-Sleep -Milliseconds 900 }
 }
 function Click-All($list) {
   foreach ($c in ($list -split ";" | Where-Object { $_ })) {
@@ -58,7 +61,15 @@ Click-All $After
 # flight); default: wait for writes and refreshes to settle.
 if ($SettleMs -ge 0) { Start-Sleep -Milliseconds $SettleMs }
 elseif ($Clicks -or $Keys -or $After) { Start-Sleep -Milliseconds 2500 }   # let writes and refreshes settle
-Add-Type -AssemblyName System.Drawing
-$b = New-Object System.Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
-$g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.L, $r.T, 0, 0, $b.Size); $b.Save($Out)
+# -Burst N: N captures every -BurstMs ms (name_0.png …), to see a motion.
+$shots = [math]::Max(1, $Burst)
+$frames = @()
+for ($fi = 0; $fi -lt $shots; $fi++) {
+  $b = New-Object System.Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
+  $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.L, $r.T, 0, 0, $b.Size)
+  $frames += $b
+  if ($fi -lt $shots - 1) { Start-Sleep -Milliseconds $BurstMs }
+}
+if ($shots -eq 1) { $frames[0].Save($Out) }
+else { for ($fi = 0; $fi -lt $shots; $fi++) { $frames[$fi].Save(($Out -replace '\.png$', "_$fi.png")) } }
 Stop-Process -Id $p.Id -Force

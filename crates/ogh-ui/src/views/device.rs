@@ -346,10 +346,18 @@ impl OpenGHubApp {
             views: 0,
         };
         let index = self.device_ui(&device.id).map(|u| u.view).unwrap_or(0).min(views.len().saturating_sub(1));
-        let Some(view) = views.get(index).cloned() else {
-            return fallback;
-        };
-        let Some(image) = self.depot_image(&view.path, DEVICE_PX, cx) else {
+        // Every view is requested (preloaded) so switching top / side is
+        // instant. Until the chosen one is decoded, a view already on screen
+        // stays: the stage (and the view selector with its spring) never
+        // falls back to the drawing for a frame.
+        let images: Vec<_> = views
+            .iter()
+            .map(|v| self.depot_image(&v.path, DEVICE_PX, cx))
+            .collect();
+        let Some((view, image)) = std::iter::once(index)
+            .chain(0..views.len())
+            .find_map(|i| Some((views.get(i)?.clone(), images.get(i)?.clone()?)))
+        else {
             return fallback;
         };
         let (w, h) = (view.width.max(1.0), view.height.max(1.0));

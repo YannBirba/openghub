@@ -127,7 +127,9 @@ pub fn segmented_spring(id: impl Into<SharedString>, segments: Vec<Segment>, win
             .absolute()
             .top_0()
             .bottom_0()
-            .left(relative(pos / n))
+            // The spring overshoots; at the first / last segment that would
+            // push the pill out of the track.
+            .left(relative(pos.clamp(0.0, n - 1.0) / n))
             .w(relative(1.0 / n))
             .rounded(radius::SM)
             .bg(color::accent_soft())

@@ -206,11 +206,14 @@ impl OpenGHubApp {
                     .child(
                         div()
                             .flex_1()
+                            // Long translations wrap instead of pushing the
+                            // switch out of the card.
+                            .min_w_0()
                             .text_size(text_size::SMALL)
                             .font_weight(FontWeight::BOLD)
                             .child(t("DEVICE_LIGHTING_SYNC_LIGHTING_BUTTON")),
                     )
-                    .child(
+                    .child(div().flex_none().child(
                         Switch::new("lighting-sync")
                             .checked(synced)
                             .color(color::accent())
@@ -235,7 +238,7 @@ impl OpenGHubApp {
                                 }
                                 cx.notify();
                             })),
-                    ),
+                    )),
             )
             .child(
                 div()
