@@ -119,14 +119,21 @@ impl PlatformDispatcher for WindowsDispatcher {
         match self.main_sender.send(priority, runnable) {
             Ok(_) => {
                 if !self.wake_posted.swap(true, Ordering::AcqRel) {
-                    unsafe {
+                    let posted = unsafe {
                         PostMessageW(
                             Some(self.platform_window_handle.as_raw()),
                             WM_GPUI_TASK_DISPATCHED_ON_MAIN_THREAD,
                             WPARAM(self.validation_number),
                             LPARAM(0),
                         )
-                        .log_err();
+                    };
+                    // Open G HUB patch: once the app quit, its message window
+                    // is gone and a background task finishing late has no one
+                    // to wake: not an error (ERROR_INVALID_WINDOW_HANDLE).
+                    if let Err(e) = posted
+                        && e.code() != windows::core::HRESULT::from_win32(1400)
+                    {
+                        Err::<(), _>(e).log_err();
                     }
                 }
             }

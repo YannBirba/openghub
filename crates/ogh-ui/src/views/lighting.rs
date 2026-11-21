@@ -13,7 +13,6 @@ use crate::lighting::{self, Hsl, PREFABS, PaletteKind};
 use crate::mock::{Device, DeviceConfig, Effect, ZoneLighting, ZoneSpot};
 use crate::theme::{color, glow, radius, space, text_size};
 use crate::views::device::{official_zone, zone_lights};
-use crate::views::official_art::DEVICE_PX;
 use crate::widgets::{Segment, SliderId, TrackStyle, icon, section, segmented_spring, value_slider};
 use crate::widgets::FocusRing;
 
@@ -50,7 +49,7 @@ impl OpenGHubApp {
         const W: f32 = 220.0;
         let views = self.model_art(device, cx)?.views.clone()?.views;
         let view = views.iter().find(|v| !v.zones.is_empty())?.clone();
-        let image = self.depot_image(&view.path, DEVICE_PX, cx)?;
+        let image = self.depot_image(&view.path, crate::views::official_art::device_px(), cx)?;
         let (ow, oh) = (view.width.max(1.0), view.height.max(1.0));
         let h = W * oh / ow;
         let selected = config.lighting.get(zone_index).map(|z| z.zone);

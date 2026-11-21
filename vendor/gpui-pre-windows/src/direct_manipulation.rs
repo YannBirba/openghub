@@ -121,7 +121,11 @@ impl Drop for DirectManipulationHandler {
         unsafe {
             self.viewport.Stop().log_err();
             self.viewport.Abandon().log_err();
-            self.manager.Deactivate(self.window).log_err();
+            // Open G HUB patch: no deactivation once the window is destroyed
+            // (closed by the user): it only failed with "invalid handle".
+            if windows::Win32::UI::WindowsAndMessaging::IsWindow(Some(self.window)).as_bool() {
+                self.manager.Deactivate(self.window).log_err();
+            }
         }
     }
 }

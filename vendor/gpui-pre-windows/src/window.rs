@@ -613,6 +613,13 @@ impl rwh::HasDisplayHandle for WindowsWindow {
 impl Drop for WindowsWindow {
     fn drop(&mut self) {
         self.0.dialog_owner.close();
+        // Open G HUB patch: a window closed by the user is already destroyed
+        // (WM_CLOSE → DestroyWindow) when it is dropped; skip the calls on its
+        // dead handle (they only logged "invalid window handle" errors).
+        if !unsafe { IsWindow(Some(self.0.hwnd)) }.as_bool() {
+            self.0.state.callbacks.visibility_change.take();
+            return;
+        }
         unsafe { ShowWindowAsync(self.0.hwnd, SW_HIDE).ok().log_err() };
         // `DestroyWindow` below sends `WM_SHOWWINDOW`; without a callback the
         // resulting visibility report has nothing to notify.
@@ -625,8 +632,10 @@ impl Drop for WindowsWindow {
                 this.dialog_owner.when_idle().await;
                 let handle = this.hwnd;
                 unsafe {
-                    RevokeDragDrop(handle).log_err();
-                    DestroyWindow(handle).log_err();
+                    if IsWindow(Some(handle)).as_bool() {
+                        RevokeDragDrop(handle).log_err();
+                        DestroyWindow(handle).log_err();
+                    }
                 }
             })
             .detach();
@@ -698,7 +707,9 @@ impl PlatformWindow for WindowsWindow {
             GetCursorPos(&mut point)
                 .context("unable to get cursor position")
                 .log_err();
-            ScreenToClient(self.0.hwnd, &mut point).ok().log_err();
+            if IsWindow(Some(self.0.hwnd)).as_bool() {
+                ScreenToClient(self.0.hwnd, &mut point).ok().log_err();
+            }
             point
         };
         logical_point(point.x as f32, point.y as f32, scale_factor)

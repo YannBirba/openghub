@@ -313,7 +313,12 @@ impl WindowsPlatform {
             .read()
             .iter()
             .for_each(|handle| unsafe {
-                PostMessageW(Some(handle.as_raw()), message, wparam, lparam).log_err();
+                // Open G HUB patch: a window the user just closed stays listed
+                // until WM_GPUI_CLOSE_ONE_WINDOW is handled; skip its dead
+                // handle instead of logging "invalid window handle".
+                if IsWindow(Some(handle.as_raw())).as_bool() {
+                    PostMessageW(Some(handle.as_raw()), message, wparam, lparam).log_err();
+                }
             });
     }
 
@@ -493,9 +498,12 @@ impl WindowsPlatform {
                                     hwnd.frame_signal.take();
                                 }
                             }
-                            RedrawWindow(Some(hwnd.as_raw()), None, None, RDW_INVALIDATE)
-                                .ok()
-                                .log_err();
+                            // Open G HUB patch: skip a window closed since.
+                            if IsWindow(Some(hwnd.as_raw())).as_bool() {
+                                RedrawWindow(Some(hwnd.as_raw()), None, None, RDW_INVALIDATE)
+                                    .ok()
+                                    .log_err();
+                            }
                         }
                     }
                 }

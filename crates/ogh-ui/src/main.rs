@@ -77,7 +77,11 @@ fn init_logging() {
     let _ = match file {
         Ok(f) => tracing_subscriber::fmt()
             .with_env_filter(filter)
-            .with_target(false)
+            .with_target(true)
+            // GPUI reports Win32 failures through `log` with no module; the
+            // source line tells which call failed.
+            .with_file(true)
+            .with_line_number(true)
             .with_ansi(false)
             .with_writer(std::sync::Mutex::new(f))
             .try_init(),

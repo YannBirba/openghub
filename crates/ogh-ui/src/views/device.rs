@@ -11,7 +11,6 @@ use gpui_kit::*;
 
 use crate::app::{OpenGHubApp, Tool};
 use crate::views::assignments::DraggedCard;
-use crate::views::official_art::DEVICE_PX;
 use crate::i18n::{t, t_args};
 use crate::mock::{Device, DeviceConfig, Effect, Hotspot, Side, ZoneLighting, ZoneSpot, ZoneType};
 use crate::theme::{color, glow, layout, motion, radius, space, text_size};
@@ -333,7 +332,7 @@ impl OpenGHubApp {
             }))
     }
 
-    fn official_stage(&mut self, device: &Device, cx: &mut Context<Self>) -> OfficialStage {
+    fn official_stage(&mut self, device: &Device, window: &Window, cx: &mut Context<Self>) -> OfficialStage {
         let views = self
             .model_art(device, cx)
             .and_then(|a| a.views.clone())
@@ -350,9 +349,24 @@ impl OpenGHubApp {
         // instant. Until the chosen one is decoded, a view already on screen
         // stays: the stage (and the view selector with its spring) never
         // falls back to the drawing for a frame.
+        // Longest side on screen, at most the stage: its height for a tall
+        // view (mouse), its width for a wide one (keyboard).
+        let viewport = window.viewport_size();
+        let tall = views.first().is_none_or(|v| v.height >= v.width);
+        let shown = if tall {
+            f32::from(viewport.height) - f32::from(layout::TOP_BAR_HEIGHT) - 120.0
+        } else {
+            f32::from(viewport.width) - f32::from(layout::TOOL_RAIL_WIDTH)
+        };
+        let px = crate::views::official_art::device_px_for(shown, window.scale_factor());
         let images: Vec<_> = views
             .iter()
-            .map(|v| self.depot_image(&v.path, DEVICE_PX, cx))
+            .map(|v| {
+                self.depot_image(&v.path, px, cx)
+                    // A larger size is decoding (window enlarged): the
+                    // smaller one stays on screen meanwhile.
+                    .or_else(|| crate::views::official_art::smaller_cached(&v.path, px))
+            })
             .collect();
         let Some((view, image)) = std::iter::once(index)
             .chain(0..views.len())
@@ -406,7 +420,7 @@ impl OpenGHubApp {
         let viewport = window.viewport_size();
         let stage_w = f32::from(viewport.width) - f32::from(layout::TOOL_RAIL_WIDTH) - inset_right;
         let stage_h = f32::from(viewport.height) - f32::from(layout::TOP_BAR_HEIGHT) - 120.0;
-        let OfficialStage { device: owned, image, aspect, views } = self.official_stage(device, cx);
+        let OfficialStage { device: owned, image, aspect, views } = self.official_stage(device, window, cx);
         let device = &owned;
         let show_labels = !device.hotspots.is_empty()
             && matches!(tool, None | Some(Tool::Assignments));
@@ -762,12 +776,18 @@ impl OpenGHubApp {
             )
             .child(
                 div()
-                    .id("tool-panel-body")
+                    .id(ElementId::Name(format!("tool-panel-body-{tool:?}").into()))
                     .flex_1()
                     .overflow_y_scroll()
                     .px(space::XL)
                     .py(space::LG)
-                    .child(body),
+                    .child(div().child(body).with_animation(
+                        // Switching tools: the new content fades and slides
+                        // in instead of replacing the old one in one frame.
+                        ElementId::Name(format!("tool-panel-enter-{tool:?}").into()),
+                        Animation::new(motion::OVERLAY).with_easing(ease_out_quint()),
+                        |el, d| el.opacity(d).mt(px((1.0 - d) * 10.0)),
+                    )),
             )
     }
 }

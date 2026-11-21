@@ -16,7 +16,52 @@ use crate::mock::{Application, Device, ZoneSpot};
 /// Longest side of decoded images, per use.
 pub const THUMB_PX: u32 = 360;
 pub const POSTER_PX: u32 = 320;
-pub const DEVICE_PX: u32 = 1400;
+/// Device views: decoded at the size the stage shows them (window height ×
+/// display scale), in steps so a resize rarely decodes again; the step only
+/// grows. 1400 px for every window was ~4.7 MB per G502 view, kept in RAM
+/// and in the GPU atlas.
+const DEVICE_STEPS: [u32; 4] = [800, 1100, 1400, 2000];
+static DEVICE_PX_NOW: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(DEVICE_STEPS[0]);
+
+/// Size for a device view whose longest side is shown at `logical_px`.
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn device_size_follows_the_screen_and_only_grows() {
+        use super::device_px_for;
+        assert_eq!(device_px_for(644.0, 1.0), 800);
+        assert_eq!(device_px_for(644.0, 1.5), 1100);
+        // A smaller window afterwards keeps the decoded size.
+        assert_eq!(device_px_for(400.0, 1.0), 1100);
+        assert_eq!(device_px_for(5000.0, 2.0), 2000);
+    }
+}
+
+pub fn device_px_for(logical_px: f32, scale: f32) -> u32 {
+    let need = (logical_px.max(1.0) * scale.max(1.0)).ceil() as u32;
+    let step = DEVICE_STEPS
+        .into_iter()
+        .find(|s| *s >= need)
+        .unwrap_or(DEVICE_STEPS[DEVICE_STEPS.len() - 1]);
+    DEVICE_PX_NOW
+        .fetch_max(step, std::sync::atomic::Ordering::Relaxed)
+        .max(step)
+}
+
+/// The largest already decoded copy of `path` below `px`, if any.
+pub fn smaller_cached(path: &std::path::Path, px: u32) -> Option<Arc<RenderImage>> {
+    DEVICE_STEPS
+        .into_iter()
+        .rev()
+        .filter(|s| *s < px)
+        .find_map(|s| depot::cached(path, s).flatten())
+}
+
+/// The size device views are currently decoded at (small previews reuse
+/// the stage's decoded image instead of keeping another copy).
+pub fn device_px() -> u32 {
+    DEVICE_PX_NOW.load(std::sync::atomic::Ordering::Relaxed)
+}
 
 /// Resolved art of a device model.
 pub struct ModelArt {

@@ -10,7 +10,6 @@ use crate::mock::{Device, DeviceConfig, default_config};
 use crate::widgets::pill;
 use crate::theme::{color, radius, space, text_size};
 use crate::views::lighting::value_row;
-use crate::views::official_art::DEVICE_PX;
 use crate::widgets::{
     Segment, SliderId, TrackStyle, ghost_button, icon, section, segmented, toggle_row, value_slider,
 };
@@ -186,7 +185,7 @@ impl OpenGHubApp {
             .and_then(|d| self.model_art(&d, cx))
             .and_then(|a| a.views.clone())
             .and_then(|v| v.views.first().map(|view| view.path.clone()))
-            .and_then(|path| self.depot_image(&path, DEVICE_PX, cx));
+            .and_then(|path| self.depot_image(&path, crate::views::official_art::device_px(), cx));
         div()
             .flex()
             .flex_col()
