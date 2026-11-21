@@ -127,6 +127,8 @@ pub struct DeviceUi {
     pub selected_slot: Option<&'static str>,
     pub zone: usize,
     pub dpi_selected: usize,
+    /// Level just added (index, animation key): it fades and slides in.
+    pub dpi_added: Option<(usize, u64)>,
     pub assign_tab: CardCategory,
     pub light_tab: LightTab,
     /// Assignment layer being edited (M-state, G-Shift).
@@ -505,6 +507,7 @@ impl OpenGHubApp {
                         selected_slot: slot,
                         zone: 0,
                         dpi_selected: 0,
+                        dpi_added: None,
                         assign_tab,
                         light_tab,
                         layer: crate::mock::Layer {
@@ -556,6 +559,7 @@ impl OpenGHubApp {
                 selected_slot: None,
                 zone: 0,
                 dpi_selected: 0,
+                dpi_added: None,
                 assign_tab: CardCategory::System,
                 light_tab: LightTab::Presets,
                 layer: crate::mock::Layer::BASE,

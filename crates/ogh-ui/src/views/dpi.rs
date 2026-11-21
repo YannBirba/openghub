@@ -147,6 +147,7 @@ impl OpenGHubApp {
         // ── level list ──
         let levels = mouse.dpi_levels.clone();
         let can_remove = levels.len() > 1;
+        let added = self.device_ui(&device_id).and_then(|u| u.dpi_added);
         let list = div().flex().flex_col().gap(space::XS).children(levels.iter().enumerate().map(|(i, v)| {
             let is_sel = i == selected;
             let is_default = i == mouse.default_index;
@@ -157,7 +158,7 @@ impl OpenGHubApp {
             let id_del = device_id.clone();
             let caps_m = caps.clone();
             let caps_p = caps.clone();
-            div()
+            let row = div()
                 .id(ElementId::NamedInteger("dpi-row".into(), i as u64))
                 .flex()
                 .items_center()
@@ -257,7 +258,18 @@ impl OpenGHubApp {
                         }
                         cx.notify();
                     })))
-                })
+                });
+            match added.filter(|(n, _)| *n == i) {
+                // The level just added fades and slides in.
+                Some((_, key)) => row
+                    .with_animation(
+                        ElementId::NamedInteger("dpi-added".into(), key),
+                        Animation::new(motion::PAGE_ENTER).with_easing(ease_out_quint()),
+                        |el, d| el.opacity(d).mt(px((1.0 - d) * -8.0)),
+                    )
+                    .into_any_element(),
+                None => row.into_any_element(),
+            }
         }));
         let id_add = device_id.clone();
         let caps_add = caps.clone();
@@ -271,6 +283,8 @@ impl OpenGHubApp {
                 }
                 if let (Some(n), Some(ui)) = (new_index, this.device_ui_mut(&id_add)) {
                     ui.dpi_selected = n;
+                    let key = ui.dpi_added.map_or(1, |(_, k)| k + 1);
+                    ui.dpi_added = Some((n, key));
                 }
                 cx.notify();
             }))
