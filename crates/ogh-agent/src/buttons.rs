@@ -605,6 +605,40 @@ impl Inner {
         }
     }
 
+    /// Gives the idle agent's memory back to the system, then resolves every
+    /// button of every device once (nothing is executed): the pages of the
+    /// press path (settings database, cards, slot tables) are resident again,
+    /// so the first press after a long idle is not slowed by page faults
+    /// (9 ms of handling measured on a first press after 3 h idle).
+    pub(crate) fn trim_and_warm(&self) {
+        crate::agent::trim_memory();
+        let started = std::time::Instant::now();
+        let ids: Vec<(String, u8)> = lock(&self.buttons.devices)
+            .iter()
+            .map(|(id, st)| (id.clone(), st.count))
+            .collect();
+        let mut resolved = 0;
+        for (id, count) in ids {
+            let Ok(dev) = self.devices.get(&id) else { continue };
+            for index in 0..count {
+                std::hint::black_box(self.resolve(&dev, index));
+                resolved += 1;
+            }
+        }
+        // The event pipeline too (channel, task wake-up, device lookup): an
+        // event of an impossible generation is dropped on arrival, so it can
+        // never act as a press or a release.
+        for id in lock(&self.buttons.devices).keys() {
+            let _ = self.buttons.events.send(SpyEvent {
+                received: std::time::Instant::now(),
+                device: id.clone(),
+                generation: u64::MAX,
+                mask: ButtonMask::default(),
+            });
+        }
+        tracing::debug!(resolved, us = started.elapsed().as_micros() as u64, "press path warmed");
+    }
+
     /// Resolves the card of a physical button under the current layer.
     fn resolve(&self, dev: &Connected, index: u8) -> (String, Option<Card>, bool, bool) {
         let (m, gshift, native) = {

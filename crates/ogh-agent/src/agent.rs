@@ -189,9 +189,10 @@ impl Agent {
                 // Start-up work (scan, DirectShow, onboard read) is over a few
                 // seconds later: give its pages back so the idle agent stays
                 // small; they come back on demand.
-                tokio::spawn(async {
+                let idle = scan.clone();
+                tokio::spawn(async move {
                     tokio::time::sleep(Duration::from_secs(5)).await;
-                    trim_memory();
+                    idle.trim_and_warm();
                 });
                 hotplug_task(scan).await;
             });
@@ -856,8 +857,15 @@ impl AgentHandle {
         self.inner.auto_switch_paused()
     }
 
-    /// Asks the host process to stop the agent (tray "Quit"): wakes
-    /// [`AgentHandle::quit_requested`].
+    /// Gives memory back and re-warms the button press path (run by the
+    /// agent itself when idle; public for tests).
+    #[doc(hidden)]
+    pub fn trim_and_warm(&self) {
+        self.inner.trim_and_warm();
+    }
+
+    /// Asks the host process to stop the agent (tray "Quit"): tells the UI
+    /// to close, then wakes [`AgentHandle::quit_requested`].
     pub fn request_quit(&self) {
         let inner = self.inner.clone();
         self.rt.spawn(async move { inner.quit_everything().await });

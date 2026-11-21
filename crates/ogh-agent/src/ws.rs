@@ -43,11 +43,11 @@ pub(crate) async fn serve(
                     }
                     let (inner, stop) = (inner.clone(), stop.clone());
                     tokio::spawn(async move {
-                        connection(stream, inner, stop).await;
+                        connection(stream, inner.clone(), stop).await;
                         // The UI closed (it is closed most of the time): the
                         // memory its session used goes back to the system.
                         tokio::time::sleep(std::time::Duration::from_secs(5)).await;
-                        crate::agent::trim_memory();
+                        inner.trim_and_warm();
                     });
                 }
                 Err(e) => tracing::warn!("accept failed: {e}"),

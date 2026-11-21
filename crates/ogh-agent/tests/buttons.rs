@@ -104,6 +104,27 @@ async fn keystroke_assignment_is_typed() {
     a.shutdown().await;
 }
 
+/// The idle warm-up resolves every button and pushes a dead event through
+/// the pipeline: nothing is ever typed or reported as a press.
+#[tokio::test]
+async fn warm_up_never_acts() {
+    let (a, rec) = agent().await;
+    assign(&a, "g502hero_g4_m1", KEY_A).await;
+    for _ in 0..3 {
+        a.trim_and_warm();
+    }
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    assert!(rec.events().is_empty(), "typed: {:?}", rec.events());
+    assert!(a.button_events().events.is_empty());
+    // The real path still works right after.
+    let sim = a.sim_handle(DEV).unwrap();
+    sim.press_button(3);
+    until("key down", || rec.events() == [InputEvent::key(0x04, true)]).await;
+    sim.release_button(3);
+    until("key up", || rec.events().len() == 2).await;
+    a.shutdown().await;
+}
+
 /// Press → injected key latency stays low (20 presses on the simulator):
 /// guards the host-mode path (spy event, resolution, input thread).
 #[tokio::test]
