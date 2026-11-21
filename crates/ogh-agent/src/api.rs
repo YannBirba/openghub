@@ -112,6 +112,7 @@ enum Route {
     OnboardMode,
     OnboardSave,
     OnboardSlots,
+    OnboardSlotsCached,
     MacrosValidate,
     LightingState,
     Palette(&'static str),
@@ -219,6 +220,12 @@ const ROUTES: &[(&str, Spec)] = &[
     (
         "/onboard_profiles/%(id)s/slots",
         spec(Route::OnboardSlots, "G"),
+    ),
+    // Open G HUB extension: the cached slot list, or `{pending: true}` while
+    // it is read in the background (never waits for the ~1.7 s HID read).
+    (
+        "/onboard_profiles/%(id)s/slots_cached",
+        spec(Route::OnboardSlotsCached, "G"),
     ),
     ("/macros/validate", spec(Route::MacrosValidate, "G")),
     ("/lighting/%(id)s/state", spec(Route::LightingState, "GS")),
@@ -596,6 +603,7 @@ impl Inner {
             Route::OnboardMode => self.onboard_mode(req, p).await,
             Route::OnboardSave => self.onboard_save(req, p).await,
             Route::OnboardSlots => self.onboard_slots(p).await,
+            Route::OnboardSlotsCached => self.onboard_slots_cached(p),
             Route::MacrosValidate => self.macros_validate(req),
             Route::LightingState => self.lighting_state(req, p).await,
             Route::Palette(name) => self.palette(req, name),
@@ -1308,6 +1316,19 @@ impl Inner {
         require_feature(&dev, ids::ONBOARD_PROFILES)?;
         let view = self.onboard_view(&dev).await?;
         pack(urls::onboard_slots(), &view)
+    }
+
+    fn onboard_slots_cached(&self, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        let dev = self.devices.get(device_id(p)?)?;
+        require_feature(&dev, ids::ONBOARD_PROFILES)?;
+        let cached = crate::db::lock(&self.onboard_cache).get(&dev.info.id).cloned();
+        match cached {
+            Some(view) => pack(urls::onboard_slots(), &view),
+            None => {
+                self.read_onboard_in_background(dev);
+                pack(urls::onboard_slots(), &serde_json::json!({ "pending": true }))
+            }
+        }
     }
 
     /// The onboard slot list of `dev`, from the cache or read from the

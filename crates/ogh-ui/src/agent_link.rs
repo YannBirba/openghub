@@ -491,7 +491,15 @@ mod tests {
         let agent = Agent::start_in_background(AgentConfig::simulated().with_port(0)).expect("agent");
         let port = agent.ws_addr().expect("ws listening").port();
         let client = AgentClient::ws(WsClient::connect(port).expect("connect"), LinkKind::Attached);
-        let snap = crate::agent_sync::fetch(&client).expect("snapshot");
+        // The first snapshot never waits for the slot read: it reports it
+        // pending, and a later one has the list.
+        let mut snap = crate::agent_sync::fetch(&client).expect("snapshot");
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while snap.onboard_pending {
+            assert!(std::time::Instant::now() < deadline, "slot list never arrived");
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            snap = crate::agent_sync::fetch(&client).expect("snapshot");
+        }
         let (storage, slots) = snap.onboard_slots.get("dev00000000").expect("overview read");
         assert!((1..=100).contains(storage), "memory {storage}%");
         assert_eq!(slots.len(), 5, "G502 HERO has 5 slots");

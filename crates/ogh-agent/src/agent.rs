@@ -51,6 +51,8 @@ pub(crate) struct Inner {
     me: std::sync::OnceLock<std::sync::Weak<Inner>>,
     /// Onboard slot list per device (read once: ~1.5 s of HID reads).
     pub onboard_cache: Mutex<std::collections::HashMap<String, crate::api::OnboardSlotsView>>,
+    /// Devices whose slot list is being read in the background.
+    pub onboard_reading: Mutex<std::collections::HashSet<String>>,
 }
 
 /// A connected webcam.
@@ -146,6 +148,7 @@ impl Agent {
             foreground_monitor: Mutex::new(None),
             cameras: Mutex::new(Vec::new()),
             onboard_cache: Mutex::new(std::collections::HashMap::new()),
+            onboard_reading: Mutex::new(std::collections::HashSet::new()),
             me: std::sync::OnceLock::new(),
             scan_done: std::sync::atomic::AtomicBool::new(false),
         });
@@ -453,11 +456,28 @@ impl Inner {
         tokio::spawn(async move {
             // Once the device is idle: the read holds its HID channel ~1.5 s.
             tokio::time::sleep(Duration::from_secs(2)).await;
+            inner.read_onboard_in_background(dev);
+        });
+    }
+
+    /// Reads (and caches) the slot list of `dev` in the background, unless
+    /// it is cached or a read is already running.
+    pub(crate) fn read_onboard_in_background(&self, dev: crate::devices::Connected) {
+        let id = dev.info.id.clone();
+        if lock(&self.onboard_cache).contains_key(&id) || !lock(&self.onboard_reading).insert(id.clone()) {
+            return;
+        }
+        let Some(inner) = self.self_arc() else {
+            lock(&self.onboard_reading).remove(&id);
+            return;
+        };
+        tokio::spawn(async move {
             let started = std::time::Instant::now();
             match inner.onboard_view(&dev).await {
-                Ok(_) => tracing::info!(id = %dev.info.id, ms = started.elapsed().as_millis() as u64, "onboard slots cached"),
-                Err(e) => tracing::debug!(id = %dev.info.id, "onboard slots not read: {e}"),
+                Ok(_) => tracing::info!(%id, ms = started.elapsed().as_millis() as u64, "onboard slots cached"),
+                Err(e) => tracing::debug!(%id, "onboard slots not read: {e}"),
             }
+            lock(&inner.onboard_reading).remove(&id);
         });
     }
 

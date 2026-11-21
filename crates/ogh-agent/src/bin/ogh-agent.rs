@@ -121,8 +121,127 @@ fn init_logging(level: LevelFilter) {
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         tracing::error!("panic: {info}");
+        // Release builds abort on panic: the agent is gone, and with it the
+        // button remapping and macros, until something starts it again
+        // (the UI is closed most of the time). Start a new one first.
+        #[cfg(panic = "abort")]
+        restart_after_crash();
         default_hook(info);
+        // Exit now rather than abort: an abort goes through Windows Error
+        // Reporting, which keeps the dead process (and its port and HID
+        // handles) for ~3 s before the restarted agent can take over.
+        #[cfg(panic = "abort")]
+        std::process::exit(101);
     }));
+}
+
+/// Crash times (unix seconds) handed to the restarted agent.
+const CRASH_TIMES: &str = "OGH_CRASH_TIMES";
+/// Set in a restarted agent: the crashed one may still hold the port.
+const RESTARTED: &str = "OGH_RESTARTED";
+/// Test hook: panic after this many seconds (never passed on to a restart).
+const TEST_PANIC: &str = "OGH_TEST_PANIC_AFTER_S";
+
+/// Crashes kept within this window count toward the restart limit.
+const CRASH_WINDOW_S: u64 = 600;
+/// At most this many restarts per window: a crash loop stops instead of
+/// spinning.
+const MAX_RESTARTS: usize = 3;
+
+/// Which earlier crashes still count, given `CRASH_TIMES` and now; `None`
+/// when the limit is reached (no restart).
+fn crashes_to_pass_on(previous: Option<&str>, now: u64) -> Option<Vec<u64>> {
+    let mut recent: Vec<u64> = previous
+        .unwrap_or("")
+        .split(',')
+        .filter_map(|t| t.trim().parse().ok())
+        .filter(|t| now.saturating_sub(*t) < CRASH_WINDOW_S)
+        .collect();
+    if recent.len() >= MAX_RESTARTS {
+        return None;
+    }
+    recent.push(now);
+    Some(recent)
+}
+
+#[cfg_attr(not(panic = "abort"), allow(dead_code))]
+fn restart_after_crash() {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let previous = std::env::var(CRASH_TIMES).ok();
+    let Some(crashes) = crashes_to_pass_on(previous.as_deref(), now) else {
+        tracing::error!("{MAX_RESTARTS} crashes within {CRASH_WINDOW_S} s: not restarting");
+        return;
+    };
+    let Ok(exe) = std::env::current_exe() else { return };
+    let list = crashes.iter().map(u64::to_string).collect::<Vec<_>>().join(",");
+    match std::process::Command::new(exe)
+        .args(std::env::args_os().skip(1))
+        .env(CRASH_TIMES, list)
+        .env(RESTARTED, "1")
+        .env_remove(TEST_PANIC)
+        .spawn()
+    {
+        Ok(child) => tracing::error!(pid = child.id(), "agent restarted after the crash"),
+        Err(e) => tracing::error!("cannot restart the agent: {e}"),
+    }
+}
+
+/// Starts the agent; a restarted one retries while the crashed process
+/// releases the port and the devices (it is exiting).
+async fn start_agent(config: AgentConfig) -> Result<AgentHandle, String> {
+    let restarted = std::env::var_os(RESTARTED).is_some();
+    if let (true, Some(addr)) = (restarted, config.listen) {
+        // The crashed process frees the port once Windows has finished it
+        // (~3 s measured): wait for that instead of half-starting repeatedly.
+        let started = std::time::Instant::now();
+        while std::net::TcpListener::bind(addr).is_err() && started.elapsed() < Duration::from_secs(10) {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        tracing::info!(ms = started.elapsed().as_millis() as u64, "port free after the crash");
+    }
+    let attempts = if restarted { 10 } else { 1 };
+    let mut last = String::new();
+    for attempt in 0..attempts {
+        if attempt > 0 {
+            tokio::time::sleep(Duration::from_millis(250)).await;
+        }
+        match Agent::start(config.clone()).await {
+            Ok(a) => return Ok(a),
+            Err(e) => last = e.to_string(),
+        }
+    }
+    Err(last)
+}
+
+/// `OGH_TEST_PANIC_AFTER_S=N`: a thread panics after N seconds (checks the
+/// crash restart on a real install).
+fn arm_test_panic() {
+    let Some(secs) = std::env::var(TEST_PANIC).ok().and_then(|v| v.parse::<u64>().ok()) else {
+        return;
+    };
+    tracing::warn!(secs, "test panic armed");
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(secs));
+        panic!("test panic ({TEST_PANIC})");
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn crash_restarts_are_limited_per_window() {
+        assert_eq!(crashes_to_pass_on(None, 1000), Some(vec![1000]));
+        assert_eq!(crashes_to_pass_on(Some("900,950"), 1000), Some(vec![900, 950, 1000]));
+        // Three recent crashes: no fourth restart.
+        assert_eq!(crashes_to_pass_on(Some("900,950,990"), 1000), None);
+        // Old crashes no longer count.
+        assert_eq!(crashes_to_pass_on(Some("1,2,3"), 1000), Some(vec![1000]));
+        assert_eq!(crashes_to_pass_on(Some("garbage"), 1000), Some(vec![1000]));
+    }
 }
 
 fn main() -> ExitCode {
@@ -149,8 +268,9 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    arm_test_panic();
     rt.block_on(async {
-        let agent = match Agent::start(opts.config).await {
+        let agent = match start_agent(opts.config).await {
             Ok(a) => a,
             Err(e) => {
                 eprintln!("cannot start the agent: {e}");

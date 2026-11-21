@@ -55,6 +55,8 @@ pub struct Snapshot {
     pub language: String,
     /// The agent finished its first device scan (the device list is final).
     pub scan_done: bool,
+    /// A device's onboard slot list was still being read: refresh again.
+    pub onboard_pending: bool,
     /// Persistent features: slots configured once for every profile.
     pub persistent_features: ogh_model::PersistentFeatures,
     /// The agent's configuration (start with the session, notifications).
@@ -181,10 +183,18 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
     struct SlotsView {
         storage_used_percent: u8,
         slots: Vec<SlotItem>,
+        /// The agent is still reading them (no wait here: ~1.7 s of HID).
+        pending: bool,
     }
     let mut onboard_slots = HashMap::new();
+    let mut onboard_pending = false;
     for d in &devices.device_infos {
-        if let Some(view) = payload::<SlotsView>(&client.get(&format!("/onboard_profiles/{}/slots", d.id))) {
+        let view = payload::<SlotsView>(&client.get(&format!("/onboard_profiles/{}/slots_cached", d.id)));
+        if view.as_ref().is_some_and(|v| v.pending) {
+            onboard_pending = true;
+            continue;
+        }
+        if let Some(view) = view {
             let slots = view
                 .slots
                 .into_iter()
@@ -210,6 +220,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
     let language = configuration.as_ref().map(|c| c.language.clone()).unwrap_or_default();
     Ok(Snapshot {
         scan_done,
+        onboard_pending,
         language,
         configuration,
         persistent_features,
@@ -502,6 +513,11 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         if let Some((storage, slots)) = snap.onboard_slots.get(&d.id) {
             d.onboard_storage = *storage;
             d.onboard_slots = slots.clone();
+        } else if let Some(known) = app.store.device(&d.id) {
+            // Being re-read by the agent (after a write): the last known
+            // list stays on screen until the new one arrives.
+            d.onboard_storage = known.onboard_storage;
+            d.onboard_slots = known.onboard_slots.clone();
         }
     }
     if app.agent.as_ref().is_some_and(|a| a.kind == LinkKind::Demo) {
@@ -744,6 +760,9 @@ impl OpenGHubApp {
                     this.rescan_soon(cx);
                 } else {
                     this.startup.settle();
+                    if matches!(&snap, Ok(s) if s.onboard_pending) {
+                        this.refresh_later(Duration::from_secs(1), cx);
+                    }
                 }
                 match snap {
                     Ok(snap) => {
@@ -760,8 +779,13 @@ impl OpenGHubApp {
 
     /// Refreshes again shortly (agent still scanning its devices).
     fn rescan_soon(&mut self, cx: &mut Context<Self>) {
+        self.refresh_later(Duration::from_millis(100), cx);
+    }
+
+    /// Refreshes from the agent after `delay`.
+    fn refresh_later(&mut self, delay: Duration, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(Duration::from_millis(100)).await;
+            cx.background_executor().timer(delay).await;
             let _ = this.update(cx, |this, cx| this.refresh_from_agent(cx));
         })
         .detach();
