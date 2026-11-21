@@ -129,6 +129,8 @@ pub struct DeviceUi {
     pub dpi_selected: usize,
     /// Level just added (index, animation key): it fades and slides in.
     pub dpi_added: Option<(usize, u64)>,
+    /// Level being removed: it collapses and fades out, then goes.
+    pub dpi_removing: Option<usize>,
     pub assign_tab: CardCategory,
     pub light_tab: LightTab,
     /// Assignment layer being edited (M-state, G-Shift).
@@ -508,6 +510,7 @@ impl OpenGHubApp {
                         zone: 0,
                         dpi_selected: 0,
                         dpi_added: None,
+                        dpi_removing: None,
                         assign_tab,
                         light_tab,
                         layer: crate::mock::Layer {
@@ -560,6 +563,7 @@ impl OpenGHubApp {
                 zone: 0,
                 dpi_selected: 0,
                 dpi_added: None,
+                dpi_removing: None,
                 assign_tab: CardCategory::System,
                 light_tab: LightTab::Presets,
                 layer: crate::mock::Layer::BASE,

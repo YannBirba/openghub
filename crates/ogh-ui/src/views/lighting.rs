@@ -139,10 +139,12 @@ impl OpenGHubApp {
             .child(self.sync_card(device, cx))
             .child(segmented_spring("light-tabs", tabs, window, cx));
 
+        // The tab's content fades and slides in when the tab changes.
+        let mut content = div().flex().flex_col().gap(space::XL);
         match tab {
             LightTab::Presets => {
                 if let Some(zone) = config.lighting.first().cloned() {
-                    body = body.child(self.effect_controls(&device_id, zone, window, cx));
+                    content = content.child(self.effect_controls(&device_id, zone, window, cx));
                 }
             }
             LightTab::Freestyle => {
@@ -165,14 +167,19 @@ impl OpenGHubApp {
                             }
                         })
                         .collect();
-                    body = body.child(section(t("OGH_LIGHTING_ZONE")).child(segmented_spring("zones", zone_segments, window, cx)));
+                    content = content.child(section(t("OGH_LIGHTING_ZONE")).child(segmented_spring("zones", zone_segments, window, cx)));
                 }
                 if let Some(zone) = config.lighting.get(zone_index).cloned() {
-                    body = body.child(self.effect_controls(&device_id, zone, window, cx));
+                    content = content.child(self.effect_controls(&device_id, zone, window, cx));
                 }
             }
-            LightTab::Animations => body = body.child(self.animation_list(&device_id, config.animation, cx)),
+            LightTab::Animations => content = content.child(self.animation_list(&device_id, config.animation, cx)),
         }
+        body = body.child(content.with_animation(
+            ElementId::Name(format!("light-tab-{tab:?}").into()),
+            Animation::new(crate::theme::motion::OVERLAY).with_easing(ease_out_quint()),
+            |el, d| el.opacity(d).mt(px((1.0 - d) * 8.0)),
+        ));
         body.into_any_element()
     }
 

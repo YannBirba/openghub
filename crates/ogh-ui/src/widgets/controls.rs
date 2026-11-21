@@ -163,7 +163,10 @@ pub fn segmented_spring(id: impl Into<SharedString>, segments: Vec<Segment>, win
                         .focus_ring()
                         .text_size(text_size::SMALL)
                         .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(if selected { color::accent() } else { color::text_secondary() })
+                        // The label lights up as the pill reaches it.
+                        .text_color(color::text_secondary().blend(
+                            color::accent().opacity((1.0 - (pos - i as f32).abs()).clamp(0.0, 1.0)),
+                        ))
                         .when(!selected, |d| d.hover(|s| s.text_color(color::text())))
                         .on_click(move |ev, window, cx| on_click(ev, window, cx))
                         .child(seg.label)

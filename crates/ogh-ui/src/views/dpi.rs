@@ -16,6 +16,11 @@ use crate::widgets::{
 };
 use crate::widgets::FocusRing;
 
+/// Exit of a removed DPI level.
+const DPI_REMOVE: std::time::Duration = std::time::Duration::from_millis(160);
+/// Height of a DPI level row (its collapse starts from it).
+const DPI_ROW_H: f32 = 38.0;
+
 impl OpenGHubApp {
     pub fn render_dpi_panel(
         &mut self,
@@ -148,6 +153,7 @@ impl OpenGHubApp {
         let levels = mouse.dpi_levels.clone();
         let can_remove = levels.len() > 1;
         let added = self.device_ui(&device_id).and_then(|u| u.dpi_added);
+        let removing = self.device_ui(&device_id).and_then(|u| u.dpi_removing);
         let list = div().flex().flex_col().gap(space::XS).children(levels.iter().enumerate().map(|(i, v)| {
             let is_sel = i == selected;
             let is_default = i == mouse.default_index;
@@ -245,20 +251,60 @@ impl OpenGHubApp {
                 .when(can_remove, |d| {
                     d.child(stepper_button(("dpi-del", i), IconName::X, cx.listener(move |this, _, _, cx| {
                         cx.stop_propagation();
-                        if let Some(m) = this.store.config_mut(&id_del).and_then(|c| c.mouse.as_mut()) {
-                            if m.dpi_levels.len() > 1 && i < m.dpi_levels.len() {
-                                m.dpi_levels.remove(i);
-                                if m.default_index >= m.dpi_levels.len() || m.default_index > i {
-                                    m.default_index = m.default_index.saturating_sub(1).min(m.dpi_levels.len() - 1);
-                                }
-                            }
+                        // The row collapses and fades first; the level goes
+                        // (and is written) once it is out of sight.
+                        let busy = this.device_ui(&id_del).is_some_and(|u| u.dpi_removing.is_some());
+                        if busy {
+                            return;
                         }
                         if let Some(ui) = this.device_ui_mut(&id_del) {
-                            ui.dpi_selected = ui.dpi_selected.saturating_sub(1);
+                            ui.dpi_removing = Some(i);
                         }
                         cx.notify();
+                        let id_del = id_del.clone();
+                        cx.spawn(async move |this, cx| {
+                            cx.background_executor().timer(DPI_REMOVE).await;
+                            let _ = this.update(cx, |this, cx| {
+                                if let Some(ui) = this.device_ui_mut(&id_del) {
+                                    ui.dpi_removing = None;
+                                }
+                                if let Some(m) = this.store.config_mut(&id_del).and_then(|c| c.mouse.as_mut()) {
+                                    if m.dpi_levels.len() > 1 && i < m.dpi_levels.len() {
+                                        m.dpi_levels.remove(i);
+                                        if m.default_index >= m.dpi_levels.len() || m.default_index > i {
+                                            m.default_index = m.default_index.saturating_sub(1).min(m.dpi_levels.len() - 1);
+                                        }
+                                    }
+                                }
+                                if let Some(ui) = this.device_ui_mut(&id_del) {
+                                    ui.dpi_selected = ui.dpi_selected.saturating_sub(1);
+                                }
+                                cx.notify();
+                            });
+                        })
+                        .detach();
                     })))
                 });
+            if removing == Some(i) {
+                // Leaving: height and opacity go to zero together, so the
+                // rows below glide up instead of jumping.
+                return div()
+                    .overflow_hidden()
+                    .child(row)
+                    .with_animation(
+                        ElementId::NamedInteger("dpi-removing".into(), i as u64),
+                        Animation::new(DPI_REMOVE).with_easing(ease_out_quint()),
+                        // min_h(0): a flex item never shrinks below its content
+                        // otherwise; the negative margin takes the list gap too.
+                        |el, d| {
+                            el.h(px(DPI_ROW_H * (1.0 - d)))
+                                .min_h(px(0.))
+                                .mb(-space::XS * d)
+                                .opacity(1.0 - d)
+                        },
+                    )
+                    .into_any_element();
+            }
             match added.filter(|(n, _)| *n == i) {
                 // The level just added fades and slides in.
                 Some((_, key)) => row
