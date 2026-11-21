@@ -80,7 +80,7 @@ impl AgentClient {
         }
         match spawn_agent(port) {
             Ok(()) => {
-                let deadline = Instant::now() + Duration::from_millis(2500);
+                let deadline = Instant::now() + AGENT_START_WAIT;
                 while Instant::now() < deadline {
                     std::thread::sleep(Duration::from_millis(120));
                     if let Ok(ws) = WsClient::connect(port) {
@@ -116,7 +116,7 @@ impl AgentClient {
             return Ok(Self::ws(ws, LinkKind::Attached));
         }
         spawn_agent(port)?;
-        let deadline = Instant::now() + Duration::from_millis(2500);
+        let deadline = Instant::now() + AGENT_START_WAIT;
         while Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(120));
             if let Ok(ws) = WsClient::connect(port) {
@@ -213,6 +213,11 @@ impl AgentClient {
 
 /// Starts the `ogh-agent` executable detached from this process, so it
 /// outlives the window.
+
+/// How long a freshly started agent may take to open its API: it scans
+/// HID devices and webcams first (~3 s measured on Windows). The splash
+/// stays up meanwhile, instead of a "connection lost" state.
+const AGENT_START_WAIT: Duration = Duration::from_secs(8);
 fn spawn_agent(port: u16) -> Result<(), String> {
     let exe = format!("ogh-agent{}", std::env::consts::EXE_SUFFIX);
     let beside = std::env::current_exe()
