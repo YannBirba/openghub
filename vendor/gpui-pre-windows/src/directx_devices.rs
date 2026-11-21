@@ -147,10 +147,15 @@ fn get_device(
     debug_layer_available: bool,
 ) -> Result<ID3D11Device> {
     let mut device: Option<ID3D11Device> = None;
+    // Open G HUB patch: no driver-internal threading. The NVIDIA driver
+    // otherwise starts ~43 worker threads for a UI that draws a few quads;
+    // this only stops those helpers (the device stays usable from any thread).
+    let base_flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT
+        | windows::Win32::Graphics::Direct3D11::D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS;
     let device_flags = if debug_layer_available {
-        D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_DEBUG
+        base_flags | D3D11_CREATE_DEVICE_DEBUG
     } else {
-        D3D11_CREATE_DEVICE_BGRA_SUPPORT
+        base_flags
     };
     unsafe {
         D3D11CreateDevice(
