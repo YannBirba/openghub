@@ -329,15 +329,35 @@ impl OpenGHubApp {
         };
 
         // ── tabs (compact: five labels must fit the panel) ──
+        // The underline slides between tabs on a spring; each label takes the
+        // accent as the underline reaches it.
+        let n = CardCategory::ALL.len() as f32;
+        let tab_pos = gpui_kit::base::spring(
+            ElementId::Name(format!("assign-tab-underline-{device_id}").into()),
+            CardCategory::ALL.iter().position(|c| *c == tab).unwrap_or(0) as f32,
+            motion::spring_control(),
+            window,
+            cx,
+        );
+        let underline = div()
+            .absolute()
+            .bottom(px(-1.))
+            .h(px(2.))
+            .left(relative(tab_pos.clamp(0.0, n - 1.0) / n))
+            .w(relative(1.0 / n))
+            .bg(color::accent());
         let tabs = div()
+            .relative()
             .flex()
             .w_full()
             .border_b_1()
             .border_color(color::border())
-            .children(CardCategory::ALL.iter().map(|c| {
+            .child(underline)
+            .children(CardCategory::ALL.iter().enumerate().map(|(i, c)| {
                 let c = *c;
                 let id = device_id.clone();
-                let sel = c == tab;
+                let lit = (1.0 - (tab_pos - i as f32).abs()).clamp(0.0, 1.0);
+                let tint = color::text_secondary().blend(color::accent().opacity(lit));
                 div()
                     .id(SharedString::from(format!("assign-tab-{c:?}")))
                     .flex_1()
@@ -345,14 +365,13 @@ impl OpenGHubApp {
                     .flex_col()
                     .items_center()
                     .gap(px(4.))
-                    .pb(px(8.))
+                    // 8 px + the 2 px the underline sits on.
+                    .pb(px(10.))
                     .cursor_pointer()
                     .focus_ring()
-                    .border_b_2()
-                    .border_color(if sel { color::accent() } else { transparent_black() })
                     .text_size(px(10.))
                     .font_weight(FontWeight::BOLD)
-                    .text_color(if sel { color::accent() } else { color::text_secondary() })
+                    .text_color(tint)
                     .hover(|s| s.text_color(color::text()))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         if let Some(ui) = this.device_ui_mut(&id) {
@@ -360,7 +379,7 @@ impl OpenGHubApp {
                         }
                         cx.notify();
                     }))
-                    .child(icon(category_icon(c), px(16.), if sel { color::accent() } else { color::text_secondary() }))
+                    .child(icon(category_icon(c), px(16.), tint))
                     .child(t(c.label_key()))
             }));
 

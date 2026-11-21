@@ -485,7 +485,7 @@ impl OpenGHubApp {
         let p = sample.progress;
         let issues = self.macro_issues();
         let header = self.macro_header(cx);
-        let sidebar = self.macro_sidebar(cx);
+        let sidebar = self.macro_sidebar(window, cx);
         let steps = self.macro_steps(&issues, window, cx);
         let rec_focus = self.macro_editor.as_ref().map(|e| e.rec_focus.clone()).expect("editor open");
         Some(
@@ -637,15 +637,30 @@ impl OpenGHubApp {
             )
     }
 
-    fn macro_sidebar(&mut self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn macro_sidebar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ed = self.macro_editor.as_ref().expect("editor open");
         let mode = ed.draft.mode;
         let use_default = ed.draft.use_default_delay;
         let delay = ed.draft.default_delay;
         let show_up_down = ed.show_up_down;
+        // Selection eases between cards (spring) instead of jumping.
+        let picked: Vec<f32> = RepeatMode::ALL
+            .iter()
+            .enumerate()
+            .map(|(i, m)| {
+                gpui_kit::base::spring(
+                    ElementId::NamedInteger("macro-type-pick".into(), i as u64),
+                    if *m == mode { 1.0 } else { 0.0 },
+                    motion::spring_control(),
+                    window,
+                    cx,
+                )
+                .clamp(0.0, 1.0)
+            })
+            .collect();
         let types = RepeatMode::ALL.iter().enumerate().map(|(i, m)| {
             let m = *m;
-            let selected = m == mode;
+            let k = picked[i];
             div()
                 .id(ElementId::NamedInteger("macro-type".into(), i as u64))
                 .flex()
@@ -657,8 +672,8 @@ impl OpenGHubApp {
                 .cursor_pointer()
                 .focus_ring()
                 .border_1()
-                .border_color(if selected { color::accent().opacity(0.5) } else { color::border() })
-                .bg(if selected { color::accent_soft() } else { color::surface() })
+                .border_color(color::border().blend(color::accent().opacity(0.5 * k)))
+                .bg(color::surface().blend(color::accent_soft().opacity(k)))
                 .hover(|s| s.bg(color::surface_2()))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.edit_draft(cx, |ed| {
@@ -670,7 +685,7 @@ impl OpenGHubApp {
                     div()
                         .text_size(text_size::SMALL)
                         .font_weight(FontWeight::BOLD)
-                        .text_color(if selected { color::accent() } else { color::text() })
+                        .text_color(color::text().blend(color::accent().opacity(k)))
                         .child(t(m.label_key())),
                 )
                 .child(
