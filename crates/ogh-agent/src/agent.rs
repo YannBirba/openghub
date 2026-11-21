@@ -45,6 +45,8 @@ pub(crate) struct Inner {
     foreground_monitor: Mutex<Option<ForegroundMonitor>>,
     /// Logitech webcams (UVC, not HID++), by session id.
     pub cameras: Mutex<Vec<Camera>>,
+    /// This agent, for background tasks started from `&self` methods.
+    me: std::sync::OnceLock<std::sync::Weak<Inner>>,
     /// Onboard slot list per device (read once: ~1.5 s of HID reads).
     pub onboard_cache: Mutex<std::collections::HashMap<String, crate::api::OnboardSlotsView>>,
 }
@@ -142,7 +144,9 @@ impl Agent {
             foreground_monitor: Mutex::new(None),
             cameras: Mutex::new(Vec::new()),
             onboard_cache: Mutex::new(std::collections::HashMap::new()),
+            me: std::sync::OnceLock::new(),
         });
+        let _ = inner.me.set(Arc::downgrade(&inner));
         tokio::spawn(flusher(db, dirty_rx, inner.shutdown.subscribe()));
         tokio::spawn(crate::buttons::event_task(
             inner.clone(),
@@ -395,6 +399,27 @@ impl Inner {
         }
     }
 
+    /// Reads the onboard slot list in the background so the UI never waits
+    /// for it (a full read is ~1.5 s of HID traffic).
+    fn self_arc(&self) -> Option<Arc<Inner>> {
+        self.me.get().and_then(std::sync::Weak::upgrade)
+    }
+
+    fn warm_onboard_cache(&self, id: &str) {
+        let Ok(dev) = self.devices.get(id) else { return };
+        if dev.info.capabilities.onboard_profiles.is_none() {
+            return;
+        }
+        let Some(inner) = self.self_arc() else { return };
+        tokio::spawn(async move {
+            let started = std::time::Instant::now();
+            match inner.onboard_view(&dev).await {
+                Ok(_) => tracing::info!(id = %dev.info.id, ms = started.elapsed().as_millis() as u64, "onboard slots cached"),
+                Err(e) => tracing::debug!(id = %dev.info.id, "onboard slots not read: {e}"),
+            }
+        });
+    }
+
     /// Stores the controls read from webcam `id`.
     pub(crate) fn cache_camera_controls(&self, id: &str, controls: Vec<crate::webcam::Control>) {
         if let Some(c) = lock(&self.cameras).iter_mut().find(|c| c.id == id) {
@@ -470,6 +495,7 @@ impl Inner {
             .insert(opened)
             .map_err(|e| ApiError::runtime(e.to_string()))?;
         tracing::info!(id = %info.id, name = %info.display_name, "device attached");
+        self.warm_onboard_cache(&info.id);
         let sig = info.device_signature.clone();
         let want_onboard = self
             .db

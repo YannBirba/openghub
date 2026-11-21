@@ -1296,8 +1296,15 @@ impl Inner {
     async fn onboard_slots(&self, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
         let dev = self.devices.get(device_id(p)?)?;
         require_feature(&dev, ids::ONBOARD_PROFILES)?;
+        let view = self.onboard_view(&dev).await?;
+        pack(urls::onboard_slots(), &view)
+    }
+
+    /// The onboard slot list of `dev`, from the cache or read from the
+    /// device (then cached).
+    pub(crate) async fn onboard_view(&self, dev: &crate::devices::Connected) -> ApiResult<OnboardSlotsView> {
         if let Some(view) = crate::db::lock(&self.onboard_cache).get(&dev.info.id).cloned() {
-            return pack(urls::onboard_slots(), &view);
+            return Ok(view);
         }
         let profiles = dev.worker.call(|d| d.read_onboard_profiles()).await??;
         let size = u32::from(profiles.description.sector_size).max(1);
@@ -1325,7 +1332,7 @@ impl Inner {
             slots,
         };
         crate::db::lock(&self.onboard_cache).insert(dev.info.id.clone(), view.clone());
-        pack(urls::onboard_slots(), &view)
+        Ok(view)
     }
 
     /// `SET /onboard_profiles/<id>/profile`: copies a software profile into an
