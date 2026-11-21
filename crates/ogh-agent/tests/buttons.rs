@@ -104,6 +104,33 @@ async fn keystroke_assignment_is_typed() {
     a.shutdown().await;
 }
 
+/// Press → injected key latency stays low (20 presses on the simulator):
+/// guards the host-mode path (spy event, resolution, input thread).
+#[tokio::test]
+async fn keystroke_latency_is_low() {
+    let (a, rec) = agent().await;
+    assign(&a, "g502hero_g4_m1", KEY_A).await;
+    let sim = a.sim_handle(DEV).unwrap();
+    let mut samples = Vec::new();
+    for i in 0..20 {
+        let before = rec.events().len();
+        let t = Instant::now();
+        sim.press_button(3);
+        until("key down", || rec.events().len() > before).await;
+        samples.push(t.elapsed());
+        sim.release_button(3);
+        until("key up", || rec.events().len() >= before + 2).await;
+        assert_eq!(rec.events().len(), 2 * (i + 1));
+    }
+    samples.sort();
+    let median = samples[samples.len() / 2];
+    let worst = *samples.last().unwrap();
+    println!("press → key: median {median:?}, worst {worst:?}");
+    assert!(median < Duration::from_millis(20), "median {median:?}");
+    assert!(worst < Duration::from_millis(100), "worst {worst:?}");
+    a.shutdown().await;
+}
+
 /// A `MACRO_PLAYBACK` card as the UI stores it (Ctrl+C, no repeat): pressing
 /// the bound button plays its simple sequence through the input backend.
 #[tokio::test]

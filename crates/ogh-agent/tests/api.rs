@@ -363,6 +363,19 @@ async fn assignment_to_a_locked_slot_updates_the_persistent_card() {
     assert_eq!(sim_dpi(&a), 1600, "the device follows the new persistent card");
 }
 
+/// Quit (tray menu): the UI is told to close before the agent stops.
+#[tokio::test]
+async fn quit_tells_the_ui_then_stops() {
+    let a = agent().await;
+    let mut sub = a.subscribe("/agent/quit").expect("/agent/quit is subscribable");
+    a.request_quit();
+    let b = next(&mut sub).await;
+    assert_eq!(b.path, "/agent/quit");
+    tokio::time::timeout(Duration::from_secs(2), a.quit_requested())
+        .await
+        .expect("the agent stops after the broadcast");
+}
+
 #[tokio::test]
 async fn profiles_crud() {
     let a = agent().await;

@@ -120,6 +120,8 @@ pub(crate) struct SpyEvent {
     device: String,
     generation: u64,
     mask: ButtonMask,
+    /// When the HID report was read (latency of the handling, logged).
+    received: std::time::Instant,
 }
 
 /// What a held button must undo on release.
@@ -163,7 +165,8 @@ struct DeviceButtons {
 }
 
 enum InputJob {
-    Press(String, Box<Macro>),
+    /// Trigger, macro, and when the button's HID report was read.
+    Press(String, Box<Macro>, std::time::Instant),
     Release(String),
     StopAll,
 }
@@ -239,7 +242,12 @@ impl Buttons {
                     let player = MacroPlayer::new(synth);
                     while let Ok(job) = rx.recv() {
                         let r = match job {
-                            InputJob::Press(t, m) => player.press(&t, &m),
+                            InputJob::Press(t, m, received) => {
+                                let r = player.press(&t, &m);
+                                // End to end: HID report read → input injected.
+                                tracing::info!(trigger = %t, latency_us = received.elapsed().as_micros() as u64, "macro injected");
+                                r
+                            }
                             InputJob::Release(t) => player.release(&t),
                             InputJob::StopAll => {
                                 player.stop_all();
@@ -301,6 +309,7 @@ fn spawn_listener(
                             break;
                         }
                         let ev = SpyEvent {
+                            received: std::time::Instant::now(),
                             device: device.clone(),
                             generation,
                             mask,
@@ -589,7 +598,7 @@ impl Inner {
         }
         for (index, down) in changes {
             if down {
-                self.button_down(&dev, index).await;
+                self.button_down(&dev, index, ev.received).await;
             } else {
                 self.button_up(&dev, index).await;
             }
@@ -630,7 +639,7 @@ impl Inner {
         })
     }
 
-    async fn button_down(&self, dev: &Connected, index: u8) {
+    async fn button_down(&self, dev: &Connected, index: u8, received: std::time::Instant) {
         let (slot_id, card, gshift, native) = self.resolve(dev, index);
         let id = &dev.info.id;
         let trigger = format!("{id}/{index}");
@@ -640,7 +649,7 @@ impl Inner {
         } else {
             match card.as_ref().and_then(|c| c.macro_.as_ref()) {
                 None => (Handling::None, Held::Nothing),
-                Some(m) => self.execute(dev, &trigger, m).await,
+                Some(m) => self.execute(dev, &trigger, m, received).await,
             }
         };
         if let Some(st) = lock(&self.buttons.devices).get_mut(id) {
@@ -658,6 +667,8 @@ impl Inner {
             card = %card.as_ref().map(|c| format!("{} {}", c.id, c.name)).unwrap_or_else(|| "(none)".into()),
             ?handling,
             profile = %self.active_profile(),
+            // HID report read → action queued (macro, DPI, profile…).
+            latency_us = received.elapsed().as_micros() as u64,
             "button down"
         );
         }
@@ -673,7 +684,7 @@ impl Inner {
 
     /// Runs the press of a macro card; returns what was done and what the
     /// release must undo.
-    async fn execute(&self, dev: &Connected, trigger: &str, m: &Macro) -> (Handling, Held) {
+    async fn execute(&self, dev: &Connected, trigger: &str, m: &Macro, received: std::time::Instant) -> (Handling, Held) {
         match m.kind() {
             MacroKind::Mouse(mm)
                 if matches!(
@@ -700,7 +711,7 @@ impl Inner {
             | MacroKind::Media(_)
             | MacroKind::Sequence(_) => {
                 self.buttons
-                    .send_input(InputJob::Press(trigger.to_owned(), Box::new(m.clone())));
+                    .send_input(InputJob::Press(trigger.to_owned(), Box::new(m.clone()), received));
                 (
                     Handling::Macro,
                     Held::Macro {

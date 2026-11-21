@@ -460,6 +460,15 @@ impl Inner {
         });
     }
 
+    /// Tray "Quit": tells the UI to close (`/agent/quit` broadcast), lets
+    /// the WebSocket deliver it, then stops the agent.
+    pub(crate) async fn quit_everything(&self) {
+        self.bus
+            .publish(ogh_protocol::Broadcast::new(keys::PATH_AGENT_QUIT, None));
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        self.quit.notify_one();
+    }
+
     /// Stores the controls read from webcam `id`.
     pub(crate) fn cache_camera_controls(&self, id: &str, controls: Vec<crate::webcam::Control>) {
         if let Some(c) = lock(&self.cameras).iter_mut().find(|c| c.id == id) {
@@ -850,7 +859,8 @@ impl AgentHandle {
     /// Asks the host process to stop the agent (tray "Quit"): wakes
     /// [`AgentHandle::quit_requested`].
     pub fn request_quit(&self) {
-        self.inner.quit.notify_one();
+        let inner = self.inner.clone();
+        self.rt.spawn(async move { inner.quit_everything().await });
     }
 
     /// Resolves once [`AgentHandle::request_quit`] was called.

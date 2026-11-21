@@ -4,7 +4,7 @@
 #   powershell -File ui-shot.ps1 -Exe <ogh-ui.exe> -Start <route> -Out <png>
 #     [-View 1] [-Clicks "x,y;x,y"] [-Wait 7]
 param([string]$Exe, [string]$Start = "", [string]$Out, [string]$View = "", [string]$Clicks = "", [int]$Wait = 7,
-      [string]$Keys = "", [string]$After = "", [int]$Height = 820)
+      [string]$Keys = "", [string]$After = "", [int]$Height = 820, [int]$SettleMs = -1)
 # -Keys "0x41,0x5A": virtual keys typed after -Clicks; -After: clicks after the keys.
 Add-Type @"
 using System; using System.Runtime.InteropServices;
@@ -54,7 +54,10 @@ foreach ($k in ($Keys -split "," | Where-Object { $_ })) {
   [U]::keybd_event($vk, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300
 }
 Click-All $After
-if ($Clicks -or $Keys -or $After) { Start-Sleep -Milliseconds 2500 }   # let writes and refreshes settle
+# -SettleMs N: capture N ms after the last click (to see an animation in
+# flight); default: wait for writes and refreshes to settle.
+if ($SettleMs -ge 0) { Start-Sleep -Milliseconds $SettleMs }
+elseif ($Clicks -or $Keys -or $After) { Start-Sleep -Milliseconds 2500 }   # let writes and refreshes settle
 Add-Type -AssemblyName System.Drawing
 $b = New-Object System.Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
 $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.L, $r.T, 0, 0, $b.Size); $b.Save($Out)

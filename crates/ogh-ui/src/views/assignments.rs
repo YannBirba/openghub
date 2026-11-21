@@ -9,7 +9,7 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use crate::app::OpenGHubApp;
 use crate::i18n::{t, t_args};
 use crate::mock::{CardCategory, Device, Layer};
-use crate::theme::{color, elevation, radius, space, text_size};
+use crate::theme::{color, elevation, motion, radius, space, text_size};
 use crate::widgets::{ButtonKind, Segment, button, icon, segmented_spring};
 use crate::widgets::FocusRing;
 
@@ -236,6 +236,12 @@ impl OpenGHubApp {
         });
 
         // ── status ──
+        let status_key = format!(
+            "{}-{}-{}",
+            slot_id.clone().unwrap_or_default(),
+            current.as_ref().map(|c| c.0.clone()).unwrap_or_default(),
+            layer.shifted
+        );
         let status = match &hotspot {
             Some(h) => {
                 let restore_slot = slot_id.clone();
@@ -478,7 +484,12 @@ impl OpenGHubApp {
             .gap(space::LG)
             .child(segmented_spring("assign-layer", layer_segments, window, cx))
             .children(mstate_row)
-            .child(status)
+            .child(status.with_animation(
+                // Replays when the selected button or its card changes.
+                ElementId::Name(format!("assign-status-{status_key}").into()),
+                Animation::new(motion::OVERLAY).with_easing(ease_out_quint()),
+                |el, d| el.opacity(0.35 + 0.65 * d).mt(px((1.0 - d) * 4.0)),
+            ))
             .child(Input::new(&search).cleanable(true))
             .when(tab == CardCategory::Keys || searching, |d| d.child(self.key_mods_row(cx)))
             .when(!searching, |d| d.child(tabs))
