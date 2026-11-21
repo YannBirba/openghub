@@ -992,9 +992,56 @@ pub fn snap_dpi(value: f32, caps: &DpiCaps) -> u32 {
     (snapped as u32).clamp(caps.min, caps.max)
 }
 
+/// Level `i` moved by `dir` steps, skipping values other levels already
+/// use (the agent keeps levels unique, so a duplicate would vanish); `None`
+/// at the edge of the range.
+pub fn step_level_unique(levels: &[u32], i: usize, dir: i32, caps: &DpiCaps) -> Option<u32> {
+    let mut v = *levels.get(i)?;
+    loop {
+        let next = snap_dpi(v as f32 + dir as f32 * caps.step.max(1) as f32, caps);
+        if next == v {
+            return None;
+        }
+        v = next;
+        if !levels.iter().enumerate().any(|(j, l)| j != i && *l == v) {
+            return Some(v);
+        }
+    }
+}
+
+/// Sorts the levels ascending (as the agent stores them), keeping the
+/// default level and the selected row on their values.
+pub fn sort_levels(m: &mut MouseSettings, selected: &mut usize) {
+    let default = m.dpi_levels.get(m.default_index).copied();
+    let sel = m.dpi_levels.get(*selected).copied();
+    m.dpi_levels.sort_unstable();
+    m.dpi_levels.dedup();
+    if let Some(d) = default.and_then(|d| m.dpi_levels.iter().position(|l| *l == d)) {
+        m.default_index = d;
+    }
+    if let Some(s) = sel.and_then(|s| m.dpi_levels.iter().position(|l| *l == s)) {
+        *selected = s;
+    }
+    m.default_index = m.default_index.min(m.dpi_levels.len().saturating_sub(1));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dpi_steps_skip_used_values_and_levels_stay_sorted() {
+        let caps = DpiCaps { min: 100, max: 25600, step: 50, default_dpi: 800, report_rates: vec![], max_levels: 5 };
+        let levels = [800, 850, 900, 950];
+        assert_eq!(step_level_unique(&levels, 3, -1, &caps), Some(750), "900, 850, 800 are taken");
+        assert_eq!(step_level_unique(&levels, 0, 1, &caps), Some(1000));
+        assert_eq!(step_level_unique(&[100, 200], 0, -1, &caps), None);
+        let mut m = MouseSettings { report_rate: 1000, dpi_levels: vec![800, 850, 900, 750], default_index: 0, shift_dpi: 800 };
+        let mut selected = 3;
+        sort_levels(&mut m, &mut selected);
+        assert_eq!(m.dpi_levels, vec![750, 800, 850, 900]);
+        assert_eq!((m.default_index, selected), (1, 0), "default and selection follow their values");
+    }
 
     #[test]
     fn builtin_ids_follow_scheme() {

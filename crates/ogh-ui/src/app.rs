@@ -742,6 +742,15 @@ impl OpenGHubApp {
         let Some(target) = self.drag.take() else {
             return;
         };
+        if let (DragTarget::DpiLevel(_), Some(device_id)) = (target, self.current_device_id()) {
+            let mut selected = self.device_ui(&device_id).map(|u| u.dpi_selected).unwrap_or(0);
+            if let Some(m) = self.store.config_mut(&device_id).and_then(|c| c.mouse.as_mut()) {
+                crate::mock::sort_levels(m, &mut selected);
+            }
+            if let Some(ui) = self.device_ui_mut(&device_id) {
+                ui.dpi_selected = selected;
+            }
+        }
         // Webcam sliders are written on release (one UVC write per drag).
         if let (DragTarget::Slider(SliderId::CamControl(n)), Some(device_id)) = (target, self.current_device_id()) {
             let control = self.cam_controls.get(&device_id).and_then(|cs| cs.get(usize::from(n))).cloned();
@@ -817,8 +826,12 @@ impl OpenGHubApp {
         match target {
             DragTarget::DpiLevel(i) => {
                 if let (Some(caps), Some(mouse)) = (caps, config.mouse.as_mut()) {
-                    if let Some(level) = mouse.dpi_levels.get_mut(i) {
-                        *level = frac_to_dpi(f, &caps);
+                    // A value another level uses is skipped (the agent keeps
+                    // levels unique); the list is sorted when the drag ends.
+                    let v = frac_to_dpi(f, &caps);
+                    let taken = mouse.dpi_levels.iter().enumerate().any(|(j, l)| j != i && *l == v);
+                    if let (false, Some(level)) = (taken, mouse.dpi_levels.get_mut(i)) {
+                        *level = v;
                     }
                 }
             }

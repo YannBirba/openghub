@@ -203,10 +203,16 @@ impl OpenGHubApp {
                 )
                 .child(stepper_button(("dpi-minus", i), IconName::Minus, cx.listener(move |this, _, _, cx| {
                     cx.stop_propagation();
+                    let mut selected = this.device_ui(&id_minus).map(|u| u.dpi_selected).unwrap_or(i);
                     if let Some(m) = this.store.config_mut(&id_minus).and_then(|c| c.mouse.as_mut()) {
-                        if let Some(l) = m.dpi_levels.get_mut(i) {
-                            *l = snap_dpi(*l as f32 - caps_m.step as f32, &caps_m);
+                        if let Some(v) = crate::mock::step_level_unique(&m.dpi_levels, i, -1, &caps_m) {
+                            m.dpi_levels[i] = v;
+                            selected = i;
+                            crate::mock::sort_levels(m, &mut selected);
                         }
+                    }
+                    if let Some(ui) = this.device_ui_mut(&id_minus) {
+                        ui.dpi_selected = selected;
                     }
                     cx.notify();
                 })))
@@ -222,10 +228,16 @@ impl OpenGHubApp {
                 )
                 .child(stepper_button(("dpi-plus", i), IconName::Plus, cx.listener(move |this, _, _, cx| {
                     cx.stop_propagation();
+                    let mut selected = this.device_ui(&id_plus).map(|u| u.dpi_selected).unwrap_or(i);
                     if let Some(m) = this.store.config_mut(&id_plus).and_then(|c| c.mouse.as_mut()) {
-                        if let Some(l) = m.dpi_levels.get_mut(i) {
-                            *l = snap_dpi(*l as f32 + caps_p.step as f32, &caps_p);
+                        if let Some(v) = crate::mock::step_level_unique(&m.dpi_levels, i, 1, &caps_p) {
+                            m.dpi_levels[i] = v;
+                            selected = i;
+                            crate::mock::sort_levels(m, &mut selected);
                         }
+                    }
+                    if let Some(ui) = this.device_ui_mut(&id_plus) {
+                        ui.dpi_selected = selected;
                     }
                     cx.notify();
                 })))
