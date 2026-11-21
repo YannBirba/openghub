@@ -72,6 +72,9 @@ pub struct WindowsPlatform {
     suspend_resume_notification: RefCell<Option<HPOWERNOTIFY>>,
     power_saving_notification: RefCell<Option<HPOWERNOTIFY>>,
     disable_direct_composition: bool,
+    /// Open G HUB patch: DirectX devices created on a thread while OLE and
+    /// DirectWrite initialise (~200 ms off the first frame).
+    gpu_init: RefCell<Option<std::thread::JoinHandle<Result<SendDevices>>>>,
     has_package_identity: bool,
     app_identity: RefCell<Option<(String, String)>>,
     system_notifications: RefCell<SystemNotificationState>,
@@ -180,8 +183,18 @@ impl Drop for PowerRequest {
     }
 }
 
+/// DirectX devices handed from the creating thread to the UI thread. D3D11
+/// devices and DXGI factories are free-threaded.
+struct SendDevices(DirectXDevices);
+// SAFETY: ID3D11Device / IDXGIFactory are thread-safe; the immediate context
+// is only used by the UI thread once handed over.
+unsafe impl Send for SendDevices {}
+
 impl WindowsPlatform {
     pub fn new(headless: bool) -> Result<Self> {
+        let gpu_init = (!headless).then(|| {
+            std::thread::spawn(|| DirectXDevices::new().map(SendDevices))
+        });
         unsafe {
             OleInitialize(None).context("unable to initialize Windows OLE")?;
         }
@@ -281,6 +294,7 @@ impl WindowsPlatform {
             suspend_resume_notification: RefCell::new(None),
             power_saving_notification: RefCell::new(None),
             disable_direct_composition,
+            gpu_init: RefCell::new(gpu_init),
             has_package_identity: has_package_identity(),
             drop_target_helper,
             invalidate_devices: Arc::new(AtomicBool::new(false)),
@@ -410,7 +424,11 @@ impl WindowsPlatform {
 
     /// Creates the DirectX devices that windows draw with, and starts vsync.
     fn attach_gpu(&self) -> Result<()> {
-        let devices = DirectXDevices::new().context("Creating DirectX devices")?;
+        let early = self.gpu_init.borrow_mut().take().and_then(|h| h.join().ok());
+        let devices = match early {
+            Some(Ok(SendDevices(d))) => d,
+            _ => DirectXDevices::new().context("Creating DirectX devices")?,
+        };
         *self.inner.state.directx_devices.borrow_mut() = Some(devices);
         self.begin_vsync_thread();
         Ok(())

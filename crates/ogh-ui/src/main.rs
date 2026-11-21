@@ -98,9 +98,15 @@ fn decorations() -> Option<WindowDecorations> {
 fn main() {
     let started = Instant::now();
     init_logging();
-    application().with_assets(assets::AppAssets).run(move |cx| {
+    let ms = move || started.elapsed().as_millis() as u64;
+    let app = application().with_assets(assets::AppAssets);
+    tracing::info!(elapsed_ms = ms(), "platform created");
+    app.run(move |cx| {
+        tracing::info!(elapsed_ms = ms(), "event loop started");
         init(cx);
+        tracing::info!(elapsed_ms = ms(), "components ready");
         fonts::register(cx);
+        tracing::info!(elapsed_ms = ms(), "fonts registered");
         app::bind_keys(cx);
         theme::apply(cx);
         tracing::info!(elapsed_ms = started.elapsed().as_millis() as u64, "platform + fonts ready");
@@ -132,6 +138,7 @@ fn main() {
                     "cold start → first frame"
                 );
             });
+            tracing::info!(elapsed_ms = ms(), "window created");
             cx.new(|cx| app::OpenGHubApp::new(window, cx))
         });
         if let Err(err) = opened {

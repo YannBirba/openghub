@@ -41,7 +41,14 @@ pub(crate) async fn serve(
                         tracing::warn!(%peer, "non-local connection refused");
                         continue;
                     }
-                    tokio::spawn(connection(stream, inner.clone(), stop.clone()));
+                    let (inner, stop) = (inner.clone(), stop.clone());
+                    tokio::spawn(async move {
+                        connection(stream, inner, stop).await;
+                        // The UI closed (it is closed most of the time): the
+                        // memory its session used goes back to the system.
+                        tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+                        crate::agent::trim_memory();
+                    });
                 }
                 Err(e) => tracing::warn!("accept failed: {e}"),
             },

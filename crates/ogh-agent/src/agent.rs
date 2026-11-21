@@ -186,6 +186,13 @@ impl Agent {
                 scan.rescan().await;
                 scan.scan_done.store(true, std::sync::atomic::Ordering::Release);
                 tracing::info!(ms = started.elapsed().as_millis() as u64, "initial device scan done");
+                // Start-up work (scan, DirectShow, onboard read) is over a few
+                // seconds later: give its pages back so the idle agent stays
+                // small; they come back on demand.
+                tokio::spawn(async {
+                    tokio::time::sleep(Duration::from_secs(5)).await;
+                    trim_memory();
+                });
                 hotplug_task(scan).await;
             });
         } else {
@@ -344,6 +351,19 @@ async fn flusher(
     db.flush().await;
 }
 
+/// Releases the resident pages of the process (Windows `EmptyWorkingSet`;
+/// no-op elsewhere): what is used again is paged back in.
+pub(crate) fn trim_memory() {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::ProcessStatus::K32EmptyWorkingSet;
+        use windows_sys::Win32::System::Threading::GetCurrentProcess;
+        // SAFETY: pseudo-handle of the current process.
+        let ok = unsafe { K32EmptyWorkingSet(GetCurrentProcess()) } != 0;
+        tracing::debug!(ok, "working set trimmed");
+    }
+}
+
 async fn hotplug_task(inner: Arc<Inner>) {
     let (tx, mut rx) = mpsc::unbounded_channel();
     let monitor = hotplug::start(tx);
@@ -423,8 +443,15 @@ impl Inner {
         if dev.info.capabilities.onboard_profiles.is_none() {
             return;
         }
+        // A simulated device answers instantly on demand; warming it would
+        // only hold its worker while tests drive it.
+        if self.devices.sim_handle(id).is_some() {
+            return;
+        }
         let Some(inner) = self.self_arc() else { return };
         tokio::spawn(async move {
+            // Once the device is idle: the read holds its HID channel ~1.5 s.
+            tokio::time::sleep(Duration::from_secs(2)).await;
             let started = std::time::Instant::now();
             match inner.onboard_view(&dev).await {
                 Ok(_) => tracing::info!(id = %dev.info.id, ms = started.elapsed().as_millis() as u64, "onboard slots cached"),

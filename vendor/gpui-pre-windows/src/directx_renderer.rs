@@ -1705,7 +1705,7 @@ pub(crate) mod shader_resources {
         Win32::Graphics::Direct3D::{
             Fxc::{
                 D3DCOMPILE_DEBUG, D3DCOMPILE_OPTIMIZATION_LEVEL3, D3DCOMPILE_SKIP_OPTIMIZATION,
-                D3DCompile,
+                D3DCompile, D3DCreateBlob,
             },
             ID3DBlob, ID3DInclude,
         },
@@ -1764,7 +1764,57 @@ pub(crate) mod shader_resources {
         })
     }
 
+    /// Open G HUB patch: compiled shaders are cached on disk
+    /// (`%LOCALAPPDATA%\\OpenGHUB\\shader-cache`), so only the first launch
+    /// pays for `D3DCompile` (hundreds of milliseconds for all modules).
+    fn cache_path(entry: ShaderModule, target: ShaderTarget) -> Option<std::path::PathBuf> {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        shader_source().hash(&mut h);
+        entry.as_str().hash(&mut h);
+        matches!(target, ShaderTarget::Vertex).hash(&mut h);
+        cfg!(debug_assertions).hash(&mut h);
+        let dir = std::env::var_os("LOCALAPPDATA")?;
+        Some(
+            std::path::PathBuf::from(dir)
+                .join("OpenGHUB")
+                .join("shader-cache")
+                .join(format!("{:016x}.dxbc", h.finish())),
+        )
+    }
+
+    fn blob_from_bytes(bytes: &[u8]) -> Option<ID3DBlob> {
+        unsafe {
+            let blob = D3DCreateBlob(bytes.len()).ok()?;
+            std::ptr::copy_nonoverlapping(bytes.as_ptr(), blob.GetBufferPointer() as *mut u8, bytes.len());
+            Some(blob)
+        }
+    }
+
     pub(super) fn build_shader_blob(entry: ShaderModule, target: ShaderTarget) -> Result<ID3DBlob> {
+        let path = cache_path(entry, target);
+        if let Some(blob) = path
+            .as_ref()
+            .and_then(|p| std::fs::read(p).ok())
+            .filter(|b| b.len() > 4 && &b[..4] == b"DXBC")
+            .and_then(|b| blob_from_bytes(&b))
+        {
+            return Ok(blob);
+        }
+        let blob = compile_shader_blob(entry, target)?;
+        if let Some(p) = path {
+            let bytes = unsafe {
+                std::slice::from_raw_parts(blob.GetBufferPointer() as *const u8, blob.GetBufferSize())
+            };
+            if let Some(dir) = p.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            let _ = std::fs::write(&p, bytes);
+        }
+        Ok(blob)
+    }
+
+    fn compile_shader_blob(entry: ShaderModule, target: ShaderTarget) -> Result<ID3DBlob> {
         unsafe {
             let entry = format!(
                 "{}_{}\0",
