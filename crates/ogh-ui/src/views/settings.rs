@@ -1,5 +1,5 @@
-//! Application settings: general (startup, language, animations, home
-//! layout), notifications and about.
+//! Application settings (F-SET-01): general (startup, language, animations,
+//! home layout, notifications), my gear (each device's settings) and about.
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::{Presence, Transition};
@@ -16,6 +16,7 @@ use crate::widgets::FocusRing;
 fn tab_icon(tab: SettingsTab) -> IconName {
     match tab {
         SettingsTab::General => IconName::SlidersHorizontal,
+        SettingsTab::MyGear => IconName::Mouse,
         SettingsTab::About => IconName::Info,
     }
 }
@@ -23,7 +24,28 @@ fn tab_icon(tab: SettingsTab) -> IconName {
 fn tab_label(tab: SettingsTab) -> SharedString {
     match tab {
         SettingsTab::General => t("SETTINGS_GENERAL_TAB"),
+        // G HUB's key is upper case; the other tabs are sentence case.
+        SettingsTab::MyGear => sentence_case(&t("APPLICATION_SETTINGS_TAB_MY_GEAR")),
         SettingsTab::About => t("SETTINGS_ABOUT_TAB"),
+    }
+}
+
+/// "MON ÉQUIPEMENT" → "Mon équipement" (scripts without case unchanged).
+fn sentence_case(s: &str) -> SharedString {
+    let mut chars = s.chars();
+    match chars.next() {
+        Some(first) => format!("{first}{}", chars.as_str().to_lowercase()).into(),
+        None => SharedString::default(),
+    }
+}
+
+fn device_icon(kind: crate::mock::DeviceType) -> IconName {
+    use crate::mock::DeviceType;
+    match kind {
+        DeviceType::Mouse => IconName::Mouse,
+        DeviceType::Keyboard => IconName::Keyboard,
+        DeviceType::Headset => IconName::Headphones,
+        DeviceType::Camera => IconName::Camera,
     }
 }
 
@@ -56,7 +78,7 @@ impl OpenGHubApp {
                     .child(t("SETTINGS")),
             )
             .children(
-                [SettingsTab::General, SettingsTab::About]
+                SettingsTab::ALL
                     .into_iter()
                     .enumerate()
                     .map(|(i, tab)| {
@@ -95,6 +117,7 @@ impl OpenGHubApp {
         .progress;
         let content = match current {
             SettingsTab::General => self.settings_general(cx),
+            SettingsTab::MyGear => self.settings_my_gear(cx),
             SettingsTab::About => self.settings_about(),
         };
 
@@ -124,6 +147,47 @@ impl OpenGHubApp {
                     ),
             )
             .into_any_element()
+    }
+
+    /// F-SET-09: every device, opening on its settings.
+    fn settings_my_gear(&mut self, cx: &mut Context<Self>) -> Div {
+        let rows = self.store.devices.iter().enumerate().map(|(i, d)| {
+            let id = d.id.clone();
+            let ready = d.is_ready();
+            div()
+                .id(ElementId::NamedInteger("my-gear".into(), i as u64))
+                .flex()
+                .items_center()
+                .gap(space::MD)
+                .px(space::MD)
+                .py(px(10.))
+                .rounded(radius::MD)
+                .when(ready, |r| r.cursor_pointer().hover(|s| s.bg(color::surface_2())))
+                .when(!ready, |r| r.opacity(0.5))
+                .focus_ring()
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.open_device(id.clone(), cx);
+                    if let Some(ui) = this.device_ui_mut(&id) {
+                        ui.tool = Some(crate::app::Tool::Settings);
+                        ui.last_tool = crate::app::Tool::Settings;
+                    }
+                    cx.notify();
+                }))
+                .child(icon(device_icon(d.device_type), px(20.), color::text_secondary()))
+                .child(div().flex_1().text_size(text_size::BODY).child(d.display_name.clone()))
+                .when_some(d.state_label_key(), |r, key| r.child(crate::widgets::pill(t(key), color::warning())))
+                .child(crate::widgets::pill(t(d.connection.label_key()), color::text_secondary()))
+                .child(icon(IconName::ChevronRight, px(16.), color::text_muted()))
+        });
+        let empty = self.store.devices.is_empty();
+        div().child(
+            card()
+                .child(caption(t("APPLICATION_SETTINGS_TAB_MY_GEAR")))
+                .when(empty, |c| {
+                    c.child(div().text_size(text_size::SMALL).text_color(color::text_muted()).child(t_args("NO_DEVICES_DETECTED", &[("BRAND", "Logitech G")])))
+                })
+                .children(rows),
+        )
     }
 
     fn settings_general(&mut self, cx: &mut Context<Self>) -> Div {
@@ -316,5 +380,19 @@ impl OpenGHubApp {
                     .text_color(color::text_muted())
                     .child(t("OGH_ABOUT_LICENSE")),
             )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{SettingsTab, sentence_case};
+
+    /// F-SET-01: General, My gear, About (no cloud updates, no analytics).
+    #[test]
+    fn settings_tabs_and_labels() {
+        assert_eq!(SettingsTab::ALL, [SettingsTab::General, SettingsTab::MyGear, SettingsTab::About]);
+        assert_eq!(sentence_case("MON ÉQUIPEMENT").as_ref(), "Mon équipement");
+        assert_eq!(sentence_case("我的装备").as_ref(), "我的装备");
+        assert_eq!(sentence_case("").as_ref(), "");
     }
 }

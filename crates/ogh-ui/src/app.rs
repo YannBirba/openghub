@@ -67,7 +67,15 @@ pub enum Route {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SettingsTab {
     General,
+    /// Each device's settings (F-SET-09).
+    MyGear,
     About,
+}
+
+impl SettingsTab {
+    /// Tabs in order (F-SET-01). G HUB's "Updates" and "Analytics" tabs are
+    /// left out: no cloud updates, no usage analytics (docs/differences.md).
+    pub const ALL: [SettingsTab; 3] = [SettingsTab::General, SettingsTab::MyGear, SettingsTab::About];
 }
 
 /// Tools of the device page's left rail.
