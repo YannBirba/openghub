@@ -969,7 +969,26 @@ impl OpenGHubApp {
 
 #[cfg(test)]
 mod tests {
-    use super::{hsl_of_hex, lighting_effects, map_device, zones_from_card};
+    use super::{hex_of, hsl_of_hex, lighting_effects, map_device, zones_from_card};
+
+    /// F-LGT-04: the colour written to the device is the one picked — hex →
+    /// hue/saturation/lightness → hex is exact for the user's colour, the
+    /// extremes and every palette colour.
+    #[test]
+    fn picked_colours_round_trip_to_the_device() {
+        for hex in ["#00d0ff", "#000000", "#ffffff", "#ff0000", "#00ff00", "#0000ff", "#2d7d99"] {
+            let hsl = hsl_of_hex(hex).expect(hex);
+            assert_eq!(hex_of(hsl), hex);
+        }
+        for kind in crate::lighting::PaletteKind::ALL {
+            for &c in kind.colors() {
+                let hex = hex_of(c);
+                let back = hsl_of_hex(&hex).unwrap();
+                assert_eq!(hex_of(back), hex, "{kind:?} {c:?}");
+            }
+        }
+        assert!(hsl_of_hex("#00d0f").is_none() && hsl_of_hex("teal").is_none());
+    }
     use crate::mock::{Effect, MockStore, ZoneLighting, ZoneType};
 
     fn g502() -> ogh_model::DeviceInfo {

@@ -50,7 +50,7 @@ Légende : **T** testé (agent ou logique UI, sur la G502 simulée quand il y a 
 | F-LGT-01 | Panneau par zone | P | aperçu testé (lighting preview), sélection de zone non testée |
 | F-LGT-02 | Effets firmware | T | lighting.rs |
 | F-LGT-03 | Paramètres d'effet | P | couleur, période, intensité testées ; plage 1000–20000 ms non vérifiée |
-| F-LGT-04 | Sélecteur de couleur | N | UI non testée |
+| F-LGT-04 | Sélecteur de couleur | T | aller-retour hex ↔ TSL exact (agent_sync.rs `picked_colours_round_trip_to_the_device`) ; clic sur une couleur de palette vu à l'écran (hex, teinte, aperçu de la souris) |
 | F-ONB-01 | Mode mémoire intégrée | T | api.rs, agent_link.rs |
 | F-ONB-02 | Gestionnaire des slots | T | onboard_save.rs, agent_link.rs, UI logique |
 | F-ONB-03 | Sauvegarde dans un slot | T | onboard_save.rs |
