@@ -344,7 +344,13 @@ impl OpenGHubApp {
     }
 
     pub fn toggle_persistent(&mut self, on: bool, cx: &mut Context<Self>) {
-        self.store.persistent_profile = on.then(|| self.store.active_profile.clone());
+        self.set_persistent(on.then(|| self.store.active_profile.clone()), cx);
+    }
+
+    /// Locks `profile` as the persistent profile (F-PRO-13), or unlocks.
+    pub fn set_persistent(&mut self, profile: Option<String>, cx: &mut Context<Self>) {
+        let on = profile.is_some();
+        self.store.persistent_profile = profile;
         match &self.store.persistent_profile {
             Some(id) => {
                 let body = serde_json::json!({ "id": id });
@@ -352,7 +358,8 @@ impl OpenGHubApp {
             }
             None => self.agent_call(ogh_protocol::Verb::Remove, "/profile/persistent", serde_json::json!({}), cx),
         }
-        if let Some(name) = self.store.active_profile().map(|p| t(&p.name)) {
+        let named = self.store.persistent_profile.clone().unwrap_or_else(|| self.store.active_profile.clone());
+        if let Some(name) = self.store.profiles.iter().find(|p| p.id == named).map(|p| t(&p.name)) {
             let key = if on { "OGH_PROFILE_LOCKED" } else { "OGH_PROFILE_UNLOCKED" };
             self.push_toast(t_args(key, &[("PROFILE", &name)]), NoticeKind::Info, cx);
         }

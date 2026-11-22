@@ -69,7 +69,7 @@ Légende : **T** testé (agent ou logique UI, sur la G502 simulée quand il y a 
 | F-NOT-02 | Confirmations | T | Entrée/Échap (app.rs `confirm_tests`) ; dialogue Annuler / Abandonner / Enregistrer vu (annulation de macro) |
 | F-NOT-03 | Pile de toasts | T | pile existante ; « Agent reconnecté » vu à l'écran |
 | F-SET-01 | Page Paramètres | T | onglets Général, Mon équipement, À propos (settings.rs `settings_tabs_and_labels`) ; vus à l'écran ; Mon équipement ouvre l'appareil sur ses réglages ; pas d'onglets Mises à jour ni Analytique (docs/differences.md) |
-| F-SET-03 | Profil persistant dans les réglages | P | agent (F-PRO-13) ; réglage UI non testé |
+| F-SET-03 | Profil persistant dans les réglages | T | agent (F-PRO-13) ; section « Profil permanent » des paramètres : Aucun + chaque profil « Application · Profil », choix vu à l'écran (même chemin `set_persistent` que l'interrupteur de la page Applications) |
 | F-SET-11 | Fenêtre sans cadre | T | tailles testées (theme.rs) ; barre de titre personnalisée (réduire, agrandir, fermer) sur toutes les captures, Windows et Linux ; fermeture par la croix sans erreur (20 cycles) |
 | F-SET-13 | Configuration globale | T | api.rs `configuration_round_trip` |
 | F-ONG-01 | Splash | T | état testé (app.rs `startup_tests`) ; reste affiché jusqu'à la liste complète des appareils (/agent/status) |

@@ -257,10 +257,55 @@ impl OpenGHubApp {
                         cx.listener(|this, checked: &bool, _, cx| this.set_animations(*checked, cx)),
                     )),
             )
+            .child(self.settings_persistent(cx))
             .child(self.settings_notifications(cx))
             .child(card().child(section(t("SETTINGS_LANGUAGE_HEADER")).child(languages)))
             .child(self.settings_config(cx))
             .child(card().child(section(t("NEW_NAVIGATON_HOME")).child(segmented("home-layout", layout_segments))))
+    }
+
+    /// F-SET-03: the persistent profile, chosen among all profiles, or none.
+    fn settings_persistent(&mut self, cx: &mut Context<Self>) -> Div {
+        let current = self.store.persistent_profile.clone();
+        let mut options: Vec<(Option<String>, SharedString)> =
+            vec![(None, t("APPLICATION_SETTINGS_PERSISTENT_PROFILE_NONE"))];
+        for p in &self.store.profiles {
+            let app = self
+                .store
+                .application(&p.application_id)
+                .map(|a| t(&a.name).to_string())
+                .unwrap_or_default();
+            let label = if app.is_empty() { t(&p.name).to_string() } else { format!("{app} · {}", t(&p.name)) };
+            options.push((Some(p.id.clone()), label.into()));
+        }
+        let chips = options.into_iter().enumerate().map(|(i, (id, label))| {
+            let active = id == current;
+            div()
+                .id(ElementId::NamedInteger("persistent".into(), i as u64))
+                .px(space::MD)
+                .py(px(7.))
+                .rounded(radius::MD)
+                .cursor_pointer()
+                .focus_ring()
+                .text_size(text_size::SMALL)
+                .border_1()
+                .border_color(if active { color::accent().opacity(0.5) } else { color::border() })
+                .bg(if active { color::accent_soft() } else { color::bg_raised() })
+                .text_color(if active { color::accent() } else { color::text_secondary() })
+                .hover(|s| s.text_color(color::text()))
+                .on_click(cx.listener(move |this, _, _, cx| this.set_persistent(id.clone(), cx)))
+                .child(label)
+        });
+        card().child(
+            section(t("APPLICATION_SETTINGS_PERSISTENT_PROFILE_HEADER"))
+                .child(
+                    div()
+                        .text_size(text_size::SMALL)
+                        .text_color(color::text_muted())
+                        .child(t("APPLICATION_SETTINGS_PERSISTENT_PROFILE_HELP")),
+                )
+                .child(div().flex().flex_wrap().gap(space::SM).children(chips)),
+        )
     }
 
     /// Export / import of the whole configuration.
