@@ -786,8 +786,11 @@ impl Inner {
                 && a.device_prefix == b.device_prefix
                 && a.device_signature == b.device_signature
         };
+        // Per-instance (webcam) slots touched: re-apply those cameras.
+        let mut camera_slots = false;
         if req.verb != Verb::Get {
             let incoming: PersistentFeatures = payload_or_default(req)?;
+            camera_slots = incoming.assignments.iter().any(|a| a.slot_id.contains(':'));
             self.db.write(|c| -> ApiResult<()> {
                 let mut pf = persistent_features(c);
                 if req.verb == Verb::Set {
@@ -833,6 +836,9 @@ impl Inner {
                 &pf,
             );
             self.apply_all().await;
+            if camera_slots {
+                self.reapply_cameras();
+            }
         }
         pack(urls::persistent_features(), &pf)
     }

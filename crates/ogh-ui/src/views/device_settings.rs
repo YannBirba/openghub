@@ -8,6 +8,7 @@ use crate::app::{DragTarget, OpenGHubApp};
 use crate::i18n::{t, t_args};
 use crate::mock::{Device, DeviceConfig, default_config};
 use crate::widgets::pill;
+use crate::widgets::FocusRing;
 use crate::theme::{color, radius, space, text_size};
 use crate::views::lighting::value_row;
 use crate::widgets::{
@@ -292,6 +293,57 @@ impl OpenGHubApp {
     ) -> AnyElement {
         let drag = self.drag;
         let mut body = div().flex().flex_col().gap(space::LG);
+        // F-CAM-02: presets of each setting group; choosing one assigns its
+        // card to the camera's slot and the agent applies it.
+        let groups = self.cam_presets.get(device_id).cloned().unwrap_or_default();
+        for (g, group) in groups.into_iter().enumerate() {
+            // Wrapping chips (any number of presets, long names); the
+            // selection fades between chips on a spring.
+            let chips = group.options.iter().enumerate().map(|(o, (card_id, label))| {
+                let selected = group.current.as_deref() == Some(card_id.as_str());
+                let k = gpui_kit::base::spring(
+                    ElementId::Name(format!("cam-preset-{device_id}-{g}-{o}").into()),
+                    if selected { 1.0 } else { 0.0 },
+                    crate::theme::motion::spring_control(),
+                    window,
+                    cx,
+                )
+                .clamp(0.0, 1.0);
+                let slot = group.slot.clone();
+                let card = card_id.clone();
+                let dev = device_id.to_owned();
+                div()
+                    .id(ElementId::Name(format!("cam-preset-{g}-{o}").into()))
+                    .px(space::MD)
+                    .py(px(6.))
+                    .rounded(radius::PILL)
+                    .border_1()
+                    .border_color(color::border().blend(color::accent().opacity(0.55 * k)))
+                    .bg(color::surface().blend(color::accent_soft().opacity(k)))
+                    .text_size(text_size::SMALL)
+                    .text_color(color::text_secondary().blend(color::accent().opacity(k)))
+                    .cursor_pointer()
+                    .focus_ring()
+                    .hover(|s| s.bg(color::surface_2()))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        if let Some(gr) = this.cam_presets.get_mut(&dev).and_then(|gs| gs.iter_mut().find(|x| x.slot == slot)) {
+                            gr.current = Some(card.clone());
+                        }
+                        this.agent_call(
+                            ogh_protocol::Verb::Set,
+                            "/profiles/persistent_features",
+                            serde_json::json!({"assignments": [{"slotId": slot, "cardId": card}]}),
+                            cx,
+                        );
+                        this.refresh_later(std::time::Duration::from_millis(400), cx);
+                        cx.notify();
+                    }))
+                    .child(label.clone())
+            });
+            body = body.child(
+                section(t(group.title)).child(div().flex().flex_wrap().gap(px(6.)).children(chips)),
+            );
+        }
         for (i, c) in controls.iter().enumerate() {
             let Ok(n) = u8::try_from(i) else { break };
             let id = SliderId::CamControl(n);

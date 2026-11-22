@@ -101,6 +101,83 @@ impl WebcamControl {
     }
 }
 
+/// Webcam card attributes offered as presets (F-CAM-02), with their title.
+pub const CAM_PRESET_ATTRS: [(&str, &str); 4] = [
+    ("IMAGE_SETTINGS", "WEBCAM_IMAGE"),
+    ("EXPOSURE_SETTINGS", "WEBCAM_EXPOSURE"),
+    ("CROP_SETTINGS", "WEBCAM_CROP"),
+    ("FOCUS_SETTINGS", "WEBCAM_FOCUS"),
+];
+
+/// The presets of one webcam setting group (F-CAM-02): the cards made for
+/// this camera model, and the one in the camera instance's slot.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CamPresetGroup {
+    /// Title key (`WEBCAM_IMAGE`…).
+    pub title: &'static str,
+    /// Per-instance slot (`<signature>:<ATTRIBUTE>`, F-DEV-10).
+    pub slot: String,
+    /// Card in the slot.
+    pub current: Option<String>,
+    /// `(card id, label)`, built-in presets first; several manual cards
+    /// are numbered ("Manual", "Manual 2").
+    pub options: Vec<(String, SharedString)>,
+}
+
+/// Preset groups of the camera with `signature` (`CAMERA.streamcam.1.<serial>`).
+pub fn camera_presets(signature: &str, cards: &[AgentCard], pf: &ogh_model::PersistentFeatures) -> Vec<CamPresetGroup> {
+    let model: String = signature.split('.').take(2).collect::<Vec<_>>().join(".");
+    CAM_PRESET_ATTRS
+        .iter()
+        .filter_map(|(attr, title)| {
+            let mut options: Vec<(bool, String, String)> = cards
+                .iter()
+                .filter(|c| c.attribute.as_str() == *attr && c.device_signature == model)
+                .map(|c| (!c.read_only, c.name.clone(), c.id.clone()))
+                .collect();
+            if options.is_empty() {
+                return None;
+            }
+            options.sort();
+            let slot = format!("{signature}:{attr}");
+            let current = pf.assignments.iter().find(|a| a.slot_id == slot).map(|a| a.card_id.clone());
+            Some(CamPresetGroup {
+                title,
+                slot,
+                current,
+                options: {
+                    let mut manual = 0;
+                    options
+                        .into_iter()
+                        .map(|(_, name, id)| {
+                            let label = camera_preset_label(&name);
+                            if name.ends_with("_MANUAL_ADJUSTMENT") {
+                                manual += 1;
+                                if manual > 1 {
+                                    return (id, format!("{label} {manual}").into());
+                                }
+                            }
+                            (id, label)
+                        })
+                        .collect()
+                },
+            })
+        })
+        .collect()
+}
+
+/// Display name of a webcam preset card: G HUB keys, "Manual" for the
+/// cards made from manual adjustments, user names as they are.
+pub fn camera_preset_label(name: &str) -> SharedString {
+    if name.ends_with("_MANUAL_ADJUSTMENT") {
+        crate::i18n::t("WEBCAM_PRESET_MANUAL")
+    } else if name.starts_with("DEFAULT_CARD_NAME_") {
+        crate::i18n::t("DEFAULT")
+    } else {
+        crate::i18n::t(name)
+    }
+}
+
 fn payload<T: serde::de::DeserializeOwned>(r: &Response) -> Option<T> {
     if !r.code().is_success() {
         return None;
@@ -155,7 +232,12 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         .unwrap_or_default()
         .cards
         .into_iter()
-        .filter(|c| c.mouse_settings.is_some() || c.firmware_lighting_settings.is_some() || c.macro_.is_some())
+        .filter(|c| {
+            c.mouse_settings.is_some()
+                || c.firmware_lighting_settings.is_some()
+                || c.macro_.is_some()
+                || CAM_PRESET_ATTRS.iter().any(|(a, _)| c.attribute.as_str() == *a)
+        })
         .collect();
     #[derive(serde::Deserialize, Default)]
     #[serde(default, rename_all = "camelCase")]
@@ -565,6 +647,13 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             }
         }
     }
+    // F-CAM-02: preset groups of each webcam.
+    app.cam_presets = snap
+        .devices
+        .iter()
+        .filter(|d| d.device_type == "CAMERA")
+        .map(|d| (d.id.clone(), camera_presets(&d.device_signature, &snap.cards, &snap.persistent_features)))
+        .collect();
     let store = &mut app.store;
     store.devices = devices;
     if app.drag.is_none() {
@@ -784,7 +873,7 @@ impl OpenGHubApp {
     }
 
     /// Refreshes from the agent after `delay`.
-    fn refresh_later(&mut self, delay: Duration, cx: &mut Context<Self>) {
+    pub fn refresh_later(&mut self, delay: Duration, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(delay).await;
             let _ = this.update(cx, |this, cx| this.refresh_from_agent(cx));
@@ -970,6 +1059,41 @@ impl OpenGHubApp {
 #[cfg(test)]
 mod tests {
     use super::{hex_of, hsl_of_hex, lighting_effects, map_device, zones_from_card};
+
+    /// F-CAM-02: a camera's presets are the cards made for its model, by
+    /// group, built-in ones first; the current one is its instance slot's.
+    #[test]
+    fn camera_presets_are_grouped_by_setting() {
+        let card = |id: &str, attr: &str, name: &str, ro: bool, sig: &str| -> super::AgentCard {
+            serde_json::from_value(serde_json::json!({"id": id, "attribute": attr, "name": name,
+                "readOnly": ro, "deviceSignature": sig})).unwrap()
+        };
+        let cards = vec![
+            card("m", "IMAGE_SETTINGS", "WEBCAM_IMAGE_MANUAL_ADJUSTMENT", false, "CAMERA.streamcam"),
+            card("bw", "IMAGE_SETTINGS", "WEBCAM_PRESET_BLACK_AND_WHITE", true, "CAMERA.streamcam"),
+            card("z", "CROP_SETTINGS", "WEBCAM_PRESET_ZOOM_2_X", true, "CAMERA.streamcam"),
+            card("other", "IMAGE_SETTINGS", "x", true, "CAMERA.c920"),
+        ];
+        let sig = "CAMERA.streamcam.1.ABCD0001";
+        let pf: ogh_model::PersistentFeatures = serde_json::from_value(serde_json::json!({
+            "assignments": [{"slotId": format!("{sig}:IMAGE_SETTINGS"), "cardId": "m"}]})).unwrap();
+        let groups = super::camera_presets(sig, &cards, &pf);
+        assert_eq!(groups.len(), 2, "image and crop (no exposure/focus cards)");
+        assert_eq!(groups[0].title, "WEBCAM_IMAGE");
+        assert_eq!(groups[0].current.as_deref(), Some("m"));
+        let ids: Vec<&str> = groups[0].options.iter().map(|o| o.0.as_str()).collect();
+        assert_eq!(ids, ["bw", "m"], "built-in first, other models excluded");
+        assert_eq!(groups[1].slot, format!("{sig}:CROP_SETTINGS"));
+        assert_eq!(groups[1].current, None);
+        assert_eq!(super::camera_preset_label("WEBCAM_IMAGE_MANUAL_ADJUSTMENT").as_ref(), "Manual");
+        let two = vec![
+            card("a", "FOCUS_SETTINGS", "WEBCAM_FOCUS_MANUAL_ADJUSTMENT", false, "CAMERA.streamcam"),
+            card("b", "FOCUS_SETTINGS", "WEBCAM_FOCUS_MANUAL_ADJUSTMENT", false, "CAMERA.streamcam"),
+        ];
+        let labels: Vec<String> = super::camera_presets(sig, &two, &pf)[0].options.iter().map(|o| o.1.to_string()).collect();
+        assert_eq!(labels, ["Manual", "Manual 2"]);
+        assert_eq!(super::camera_preset_label("DEFAULT_CARD_NAME_WEBCAM_FOCUS_SETTINGS").as_ref(), "Default");
+    }
 
     /// F-LGT-04: the colour written to the device is the one picked — hex →
     /// hue/saturation/lightness → hex is exact for the user's colour, the

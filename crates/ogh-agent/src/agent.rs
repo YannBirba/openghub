@@ -495,6 +495,19 @@ impl Inner {
         });
     }
 
+    /// Re-applies the settings cards of every connected webcam (a preset
+    /// was chosen for one of their slots, F-CAM-02).
+    pub(crate) fn reapply_cameras(&self) {
+        let known = self.known_list();
+        let cams: Vec<(String, String)> = lock(&self.cameras)
+            .iter()
+            .map(|c| (c.id.clone(), c.device_info(&known).device_signature))
+            .collect();
+        for (id, signature) in cams {
+            self.apply_camera_cards(id, signature);
+        }
+    }
+
     /// Records a UVC change of webcam `signature` into the card of its
     /// per-instance slot; a read-only card is replaced by an editable copy.
     pub(crate) fn record_camera_setting(&self, signature: &str, set: &crate::webcam::SetControl) {

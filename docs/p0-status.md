@@ -58,7 +58,7 @@ Légende : **T** testé (agent ou logique UI, sur la G502 simulée quand il y a 
 | F-ONB-09 | Fonctions indisponibles | P | quels panneaux (device.rs) ; bandeau non rendu |
 | F-ONB-12 | État de sauvegarde | P | bouton « Écriture dans la mémoire du dispositif… » (sablier animé, pas de 2e écriture) pendant la requête, puis message G HUB « … enregistré comme Profil intégré » (vu en démo) ; l'état en cours n'est pas vu : l'écriture simulée est instantanée et la vraie n'a pas été lancée (mémoire de la souris de l'utilisateur) |
 | F-CAM-01 | Panneau webcam | T | contrôles UVC lus sur la caméra (DirectShow), écriture testée sur la StreamCam (luminosité) |
-| F-CAM-02 | Presets caméra | N | non implémenté |
+| F-CAM-02 | Presets caméra | P | choix d'un preset par groupe (image, exposition, recadrage, mise au point) parmi les cartes du modèle (G HUB et personnelles) : testé (agent_sync.rs `camera_presets_are_grouped_by_setting`) et vérifié sur la StreamCam (Noir et blanc → saturation 0 %, retour à Manuel 2 → 55/60/65/58 %) ; créer, dupliquer, renommer, supprimer : non faits |
 | F-CAM-03 | Recadrage | P | zoom/pan/tilt UVC exposés quand la caméra les a ; presets de recadrage non faits |
 | F-CAM-04 | Exposition | P | exposition et mode auto UVC ; priorité d'images non faite |
 | F-CAM-05 | Image | P | luminosité, contraste, saturation, netteté, balance des blancs UVC |
