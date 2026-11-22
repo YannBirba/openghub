@@ -56,7 +56,7 @@ Légende : **T** testé (agent ou logique UI, sur la G502 simulée quand il y a 
 | F-ONB-03 | Sauvegarde dans un slot | T | onboard_save.rs |
 | F-ONB-04 | Slot actif | T | agent_link.rs `onboard_mode_and_active…` |
 | F-ONB-09 | Fonctions indisponibles | P | quels panneaux (device.rs) ; bandeau non rendu |
-| F-ONB-12 | État de sauvegarde | N | non implémenté |
+| F-ONB-12 | État de sauvegarde | P | bouton « Écriture dans la mémoire du dispositif… » (sablier animé, pas de 2e écriture) pendant la requête, puis message G HUB « … enregistré comme Profil intégré » (vu en démo) ; l'état en cours n'est pas vu : l'écriture simulée est instantanée et la vraie n'a pas été lancée (mémoire de la souris de l'utilisateur) |
 | F-CAM-01 | Panneau webcam | T | contrôles UVC lus sur la caméra (DirectShow), écriture testée sur la StreamCam (luminosité) |
 | F-CAM-02 | Presets caméra | N | non implémenté |
 | F-CAM-03 | Recadrage | P | zoom/pan/tilt UVC exposés quand la caméra les a ; presets de recadrage non faits |

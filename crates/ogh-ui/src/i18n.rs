@@ -70,6 +70,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_PROFILE_SEARCH", "Search profiles", "Rechercher un profil"),
     ("OGH_CARD_SEARCH", "Search keys, commands, actions, macros", "Rechercher une touche, une commande, une action, une macro"),
     ("OGH_CARD_SEARCH_EMPTY", "Nothing matches", "Aucun résultat"),
+    ("OGH_ONBOARD_SAVING", "Writing to the device memory…", "Écriture dans la mémoire du dispositif…"),
     ("OGH_ONBOARD_SAVE_HERE", "Save the current profile to the selected slot", "Enregistrer le profil actuel dans le profil sélectionné"),
     ("OGH_DPI_RANGE", "{MIN}–{MAX} DPI, step {STEP}", "{MIN}–{MAX} PPP, pas de {STEP}"),
     ("OGH_MINUTES", "{N} min", "{N} min"),

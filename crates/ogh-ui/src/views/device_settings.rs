@@ -106,23 +106,83 @@ impl OpenGHubApp {
                     .child(slots),
             )
             .when(enabled, |d| {
+                // F-ONB-12: while the profile is written (seconds of HID
+                // traffic), the button shows it and cannot start another write.
+                if self.onboard_saving.contains(&device_id_save) {
+                    let spin = icon(IconName::LoaderCircle, px(14.), color::accent()).with_animation(
+                        "onboard-saving-spin",
+                        Animation::new(std::time::Duration::from_millis(900)).repeat(),
+                        |svg, delta| svg.with_transformation(Transformation::rotate(percentage(delta))),
+                    );
+                    return d.child(
+                        div()
+                            .id("onboard-saving")
+                            .flex()
+                            .items_center()
+                            .gap(space::SM)
+                            .px(space::LG)
+                            .py(px(7.))
+                            .rounded(radius::MD)
+                            .border_1()
+                            .border_color(color::accent().opacity(0.45))
+                            .bg(color::accent_soft())
+                            .text_size(text_size::SMALL)
+                            .text_color(color::accent())
+                            .child(spin)
+                            .child(t("OGH_ONBOARD_SAVING")),
+                    );
+                }
                 d.child(div().flex().child(ghost_button(
                     "onboard-save",
                     t("OGH_ONBOARD_SAVE_HERE"),
-                    cx.listener(move |this, _, _, cx| {
-                        let slot = this.store.device(&device_id_save).map_or(0, |d| d.onboard_active) + 1;
-                        let profile = this.store.active_profile.clone();
-                        this.agent_call(
-                            ogh_protocol::Verb::Set,
-                            format!("/onboard_profiles/{device_id_save}/profile"),
-                            serde_json::json!({"onboardSlotId": format!("PROFILE_{slot}"), "profileId": profile}),
-                            cx,
-                        );
-                        cx.notify();
-                    }),
+                    cx.listener(move |this, _, _, cx| this.save_to_onboard(device_id_save.clone(), cx)),
                 )))
             })
             .into_any_element()
+    }
+
+    /// Writes the active profile into the selected onboard slot, showing
+    /// the write in progress (F-ONB-12) and its outcome.
+    fn save_to_onboard(&mut self, device_id: String, cx: &mut Context<Self>) {
+        let Some(client) = self.agent.clone() else { return };
+        if !self.onboard_saving.insert(device_id.clone()) {
+            return;
+        }
+        let slot = self.store.device(&device_id).map_or(0, |d| d.onboard_active) + 1;
+        let profile = self.store.active_profile.clone();
+        let profile_name = self
+            .store
+            .profiles
+            .iter()
+            .find(|p| p.id == profile)
+            .map(|p| t(&p.name).to_string())
+            .unwrap_or_default();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let path = format!("/onboard_profiles/{device_id}/profile");
+            let body = serde_json::json!({"onboardSlotId": format!("PROFILE_{slot}"), "profileId": profile});
+            let resp = cx
+                .background_spawn(async move { client.request(ogh_protocol::Verb::Set, &path, Some(body)) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.onboard_saving.remove(&device_id);
+                if resp.code().is_success() {
+                    this.push_toast(
+                        t_args("DEVICE_SETTINGS_ONBOARD_PROFILE_SAVED", &[("PROFILE", &profile_name)]),
+                        crate::app::NoticeKind::Success,
+                        cx,
+                    );
+                } else {
+                    this.push_toast(
+                        t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", resp.code().as_str())]),
+                        crate::app::NoticeKind::Warning,
+                        cx,
+                    );
+                }
+                this.refresh_from_agent(cx);
+            });
+        })
+        .detach();
     }
 
     pub fn render_camera_panel(&mut self, config: &DeviceConfig, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {

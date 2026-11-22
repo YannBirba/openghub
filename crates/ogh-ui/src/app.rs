@@ -338,6 +338,8 @@ pub struct OpenGHubApp {
     pub start_route_pending: bool,
     /// UVC controls of the webcams (raw ranges for the sliders).
     pub cam_controls: HashMap<String, Vec<crate::agent_sync::WebcamControl>>,
+    /// Devices whose onboard memory is being written (F-ONB-12).
+    pub onboard_saving: std::collections::HashSet<String>,
     pub focus: FocusHandle,
     pub subscriptions: Vec<Subscription>,
 }
@@ -395,6 +397,7 @@ impl OpenGHubApp {
             start_route_pending: false,
             macro_apps: HashMap::new(),
             cam_controls: HashMap::new(),
+            onboard_saving: Default::default(),
             focus: cx.focus_handle(),
             subscriptions,
         };
