@@ -443,6 +443,11 @@ async fn webcam_changes_are_kept_in_per_instance_cards() {
     a.record_camera_setting(sig, "contrast", 90, None);
     let pf2 = get(&a, "/profiles/persistent_features").await;
     assert_eq!(pf2["assignments"], pf["assignments"]);
+    // Removing a card frees the persistent slot that used it.
+    let r = a.send(Verb::Remove, "/card", &json!({"id": crop})).await;
+    assert_eq!(r.code(), ResultCode::Success);
+    let pf3 = get(&a, "/profiles/persistent_features").await;
+    assert!(!pf3["assignments"].as_array().unwrap().iter().any(|x| x["cardId"] == crop.as_str()));
 }
 
 /// Quit (tray menu): the UI is told to close before the agent stops.

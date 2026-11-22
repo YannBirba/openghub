@@ -1061,6 +1061,14 @@ impl Inner {
                     p.assignments.retain(|a| a.card_id != id);
                 }
             }
+            // Persistent slots (webcam settings, locked features) too: a slot
+            // never points to a card that is gone.
+            let mut pf = persistent_features(c);
+            let before = pf.assignments.len();
+            pf.assignments.retain(|a| a.card_id != id);
+            if pf.assignments.len() != before {
+                c.set_setting(keys::PERSISTENT_FEATURES, &pf)?;
+            }
             Ok(())
         })?;
         self.publish_profiles();

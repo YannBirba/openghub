@@ -384,7 +384,6 @@ pub struct MockStore {
     pub palette: crate::lighting::PaletteKind,
     pub custom_palette: Vec<crate::lighting::Hsl>,
     pub configuration: Configuration,
-    next_id: u32,
 }
 
 pub const DESKTOP_APP: &str = "6a1c3b52-0d6c-4c8e-9b2a-1f7d2e4c9a01";
@@ -706,7 +705,6 @@ impl MockStore {
                 home_layout: HomeLayout::Carousel,
                 animations_enabled: true,
             },
-            next_id: 1,
         }
     }
 
@@ -768,9 +766,11 @@ impl MockStore {
         id
     }
 
-    fn new_id(&mut self) -> String {
-        self.next_id += 1;
-        format!("00000000-0000-4000-8000-{:012x}", self.next_id)
+    /// A fresh UUID. A per-session counter restarted at each launch and
+    /// could reuse the id of a card or profile the agent already stores
+    /// (overwriting it).
+    pub fn new_id(&mut self) -> String {
+        uuid::Uuid::new_v4().to_string()
     }
 
     /// Creates a profile named `name` for an application; returns its id.
@@ -1065,6 +1065,16 @@ pub fn sort_levels(m: &mut MouseSettings, selected: &mut usize) {
 
 #[cfg(test)]
 mod tests {
+
+    /// New ids are random UUIDs, distinct across sessions.
+    #[test]
+    fn new_ids_are_unique_uuids() {
+        let mut a = MockStore::new("en-US".into());
+        let mut b = MockStore::new("en-US".into());
+        let (x, y) = (a.new_id(), b.new_id());
+        assert_ne!(x, y, "two sessions never reuse an id");
+        assert!(uuid::Uuid::parse_str(&x).is_ok());
+    }
 
     /// The desktop application is found by its name key, whatever its id
     /// (it cannot be disabled or forgotten).

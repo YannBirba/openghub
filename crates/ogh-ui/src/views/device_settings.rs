@@ -142,6 +142,99 @@ impl OpenGHubApp {
             .into_any_element()
     }
 
+    /// F-CAM-02: opens the name field of the user's preset `card`.
+    fn start_camera_rename(&mut self, card: String, window: &mut Window, cx: &mut Context<Self>) {
+        use gpui_kit::component::input::{InputEvent, InputState};
+        let name = self.cam_cards.iter().find(|c| c.id == card).map(|c| c.name.clone()).unwrap_or_default();
+        let field = cx.new(|cx| InputState::new(window, cx));
+        field.update(cx, |s, cx| {
+            s.set_value(name, window, cx);
+            s.focus(window, cx);
+        });
+        self.subscriptions.push(cx.subscribe_in(&field, window, |this, state, ev: &InputEvent, _, cx| match ev {
+            InputEvent::PressEnter { .. } => {
+                let name = state.read(cx).value().trim().to_string();
+                this.commit_camera_rename(name, cx);
+            }
+            InputEvent::Blur => {
+                this.cam_rename = None;
+                cx.notify();
+            }
+            _ => {}
+        }));
+        self.cam_rename = Some((card, field));
+        cx.notify();
+    }
+
+    /// Saves the renamed preset card (an empty name keeps the old one).
+    fn commit_camera_rename(&mut self, name: String, cx: &mut Context<Self>) {
+        let Some((id, _)) = self.cam_rename.take() else { return };
+        cx.notify();
+        if name.is_empty() {
+            return;
+        }
+        let Some(card) = self.cam_cards.iter_mut().find(|c| c.id == id) else { return };
+        if card.name == name {
+            return;
+        }
+        card.name = name.clone();
+        let Ok(value) = serde_json::to_value(&*card) else { return };
+        for gr in self.cam_presets.values_mut().flatten() {
+            if let Some(o) = gr.options.iter_mut().find(|o| o.0 == id) {
+                o.1 = name.clone().into();
+            }
+        }
+        self.agent_calls(vec![(ogh_protocol::Verb::Set, "/card".into(), value)], cx);
+        self.refresh_later(std::time::Duration::from_millis(400), cx);
+    }
+
+    /// F-CAM-02: a new preset of the user's, copied from the group's current
+    /// card and named like G HUB's ("NEW VIDEO MODE", "… 2"), then chosen.
+    fn duplicate_camera_preset(&mut self, device_id: &str, group: &crate::agent_sync::CamPresetGroup, cx: &mut Context<Self>) {
+        let attr = group.slot.rsplit(':').next().unwrap_or_default().to_owned();
+        let base = group
+            .current
+            .as_ref()
+            .and_then(|id| self.cam_cards.iter().find(|c| &c.id == id))
+            .or_else(|| self.cam_cards.iter().find(|c| c.attribute.as_str() == attr))
+            .cloned();
+        let Some(mut card) = base else { return };
+        let stem = t(if attr == "IMAGE_SETTINGS" { "WEBCAM_NEW_VIDEO_CARD_DEFAULT" } else { "WEBCAM_NEW_CAMERA_CARD_DEFAULT" }).to_string();
+        let taken = |n: &str| self.cam_cards.iter().any(|c| c.name == n);
+        let name = (1..)
+            .map(|i| if i == 1 { stem.clone() } else { format!("{stem} {i}") })
+            .find(|n| !taken(n))
+            .unwrap_or(stem);
+        card.id = self.store.new_id();
+        card.name = name;
+        card.read_only = false;
+        for body in [&mut card.image_settings, &mut card.exposure_settings, &mut card.focus_settings].into_iter().flatten() {
+            body.0.remove("manualCard");
+        }
+        if let Some(crop) = card.crop_settings.as_mut() {
+            crop.manual_card = false;
+        }
+        let Ok(value) = serde_json::to_value(&card) else { return };
+        let id = card.id.clone();
+        self.cam_cards.push(card);
+        if let Some(gr) = self.cam_presets.get_mut(device_id).and_then(|gs| gs.iter_mut().find(|x| x.slot == group.slot)) {
+            gr.current = Some(id.clone());
+        }
+        self.agent_calls(
+            vec![
+                (ogh_protocol::Verb::Set, "/card".into(), value),
+                (
+                    ogh_protocol::Verb::Set,
+                    "/profiles/persistent_features".into(),
+                    serde_json::json!({"assignments": [{"slotId": group.slot, "cardId": id}]}),
+                ),
+            ],
+            cx,
+        );
+        self.refresh_later(std::time::Duration::from_millis(400), cx);
+        cx.notify();
+    }
+
     /// Writes the active profile into the selected onboard slot, showing
     /// the write in progress (F-ONB-12) and its outcome.
     fn save_to_onboard(&mut self, device_id: String, cx: &mut Context<Self>) {
@@ -339,9 +432,70 @@ impl OpenGHubApp {
                         cx.notify();
                     }))
                     .child(label.clone())
+            }).collect::<Vec<_>>();
+            // Duplicate the current preset into a new one of the user's;
+            // delete the current one when it is one of the user's.
+            let dup = {
+                let dev = device_id.to_owned();
+                let group = group.clone();
+                ghost_button(
+                    ElementId::NamedInteger("cam-preset-dup".into(), g as u64),
+                    t("WEBCAM_DUPLICATE_PRESET"),
+                    cx.listener(move |this, _, _, cx| this.duplicate_camera_preset(&dev, &group, cx)),
+                )
+            };
+            let deletable = group.current.as_ref().filter(|c| group.custom.contains(c)).cloned();
+            let del = deletable.map(|card| {
+                let slot = group.slot.clone();
+                let fallback = group.fallback.clone();
+                let name = group
+                    .options
+                    .iter()
+                    .find(|o| o.0 == card)
+                    .map(|o| o.1.to_string())
+                    .unwrap_or_default();
+                ghost_button(
+                    ElementId::NamedInteger("cam-preset-del".into(), g as u64),
+                    t("WEBCAM_DELETE_PRESET"),
+                    cx.listener(move |this, _, _, cx| {
+                        this.ask_confirm(
+                            t("WEBCAM_DELETE_PRESET"),
+                            t_args("WEBCAM_DELETE_DIALOG_TEXT", &[("NAME", &name)]),
+                            crate::app::ConfirmAction::DeleteCameraPreset {
+                                slot: slot.clone(),
+                                card: card.clone(),
+                                fallback: fallback.clone(),
+                            },
+                            cx,
+                        )
+                    }),
+                )
             });
+            let renaming = self
+                .cam_rename
+                .as_ref()
+                .filter(|(card, _)| group.current.as_ref() == Some(card))
+                .map(|(_, field)| field.clone());
+            let actions = match renaming {
+                // Enter keeps the name, Escape drops it.
+                Some(field) => div().flex().gap(space::SM).child(
+                    div().w(px(260.)).child(gpui_kit::component::input::Input::new(&field)),
+                ),
+                None => {
+                    let ren = group.current.as_ref().filter(|c| group.custom.contains(c)).cloned().map(|card| {
+                        ghost_button(
+                            ElementId::NamedInteger("cam-preset-ren".into(), g as u64),
+                            t("WEBCAM_RENAME_PRESET"),
+                            cx.listener(move |this, _, window, cx| this.start_camera_rename(card.clone(), window, cx)),
+                        )
+                    });
+                    div().flex().flex_wrap().gap(space::SM).child(dup).children(ren).children(del)
+                }
+            };
             body = body.child(
-                section(t(group.title)).child(div().flex().flex_wrap().gap(px(6.)).children(chips)),
+                section(t(group.title))
+                    .child(div().flex().flex_wrap().gap(px(6.)).children(chips))
+                    .child(actions),
             );
         }
         for (i, c) in controls.iter().enumerate() {

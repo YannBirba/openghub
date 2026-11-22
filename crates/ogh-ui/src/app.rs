@@ -183,6 +183,8 @@ pub enum ConfirmAction {
     DeleteProfile(String),
     DeleteApplication(String),
     DeleteMacro(String),
+    /// Webcam preset `card` of `slot`; the slot falls back to `fallback`.
+    DeleteCameraPreset { slot: String, card: String, fallback: Option<String> },
     /// Save the macro despite validation warnings.
     SaveMacro,
     /// Leave the macro editor without saving.
@@ -346,6 +348,10 @@ pub struct OpenGHubApp {
     pub start_route_pending: bool,
     /// UVC controls of the webcams (raw ranges for the sliders).
     pub cam_controls: HashMap<String, Vec<crate::agent_sync::WebcamControl>>,
+    /// Webcam preset being renamed: `(card id, name field)` (F-CAM-02).
+    pub cam_rename: Option<(String, Entity<gpui_kit::component::input::InputState>)>,
+    /// Webcam setting cards from the agent (F-CAM-02 duplication).
+    pub cam_cards: Vec<ogh_model::Card>,
     /// Webcam preset groups by device (F-CAM-02).
     pub cam_presets: HashMap<String, Vec<crate::agent_sync::CamPresetGroup>>,
     /// Devices whose onboard memory is being written (F-ONB-12).
@@ -409,6 +415,8 @@ impl OpenGHubApp {
             cam_controls: HashMap::new(),
             onboard_saving: Default::default(),
             cam_presets: HashMap::new(),
+            cam_cards: Vec::new(),
+            cam_rename: None,
             focus: cx.focus_handle(),
             subscriptions,
         };
@@ -698,6 +706,19 @@ impl OpenGHubApp {
                     })
                     .detach();
                 }
+            }
+            ConfirmAction::DeleteCameraPreset { slot, card, fallback } => {
+                let mut calls = Vec::new();
+                if let Some(f) = fallback {
+                    calls.push((
+                        ogh_protocol::Verb::Set,
+                        "/profiles/persistent_features".to_string(),
+                        serde_json::json!({"assignments": [{"slotId": slot, "cardId": f}]}),
+                    ));
+                }
+                calls.push((ogh_protocol::Verb::Remove, "/card".to_string(), serde_json::json!({ "id": card })));
+                self.agent_calls(calls, cx);
+                self.refresh_later(std::time::Duration::from_millis(400), cx);
             }
             ConfirmAction::SaveMacro => self.commit_macro(window, cx),
             ConfirmAction::OfferGhubImport | ConfirmAction::ImportGhub => self.import_ghub(true, cx),

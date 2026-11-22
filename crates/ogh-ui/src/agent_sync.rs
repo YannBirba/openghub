@@ -122,6 +122,11 @@ pub struct CamPresetGroup {
     /// `(card id, label)`, built-in presets first; several manual cards
     /// are numbered ("Manual", "Manual 2").
     pub options: Vec<(String, SharedString)>,
+    /// Ids of the user's own presets (not built-in, not manual): the ones
+    /// that can be deleted.
+    pub custom: Vec<String>,
+    /// First built-in preset (the slot falls back to it on deletion).
+    pub fallback: Option<String>,
 }
 
 /// Preset groups of the camera with `signature` (`CAMERA.streamcam.1.<serial>`).
@@ -141,10 +146,18 @@ pub fn camera_presets(signature: &str, cards: &[AgentCard], pf: &ogh_model::Pers
             options.sort();
             let slot = format!("{signature}:{attr}");
             let current = pf.assignments.iter().find(|a| a.slot_id == slot).map(|a| a.card_id.clone());
+            let custom = options
+                .iter()
+                .filter(|(editable, name, _)| *editable && !name.ends_with("_MANUAL_ADJUSTMENT"))
+                .map(|(_, _, id)| id.clone())
+                .collect();
+            let fallback = options.iter().find(|(editable, _, _)| !editable).map(|(_, _, id)| id.clone());
             Some(CamPresetGroup {
                 title,
                 slot,
                 current,
+                custom,
+                fallback,
                 options: {
                     let mut manual = 0;
                     options
@@ -655,6 +668,13 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             }
         }
     }
+    // Webcam setting cards (duplicated into new presets).
+    app.cam_cards = snap
+        .cards
+        .iter()
+        .filter(|c| CAM_PRESET_ATTRS.iter().any(|(a, _)| c.attribute.as_str() == *a))
+        .cloned()
+        .collect();
     // F-CAM-02: preset groups of each webcam.
     app.cam_presets = snap
         .devices
@@ -1098,6 +1118,8 @@ mod tests {
         assert_eq!(groups[0].current.as_deref(), Some("m"));
         let ids: Vec<&str> = groups[0].options.iter().map(|o| o.0.as_str()).collect();
         assert_eq!(ids, ["bw", "m"], "built-in first, other models excluded");
+        assert!(groups[0].custom.is_empty(), "built-in and manual cards cannot be deleted");
+        assert_eq!(groups[0].fallback.as_deref(), Some("bw"));
         assert_eq!(groups[1].slot, format!("{sig}:CROP_SETTINGS"));
         assert_eq!(groups[1].current, None);
         assert_eq!(super::camera_preset_label("WEBCAM_IMAGE_MANUAL_ADJUSTMENT").as_ref(), "Manual");
