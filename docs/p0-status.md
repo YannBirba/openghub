@@ -34,8 +34,8 @@ Légende : **T** testé (agent ou logique UI, sur la G502 simulée quand il y a 
 | F-MAC-01 | Éditeur de macros | T | logique (macros.rs) ; rendu vu, types et étapes animés (rafales) |
 | F-MAC-02 | Types de macro | P | conversion des 4 modes (macro_card.rs) ; interprétation réelle non confirmée |
 | F-MAC-03 | Enregistrement de frappes | T | `Recorder` (macro_editor.rs `recorder_tests`) : délais réels ou standard, auto-répétition ignorée, touches tenues relâchées à l'arrêt ; vu à l'écran (A puis B tapés au clavier, mode démo) |
-| F-MAC-04 | Étape délai | P | format_delay (macros.rs) ; rendu non vu |
-| F-MAC-05 | Délai standard 50 ms | P | constante et `use_default_delay` testés côté carte |
+| F-MAC-04 | Étape délai | T | format_delay (macros.rs) ; étape « RETARD · 50 ms » vue à l'écran, ajout animé (rafale) |
+| F-MAC-05 | Délai standard 50 ms | T | constante et `use_default_delay` testés côté carte ; option et valeur 50 ms vues, appliquées à l'enregistrement (A, B séparés par 50 ms) |
 | F-MAC-13 | Validation côté agent | T | macro_validate.rs |
 | F-MAC-14 | Liste et suppression | P | suppression de card (api.rs) ; liste UI non testée |
 | F-MAC-15 | Annuler l'édition | T | `draft_dirty` testé ; confirmation Annuler / Abandonner / Enregistrer vue à l'écran après ajout d'une étape |
@@ -61,16 +61,16 @@ Légende : **T** testé (agent ou logique UI, sur la G502 simulée quand il y a 
 | F-CAM-02 | Presets caméra | P | choix d'un preset par groupe (image, exposition, recadrage, mise au point) parmi les cartes du modèle (G HUB et personnelles) : testé (agent_sync.rs `camera_presets_are_grouped_by_setting`) et vérifié sur la StreamCam (Noir et blanc → saturation 0 %, retour à Manuel 2 → 55/60/65/58 %) ; créer, dupliquer, renommer, supprimer : non faits |
 | F-CAM-03 | Recadrage | P | zoom/pan/tilt UVC exposés quand la caméra les a ; presets de recadrage non faits |
 | F-CAM-04 | Exposition | P | exposition et mode auto UVC ; priorité d'images non faite |
-| F-CAM-05 | Image | P | luminosité, contraste, saturation, netteté, balance des blancs UVC |
-| F-CAM-06 | Mise au point | P | mise au point et mode auto UVC |
+| F-CAM-05 | Image | T | luminosité, contraste, saturation, netteté, balance des blancs UVC ; cartes appliquées et presets (Noir et blanc) vérifiés sur la StreamCam |
+| F-CAM-06 | Mise au point | T | mise au point et mode auto UVC ; carte par défaut (auto) appliquée au branchement, presets Par défaut / Manuel |
 | F-CAM-14 | Paramètres caméra (card) | T | chaque réglage est enregistré dans la carte du slot (carte « manual adjustment » créée à partir d'une carte en lecture seule, comme G HUB) et réappliqué au branchement (camera_settings.rs, api.rs) |
 | F-PAI-08 | Type de connexion | P | USB testé (devices.rs) ; LIGHTSPEED/Bluetooth/Unifying non testés |
-| F-NOT-01 | Bandeau 0,35 s, 5 s | P | durées testées (theme.rs) ; rendu non vu |
-| F-NOT-02 | Confirmations | P | Entrée/Échap (app.rs `confirm_tests`) ; rendu non vu |
+| F-NOT-01 | Bandeau 0,35 s, 5 s | T | durées testées (theme.rs) ; messages vus à l'écran (« Agent reconnecté », « … enregistré comme Profil intégré ») |
+| F-NOT-02 | Confirmations | T | Entrée/Échap (app.rs `confirm_tests`) ; dialogue Annuler / Abandonner / Enregistrer vu (annulation de macro) |
 | F-NOT-03 | Pile de toasts | T | pile existante ; « Agent reconnecté » vu à l'écran |
 | F-SET-01 | Page Paramètres | T | onglets Général, Mon équipement, À propos (settings.rs `settings_tabs_and_labels`) ; vus à l'écran ; Mon équipement ouvre l'appareil sur ses réglages ; pas d'onglets Mises à jour ni Analytique (docs/differences.md) |
 | F-SET-03 | Profil persistant dans les réglages | P | agent (F-PRO-13) ; réglage UI non testé |
-| F-SET-11 | Fenêtre sans cadre | P | tailles testées (theme.rs) ; rendu non vu |
+| F-SET-11 | Fenêtre sans cadre | T | tailles testées (theme.rs) ; barre de titre personnalisée (réduire, agrandir, fermer) sur toutes les captures, Windows et Linux ; fermeture par la croix sans erreur (20 cycles) |
 | F-SET-13 | Configuration globale | T | api.rs `configuration_round_trip` |
 | F-ONG-01 | Splash | T | état testé (app.rs `startup_tests`) ; reste affiché jusqu'à la liste complète des appareils (/agent/status) |
 | F-TRY-04 | Relance de l'agent | T | backoff et seuil de 60 s testés ; reconnexion réelle vue (agent tué puis relancé) ; l'agent se relance seul après une panique (vérifié avec une vraie panique) |
