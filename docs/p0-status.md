@@ -24,15 +24,15 @@ Légende : **T** testé (agent ou logique UI, sur la G502 simulée quand il y a 
 | F-PRO-11 | Bascule automatique | T | api.rs `profile_switch_applies_dpi_to_device` |
 | F-PRO-13 | Profil persistant | T | api.rs ; profiles.rs `persistent_profile_disables_automatic_switching` |
 | F-ASG-01 | Panneau d'assignations | T | rendu vu ; onglets avec soulignement à ressort vus en rafale |
-| F-ASG-02 | Glisser-déposer | P | cible testée (mock.rs `drop_on_a_button…`) ; geste non testé |
+| F-ASG-02 | Glisser-déposer | T | cible testée (mock.rs `drop_on_a_button…`) ; geste réel vu à l'écran (« Double clic » glissé sur G9, mode démo, ui-shot -Drag) |
 | F-ASG-03 | Écriture de l'assignation | T | api.rs, buttons.rs |
 | F-ASG-04 | Touches clavier | T | buttons.rs `keystroke_assignment_is_typed` |
-| F-ASG-05 | Boutons et actions souris | P | clic (actions.rs), molette inclinée (buttons.rs), DPI (buttons.rs) ; double-clic non testé |
+| F-ASG-05 | Boutons et actions souris | T | clic (actions.rs), molette inclinée (buttons.rs), DPI (buttons.rs), double-clic (actions.rs `the_double_click_card_clicks_twice`) |
 | F-ASG-06 | Touches média | T | actions.rs `a_media_card_presses…` |
 | F-ASG-12 | Couche G-Shift | T | buttons.rs `g_shift_layer_and_wheel_tilt` |
 | F-ASG-14 | Désassigner / défaut | T | buttons.rs ; mock.rs `layers_and_restore_default` |
 | F-MAC-01 | Éditeur de macros | T | logique (macros.rs) ; rendu vu, types et étapes animés (rafales) |
-| F-MAC-02 | Types de macro | P | conversion des 4 modes (macro_card.rs) ; interprétation réelle non confirmée |
+| F-MAC-02 | Types de macro | T | conversion des 4 modes (macro_card.rs) ; exécution sur la souris simulée : simple (`macro_card_plays_its_sequence_on_press`), répéter tant que maintenu (`repeat_macro_loops_while_held`), basculer (`toggle_macro_starts_and_stops_on_presses`) |
 | F-MAC-03 | Enregistrement de frappes | T | `Recorder` (macro_editor.rs `recorder_tests`) : délais réels ou standard, auto-répétition ignorée, touches tenues relâchées à l'arrêt ; vu à l'écran (A puis B tapés au clavier, mode démo) |
 | F-MAC-04 | Étape délai | T | format_delay (macros.rs) ; étape « RETARD · 50 ms » vue à l'écran, ajout animé (rafale) |
 | F-MAC-05 | Délai standard 50 ms | T | constante et `use_default_delay` testés côté carte ; option et valeur 50 ms vues, appliquées à l'enregistrement (A, B séparés par 50 ms) |

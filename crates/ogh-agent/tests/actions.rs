@@ -70,3 +70,24 @@ async fn a_media_card_presses_and_releases_the_consumer_key() {
     assert_eq!(rec.events()[1], InputEvent::Consumer { key: ConsumerKey::PlayPause, down: false });
     a.shutdown().await;
 }
+
+/// F-ASG-05: the built-in "Double click" card (G HUB `BUTTON_DOUBLE_CLICK`,
+/// id `0f82f693-…-040800000000`) clicks the left button twice per press.
+#[tokio::test]
+async fn the_double_click_card_clicks_twice() {
+    let (a, rec) = agent().await;
+    set(
+        &a,
+        "/assignment",
+        json!({"slotId": "g502hero_g4_m1", "cardId": "0f82f693-5b78-4cf5-867e-040800000000"}),
+    )
+    .await;
+    let sim = a.sim_handle("dev00000000").unwrap();
+    sim.press_button(3);
+    until("two clicks", || rec.events().len() >= 4).await;
+    sim.release_button(3);
+    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    let left = |down| InputEvent::button(MouseButton::Left, down);
+    assert_eq!(rec.events(), [left(true), left(false), left(true), left(false)]);
+    a.shutdown().await;
+}

@@ -221,6 +221,83 @@ async fn macro_card_plays_its_sequence_on_press() {
     a.shutdown().await;
 }
 
+/// A keystroke step of a sequence block (`hidUsage` as G HUB stores it).
+fn key_step(usage: u16, down: bool) -> Value {
+    json!({"keyboard": {"hidUsage": usage.to_string(), "isDown": down}, "type": "INVALID", "name": ""})
+}
+
+fn block(steps: Vec<Value>) -> Value {
+    json!({"interruptible": true, "components": steps})
+}
+
+fn sequence_card(id: &str, sequence: Value) -> Value {
+    json!({"id": id, "name": id, "attribute": "MACRO_PLAYBACK",
+           "macro": {"type": "SEQUENCE", "id": id, "name": id, "sequence": sequence}})
+}
+
+/// F-MAC-02 "repeat while holding" (`useRepeatActions`): the press block
+/// once, the held block in a loop while the button is held, the release
+/// block once on release, then nothing.
+#[tokio::test]
+async fn repeat_macro_loops_while_held() {
+    let (a, rec) = agent().await;
+    let (press, held, release) = (0x13u16, 0x04u16, 0x15u16); // P, A, R
+    let seq = json!({
+        "useRepeatActions": true,
+        "pressSequence": block(vec![key_step(press, true), key_step(press, false)]),
+        "heldSequence": block(vec![key_step(held, true), key_step(held, false),
+            json!({"delay": {"durationMs": 5}, "type": "INVALID", "name": ""})]),
+        "releaseSequence": block(vec![key_step(release, true), key_step(release, false)]),
+    });
+    set(&a, "/card", sequence_card("repeat", seq)).await;
+    assign(&a, "g502hero_g4_m1", "repeat").await;
+    let sim = a.sim_handle(DEV).unwrap();
+    sim.press_button(3);
+    until("three repetitions", || {
+        rec.events().iter().filter(|e| **e == InputEvent::key(held, true)).count() >= 3
+    })
+    .await;
+    sim.release_button(3);
+    until("release block", || rec.events().contains(&InputEvent::key(release, false))).await;
+    let after = rec.events().len();
+    tokio::time::sleep(Duration::from_millis(60)).await;
+    assert_eq!(rec.events().len(), after, "the loop stopped with the button");
+    let ev = rec.events();
+    assert_eq!(&ev[..2], [InputEvent::key(press, true), InputEvent::key(press, false)]);
+    assert_eq!(&ev[ev.len() - 2..], [InputEvent::key(release, true), InputEvent::key(release, false)]);
+    a.shutdown().await;
+}
+
+/// F-MAC-02 "toggle" (`useToggleActions`): one press starts the loop, the
+/// next press stops it.
+#[tokio::test]
+async fn toggle_macro_starts_and_stops_on_presses() {
+    let (a, rec) = agent().await;
+    let key = 0x04u16;
+    let seq = json!({
+        "useToggleActions": true,
+        "toggleSequence": block(vec![key_step(key, true), key_step(key, false),
+            json!({"delay": {"durationMs": 5}, "type": "INVALID", "name": ""})]),
+    });
+    set(&a, "/card", sequence_card("toggle", seq)).await;
+    assign(&a, "g502hero_g4_m1", "toggle").await;
+    let sim = a.sim_handle(DEV).unwrap();
+    sim.press_button(3);
+    sim.release_button(3);
+    until("looping after release", || {
+        rec.events().iter().filter(|e| **e == InputEvent::key(key, true)).count() >= 3
+    })
+    .await;
+    sim.press_button(3);
+    sim.release_button(3);
+    tokio::time::sleep(Duration::from_millis(40)).await;
+    let stopped = rec.events().len();
+    tokio::time::sleep(Duration::from_millis(60)).await;
+    assert_eq!(rec.events().len(), stopped, "second press stops the loop");
+    assert_eq!(rec.events().last(), Some(&InputEvent::key(key, false)), "no key left down");
+    a.shutdown().await;
+}
+
 #[tokio::test]
 async fn dpi_buttons_drive_the_sensor() {
     let (a, _) = agent().await;
