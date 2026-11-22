@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Open G HUB
+Comment=Configure Logitech G gear
+Exec=@BIN@/ogh-ui
+Icon=open-g-hub
+Terminal=false
+Categories=Settings;HardwareSettings;
+StartupWMClass=open-g-hub

@@ -1,0 +1,7 @@
+# Open G HUB: lets the logged-in user reach Logitech devices without root.
+# - hidraw nodes of Logitech devices (vendor 046d): HID++ configuration
+#   (DPI, buttons, lighting, onboard memory).
+# - /dev/uinput: keystrokes, mouse actions and macros sent by the agent.
+# `uaccess` grants the access to the active seat user only (systemd-logind).
+KERNEL=="hidraw*", ATTRS{idVendor}=="046d", TAG+="uaccess"
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
