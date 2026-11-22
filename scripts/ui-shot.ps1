@@ -4,7 +4,7 @@
 #   powershell -File ui-shot.ps1 -Exe <ogh-ui.exe> -Start <route> -Out <png>
 #     [-View 1] [-Clicks "x,y;x,y"] [-Wait 7]
 param([string]$Exe, [string]$Start = "", [string]$Out, [string]$View = "", [string]$Clicks = "", [int]$Wait = 7,
-      [string]$Keys = "", [string]$After = "", [int]$Height = 820, [int]$SettleMs = -1, [int]$Burst = 1, [int]$BurstMs = 40, [string]$Region = "", [string]$Drag = "")
+      [string]$Keys = "", [string]$After = "", [int]$Height = 820, [int]$SettleMs = -1, [int]$Burst = 1, [int]$BurstMs = 40, [string]$Region = "", [string]$Drag = "", [string]$Wheel = "")
 # -Keys "0x41,0x5A": virtual keys typed after -Clicks; -After: clicks after the keys.
 Add-Type @"
 using System; using System.Runtime.InteropServices;
@@ -73,11 +73,23 @@ if ($Drag) {
   [U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
   Start-Sleep -Milliseconds 900
 }
+# -Wheel "x,y,n": n wheel notches over x,y (negative scrolls down).
+if ($Wheel) {
+  $w = $Wheel -split ","
+  [U]::SetCursorPos($r.L + [int]$w[0], $r.T + [int]$w[1]) | Out-Null
+  Start-Sleep -Milliseconds 150
+  $n = [int]$w[2]
+  for ($i = 0; $i -lt [math]::Abs($n); $i++) {
+    $d = if ($n -lt 0) { [uint32]4294967176 } else { [uint32]120 }   # -120 / +120
+    [U]::mouse_event(0x0800, 0, 0, $d, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60
+  }
+  Start-Sleep -Milliseconds 900
+}
 Click-All $After
 # -SettleMs N: capture N ms after the last click (to see an animation in
 # flight); default: wait for writes and refreshes to settle.
 if ($SettleMs -ge 0) { Start-Sleep -Milliseconds $SettleMs }
-elseif ($Clicks -or $Keys -or $After) { Start-Sleep -Milliseconds 2500 }   # let writes and refreshes settle
+elseif ($Clicks -or $Keys -or $After -or $Wheel) { Start-Sleep -Milliseconds 2500 }   # let writes and refreshes settle
 # -Burst N: N captures every -BurstMs ms (name_0.png …), to see a motion.
 $shots = [math]::Max(1, $Burst)
 # -Region "x,y,w,h" (window coordinates): smaller captures, faster bursts.

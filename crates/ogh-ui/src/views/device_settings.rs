@@ -500,6 +500,33 @@ impl OpenGHubApp {
         }
         for (i, c) in controls.iter().enumerate() {
             let Ok(n) = u8::try_from(i) else { break };
+            // On/off controls (exposure priority F-CAM-04, the StreamCam's
+            // backlight compensation) are switches, not sliders.
+            if c.is_switch() {
+                let dev = device_id.to_owned();
+                let name = c.name.clone();
+                let (title, label, help) = if c.name == "exposurePriority" {
+                    ("OGH_CAM_PRIORITY", "OGH_CAM_PRIORITY_EXPOSURE", Some(t("OGH_CAM_PRIORITY_DESCRIPTION")))
+                } else {
+                    let (label, _) = camera_labels(&c.name);
+                    (label, label, None)
+                };
+                body = body.child(section(t(title)).child(toggle_row(
+                    ElementId::NamedInteger("cam-switch".into(), i as u64),
+                    t(label),
+                    help,
+                    c.value != c.min,
+                    cx.listener(move |this, checked: &bool, _, cx| {
+                        let frac = if *checked { 1.0 } else { 0.0 };
+                        if let Some(c) = this.cam_controls.get_mut(&dev).and_then(|cs| cs.iter_mut().find(|c| c.name == name)) {
+                            c.value = c.value_at(frac);
+                        }
+                        this.push_camera(&dev, &name, Some(frac), None, cx);
+                        cx.notify();
+                    }),
+                )));
+                continue;
+            }
             let id = SliderId::CamControl(n);
             let (label, auto_label) = camera_labels(&c.name);
             let mut sec = section(t(label));
@@ -534,7 +561,7 @@ impl OpenGHubApp {
                 window,
                 cx,
             );
-            let row = value_row(slider, format!("{}%", (c.frac() * 100.0).round() as u32));
+            let row = value_row(slider, c.display());
             sec = sec.child(div().when(auto, |d| d.opacity(0.4).occlude()).child(row));
             body = body.child(sec);
         }
@@ -657,8 +684,11 @@ fn camera_labels(name: &str) -> (&'static str, &'static str) {
         "sharpness" => ("WEBCAM_VIDEO_SHARPNESS", "OGH_AUTO"),
         "whiteBalance" => ("WEBCAM_WHITE_BALANCE", "WEBCAM_AUTO_WHITE_BALANCE"),
         "gain" => ("OGH_CAM_GAIN", "OGH_AUTO"),
-        "backlightCompensation" => ("OGH_CAM_BACKLIGHT", "OGH_AUTO"),
+        // G HUB calls it HDR (its `hdr` card member).
+        "backlightCompensation" => ("WEBCAM_PANEL_HDR_CHECKBOX", "OGH_AUTO"),
         "zoom" => ("WEBCAM_CAMERA_ZOOM", "OGH_AUTO"),
+        "pan" => ("OGH_CAM_PAN", "OGH_AUTO"),
+        "tilt" => ("OGH_CAM_TILT", "OGH_AUTO"),
         "focus" => ("OGH_CAM_FOCUS", "WEBCAM_CAMERA_AUTO_FOCUS"),
         "exposure" => ("OGH_CAM_EXPOSURE", "WEBCAM_AUTO_EXPOSURE"),
         _ => ("OGH_CAM_OTHER", "OGH_AUTO"),

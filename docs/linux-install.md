@@ -38,6 +38,13 @@ switching keep working.
 
 Without the rule the agent sees no device unless it runs as root.
 
+Webcams need no rule: their V4L2 nodes (`/dev/videoN`, `uvcvideo` driver)
+already get `uaccess` from systemd's own rules. The agent lists the capture
+node of each Logitech camera (sysfs `index` 0) and drives the same controls
+as on Windows (`VIDIOC_QUERYCTRL` / `G_CTRL` / `S_CTRL`): image, white
+balance, gain, pan, tilt, zoom, exposure (UVC 100 µs units, like G HUB's
+cards), exposure priority, focus.
+
 ## Foreground application (automatic profiles)
 
 Detected through X11 (`_NET_ACTIVE_WINDOW`), which also covers XWayland
@@ -58,4 +65,5 @@ temporary home, the UI started the agent next to it, the agent created its
 settings, first frame in 167 ms, empty-state screen shown (no Logitech
 device visible in WSL); with a simulated G502 the device page, DPI levels
 and selectors render as on Windows. Not checked on a real Linux machine with
-a Logitech device (udev rule, hidraw, uinput).
+a Logitech device (udev rule, hidraw, uinput) or webcam (V4L2: built and
+unit-tested, ioctl numbers checked, not run against a camera).

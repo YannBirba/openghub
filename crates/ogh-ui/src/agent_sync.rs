@@ -88,16 +88,59 @@ pub struct WebcamControl {
     pub auto: bool,
 }
 
+/// G HUB's shutter steps: `(UVC 100 µs units, 1/s denominator)` (same
+/// table as the agent's `webcam::EXPOSURE_TABLE`).
+const EXPOSURE_STEPS: [(i32, u32); 10] =
+    [(5, 2000), (10, 800), (20, 400), (39, 200), (78, 120), (156, 60), (312, 30), (625, 24), (1250, 20), (2047, 17)];
+
 impl WebcamControl {
+    /// Exposure moves through G HUB's shutter steps the camera allows.
+    fn exposure_steps(&self) -> Option<Vec<(i32, u32)>> {
+        if self.name != "exposure" {
+            return None;
+        }
+        let steps: Vec<_> = EXPOSURE_STEPS.iter().copied().filter(|(u, _)| (self.min..=self.max).contains(u)).collect();
+        (steps.len() > 1).then_some(steps)
+    }
+
+    /// Index of the step nearest to the value.
+    fn nearest(steps: &[(i32, u32)], value: i32) -> usize {
+        (0..steps.len()).min_by_key(|&i| (steps[i].0 - value).abs()).unwrap_or(0)
+    }
+
     /// Position of the value on a `0..=1` slider.
     pub fn frac(&self) -> f32 {
+        if let Some(steps) = self.exposure_steps() {
+            return Self::nearest(&steps, self.value) as f32 / (steps.len() - 1) as f32;
+        }
         let span = (self.max - self.min).max(1) as f32;
         ((self.value - self.min) as f32 / span).clamp(0.0, 1.0)
     }
 
     /// Raw value of a slider position.
     pub fn value_at(&self, frac: f32) -> i32 {
-        self.min + ((self.max - self.min) as f32 * frac.clamp(0.0, 1.0)).round() as i32
+        let f = frac.clamp(0.0, 1.0);
+        if let Some(steps) = self.exposure_steps() {
+            return steps[(f * (steps.len() - 1) as f32).round() as usize].0;
+        }
+        self.min + ((self.max - self.min) as f32 * f).round() as i32
+    }
+
+    /// Value shown next to the slider: shutter time for exposure, ISO for
+    /// gain (G HUB's units), else %.
+    pub fn display(&self) -> String {
+        if let Some(steps) = self.exposure_steps() {
+            return format!("1/{} s", steps[Self::nearest(&steps, self.value)].1);
+        }
+        if self.name == "gain" && self.max >= 240 {
+            return format!("ISO {}", ((self.value.max(0) + 8) / 16 * 100 + 100).min(1600));
+        }
+        format!("{}%", (self.frac() * 100.0).round() as u32)
+    }
+
+    /// A two-state control without automatic mode: shown as a switch.
+    pub fn is_switch(&self) -> bool {
+        self.max - self.min == 1 && !self.auto_supported
     }
 }
 
@@ -1097,6 +1140,29 @@ mod tests {
 
     /// F-CAM-02: a camera's presets are the cards made for its model, by
     /// group, built-in ones first; the current one is its instance slot's.
+    /// Exposure moves through G HUB's shutter steps; gain reads as ISO.
+    #[test]
+    fn exposure_slider() {
+        let c = |value| super::WebcamControl { name: "exposure".into(), min: 5, max: 2047, value, ..Default::default() };
+        assert_eq!(c(5).frac(), 0.0);
+        assert_eq!(c(2047).frac(), 1.0);
+        for (v, _) in super::EXPOSURE_STEPS {
+            assert_eq!(c(v).value_at(c(v).frac()), v, "round trip {v}");
+        }
+        assert_eq!(c(312).display(), "1/30 s");
+        assert_eq!(c(300).display(), "1/30 s", "nearest step");
+        assert_eq!(c(5).value_at(0.52), 156, "10 steps");
+        let g = super::WebcamControl { name: "gain".into(), min: 0, max: 255, value: 48, ..Default::default() };
+        assert_eq!(g.display(), "ISO 400");
+        let b = super::WebcamControl { name: "brightness".into(), min: 0, max: 200, value: 50, ..Default::default() };
+        assert_eq!(b.display(), "25%");
+        assert_eq!(b.value_at(0.5), 100);
+        assert!(!b.is_switch());
+        let p = super::WebcamControl { name: "exposurePriority".into(), min: 0, max: 1, value: 1, ..Default::default() };
+        assert!(p.is_switch());
+        assert_eq!((p.value_at(0.0), p.value_at(1.0)), (0, 1));
+    }
+
     #[test]
     fn camera_presets_are_grouped_by_setting() {
         let card = |id: &str, attr: &str, name: &str, ro: bool, sig: &str| -> super::AgentCard {

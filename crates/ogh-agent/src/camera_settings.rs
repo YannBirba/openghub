@@ -21,9 +21,44 @@ pub(crate) const ATTRIBUTES: [(&str, &[&str]); 4] = [
         "IMAGE_SETTINGS",
         &["brightness", "contrast", "saturation", "sharpness", "whiteBalance"],
     ),
-    ("EXPOSURE_SETTINGS", &["exposure", "gain"]),
+    ("EXPOSURE_SETTINGS", &["exposure", "gain", "exposurePriority", "backlightCompensation"]),
     ("FOCUS_SETTINGS", &["focus"]),
 ];
+
+/// Card value of `name` → camera value. G HUB's cards keep exposure as a
+/// 1/s denominator (30 = 1/30 s) and gain as ISO (100–1600); the camera
+/// takes UVC units (100 µs) and raw gain (ISO/100 − 1) × 16. Exposure
+/// values off the table (older cards) snap to the nearest step.
+pub(crate) fn to_device(name: &str, card: i64) -> i64 {
+    match name {
+        "exposure" => i64::from(
+            crate::webcam::EXPOSURE_TABLE
+                .iter()
+                .min_by_key(|e| (i64::from(e.0) - card).abs())
+                .map_or(0, |e| e.1),
+        ),
+        "gain" => (card.clamp(100, 1600) / 100 - 1) * 16,
+        _ => card,
+    }
+}
+
+/// Camera value of `name` → card value (inverse of [`to_device`]).
+pub(crate) fn to_card(name: &str, device: i32) -> i64 {
+    match name {
+        "exposure" => i64::from(
+            crate::webcam::EXPOSURE_TABLE
+                .iter()
+                .min_by_key(|e| (e.1 - device).abs())
+                .map_or(0, |e| e.0),
+        ),
+        "gain" => ((i64::from(device.max(0)) + 8) / 16 * 100 + 100).min(1600),
+        _ => i64::from(device),
+    }
+}
+
+/// G HUB's `exposureSettings.priority` values (UVC AE priority 1 / 0).
+const PRIORITY_EXPOSURE: &str = "PRIORITY_EXPOSURE";
+const PRIORITY_FRAME_RATE: &str = "PRIORITY_FRAME_RATE";
 
 /// Attribute of the card holding UVC control `control`.
 pub(crate) fn attribute_of(control: &str) -> Option<&'static str> {
@@ -56,10 +91,20 @@ pub(crate) fn card_controls(card: &Card) -> Vec<(&'static str, WebcamControl)> {
                     "tilt" => crop.tilt.clone(),
                     _ => return None,
                 },
+                // G HUB keeps the priority as `priority` (F-CAM-04).
+                CardBody::Webcam(s) if *name == "exposurePriority" => {
+                    let p = s.0.get("priority")?.as_str()?;
+                    WebcamControl { value: i64::from(p == PRIORITY_EXPOSURE), mode: "MANUAL".into() }
+                }
+                // G HUB's HDR switch (`hdr`) is UVC backlight compensation.
+                CardBody::Webcam(s) if *name == "backlightCompensation" => {
+                    let on = s.0.get("hdr")?.as_bool()?;
+                    WebcamControl { value: i64::from(on), mode: "MANUAL".into() }
+                }
                 CardBody::Webcam(s) => s.control(name)?,
                 _ => return None,
             };
-            (!c.mode.is_empty()).then_some((*name, c))
+            (!c.mode.is_empty()).then(|| (*name, WebcamControl { value: to_device(name, c.value), ..c }))
         })
         .collect()
 }
@@ -94,7 +139,7 @@ pub(crate) fn plan(card: &[(&'static str, WebcamControl)], camera: &[Control]) -
 pub(crate) fn record(card: &mut Card, set: &SetControl) {
     let auto = set.auto == Some(true);
     let control = WebcamControl {
-        value: i64::from(set.value),
+        value: to_card(&set.name, set.value),
         mode: if auto { "AUTO" } else { "MANUAL" }.into(),
     };
     match card.attribute {
@@ -115,7 +160,12 @@ pub(crate) fn record(card: &mut Card, set: &SetControl) {
                 _ => return,
             };
             let body = body.get_or_insert_with(WebcamSettings::default);
-            if let Ok(v) = serde_json::to_value(&control) {
+            if set.name == "backlightCompensation" {
+                body.0.insert("hdr".into(), Value::Bool(set.value != 0));
+            } else if set.name == "exposurePriority" {
+                let p = if set.value != 0 { PRIORITY_EXPOSURE } else { PRIORITY_FRAME_RATE };
+                body.0.insert("priority".into(), Value::String(p.into()));
+            } else if let Ok(v) = serde_json::to_value(&control) {
                 body.0.insert(set.name.clone(), v);
             }
         }
@@ -181,21 +231,25 @@ mod tests {
     }
 
     /// G HUB's cards (as imported from the user's settings) become UVC
-    /// writes; out-of-range values (exposure units) keep only their mode.
+    /// writes (exposure in UVC 100 µs units on every platform, priority from
+    /// `priority`); out-of-range values keep only their mode.
     #[test]
     fn cards_become_uvc_writes() {
         let image = card(json!({"id": "i", "attribute": "IMAGE_SETTINGS",
             "imageSettings": {"brightness": {"mode": "MANUAL", "value": 139},
                               "whiteBalance": {"mode": "AUTO", "value": 4000}}}));
         let exposure = card(json!({"id": "e", "attribute": "EXPOSURE_SETTINGS",
-            "exposureSettings": {"exposure": {"mode": "AUTO", "value": 30},
-                                 "gain": {"mode": "MANUAL", "value": 5000}}}));
+            "exposureSettings": {"exposure": {"mode": "MANUAL", "value": 30},
+                                 "gain": {"mode": "MANUAL", "value": 400},
+                                 "priority": "PRIORITY_FRAME_RATE", "hdr": true}}));
         let crop = card(json!({"id": "c", "attribute": "CROP_SETTINGS",
             "cropSettings": {"zoom": {"mode": "MANUAL", "value": 150}}}));
         let camera = [
             cam("brightness", 0, 255, false),
             cam("whiteBalance", 2000, 7500, true),
-            cam("exposure", -11, -2, true),
+            cam("exposure", 5, 2500, true),
+            cam("exposurePriority", 0, 1, false),
+            cam("backlightCompensation", 0, 1, false),
             cam("gain", 0, 255, false),
             cam("zoom", 100, 400, false),
         ];
@@ -212,10 +266,13 @@ mod tests {
             [
                 ("brightness", 139, None),
                 ("whiteBalance", 2000, Some(true)),
-                ("exposure", -11, Some(true)),
+                ("exposure", 312, Some(false)),
+                ("gain", 48, None),
+                ("exposurePriority", 0, None),
+                ("backlightCompensation", 1, None),
                 ("zoom", 150, None),
             ],
-            "gain 5000 is out of range: not written"
+            "1/30 s is 312 UVC units, ISO 400 is raw 48"
         );
     }
 
@@ -237,12 +294,49 @@ mod tests {
         let mut crop = manual_card("c".into(), "CROP_SETTINGS", "CAMERA.streamcam", None);
         record(&mut crop, &SetControl { name: "zoom".into(), value: 200, auto: None });
         assert_eq!(card_controls(&crop), [("zoom", WebcamControl { value: 200, mode: "MANUAL".into() })]);
+
+        // The priority is kept in G HUB's form.
+        let mut exp = manual_card("e".into(), "EXPOSURE_SETTINGS", "CAMERA.streamcam", None);
+        record(&mut exp, &SetControl { name: "exposurePriority".into(), value: 1, auto: None });
+        let v = serde_json::to_value(&exp).unwrap();
+        assert_eq!(v["exposureSettings"]["priority"], json!("PRIORITY_EXPOSURE"));
+        record(&mut exp, &SetControl { name: "backlightCompensation".into(), value: 0, auto: None });
+        let v = serde_json::to_value(&exp).unwrap();
+        assert_eq!(v["exposureSettings"]["hdr"], json!(false));
+        assert_eq!(
+            card_controls(&exp),
+            [
+                ("exposurePriority", WebcamControl { value: 1, mode: "MANUAL".into() }),
+                ("backlightCompensation", WebcamControl { value: 0, mode: "MANUAL".into() }),
+            ]
+        );
+    }
+
+    /// G HUB's value maps (device depot): exposure 1/s ↔ UVC, ISO ↔ raw.
+    #[test]
+    fn ghub_value_maps() {
+        assert_eq!(to_device("exposure", 2000), 5);
+        assert_eq!(to_device("exposure", 30), 312);
+        assert_eq!(to_device("exposure", 17), 2047);
+        assert_eq!(to_device("exposure", 25), 625, "off-table snaps to 1/24");
+        for (card, uvc, _) in crate::webcam::EXPOSURE_TABLE {
+            assert_eq!(to_card("exposure", uvc), i64::from(card));
+        }
+        for iso in (100..=1600).step_by(100) {
+            assert_eq!(to_card("gain", to_device("gain", iso) as i32), iso, "ISO {iso}");
+        }
+        assert_eq!(to_device("gain", 100), 0);
+        assert_eq!(to_device("gain", 1600), 240);
+        assert_eq!(to_card("gain", 255), 1600, "raw above the table stays ISO 1600");
+        assert_eq!(to_card("gain", 39), 300, "nearest ISO step");
+        assert_eq!(to_device("zoom", 150), 150);
     }
 
     #[test]
     fn slots_and_signatures() {
         assert_eq!(attribute_of("whiteBalance"), Some("IMAGE_SETTINGS"));
-        assert_eq!(attribute_of("backlightCompensation"), None);
+        assert_eq!(attribute_of("backlightCompensation"), Some("EXPOSURE_SETTINGS"));
+        assert_eq!(attribute_of("unknown"), None);
         assert_eq!(
             slot("CAMERA.streamcam.1.ABCD0001", "CROP_SETTINGS"),
             "CAMERA.streamcam.1.ABCD0001:CROP_SETTINGS"
