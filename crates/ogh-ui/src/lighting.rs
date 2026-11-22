@@ -91,6 +91,28 @@ impl PaletteKind {
     }
 }
 
+/// Effect period range (G HUB: 1000–20000 ms, 100 ms steps; F-LGT-03).
+pub const PERIOD_MIN_MS: u32 = 1000;
+pub const PERIOD_MAX_MS: u32 = 20000;
+
+/// Period of the (inverted, right is faster) rate slider position `f`.
+pub fn period_of_frac(f: f32) -> u32 {
+    let span = (PERIOD_MAX_MS - PERIOD_MIN_MS) as f32;
+    let ms = PERIOD_MAX_MS as f32 - f.clamp(0.0, 1.0) * span;
+    ((ms / 100.0).round() as u32 * 100).clamp(PERIOD_MIN_MS, PERIOD_MAX_MS)
+}
+
+/// Rate slider position of `period_ms`.
+pub fn frac_of_period(period_ms: u32) -> f32 {
+    let p = period_ms.clamp(PERIOD_MIN_MS, PERIOD_MAX_MS);
+    (PERIOD_MAX_MS - p) as f32 / (PERIOD_MAX_MS - PERIOD_MIN_MS) as f32
+}
+
+/// Brightness (1–100 %) of slider position `f`.
+pub fn brightness_of_frac(f: f32) -> u8 {
+    (1.0 + f.clamp(0.0, 1.0) * 99.0).round() as u8
+}
+
 /// Maximum colours kept in the custom palette.
 pub const CUSTOM_MAX: usize = 8;
 
@@ -124,6 +146,25 @@ pub const PREFABS: &[Prefab] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// F-LGT-03: the rate slider covers 1000–20000 ms in 100 ms steps,
+    /// inverted (right is faster); brightness 1–100 %.
+    #[test]
+    fn effect_ranges() {
+        assert_eq!(period_of_frac(0.0), 20000);
+        assert_eq!(period_of_frac(1.0), 1000);
+        assert_eq!(period_of_frac(0.5), 10500);
+        assert_eq!(period_of_frac(-3.0), 20000);
+        assert_eq!(period_of_frac(7.0), 1000);
+        for f in [0.0, 0.123, 0.5, 0.999, 1.0] {
+            let p = period_of_frac(f);
+            assert_eq!(p % 100, 0, "100 ms steps");
+            assert_eq!(period_of_frac(frac_of_period(p)), p, "round trip {p}");
+        }
+        assert_eq!(frac_of_period(500), 1.0, "below range clamps to fastest");
+        assert_eq!(brightness_of_frac(0.0), 1);
+        assert_eq!(brightness_of_frac(1.0), 100);
+    }
 
     #[test]
     fn palettes_are_full_and_custom_is_bounded() {

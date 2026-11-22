@@ -852,11 +852,11 @@ impl OpenGHubApp {
         let lighting_edit: Option<LightingEdit> = match target {
             DragTarget::Slider(SliderId::Speed) => {
                 // Inverted like G HUB's period slider: right is faster.
-                let period = ((20000.0 - f * 19000.0) / 100.0).round() as u32 * 100;
+                let period = crate::lighting::period_of_frac(f);
                 Some(Box::new(move |z| z.period_ms = period))
             }
             DragTarget::Slider(SliderId::Brightness) => {
-                let b = (1.0 + f * 99.0).round() as u8;
+                let b = crate::lighting::brightness_of_frac(f);
                 Some(Box::new(move |z| z.brightness = b))
             }
             DragTarget::Slider(SliderId::Hue) => {

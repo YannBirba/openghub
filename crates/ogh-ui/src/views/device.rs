@@ -151,8 +151,10 @@ fn onboard_banner(text: SharedString) -> Div {
         .border_1()
         .border_color(color::warning().opacity(0.5))
         .bg(color::warning().opacity(0.08))
-        .child(icon(IconName::TriangleAlert, px(16.), color::warning()))
-        .child(div().text_size(text_size::SMALL).text_color(color::text_secondary()).child(text))
+        .child(div().flex_none().child(icon(IconName::TriangleAlert, px(16.), color::warning())))
+        // min_w_0: long messages wrap inside the banner instead of running
+        // past the panel edge.
+        .child(div().flex_1().min_w_0().text_size(text_size::SMALL).text_color(color::text_secondary()).child(text))
 }
 
 /// A hotspot label positioned next to the illustration.

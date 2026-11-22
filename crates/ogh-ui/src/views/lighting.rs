@@ -493,7 +493,7 @@ impl OpenGHubApp {
         if matches!(zone.effect, Effect::Cycle | Effect::Breathing) {
             let rate = value_slider(
                 SliderId::Speed,
-                (20000.0 - zone.period_ms as f32) / 19000.0,
+                crate::lighting::frac_of_period(zone.period_ms),
                 drag == Some(DragTarget::Slider(SliderId::Speed)),
                 TrackStyle::Fill,
                 color::text(),

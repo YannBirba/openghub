@@ -47,15 +47,15 @@ Légende : **T** testé (agent ou logique UI, sur la G502 simulée quand il y a 
 | F-DPI-05 | Plage et pas | T | api.rs (`mouse/info`) |
 | F-DPI-06 | Taux de rapport | T | dpi_features.rs |
 | F-DPI-07 | Persistance DPI | T | dpi_features.rs |
-| F-LGT-01 | Panneau par zone | P | aperçu testé (lighting preview), sélection de zone non testée |
+| F-LGT-01 | Panneau par zone | T | aperçu testé (lighting preview) ; sélection de zone vue (Freestyle → Logo : contour sur le logo, effet propre à la zone) |
 | F-LGT-02 | Effets firmware | T | lighting.rs |
-| F-LGT-03 | Paramètres d'effet | P | couleur, période, intensité testées ; plage 1000–20000 ms non vérifiée |
+| F-LGT-03 | Paramètres d'effet | T | couleur, période, intensité testées ; plage 1000–20000 ms par pas de 100, inversée, luminosité 1–100 % (lighting.rs `effect_ranges`), mêmes fonctions à l'affichage et au glissement |
 | F-LGT-04 | Sélecteur de couleur | T | aller-retour hex ↔ TSL exact (agent_sync.rs `picked_colours_round_trip_to_the_device`) ; clic sur une couleur de palette vu à l'écran (hex, teinte, aperçu de la souris) |
 | F-ONB-01 | Mode mémoire intégrée | T | api.rs, agent_link.rs |
 | F-ONB-02 | Gestionnaire des slots | T | onboard_save.rs, agent_link.rs, UI logique |
 | F-ONB-03 | Sauvegarde dans un slot | T | onboard_save.rs |
 | F-ONB-04 | Slot actif | T | agent_link.rs `onboard_mode_and_active…` |
-| F-ONB-09 | Fonctions indisponibles | P | quels panneaux (device.rs) ; bandeau non rendu |
+| F-ONB-09 | Fonctions indisponibles | T | quels panneaux (device.rs) ; bandeau vu à l'écran (PPP en mode mémoire intégrée, réglages grisés) ; texte qui passe à la ligne (corrigé) |
 | F-ONB-12 | État de sauvegarde | P | bouton « Écriture dans la mémoire du dispositif… » (sablier animé, pas de 2e écriture) pendant la requête, puis message G HUB « … enregistré comme Profil intégré » (vu en démo) ; l'état en cours n'est pas vu : l'écriture simulée est instantanée et la vraie n'a pas été lancée (mémoire de la souris de l'utilisateur) |
 | F-CAM-01 | Panneau webcam | T | contrôles UVC lus sur la caméra (DirectShow), écriture testée sur la StreamCam (luminosité) |
 | F-CAM-02 | Presets caméra | P | choix d'un preset par groupe (image, exposition, recadrage, mise au point) parmi les cartes du modèle (G HUB et personnelles) : testé (agent_sync.rs `camera_presets_are_grouped_by_setting`) et vérifié sur la StreamCam (Noir et blanc → saturation 0 %, retour à Manuel 2 → 55/60/65/58 %) ; créer, dupliquer, renommer, supprimer : non faits |
