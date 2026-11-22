@@ -94,24 +94,7 @@ impl OpenGHubApp {
             .flex()
             .flex_col()
             .gap(space::LG)
-            .child(toggle_row(
-                "onboard-toggle",
-                t("DEVICE_SETTINGS_ONBOARD_MEMORY_HEADER"),
-                Some(t("OGH_ONBOARD_MODE_DESCRIPTION")),
-                enabled,
-                cx.listener(move |this, checked: &bool, _, cx| {
-                    if let Some(d) = this.store.device_mut(&id_toggle) {
-                        d.onboard_mode = *checked;
-                    }
-                    this.agent_call(
-                        ogh_protocol::Verb::Set,
-                        format!("/onboard_profiles/{id_toggle}/onboard_mode"),
-                        serde_json::json!({"onboardMode": checked}),
-                        cx,
-                    );
-                    cx.notify();
-                }),
-            ))
+            .child(Self::onboard_mode_toggle("onboard-toggle", id_toggle, enabled, cx))
             .child(
                 section(t("APPLICATION_OVERLAY_PROFILES_TITLE"))
                     .child(
@@ -292,6 +275,28 @@ impl OpenGHubApp {
         body.into_any_element()
     }
 
+    /// Onboard memory mode switch (memory panel and device settings, F-DEV-05).
+    fn onboard_mode_toggle(id: &'static str, device_id: String, enabled: bool, cx: &mut Context<Self>) -> Div {
+        toggle_row(
+            id,
+            t("DEVICE_SETTINGS_ONBOARD_MEMORY_HEADER"),
+            Some(t("OGH_ONBOARD_MODE_DESCRIPTION")),
+            enabled,
+            cx.listener(move |this, checked: &bool, _, cx| {
+                if let Some(d) = this.store.device_mut(&device_id) {
+                    d.onboard_mode = *checked;
+                }
+                this.agent_call(
+                    ogh_protocol::Verb::Set,
+                    format!("/onboard_profiles/{device_id}/onboard_mode"),
+                    serde_json::json!({"onboardMode": checked}),
+                    cx,
+                );
+                cx.notify();
+            }),
+        )
+    }
+
     pub fn render_device_settings_panel(&mut self, device: &Device, cx: &mut Context<Self>) -> AnyElement {
         let caps = &device.capabilities;
         let mut body = div().flex().flex_col().gap(space::XL);
@@ -313,6 +318,17 @@ impl OpenGHubApp {
                 .child(info(t("OGH_INFO_FIRMWARE"), device.firmware.to_string()))
                 .child(info(t("OGH_INFO_SIGNATURE"), device.signature.clone())),
         );
+
+        // F-DEV-05: like G HUB's device settings, the onboard memory mode
+        // is set here too (same switch as the onboard memory panel).
+        if caps.onboard_profiles.is_some() {
+            body = body.child(Self::onboard_mode_toggle(
+                "device-settings-onboard-toggle",
+                device.id.clone(),
+                device.onboard_mode,
+                cx,
+            ));
+        }
 
         if caps.angle_snapping {
             let id = device.id.clone();
