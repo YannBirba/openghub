@@ -33,12 +33,12 @@ Légende : **T** testé (agent ou logique UI, sur la G502 simulée quand il y a 
 | F-ASG-14 | Désassigner / défaut | T | buttons.rs ; mock.rs `layers_and_restore_default` |
 | F-MAC-01 | Éditeur de macros | T | logique (macros.rs) ; rendu vu, types et étapes animés (rafales) |
 | F-MAC-02 | Types de macro | P | conversion des 4 modes (macro_card.rs) ; interprétation réelle non confirmée |
-| F-MAC-03 | Enregistrement de frappes | N | simulé en UI, aucun test |
+| F-MAC-03 | Enregistrement de frappes | T | `Recorder` (macro_editor.rs `recorder_tests`) : délais réels ou standard, auto-répétition ignorée, touches tenues relâchées à l'arrêt ; vu à l'écran (A puis B tapés au clavier, mode démo) |
 | F-MAC-04 | Étape délai | P | format_delay (macros.rs) ; rendu non vu |
 | F-MAC-05 | Délai standard 50 ms | P | constante et `use_default_delay` testés côté carte |
 | F-MAC-13 | Validation côté agent | T | macro_validate.rs |
 | F-MAC-14 | Liste et suppression | P | suppression de card (api.rs) ; liste UI non testée |
-| F-MAC-15 | Annuler l'édition | N | logique `macro_dirty` non testée |
+| F-MAC-15 | Annuler l'édition | T | `draft_dirty` testé ; confirmation Annuler / Abandonner / Enregistrer vue à l'écran après ajout d'une étape |
 | F-MAC-16 | Exécution des macros | T | macro_card_plays…, actions.rs |
 | F-DPI-01 | Niveaux triés | T | dpi_features.rs |
 | F-DPI-02 | Ajouter / supprimer | T | refus au-delà de 5 (api.rs) ; ajout/suppression UI vus en rafale (mode démo) |

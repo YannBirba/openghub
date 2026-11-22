@@ -45,12 +45,10 @@ pub struct MacroEditor {
     pub rec_gen: u64,
     /// Focus target while recording: key events of the editor reach it.
     pub rec_focus: FocusHandle,
-    /// Time of the last recorded event (delays between steps).
-    pub rec_last: Option<std::time::Instant>,
+    /// Key transitions → steps while recording (F-MAC-03).
+    pub rec: Recorder,
     /// Modifier state last seen (modifiers arrive as state changes).
     pub rec_mods: Modifiers,
-    /// Keys currently held (auto-repeat and stray releases are ignored).
-    pub rec_down: Vec<&'static str>,
     pub show_up_down: bool,
     pub composer: Option<Composer>,
     pub composer_error: Option<SharedString>,
@@ -63,6 +61,123 @@ pub struct MacroEditor {
     pub enter_from: usize,
     /// Changes with every growth: replays the entrance of the new rows.
     pub enter_key: u64,
+}
+
+/// F-MAC-15: cancelling asks first only when something would be lost: an
+/// edited macro that differs from its saved form, or a new one with a name
+/// or steps.
+pub fn draft_dirty(original: Option<&MacroDef>, draft: &MacroDef) -> bool {
+    match original {
+        Some(o) => o != draft,
+        None => !draft.steps.is_empty() || !draft.name.trim().is_empty(),
+    }
+}
+
+/// Turns the key transitions seen while recording into macro steps
+/// (F-MAC-03): the real delay between them (unless the macro uses the
+/// default delay), no auto-repeat, no release of a key pressed before the
+/// recording started, and the keys still held released when it stops.
+#[derive(Debug, Default)]
+pub struct Recorder {
+    last: Option<std::time::Instant>,
+    held: Vec<&'static str>,
+}
+
+impl Recorder {
+    /// Steps for a press (`down`) or release of `name` at `now`.
+    pub fn transition(
+        &mut self,
+        name: &'static str,
+        down: bool,
+        now: std::time::Instant,
+        default_delay: bool,
+    ) -> Vec<Step> {
+        if down == self.held.contains(&name) {
+            return Vec::new(); // auto-repeat, or a release of a key held before
+        }
+        if down {
+            self.held.push(name);
+        } else {
+            self.held.retain(|k| *k != name);
+        }
+        let mut steps = Vec::with_capacity(2);
+        if let (Some(last), false) = (self.last, default_delay) {
+            let ms = now.duration_since(last).as_millis().clamp(1, 60_000) as u32;
+            steps.push(Step::Delay(ms));
+        }
+        self.last = Some(now);
+        let name = name.to_string();
+        steps.push(if down { Step::KeyDown(name) } else { Step::KeyUp(name) });
+        steps
+    }
+
+    /// Releases of the keys still held (recording stopped).
+    pub fn finish(&mut self) -> Vec<Step> {
+        self.last = None;
+        std::mem::take(&mut self.held).into_iter().map(|k| Step::KeyUp(k.into())).collect()
+    }
+}
+
+#[cfg(test)]
+mod recorder_tests {
+    use super::{draft_dirty, MacroDef, Recorder, Step};
+
+    /// F-MAC-15: only a change that would be lost asks for confirmation.
+    #[test]
+    fn cancel_asks_only_when_something_would_be_lost() {
+        let empty = MacroDef::new("m".into(), "app".into());
+        assert!(!draft_dirty(None, &empty), "untouched new macro");
+        let mut blank_name = MacroDef::new("m".into(), "app".into());
+        blank_name.name = "   ".into();
+        assert!(!draft_dirty(None, &blank_name));
+        let mut named = MacroDef::new("m".into(), "app".into());
+        named.name = "Knife".into();
+        assert!(draft_dirty(None, &named), "new macro with a name");
+        let mut stepped = MacroDef::new("m".into(), "app".into());
+        stepped.steps.push((crate::macros::Lane::Press, Step::Delay(50)));
+        assert!(draft_dirty(None, &stepped), "new macro with a step");
+        let saved = named.clone();
+        assert!(!draft_dirty(Some(&saved), &named), "edited back to its saved form");
+        named.name = "Knife 2".into();
+        assert!(draft_dirty(Some(&saved), &named), "renamed");
+    }
+    use std::time::{Duration, Instant};
+
+    /// F-MAC-03: real delays between transitions, auto-repeat ignored.
+    #[test]
+    fn recording_keeps_real_delays_and_ignores_repeats() {
+        let t0 = Instant::now();
+        let mut r = Recorder::default();
+        assert_eq!(r.transition("A", true, t0, false), [Step::KeyDown("A".into())]);
+        assert!(r.transition("A", true, t0 + Duration::from_millis(30), false).is_empty(), "auto-repeat");
+        assert_eq!(
+            r.transition("A", false, t0 + Duration::from_millis(120), false),
+            [Step::Delay(120), Step::KeyUp("A".into())]
+        );
+        assert!(r.transition("B", false, t0 + Duration::from_millis(130), false).is_empty(), "never pressed");
+    }
+
+    /// With the macro's default delay, no delay steps are recorded.
+    #[test]
+    fn default_delay_records_no_delays() {
+        let t0 = Instant::now();
+        let mut r = Recorder::default();
+        r.transition("Left Ctrl", true, t0, true);
+        let steps = r.transition("C", true, t0 + Duration::from_millis(80), true);
+        assert_eq!(steps, [Step::KeyDown("C".into())]);
+    }
+
+    /// Stopping releases what is still held, so the macro stays balanced.
+    #[test]
+    fn stopping_releases_held_keys() {
+        let t0 = Instant::now();
+        let mut r = Recorder::default();
+        r.transition("Left Shift", true, t0, true);
+        r.transition("A", true, t0, true);
+        r.transition("A", false, t0, true);
+        assert_eq!(r.finish(), [Step::KeyUp("Left Shift".into())]);
+        assert!(r.finish().is_empty());
+    }
 }
 
 fn step_icon(step: &Step) -> IconName {
@@ -159,9 +274,8 @@ impl OpenGHubApp {
             recording: false,
             rec_gen: 0,
             rec_focus: cx.focus_handle(),
-            rec_last: None,
+            rec: Recorder::default(),
             rec_mods: Modifiers::default(),
-            rec_down: Vec::new(),
             show_up_down: false,
             composer: None,
             composer_error: None,
@@ -185,10 +299,9 @@ impl OpenGHubApp {
     }
 
     fn macro_dirty(&self) -> bool {
-        self.macro_editor.as_ref().is_some_and(|ed| match &ed.original {
-            Some(o) => *o != ed.draft,
-            None => !ed.draft.steps.is_empty() || !ed.draft.name.trim().is_empty(),
-        })
+        self.macro_editor
+            .as_ref()
+            .is_some_and(|ed| draft_dirty(ed.original.as_ref(), &ed.draft))
     }
 
     pub fn cancel_macro(&mut self, cx: &mut Context<Self>) {
@@ -329,14 +442,13 @@ impl OpenGHubApp {
         ed.recording = !ed.recording;
         ed.rec_gen += 1;
         if ed.recording {
-            ed.rec_last = None;
+            ed.rec = Recorder::default();
             ed.rec_mods = window.modifiers();
-            ed.rec_down.clear();
             window.focus(&ed.rec_focus, cx);
         } else {
             // Release what is still held so the macro stays balanced.
-            for name in std::mem::take(&mut ed.rec_down) {
-                Self::push_step(ed, Step::KeyUp(name.into()));
+            for step in ed.rec.finish() {
+                Self::push_step(ed, step);
             }
         }
         cx.notify();
@@ -347,25 +459,13 @@ impl OpenGHubApp {
         let Some(ed) = self.macro_editor.as_mut().filter(|e| e.recording) else {
             return;
         };
-        let held = ed.rec_down.contains(&name);
-        if down == held {
-            return; // auto-repeat, or a release of a key pressed before recording
+        let steps = ed.rec.transition(name, down, std::time::Instant::now(), ed.draft.use_default_delay);
+        if steps.is_empty() {
+            return;
         }
-        if down {
-            ed.rec_down.push(name);
-        } else {
-            ed.rec_down.retain(|k| *k != name);
+        for step in steps {
+            Self::push_step(ed, step);
         }
-        let now = std::time::Instant::now();
-        if let Some(last) = ed.rec_last {
-            if !ed.draft.use_default_delay {
-                let ms = now.duration_since(last).as_millis().clamp(1, 60_000) as u32;
-                Self::push_step(ed, Step::Delay(ms));
-            }
-        }
-        ed.rec_last = Some(now);
-        let name = name.to_string();
-        Self::push_step(ed, if down { Step::KeyDown(name) } else { Step::KeyUp(name) });
         cx.notify();
     }
 
@@ -580,7 +680,8 @@ impl OpenGHubApp {
                             .items_center()
                             .gap(space::SM)
                             .child(caption(t("DEVICE_ASSIGNMENTS_TAB_LABEL_MACROS")))
-                            .child(pill(app_name, color::text_secondary()))
+                            // No empty pill when the macro's application is unknown.
+                            .when(!app_name.is_empty(), |d| d.child(pill(app_name, color::text_secondary())))
                             .when_some(target, |d, slot| {
                                 let short = slot.split('_').nth(1).unwrap_or(&slot).to_uppercase();
                                 d.child(pill(t_args("OGH_ASSIGNED_TO", &[("SLOT", &short)]), color::accent()))
