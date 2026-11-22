@@ -410,6 +410,9 @@ impl OpenGHubApp {
                             .items_center()
                             .justify_between()
                             .child(pill(t(device.connection.label_key()), color::text_secondary()))
+                            // F-HOM-02: "Initializing…", "Inactive"… (not
+                            // selectable until active).
+                            .when_some(device.state_label_key(), |d, key| d.child(pill(t(key), color::warning())))
                             .when_some(battery, |d, level| {
                                 let tint = if level < 20 && !charging { color::warning() } else { color::text_secondary() };
                                 d.child(
@@ -430,6 +433,7 @@ impl OpenGHubApp {
                             .flex()
                             .items_center()
                             .justify_center()
+                            .when(!device.is_ready(), |d| d.opacity(0.45))
                             .map(|d| match thumb {
                                 // Official thumbnail (downscaled at load), its
                                 // LED cut-outs lit with the current lighting.

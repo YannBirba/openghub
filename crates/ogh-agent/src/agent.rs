@@ -590,10 +590,19 @@ impl Inner {
             }
         }
         self.remember_known(&info);
+        // F-HOM-02: shown as "Initializing…" (not selectable) while the
+        // active profile is written to it, then ACTIVE.
+        if let Some(i) = self.devices.set_state(&info.id, "INITIALIZING") {
+            info = i;
+        }
         self.publish_device(&info);
         let dev = self.devices.get(&info.id)?;
         if let Err(e) = self.apply_to(&dev).await {
             tracing::warn!(id = %info.id, "cannot apply profile: {e}");
+        }
+        if let Some(i) = self.devices.set_state(&info.id, "ACTIVE") {
+            info = i;
+            self.publish_device(&info);
         }
         // After the device is configured: the slot read is long HID traffic
         // and must not delay the profile (buttons, DPI, lighting).

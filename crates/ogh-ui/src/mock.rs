@@ -162,6 +162,8 @@ pub struct Device {
     pub simulated: bool,
     /// `thumbnail` from the agent (`pipeline://…`), if any.
     pub thumbnail: Option<String>,
+    /// Agent state (`ACTIVE`, `INITIALIZING`, `NOT_CONNECTED`…; F-HOM-02).
+    pub state: String,
 }
 
 /// Assignment layer: memory state (M1…Mn) and the G-Shift layer, which
@@ -184,6 +186,25 @@ impl Default for Layer {
 }
 
 impl Device {
+    /// Only an active device opens (F-HOM-02).
+    pub fn is_ready(&self) -> bool {
+        self.state.is_empty() || self.state == "ACTIVE"
+    }
+
+    /// Label of a non-active state, shown on its home card (F-HOM-02).
+    pub fn state_label_key(&self) -> Option<&'static str> {
+        Some(match self.state.as_str() {
+            "" | "ACTIVE" => return None,
+            "PRESENT" => "HOME_DEVICE_PRESENT",
+            "PENDING" => "HOME_DEVICE_PENDING",
+            "LOADING_RESOURCES" => "HOME_DEVICE_LOADING_RESOURCES",
+            "REQUIRES_UPDATE" => "HOME_DEVICE_DFU_REQUIRED",
+            "INITIALIZING" => "HOME_DEVICE_INITIALIZING",
+            "BLOCKED" => "HOME_DEVICE_DRIVER_BLOCKED",
+            _ => "HOME_DEVICE_NOT_CONNECTED",
+        })
+    }
+
     /// Slot id on the base layer.
     #[cfg_attr(not(test), allow(dead_code))]
     pub fn slot_id(&self, slot: &str) -> String {
@@ -534,6 +555,7 @@ impl MockStore {
                 sleep_minutes: 0,
                 simulated: false,
                 thumbnail: None,
+                state: "ACTIVE".into(),
             },
             Device {
                 id: "dev00000001".into(),
@@ -560,6 +582,7 @@ impl MockStore {
                 sleep_minutes: 0,
                 simulated: false,
                 thumbnail: None,
+                state: "ACTIVE".into(),
             },
             Device {
                 id: "dev00000002".into(),
@@ -593,6 +616,7 @@ impl MockStore {
                 sleep_minutes: 5,
                 simulated: true,
                 thumbnail: None,
+                state: "ACTIVE".into(),
             },
             Device {
                 id: "dev00000003".into(),
@@ -624,6 +648,7 @@ impl MockStore {
                 sleep_minutes: 30,
                 simulated: true,
                 thumbnail: None,
+                state: "ACTIVE".into(),
             },
         ];
 
@@ -1027,6 +1052,29 @@ pub fn sort_levels(m: &mut MouseSettings, selected: &mut usize) {
 
 #[cfg(test)]
 mod tests {
+
+    /// F-HOM-02: only ACTIVE opens; every other state has its home label.
+    #[test]
+    fn device_states_have_labels_and_only_active_opens() {
+        let mut d = MockStore::new("en-US".into()).devices.remove(0);
+        assert!(d.is_ready());
+        assert_eq!(d.state_label_key(), None);
+        for (state, key) in [
+            ("INITIALIZING", "HOME_DEVICE_INITIALIZING"),
+            ("PRESENT", "HOME_DEVICE_PRESENT"),
+            ("PENDING", "HOME_DEVICE_PENDING"),
+            ("LOADING_RESOURCES", "HOME_DEVICE_LOADING_RESOURCES"),
+            ("REQUIRES_UPDATE", "HOME_DEVICE_DFU_REQUIRED"),
+            ("BLOCKED", "HOME_DEVICE_DRIVER_BLOCKED"),
+            ("NOT_CONNECTED", "HOME_DEVICE_NOT_CONNECTED"),
+        ] {
+            d.state = state.into();
+            assert!(!d.is_ready(), "{state} must not open");
+            assert_eq!(d.state_label_key(), Some(key));
+            assert!(crate::i18n::has(key), "{key} has a text");
+        }
+    }
+
     use super::*;
 
     #[test]

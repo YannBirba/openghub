@@ -188,6 +188,10 @@ async fn device_state_broadcasts_on_detach_and_attach() {
         .is_empty());
     let info = a.attach_simulated_g502().await.unwrap();
     assert_eq!(info.id, DEV, "a returning device gets its id back");
+    assert_eq!(info.state, "ACTIVE");
+    // F-HOM-02: initializing while its profile is applied, then active.
+    let v = next(&mut sub).await.payload.unwrap().to_value();
+    assert_eq!(v["state"], "INITIALIZING");
     let v = next(&mut sub).await.payload.unwrap().to_value();
     assert_eq!(v["state"], "ACTIVE");
 }

@@ -348,6 +348,7 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
         angle_snapping: false,
         sleep_minutes: 0,
         thumbnail: (!info.thumbnail.is_empty()).then(|| info.thumbnail.clone()),
+        state: info.state.clone(),
         simulated: info.active_interfaces.iter().any(|i| i.extra.get("path").and_then(Value::as_str).is_some_and(|p| p.starts_with("sim:"))),
     }
 }

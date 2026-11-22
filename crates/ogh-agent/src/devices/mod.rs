@@ -283,6 +283,14 @@ impl DeviceManager {
         }
     }
 
+    /// Sets the `state` of connected device `id` (`INITIALIZING`, `ACTIVE`…).
+    pub fn set_state(&self, id: &str, state: &str) -> Option<DeviceInfo> {
+        let mut entries = lock(&self.entries);
+        let e = entries.iter_mut().find(|e| e.info.id == id && e.connected)?;
+        e.info.state = state.into();
+        Some(e.info.clone())
+    }
+
     /// Updates the cached onboard-mode flag of a device.
     pub fn set_onboard_flag(&self, id: &str, onboard: bool) -> Option<DeviceInfo> {
         let mut entries = lock(&self.entries);

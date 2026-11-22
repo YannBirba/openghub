@@ -553,6 +553,10 @@ impl OpenGHubApp {
     }
 
     pub fn open_device(&mut self, device_id: String, cx: &mut Context<Self>) {
+        // F-HOM-02: only an active device can be configured.
+        if self.store.device(&device_id).is_some_and(|d| !d.is_ready()) {
+            return;
+        }
         if let Some(device) = self.store.device(&device_id) {
             let first = self.tools_for(device_id.as_str()).first().copied();
             let model = device.model_id;
