@@ -675,6 +675,29 @@ impl OpenGHubApp {
             ConfirmAction::DeleteMacro(id) => {
                 self.store.delete_macro(&id);
                 self.macro_open = false;
+                // F-MAC-14: the agent removes the card and every assignment
+                // using it (else the macro came back and kept playing).
+                // A macro never saved to the agent is not there: not an error.
+                if let Some(client) = self.agent.clone() {
+                    cx.spawn(async move |this, cx| {
+                        let body = serde_json::json!({ "id": id });
+                        let resp = cx
+                            .background_spawn(async move { client.request(ogh_protocol::Verb::Remove, "/card", Some(body)) })
+                            .await;
+                        let _ = this.update(cx, |this, cx| {
+                            let code = resp.code();
+                            if !code.is_success() && code != ogh_protocol::ResultCode::NotFound {
+                                this.push_toast(
+                                    t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", code.as_str())]),
+                                    NoticeKind::Warning,
+                                    cx,
+                                );
+                            }
+                            this.refresh_from_agent(cx);
+                        });
+                    })
+                    .detach();
+                }
             }
             ConfirmAction::SaveMacro => self.commit_macro(window, cx),
             ConfirmAction::OfferGhubImport | ConfirmAction::ImportGhub => self.import_ghub(true, cx),

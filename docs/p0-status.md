@@ -37,7 +37,7 @@ Légende : **T** testé (agent ou logique UI, sur la G502 simulée quand il y a 
 | F-MAC-04 | Étape délai | T | format_delay (macros.rs) ; étape « RETARD · 50 ms » vue à l'écran, ajout animé (rafale) |
 | F-MAC-05 | Délai standard 50 ms | T | constante et `use_default_delay` testés côté carte ; option et valeur 50 ms vues, appliquées à l'enregistrement (A, B séparés par 50 ms) |
 | F-MAC-13 | Validation côté agent | T | macro_validate.rs |
-| F-MAC-14 | Liste et suppression | P | suppression de card (api.rs) ; liste UI non testée |
+| F-MAC-14 | Liste et suppression | T | suppression de card + affectations (api.rs) ; les macros séquence de l'agent (importées de G HUB) deviennent éditables (macro_card.rs `cards_come_back_as_editable_macros`, aller-retour des 4 modes) ; liste, éditeur et suppression confirmée vus à l'écran ; l'UI envoie désormais REMOVE /card (avant : suppression locale seulement, la macro revenait) |
 | F-MAC-15 | Annuler l'édition | T | `draft_dirty` testé ; confirmation Annuler / Abandonner / Enregistrer vue à l'écran après ajout d'une étape |
 | F-MAC-16 | Exécution des macros | T | macro_card_plays…, actions.rs |
 | F-DPI-01 | Niveaux triés | T | dpi_features.rs |

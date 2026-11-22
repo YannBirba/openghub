@@ -118,6 +118,78 @@ pub fn card(def: &MacroDef) -> Result<Card, CardError> {
     Ok(Card::new_macro(def.id.clone(), name, m))
 }
 
+fn mouse_btn(usage: u32) -> Option<MouseBtn> {
+    Some(match usage {
+        1 => MouseBtn::Left,
+        2 => MouseBtn::Right,
+        3 => MouseBtn::Middle,
+        4 => MouseBtn::Back,
+        5 => MouseBtn::Forward,
+        _ => return None,
+    })
+}
+
+fn steps_of(block: &SequenceBlock, lane: Lane, out: &mut Vec<(Lane, Step)>) -> Option<()> {
+    for c in &block.components {
+        if let Some(k) = &c.keyboard {
+            let name = k
+                .hid_usage
+                .parse::<u32>()
+                .ok()
+                .and_then(crate::keys::by_usage)
+                .map(|key| key.name.to_string())
+                .or_else(|| (!k.display_name.is_empty()).then(|| k.display_name.clone()))?;
+            out.push((lane, if k.is_down { Step::KeyDown(name) } else { Step::KeyUp(name) }));
+        } else if let Some(m) = &c.mouse_macro {
+            // One click component = down + up in the editor.
+            if m.action != MouseAction::Button {
+                return None;
+            }
+            let b = mouse_btn(m.hid_usage)?;
+            out.push((lane, Step::MouseDown(b)));
+            out.push((lane, Step::MouseUp(b)));
+        } else if let Some(d) = &c.delay {
+            out.push((lane, Step::Delay(d.duration_ms)));
+        } else {
+            return None;
+        }
+    }
+    Some(())
+}
+
+/// The editable macro of a `SEQUENCE` card (macros imported from G HUB, or
+/// saved by another session), the reverse of [`card`]. `None` when the card
+/// holds something the editor cannot show (wheel, double click, unknown
+/// component): such a macro stays read-only rather than being altered.
+pub fn def_from_card(card: &Card) -> Option<MacroDef> {
+    let m = card.macro_.as_ref()?;
+    if m.macro_type != MacroType::Sequence {
+        return None;
+    }
+    let seq = m.sequence.as_ref()?;
+    let mut def = MacroDef::new(card.id.clone(), card.application_id.clone());
+    def.name = if card.name.is_empty() { m.name.clone() } else { card.name.clone() };
+    def.use_default_delay = seq.use_default_delay;
+    if seq.default_delay > 0 {
+        def.default_delay = seq.default_delay;
+    }
+    let mut steps = Vec::new();
+    if seq.use_toggle_actions {
+        def.mode = RepeatMode::Toggle;
+        steps_of(&seq.toggle_sequence, Lane::Press, &mut steps)?;
+    } else if seq.use_repeat_actions || !seq.use_simple_actions && seq.simple_sequence.components.is_empty() {
+        def.mode = if seq.use_repeat_actions { RepeatMode::RepeatWhileHolding } else { RepeatMode::Sequence };
+        steps_of(&seq.press_sequence, Lane::Press, &mut steps)?;
+        steps_of(&seq.held_sequence, Lane::Hold, &mut steps)?;
+        steps_of(&seq.release_sequence, Lane::Release, &mut steps)?;
+    } else {
+        def.mode = RepeatMode::NoRepeat;
+        steps_of(&seq.simple_sequence, Lane::Press, &mut steps)?;
+    }
+    def.steps = steps;
+    Some(def)
+}
+
 /// The user-facing message for a refused macro.
 pub fn message(err: &CardError) -> String {
     match err {
@@ -209,6 +281,42 @@ mod tests {
         assert_eq!(card(&bad_key), Err(CardError::UnknownKey("hyperkey".into())));
         let media = def(RepeatMode::NoRepeat, vec![(Lane::Press, Step::Media(MediaKey::Mute))]);
         assert_eq!(card(&media), Err(CardError::Unsupported("media")));
+    }
+
+    /// Macros saved here or imported from G HUB come back editable, the
+    /// same (four modes, keys, clicks, delays); unshowable content refuses.
+    #[test]
+    fn cards_come_back_as_editable_macros() {
+        let cases = [
+            def(RepeatMode::NoRepeat, vec![
+                (Lane::Press, Step::KeyDown("Left Ctrl".into())),
+                (Lane::Press, Step::KeyDown("C".into())),
+                (Lane::Press, Step::Delay(80)),
+                (Lane::Press, Step::KeyUp("C".into())),
+                (Lane::Press, Step::KeyUp("Left Ctrl".into())),
+            ]),
+            def(RepeatMode::RepeatWhileHolding, vec![
+                (Lane::Press, Step::MouseDown(MouseBtn::Left)),
+                (Lane::Press, Step::MouseUp(MouseBtn::Left)),
+                (Lane::Hold, Step::KeyDown("A".into())),
+                (Lane::Hold, Step::KeyUp("A".into())),
+                (Lane::Release, Step::Delay(10)),
+            ]),
+            def(RepeatMode::Toggle, vec![(Lane::Press, Step::KeyDown("F5".into())), (Lane::Press, Step::KeyUp("F5".into()))]),
+            def(RepeatMode::Sequence, vec![(Lane::Hold, Step::KeyDown("B".into())), (Lane::Release, Step::KeyUp("B".into()))]),
+        ];
+        for d in cases {
+            let back = def_from_card(&card(&d).unwrap()).expect("editable");
+            assert_eq!((back.mode, &back.steps, &back.name), (d.mode, &d.steps, &d.name), "{:?}", d.mode);
+        }
+        // A wheel notch has no editor step: the macro stays read-only.
+        let mut wheel = card(&def(RepeatMode::NoRepeat, vec![])).unwrap();
+        wheel.macro_.as_mut().unwrap().sequence.as_mut().unwrap().simple_sequence.components.push(SequenceComponent {
+            mouse_macro: Some(MouseMacro { action: MouseAction::WheelUp, hid_usage: 0 }),
+            component_type: MacroType::Mouse,
+            ..Default::default()
+        });
+        assert!(def_from_card(&wheel).is_none());
     }
 
     #[test]

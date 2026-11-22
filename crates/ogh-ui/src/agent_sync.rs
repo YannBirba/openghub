@@ -634,6 +634,14 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             Some(x) => *x = entry,
             None => app.store.cards.push(entry),
         }
+        // F-MAC-14: sequence macros (imported from G HUB, or saved in an
+        // earlier session) open in the editor, so they can be changed and
+        // deleted; anything the editor cannot show stays read-only.
+        if !app.store.macros.iter().any(|m| m.id == c.id) {
+            if let Some(def) = crate::macro_card::def_from_card(c) {
+                app.store.macros.push(def);
+            }
+        }
     }
     let referenced: Vec<String> = snap
         .profiles
@@ -674,6 +682,13 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         // Locally created macros stay attached to applications that survive.
         store.applications = snap.applications.iter().map(map_application).collect();
         store.profiles = snap.profiles.iter().map(map_profile).collect();
+        // Macros made before the agent's data arrived (or the demo one) name
+        // the placeholder desktop id: they belong to the real desktop.
+        if let Some(desktop) = store.applications.iter().find(|a| a.is_desktop()).map(|a| a.id.clone()) {
+            for m in store.macros.iter_mut().filter(|m| m.application_id == crate::mock::DESKTOP_APP) {
+                m.application_id = desktop.clone();
+            }
+        }
     }
     if !snap.active.is_empty() {
         store.active_profile = snap.active.clone();
