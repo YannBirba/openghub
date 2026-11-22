@@ -367,6 +367,39 @@ async fn assignment_to_a_locked_slot_updates_the_persistent_card() {
     assert_eq!(sim_dpi(&a), 1600, "the device follows the new persistent card");
 }
 
+/// F-PRO-07: a disabled application does not switch profiles; enabled
+/// again, it does. The desktop application cannot be disabled.
+#[tokio::test]
+async fn disabled_application_does_not_switch_profiles() {
+    let a = agent().await;
+    let desktop = get(&a, "/profile/active").await["id"].clone();
+    let (game, _) = create_game(&a).await;
+    let app = set(&a, "/application/disable", json!({"applicationId": game, "isDisabled": true})).await;
+    assert_eq!(app["isDisabled"], true);
+    a.set_foreground_executable(Some(r"c:/games/some/GAME.exe")).await;
+    assert_eq!(get(&a, "/profile/active").await["id"], desktop, "disabled: stays on desktop");
+    set(&a, "/application/disable", json!({"applicationId": game, "isDisabled": false})).await;
+    a.set_foreground_executable(Some(r"C:\Windows\explorer.exe")).await;
+    a.set_foreground_executable(Some(r"c:/games/some/GAME.exe")).await;
+    assert_eq!(get(&a, "/profile/active").await["id"], game.as_str(), "enabled: switches");
+    let apps = get(&a, "/applications").await;
+    let desk_id = apps["applications"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|x| x["name"] == "APPLICATION_NAME_DESKTOP")
+        .map(|x| x["applicationId"].as_str().unwrap().to_owned())
+        .expect("desktop application");
+    let r = a
+        .send(Verb::Set, "/application/disable", &json!({"applicationId": desk_id, "isDisabled": true}))
+        .await;
+    assert_eq!(r.code(), ResultCode::InvalidArg);
+    let r = a
+        .send(Verb::Set, "/application/disable", &json!({"applicationId": "nope", "isDisabled": true}))
+        .await;
+    assert_eq!(r.code(), ResultCode::NotFound);
+}
+
 /// F-CAM-14 / F-DEV-10: a webcam change is kept in a card of the camera
 /// instance's slot; a read-only card there is replaced by an editable copy.
 #[tokio::test]

@@ -96,6 +96,7 @@ enum Route {
     PersistentFeatures,
     Applications,
     Application,
+    ApplicationDisable,
     Cards,
     CardsUpdated,
     Card,
@@ -190,6 +191,8 @@ const ROUTES: &[(&str, Spec)] = &[
     ),
     ("/applications", spec(Route::Applications, "GU")),
     ("/application", spec(Route::Application, "SRP")),
+    // `{applicationId, isDisabled}` (G HUB renderer, EDIT_APPLICATION flow).
+    ("/application/disable", spec(Route::ApplicationDisable, "S")),
     ("/cards", spec(Route::Cards, "G")),
     ("/cards/updated", spec(Route::CardsUpdated, "U")),
     ("/card", spec(Route::Card, "SRP")),
@@ -532,6 +535,7 @@ impl Inner {
             Route::Applications => pack(urls::applications(), &self.db.read(|c| c.applications())),
             Route::Application if *v == Verb::Set => self.set_application(req).await,
             Route::Application => self.remove_application(req).await,
+            Route::ApplicationDisable => self.disable_application(req).await,
             Route::Cards => self.get_cards(req),
             Route::Card if *v == Verb::Set => self.set_card(req).await,
             Route::Card => self.remove_card(req).await,
@@ -881,6 +885,38 @@ impl Inner {
             &self.db.read(|c| c.applications()),
         );
         self.publish_profiles();
+        self.refresh_active().await;
+        pack(urls::application(), &saved)
+    }
+
+    /// `SET /application/disable {applicationId, isDisabled}` (F-PRO-07): a
+    /// disabled application no longer switches profiles automatically.
+    /// The answer is the updated application (HYPOTHESIS: not observed).
+    async fn disable_application(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Disable {
+            application_id: String,
+            is_disabled: bool,
+        }
+        let Disable { application_id, is_disabled } = payload(req)?;
+        let saved = self.db.write(|c| -> ApiResult<Application> {
+            let mut app = c
+                .app(&application_id)
+                .cloned()
+                .ok_or_else(|| ApiError::not_found(format!("application '{application_id}' not found")))?;
+            if app.is_desktop() && is_disabled {
+                return Err(ApiError::invalid_arg("the desktop application cannot be disabled"));
+            }
+            app.is_disabled = is_disabled;
+            c.upsert_app(app.clone());
+            Ok(app)
+        })?;
+        self.publish(
+            keys::PATH_APPLICATIONS,
+            urls::applications(),
+            &self.db.read(|c| c.applications()),
+        );
         self.refresh_active().await;
         pack(urls::application(), &saved)
     }

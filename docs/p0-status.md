@@ -18,7 +18,7 @@ Légende : **T** testé (agent ou logique UI, sur la G502 simulée quand il y a 
 | F-PRO-01 | Gestionnaire des jeux | T | agent (applications_crud) ; page vue à l'écran, sortie animée vers l'accueil |
 | F-PRO-02 | Bureau par défaut | T | api.rs (profil Bureau) |
 | F-PRO-03 | Ajout d'une application | T | api.rs `create_game` |
-| F-PRO-07 | Modifier / supprimer / désactiver | P | suppression testée ; désactivation non testée |
+| F-PRO-07 | Modifier / supprimer / désactiver | T | suppression testée ; `SET /application/disable {applicationId, isDisabled}` (forme lue dans le renderer G HUB) : plus de bascule automatique, Bureau refusé (api.rs `disabled_application_does_not_switch_profiles`) ; bouton et état « Désactivée » vus sur CS2 puis réactivé ; Bureau reconnu par son nom (plus de boutons Oublier/Désactiver dessus) |
 | F-PRO-09 | Profils multiples | T | profiles.rs, api.rs `profiles_crud` |
 | F-PRO-10 | Profil actif manuel | T | api.rs (`profile/active`) |
 | F-PRO-11 | Bascule automatique | T | api.rs `profile_switch_applies_dpi_to_device` |

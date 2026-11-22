@@ -233,6 +233,16 @@ pub struct Application {
     pub exe_path: Option<String>,
     /// G HUB poster location (`posterUrl` / `posterPath`), if known.
     pub poster_url: Option<String>,
+    /// No automatic profile switching for it (F-PRO-07).
+    pub disabled: bool,
+}
+
+impl Application {
+    /// The desktop (default) application, recognised by G HUB's name key:
+    /// its id differs from one installation to another.
+    pub fn is_desktop(&self) -> bool {
+        self.name == "APPLICATION_NAME_DESKTOP"
+    }
 }
 
 /// `Assignment { slotId, cardId }`.
@@ -408,6 +418,7 @@ fn demo_catalog(n: usize) -> (Vec<Application>, Vec<Profile>) {
             is_custom: false,
             exe_path: Some(format!("C:\\Games\\{file}\\{file}.exe")),
             poster_url: None,
+            disabled: false,
         });
         profiles.push(Profile {
             id: id.clone(),
@@ -452,13 +463,14 @@ impl MockStore {
         let mut cards = crate::cards::builtin_cards();
 
         let applications = vec![
-            Application { id: DESKTOP_APP.into(), name: "APPLICATION_NAME_DESKTOP".into(), is_custom: false, exe_path: None, poster_url: None },
+            Application { id: DESKTOP_APP.into(), name: "APPLICATION_NAME_DESKTOP".into(), is_custom: false, exe_path: None, poster_url: None, disabled: false },
             Application {
                 id: GAME_APP.into(),
                 name: "Arena Shooter".into(),
                 is_custom: false,
                 exe_path: Some("C:\\Games\\Arena Shooter\\arena.exe".into()),
                 poster_url: None,
+                disabled: false,
             },
             Application {
                 id: EDITOR_APP.into(),
@@ -466,6 +478,7 @@ impl MockStore {
                 is_custom: true,
                 exe_path: Some("C:\\Program Files\\Photo Editor\\editor.exe".into()),
                 poster_url: None,
+                disabled: false,
             },
         ];
         let demo_count = std::env::var("OGH_DEMO_CATALOG")
@@ -744,7 +757,7 @@ impl MockStore {
     /// Adds a custom application with its default profile; returns its id.
     pub fn add_application(&mut self, name: String, exe_path: Option<String>) -> String {
         let id = self.new_id();
-        self.applications.push(Application { id: id.clone(), name, is_custom: true, exe_path, poster_url: None });
+        self.applications.push(Application { id: id.clone(), name, is_custom: true, exe_path, poster_url: None, disabled: false });
         self.profiles.push(Profile {
             id: id.clone(),
             name: "PROFILE_NAME_DEFAULT".into(),
@@ -1052,6 +1065,18 @@ pub fn sort_levels(m: &mut MouseSettings, selected: &mut usize) {
 
 #[cfg(test)]
 mod tests {
+
+    /// The desktop application is found by its name key, whatever its id
+    /// (it cannot be disabled or forgotten).
+    #[test]
+    fn desktop_application_is_found_by_name() {
+        let mut desktop = MockStore::new("en-US".into()).applications.remove(0);
+        assert!(desktop.is_desktop());
+        desktop.id = "6f7a1b3e-real-install-id".into();
+        assert!(desktop.is_desktop(), "any id");
+        desktop.name = "Counter-Strike 2".into();
+        assert!(!desktop.is_desktop());
+    }
 
     /// F-HOM-02: only ACTIVE opens; every other state has its home label.
     #[test]

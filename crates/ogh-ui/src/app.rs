@@ -702,7 +702,12 @@ impl OpenGHubApp {
                         serde_json::json!({ "applicationId": id }),
                         cx,
                     );
-                    self.apps.selected = crate::mock::DESKTOP_APP.into();
+                    self.apps.selected = self
+                        .store
+                        .applications
+                        .iter()
+                        .find(|a| a.is_desktop())
+                        .map_or_else(|| crate::mock::DESKTOP_APP.into(), |a| a.id.clone());
                     self.push_toast(t_args("OGH_APPLICATION_REMOVED", &[("NAME", &name)]), NoticeKind::Info, cx);
                 }
             }

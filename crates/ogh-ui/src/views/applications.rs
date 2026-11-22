@@ -92,7 +92,7 @@ fn initials(name: &str) -> String {
 
 /// Original generated poster: diagonal gradient, soft orb and initials.
 pub fn poster(app: &Application, display: &str, w: f32, h: f32, emphasis: f32) -> Div {
-    let desktop = app.id == DESKTOP_APP;
+    let desktop = app.is_desktop();
     let (h1, h2) = if desktop { (196.0, 222.0) } else { poster_hues(display) };
     let c1 = hsla(h1 / 360.0, 0.55, 0.30, 1.0);
     let c2 = hsla(h2 / 360.0, 0.65, 0.14, 1.0);
@@ -149,7 +149,7 @@ pub fn poster(app: &Application, display: &str, w: f32, h: f32, emphasis: f32) -
 impl OpenGHubApp {
     /// The official poster when available, else the generated one.
     fn poster_or_art(&mut self, app: &Application, display: &str, w: f32, h: f32, emphasis: f32, cx: &mut Context<Self>) -> Div {
-        if app.id != DESKTOP_APP {
+        if !app.is_desktop() {
             if let Some(image) = self.poster_image(app, display, cx) {
                 return div()
                     .w(px(w))
@@ -429,7 +429,7 @@ impl OpenGHubApp {
             .applications
             .iter()
             .enumerate()
-            .map(|(i, a)| (a.id != DESKTOP_APP, t(&a.name).to_lowercase(), i))
+            .map(|(i, a)| (!a.is_desktop(), t(&a.name).to_lowercase(), i))
             .filter(|(_, name, _)| query.is_empty() || name.contains(&query))
             .collect();
         items.sort();
@@ -715,7 +715,7 @@ impl OpenGHubApp {
                     .border_2()
                     .border_color(if selected { color::accent() } else { transparent_black() })
                     .when(selected, |d| d.shadow(glow(color::accent(), 0.5)))
-                    .child(self.poster_or_art(&app, &name, CARD_W - 4.0, POSTER_H, hover, cx)),
+                    .child(self.poster_or_art(&app, &name, CARD_W - 4.0, POSTER_H, hover, cx).when(app.disabled, |p| p.opacity(0.45))),
             )
             .child(
                 div()
@@ -735,10 +735,16 @@ impl OpenGHubApp {
                     ),
             )
             .child(
+                // F-PRO-07: a disabled application says so in place of its
+                // profile count (same height: the grid does not move).
                 div()
                     .text_size(text_size::CAPTION)
-                    .text_color(color::text_muted())
-                    .child(t_args(if profiles == 1 { "OGH_PROFILE_COUNT_ONE" } else { "OGH_PROFILE_COUNT" }, &[("N", &profiles.to_string())])),
+                    .text_color(if app.disabled { color::warning() } else { color::text_muted() })
+                    .child(if app.disabled {
+                        t("APPLICATION_OVERLAY_APPLICATIONS_APPLICATION_DISABLED")
+                    } else {
+                        t_args(if profiles == 1 { "OGH_PROFILE_COUNT_ONE" } else { "OGH_PROFILE_COUNT" }, &[("N", &profiles.to_string())])
+                    }),
             )
     }
 
@@ -764,7 +770,7 @@ impl OpenGHubApp {
         let rename_error = self.apps.rename_error.clone();
         let rename_len = self.rename_value(cx).trim().chars().count();
         let app_id = app.id.clone();
-        let deletable = app.id != DESKTOP_APP;
+        let deletable = !app.is_desktop();
         let _ = window;
 
         let detail_poster = self.poster_or_art(&app, &name, 92.0, 116.0, 0.0, cx);
@@ -924,7 +930,7 @@ impl OpenGHubApp {
                                 div()
                                     .text_size(text_size::SMALL)
                                     .text_color(color::text_muted())
-                                    .child(if app.id == DESKTOP_APP {
+                                    .child(if app.is_desktop() {
                                         t("APPLICATION_OVERLAY_SETTINGS_STATUS_DEFUALT")
                                     } else if app.is_custom {
                                         t("APPLICATION_OVERLAY_SETTINGS_STATUS_CUSTOM")
@@ -982,6 +988,46 @@ impl OpenGHubApp {
                     .text_color(color::text_muted())
                     .child(t("APPLICATION_OVERLAY_PROFILES_DESCRIPTION")),
             )
+            // F-PRO-07: (re-)enable automatic profile switching for it.
+            .when(deletable, |d| {
+                let disabled = app.disabled;
+                let id = app_id.clone();
+                d.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(space::XS)
+                        .when(disabled, |d| {
+                            d.child(
+                                div()
+                                    .text_size(text_size::SMALL)
+                                    .text_color(color::warning())
+                                    .child(t("APPLICATION_OVERLAY_APP_DISABLED_TOOLTIP")),
+                            )
+                        })
+                        .child(div().flex().child(button(
+                            "app-disable",
+                            t(if disabled {
+                                "APPLICATION_OVERLAY_DISABLE_APPLICATION_BUTTON_ENABLE"
+                            } else {
+                                "APPLICATION_OVERLAY_DISABLE_APPLICATION_BUTTON_DISABLE"
+                            }),
+                            ButtonKind::Ghost,
+                            cx.listener(move |this, _, _, cx| {
+                                if let Some(a) = this.store.applications.iter_mut().find(|a| a.id == id) {
+                                    a.disabled = !disabled;
+                                }
+                                this.agent_call(
+                                    ogh_protocol::Verb::Set,
+                                    "/application/disable",
+                                    serde_json::json!({"applicationId": id, "isDisabled": !disabled}),
+                                    cx,
+                                );
+                                cx.notify();
+                            }),
+                        ))),
+                )
+            })
             .when(deletable, |d| {
                 d.child(div().flex_1()).child(
                     button(

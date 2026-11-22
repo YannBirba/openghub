@@ -445,7 +445,7 @@ pub fn map_application(a: &AgentApp) -> Application {
         .into_iter()
         .find(|s| !s.is_empty())
         .cloned();
-    Application { id: a.id().to_string(), name: a.name.clone(), is_custom: a.is_custom, exe_path: path, poster_url: poster }
+    Application { id: a.id().to_string(), name: a.name.clone(), is_custom: a.is_custom, exe_path: path, poster_url: poster, disabled: a.is_disabled }
 }
 
 pub fn map_profile(p: &AgentProfile) -> Profile {
