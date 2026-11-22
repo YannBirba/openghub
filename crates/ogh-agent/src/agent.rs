@@ -96,6 +96,9 @@ impl Camera {
             display_name: name.clone(),
             extended_display_name: name,
             slot_prefix: model.replace('_', ""),
+            // F-DEV-10: webcam settings are per instance
+            // (`<signature>:<ATTRIBUTE>` slots), as in G HUB.
+            individual_mode: true,
             // G HUB's form: CAMERA.<model>.<ext>.<serial>.
             device_signature: format!(
                 "CAMERA.{model}.{ext}.{}",
@@ -433,6 +436,102 @@ impl Inner {
             tracing::info!(id = %cam.id, name = %cam.info.name, serial = %cam.info.serial, ext = info.device_ext, "webcam attached");
             self.remember_known(&info);
             self.publish_device(&info);
+            self.apply_camera_cards(cam.id.clone(), info.device_signature.clone());
+        }
+    }
+
+    /// Applies the settings cards of webcam `id` (its per-instance slots,
+    /// F-DEV-10 / F-CAM-14) to its UVC controls, in the background.
+    fn apply_camera_cards(&self, id: String, signature: String) {
+        let Some(inner) = self.self_arc() else { return };
+        tokio::spawn(async move {
+            let Some(cam) = inner.camera(&id) else { return };
+            let path = cam.info.path.clone();
+            let read = path.clone();
+            let Ok(Ok(controls)) =
+                tokio::task::spawn_blocking(move || crate::webcam::read_controls(&read)).await
+            else {
+                return;
+            };
+            let writes: Vec<crate::webcam::SetControl> = inner.db.read(|c| {
+                let pf = crate::engine::persistent_features(c);
+                crate::camera_settings::ATTRIBUTES
+                    .iter()
+                    .filter_map(|(attr, _)| {
+                        let slot = crate::camera_settings::slot(&signature, attr);
+                        let card_id = &pf.assignments.iter().find(|a| a.slot_id == slot)?.card_id;
+                        c.card(card_id).cloned()
+                    })
+                    .flat_map(|card| {
+                        crate::camera_settings::plan(&crate::camera_settings::card_controls(&card), &controls)
+                    })
+                    .collect()
+            });
+            if writes.is_empty() {
+                inner.cache_camera_controls(&id, controls);
+                return;
+            }
+            let n = writes.len();
+            let applied = tokio::task::spawn_blocking(move || {
+                let ok = writes
+                    .iter()
+                    .filter(|w| match crate::webcam::set_control(&path, w) {
+                        Ok(()) => true,
+                        Err(e) => {
+                            tracing::debug!(control = %w.name, "webcam setting not applied: {e}");
+                            false
+                        }
+                    })
+                    .count();
+                (ok, crate::webcam::read_controls(&path))
+            })
+            .await;
+            if let Ok((ok, now)) = applied {
+                tracing::info!(%id, applied = ok, of = n, "webcam settings cards applied");
+                if let Ok(now) = now {
+                    inner.cache_camera_controls(&id, now);
+                }
+            }
+        });
+    }
+
+    /// Records a UVC change of webcam `signature` into the card of its
+    /// per-instance slot; a read-only card is replaced by an editable copy.
+    pub(crate) fn record_camera_setting(&self, signature: &str, set: &crate::webcam::SetControl) {
+        let Some(attr) = crate::camera_settings::attribute_of(&set.name) else { return };
+        let slot = crate::camera_settings::slot(signature, attr);
+        let result = self.db.write(|c| -> crate::error::ApiResult<()> {
+            let mut pf = crate::engine::persistent_features(c);
+            let current = pf
+                .assignments
+                .iter()
+                .find(|a| a.slot_id == slot)
+                .and_then(|a| c.card(&a.card_id).cloned());
+            let mut card = match current {
+                Some(card) if !card.read_only => card,
+                base => {
+                    let card = crate::camera_settings::manual_card(
+                        uuid::Uuid::new_v4().to_string(),
+                        attr,
+                        &crate::camera_settings::model_signature(signature),
+                        base.as_ref(),
+                    );
+                    pf.assignments.retain(|a| a.slot_id != slot);
+                    pf.assignments.push(ogh_model::Assignment {
+                        slot_id: slot.clone(),
+                        card_id: card.id.clone(),
+                        ..Default::default()
+                    });
+                    c.set_setting(keys::PERSISTENT_FEATURES, &pf)?;
+                    card
+                }
+            };
+            crate::camera_settings::record(&mut card, set);
+            c.upsert_card(card);
+            Ok(())
+        });
+        if let Err(e) = result {
+            tracing::warn!(%slot, "webcam setting not recorded: {e}");
         }
     }
 
@@ -509,7 +608,7 @@ impl Inner {
     }
 
     /// The known-devices list (`devices/known`).
-    fn known_list(&self) -> KnownList {
+    pub(crate) fn known_list(&self) -> KnownList {
         self.db.read(|c| c.setting(keys::KNOWN_DEVICES)).unwrap_or_default()
     }
 
@@ -884,6 +983,17 @@ impl AgentHandle {
     /// Whether automatic profile switching is paused.
     pub fn auto_switch_paused(&self) -> bool {
         self.inner.auto_switch_paused()
+    }
+
+    /// Records a webcam control change for camera `signature` (what
+    /// `SET /webcam/<id>/controls` does after writing the camera; public
+    /// for tests, which have no camera).
+    #[doc(hidden)]
+    pub fn record_camera_setting(&self, signature: &str, name: &str, value: i32, auto: Option<bool>) {
+        self.inner.record_camera_setting(
+            signature,
+            &crate::webcam::SetControl { name: name.into(), value, auto },
+        );
     }
 
     /// Gives memory back and re-warms the button press path (run by the

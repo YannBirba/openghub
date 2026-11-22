@@ -367,6 +367,51 @@ async fn assignment_to_a_locked_slot_updates_the_persistent_card() {
     assert_eq!(sim_dpi(&a), 1600, "the device follows the new persistent card");
 }
 
+/// F-CAM-14 / F-DEV-10: a webcam change is kept in a card of the camera
+/// instance's slot; a read-only card there is replaced by an editable copy.
+#[tokio::test]
+async fn webcam_changes_are_kept_in_per_instance_cards() {
+    let a = agent().await;
+    let sig = "CAMERA.streamcam.1.ABCD0001";
+    a.record_camera_setting(sig, "brightness", 140, None);
+    a.record_camera_setting(sig, "whiteBalance", 4000, Some(true));
+    a.record_camera_setting(sig, "zoom", 150, None);
+    a.record_camera_setting(sig, "backlightCompensation", 1, None); // no card holds it
+    let pf = get(&a, "/profiles/persistent_features").await;
+    let slot_card = |attr: &str| {
+        pf["assignments"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|x| x["slotId"] == format!("{sig}:{attr}"))
+            .map(|x| x["cardId"].as_str().unwrap().to_string())
+    };
+    let image = slot_card("IMAGE_SETTINGS").expect("image slot assigned");
+    let crop = slot_card("CROP_SETTINGS").expect("crop slot assigned");
+    let r = a.send(Verb::Get, "/cards", &json!({})).await;
+    assert_eq!(r.code(), ResultCode::Success);
+    let cards = r.payload.unwrap().to_value();
+    let card = |id: &str| {
+        cards["cards"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["id"] == id)
+            .cloned()
+            .expect("card stored")
+    };
+    let image = card(&image);
+    assert_eq!(image["name"], "WEBCAM_IMAGE_MANUAL_ADJUSTMENT");
+    assert_eq!(image["deviceSignature"], "CAMERA.streamcam");
+    assert_eq!(image["imageSettings"]["brightness"], json!({"value": 140, "mode": "MANUAL"}));
+    assert_eq!(image["imageSettings"]["whiteBalance"], json!({"value": 4000, "mode": "AUTO"}));
+    assert_eq!(card(&crop)["cropSettings"]["zoom"], json!({"value": 150, "mode": "MANUAL"}));
+    // A second change edits the same card (no new card per change).
+    a.record_camera_setting(sig, "contrast", 90, None);
+    let pf2 = get(&a, "/profiles/persistent_features").await;
+    assert_eq!(pf2["assignments"], pf["assignments"]);
+}
+
 /// Quit (tray menu): the UI is told to close before the agent stops.
 #[tokio::test]
 async fn quit_tells_the_ui_then_stops() {

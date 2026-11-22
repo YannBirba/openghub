@@ -1204,10 +1204,15 @@ impl Inner {
         if req.verb == Verb::Set {
             let set: crate::webcam::SetControl = payload(req)?;
             let path = path.clone();
-            tokio::task::spawn_blocking(move || crate::webcam::set_control(&path, &set))
+            let applied = set.clone();
+            tokio::task::spawn_blocking(move || crate::webcam::set_control(&path, &applied))
                 .await
                 .map_err(|e| ApiError::runtime(e.to_string()))?
                 .map_err(ApiError::runtime)?;
+            // F-CAM-14: kept in the camera's settings card, re-applied when
+            // it is plugged in again.
+            let signature = cam.device_info(&self.known_list()).device_signature;
+            self.record_camera_setting(&signature, &set);
         }
         let controls = match (&cam.controls, req.verb == Verb::Set) {
             (Some(c), false) => c.clone(),

@@ -33,6 +33,7 @@
 mod agent;
 mod api;
 mod autostart;
+mod camera_settings;
 mod bus;
 pub mod buttons;
 mod compat;

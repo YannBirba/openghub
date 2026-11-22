@@ -14,7 +14,7 @@ Légende : **T** testé (agent ou logique UI, sur la G502 simulée quand il y a 
 | F-DEV-01 | Canvas de l'appareil | T | repères et zones depuis les données officielles ; rendu vu (vues Dessus/Côté, Windows et Linux) |
 | F-DEV-02 | Menu d'outils | T | app.rs `tools_tests` |
 | F-DEV-05 | Réglages globaux | T | panneau selon les capacités : micrologiciel, mode mémoire intégrée (même action que le panneau mémoire, vu en démo), angle snapping et veille si l'appareil les a, restauration ; DPI toujours allumé : F-DPI-09 (P1, effet matériel non identifié) |
-| F-DEV-10 | Mode individualité | N | aucun test (fonctionnalité non implémentée) |
+| F-DEV-10 | Mode individualité | T | webcam `individualMode` ; réglages dans les slots `<signature>:<ATTRIBUTE>` (api.rs `webcam_changes_are_kept_in_per_instance_cards`) ; cartes G HUB de la StreamCam réappliquées au branchement (9/9, valeurs vues dans le panneau) |
 | F-PRO-01 | Gestionnaire des jeux | T | agent (applications_crud) ; page vue à l'écran, sortie animée vers l'accueil |
 | F-PRO-02 | Bureau par défaut | T | api.rs (profil Bureau) |
 | F-PRO-03 | Ajout d'une application | T | api.rs `create_game` |
@@ -63,7 +63,7 @@ Légende : **T** testé (agent ou logique UI, sur la G502 simulée quand il y a 
 | F-CAM-04 | Exposition | P | exposition et mode auto UVC ; priorité d'images non faite |
 | F-CAM-05 | Image | P | luminosité, contraste, saturation, netteté, balance des blancs UVC |
 | F-CAM-06 | Mise au point | P | mise au point et mode auto UVC |
-| F-CAM-14 | Paramètres caméra (card) | N | réglages écrits sur la caméra, pas encore en cards |
+| F-CAM-14 | Paramètres caméra (card) | T | chaque réglage est enregistré dans la carte du slot (carte « manual adjustment » créée à partir d'une carte en lecture seule, comme G HUB) et réappliqué au branchement (camera_settings.rs, api.rs) |
 | F-PAI-08 | Type de connexion | P | USB testé (devices.rs) ; LIGHTSPEED/Bluetooth/Unifying non testés |
 | F-NOT-01 | Bandeau 0,35 s, 5 s | P | durées testées (theme.rs) ; rendu non vu |
 | F-NOT-02 | Confirmations | P | Entrée/Échap (app.rs `confirm_tests`) ; rendu non vu |
