@@ -164,6 +164,8 @@ pub struct Device {
     pub thumbnail: Option<String>,
     /// Agent state (`ACTIVE`, `INITIALIZING`, `NOT_CONNECTED`…; F-HOM-02).
     pub state: String,
+    /// Blocker type of a `BLOCKED` device (`MISSING_DRIVER`…; F-HOM-14).
+    pub blocker: Option<String>,
 }
 
 /// Assignment layer: memory state (M1…Mn) and the G-Shift layer, which
@@ -193,15 +195,48 @@ impl Device {
 
     /// Label of a non-active state, shown on its home card (F-HOM-02).
     pub fn state_label_key(&self) -> Option<&'static str> {
+        self.status().map(|(label, _)| label)
+    }
+
+    /// F-HOM-02 / F-HOM-14: home label of the device state and its help
+    /// text key, as G HUB picks them (`deviceState()` switch of its home
+    /// card; a `BLOCKED` device "needs assistance", explained by its
+    /// blocker type).
+    pub fn status(&self) -> Option<(&'static str, Option<&'static str>)> {
         Some(match self.state.as_str() {
             "" | "ACTIVE" => return None,
-            "PRESENT" => "HOME_DEVICE_PRESENT",
-            "PENDING" => "HOME_DEVICE_PENDING",
-            "LOADING_RESOURCES" => "HOME_DEVICE_LOADING_RESOURCES",
-            "REQUIRES_UPDATE" => "HOME_DEVICE_DFU_REQUIRED",
-            "INITIALIZING" => "HOME_DEVICE_INITIALIZING",
-            "BLOCKED" => "HOME_DEVICE_DRIVER_BLOCKED",
-            _ => "HOME_DEVICE_NOT_CONNECTED",
+            "INITIALIZING" => ("HOME_DEVICE_INITIALIZING", None),
+            "LOADING_RESOURCES" => ("HOME_DEVICE_LOADING_RESOURCES", None),
+            "PENDING" => ("HOME_DEVICE_PENDING", None),
+            "REQUIRES_UPDATE" => ("HOME_DEVICE_DFU_REQUIRED", None),
+            "DISABLED" => (
+                "HOME_DEVICE_DISABLED",
+                (self.device_type == DeviceType::Headset).then_some("HOME_DEVICE_AUDIO_DISABLED_TOOLTIP"),
+            ),
+            "BLOCKED" => (
+                "HOME_DEVICE_NEEDS_ASSISTANCE_TITLE",
+                Some(match self.blocker.as_deref() {
+                    // Linux: the agent cannot open the device without the
+                    // udev rule ("reinstall" would not help).
+                    Some("MISSING_DRIVER") if cfg!(target_os = "linux") => "OGH_NEEDS_ASSISTANCE_UDEV",
+                    Some("REQUIRES_REBOOT") => "HOME_DEVICE_NEEDS_ASSISTANCE_REQUIRES_REBOOT",
+                    Some("MISSING_DRIVER") => "HOME_DEVICE_NEEDS_ASSISTANCE_MISSING_DRIVER",
+                    Some("MISSING_APO") => "HOME_DEVICE_NEEDS_ASSISTANCE_MISSING_APO",
+                    Some("DISABLED_APO") => "HOME_DEVICE_NEEDS_ASSISTANCE_DISABLED_APO",
+                    Some("DEVICE_DISABLED") => "HOME_DEVICE_NEEDS_ASSISTANCE_DEVICE_DISABLED",
+                    Some("DEVICE_QUARANTINED") => "HOME_DEVICE_NEEDS_ASSISTANCE_DEVICE_QUARANTINED",
+                    _ => "HOME_DEVICE_NEEDS_ASSISTANCE_DEFAULT_TOOLTIP",
+                }),
+            ),
+            // NOT_CONNECTED, PRESENT and unknown states: inactive.
+            _ => (
+                "HOME_DEVICE_NOT_CONNECTED",
+                Some(if self.device_type == DeviceType::Headset {
+                    "HOME_DEVICE_NOT_CONNECTED_HEADSET_TOOLTIP"
+                } else {
+                    "HOME_DEVICE_NOT_CONNECTED_TOOLTIP"
+                }),
+            ),
         })
     }
 
@@ -590,6 +625,7 @@ impl MockStore {
                 simulated: false,
                 thumbnail: None,
                 state: "ACTIVE".into(),
+                blocker: None,
             },
             Device {
                 id: "dev00000001".into(),
@@ -617,6 +653,7 @@ impl MockStore {
                 simulated: false,
                 thumbnail: None,
                 state: "ACTIVE".into(),
+                blocker: None,
             },
             Device {
                 id: "dev00000002".into(),
@@ -651,6 +688,7 @@ impl MockStore {
                 simulated: true,
                 thumbnail: None,
                 state: "ACTIVE".into(),
+                blocker: None,
             },
             Device {
                 id: "dev00000003".into(),
@@ -683,6 +721,7 @@ impl MockStore {
                 simulated: true,
                 thumbnail: None,
                 state: "ACTIVE".into(),
+                blocker: None,
             },
         ];
 
@@ -1127,17 +1166,40 @@ mod tests {
         assert_eq!(d.state_label_key(), None);
         for (state, key) in [
             ("INITIALIZING", "HOME_DEVICE_INITIALIZING"),
-            ("PRESENT", "HOME_DEVICE_PRESENT"),
+            ("PRESENT", "HOME_DEVICE_NOT_CONNECTED"),
             ("PENDING", "HOME_DEVICE_PENDING"),
             ("LOADING_RESOURCES", "HOME_DEVICE_LOADING_RESOURCES"),
             ("REQUIRES_UPDATE", "HOME_DEVICE_DFU_REQUIRED"),
-            ("BLOCKED", "HOME_DEVICE_DRIVER_BLOCKED"),
+            ("BLOCKED", "HOME_DEVICE_NEEDS_ASSISTANCE_TITLE"),
             ("NOT_CONNECTED", "HOME_DEVICE_NOT_CONNECTED"),
         ] {
             d.state = state.into();
             assert!(!d.is_ready(), "{state} must not open");
             assert_eq!(d.state_label_key(), Some(key));
             assert!(crate::i18n::has(key), "{key} has a text");
+            if let Some((_, Some(help))) = d.status() {
+                assert!(crate::i18n::has(help), "{help} has a text");
+            }
+        }
+    }
+
+    /// F-HOM-14: a blocked device is explained by its blocker type.
+    #[test]
+    fn blocked_devices_explain_why() {
+        let mut d = MockStore::new("en-US".into()).devices.remove(0);
+        d.state = "BLOCKED".into();
+        for (blocker, help) in [
+            (None, "HOME_DEVICE_NEEDS_ASSISTANCE_DEFAULT_TOOLTIP"),
+            (Some("REQUIRES_REBOOT"), "HOME_DEVICE_NEEDS_ASSISTANCE_REQUIRES_REBOOT"),
+            (Some("DEVICE_QUARANTINED"), "HOME_DEVICE_NEEDS_ASSISTANCE_DEVICE_QUARANTINED"),
+            (
+                Some("MISSING_DRIVER"),
+                if cfg!(target_os = "linux") { "OGH_NEEDS_ASSISTANCE_UDEV" } else { "HOME_DEVICE_NEEDS_ASSISTANCE_MISSING_DRIVER" },
+            ),
+        ] {
+            d.blocker = blocker.map(str::to_owned);
+            assert_eq!(d.status(), Some(("HOME_DEVICE_NEEDS_ASSISTANCE_TITLE", Some(help))));
+            assert!(crate::i18n::has(help), "{help} has a text");
         }
     }
 

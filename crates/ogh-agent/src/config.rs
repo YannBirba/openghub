@@ -72,6 +72,9 @@ pub struct AgentConfig {
     pub auto_import_ghub: bool,
     /// Attach a simulated G502 HERO (`sim:g502-hero`) at start-up.
     pub simulate_g502: bool,
+    /// List a simulated device the agent cannot use, with this blocker type
+    /// (`MISSING_DRIVER`…): previews and tests of F-HOM-14.
+    pub simulate_blocked: Option<&'static str>,
     /// Discover real HID++ devices (and watch hotplug).
     pub scan_hardware: bool,
     /// WebSocket listen address; `None` disables the server (embedded use).
@@ -94,6 +97,7 @@ impl Default for AgentConfig {
             import_ghub: None,
             auto_import_ghub: false,
             simulate_g502: false,
+            simulate_blocked: None,
             scan_hardware: true,
             listen: Some(SocketAddr::new(
                 IpAddr::V4(Ipv4Addr::LOCALHOST),
@@ -115,6 +119,7 @@ impl AgentConfig {
             import_ghub: None,
             auto_import_ghub: false,
             simulate_g502: true,
+            simulate_blocked: None,
             scan_hardware: false,
             listen: None,
             foreground: ForegroundConfig::Disabled,

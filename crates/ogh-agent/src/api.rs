@@ -895,7 +895,8 @@ impl Inner {
     pub(crate) fn device_infos(&self) -> Vec<ogh_model::DeviceInfo> {
         let names: std::collections::HashMap<String, String> =
             self.db.read(|c| c.setting(keys::GIVEN_NAMES)).unwrap_or_default();
-        let mut infos: Vec<_> = self.devices.connected().into_iter().chain(self.camera_infos()).collect();
+        let mut infos: Vec<_> =
+            self.devices.connected().into_iter().chain(self.camera_infos()).chain(self.blocked_infos()).collect();
         for info in &mut infos {
             if let Some(n) = names.get(&info.device_signature) {
                 info.given_name.clone_from(n);

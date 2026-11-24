@@ -67,3 +67,31 @@ async fn devices_can_be_renamed() {
     assert_eq!(r.code(), ResultCode::NotFound);
     a.shutdown().await;
 }
+
+/// F-HOM-14: a device the agent cannot use is listed `BLOCKED`, with G HUB's
+/// blocker shape (`{blockers: [{type, recoverable}]}`).
+#[tokio::test]
+async fn blocked_devices_are_listed_with_their_blocker() {
+    let cfg = AgentConfig {
+        input: InputBackend::Recording(RecordingSynth::new()),
+        simulate_blocked: Some("MISSING_DRIVER"),
+        ..AgentConfig::simulated()
+    };
+    let a = Agent::start(cfg).await.unwrap();
+    let list = get(&a, "/devices/list").await;
+    let blocked = list["deviceInfos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|d| d["state"] == "BLOCKED")
+        .expect("blocked device listed")
+        .clone();
+    let id = blocked["id"].as_str().unwrap();
+    let b = get(&a, &format!("/devices/{id}/blockers")).await;
+    assert_eq!(b["blockers"][0]["type"], "MISSING_DRIVER");
+    assert_eq!(b["blockers"][0]["recoverable"], false);
+    // The usable G502 has no blocker.
+    let ok = get(&a, "/devices/dev00000000/blockers").await;
+    assert!(ok.get("blockers").is_none_or(|v| v.as_array().is_none_or(Vec::is_empty)));
+    a.shutdown().await;
+}

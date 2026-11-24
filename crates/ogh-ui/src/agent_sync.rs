@@ -76,6 +76,8 @@ pub struct Snapshot {
     pub onboard_slots: HashMap<String, (u8, Vec<OnboardSlot>)>,
     /// Devices ever seen (`GET /devices/list/known`, F-HOM-10).
     pub known: Vec<KnownEntry>,
+    /// Blocker type of each blocked device (F-HOM-14).
+    pub blockers: HashMap<String, String>,
 }
 
 /// One entry of the known-devices list.
@@ -298,6 +300,27 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
     // Older agents have no status route: their list is always final.
     let scan_done = payload::<Status>(&client.get("/agent/status")).is_none_or(|s| s.scan_done);
     let devices: DeviceInfoList = payload(&client.get("/devices/list")).ok_or("GET /devices/list failed")?;
+    // F-HOM-14: why a blocked device cannot be used.
+    #[derive(serde::Deserialize, Default)]
+    #[serde(default)]
+    struct Blocker {
+        #[serde(rename = "type")]
+        kind: String,
+    }
+    #[derive(serde::Deserialize, Default)]
+    #[serde(default)]
+    struct Blockers {
+        blockers: Vec<Blocker>,
+    }
+    let blockers: HashMap<String, String> = devices
+        .device_infos
+        .iter()
+        .filter(|d| d.state == "BLOCKED")
+        .filter_map(|d| {
+            let b = payload::<Blockers>(&client.get(&format!("/devices/{}/blockers", d.id)))?;
+            Some((d.id.clone(), b.blockers.into_iter().next()?.kind))
+        })
+        .collect();
     let mut mouse = HashMap::new();
     for d in &devices.device_infos {
         if d.device_type == "MOUSE" {
@@ -410,6 +433,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         payload::<ogh_model::PersistentFeatures>(&client.get("/profiles/persistent_features")).unwrap_or_default();
     let language = configuration.as_ref().map(|c| c.language.clone()).unwrap_or_default();
     Ok(Snapshot {
+        blockers,
         known,
         scan_done,
         onboard_pending,
@@ -541,6 +565,7 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
         sleep_minutes: 0,
         thumbnail: (!info.thumbnail.is_empty()).then(|| info.thumbnail.clone()),
         state: info.state.clone(),
+        blocker: None,
         simulated: info.active_interfaces.iter().any(|i| i.extra.get("path").and_then(Value::as_str).is_some_and(|p| p.starts_with("sim:"))),
     }
 }
@@ -704,6 +729,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         .map(|d| map_device(d, snap.mouse.get(&d.id), &templates))
         .collect();
     for d in &mut devices {
+        d.blocker = snap.blockers.get(&d.id).cloned();
         if let Some(slot) = snap.onboard_active.get(&d.id) {
             d.onboard_active = *slot;
         }

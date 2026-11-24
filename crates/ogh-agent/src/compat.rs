@@ -125,9 +125,20 @@ impl Inner {
                 let key = self.device_key(p, "persistent_data", None)?;
                 self.stored(req, &key, t("devices", "PersistentData"), json!({}))
             }
+            // F-HOM-14: `{blockers: [{type, recoverable}]}` (G HUB renderer:
+            // `blocker.type`, `blocker.recoverable`).
             "/devices/%(id)s/blockers" => {
-                self.devices.get(device_id(p)?)?;
-                empty(t("devices", "Blockers"))
+                let id = device_id(p)?;
+                match self.blocker_of(id) {
+                    Some(kind) => Ok(Some(AnyPayload::pack(
+                        &t("devices", "Blockers"),
+                        &json!({"blockers": [{"type": kind, "recoverable": false}]}),
+                    )?)),
+                    None => {
+                        self.devices.get(id)?;
+                        empty(t("devices", "Blockers"))
+                    }
+                }
             }
             "/devices/%(id)s/driver_info" => {
                 self.devices.get(device_id(p)?)?;

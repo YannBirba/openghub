@@ -45,6 +45,8 @@ pub(crate) struct Inner {
     foreground_monitor: Mutex<Option<ForegroundMonitor>>,
     /// Logitech webcams (UVC, not HID++), by session id.
     pub cameras: Mutex<Vec<Camera>>,
+    /// Logitech devices seen but not usable (F-HOM-14), listed `BLOCKED`.
+    pub blocked: Mutex<Vec<Blocked>>,
     /// The first device scan finished (`GET /devices/list` is complete).
     pub scan_done: std::sync::atomic::AtomicBool,
     /// This agent, for background tasks started from `&self` methods.
@@ -53,6 +55,25 @@ pub(crate) struct Inner {
     pub onboard_cache: Mutex<std::collections::HashMap<String, crate::api::OnboardSlotsView>>,
     /// Devices whose slot list is being read in the background.
     pub onboard_reading: Mutex<std::collections::HashSet<String>>,
+}
+
+/// A device the agent sees but cannot use, and why (G HUB's blocker types).
+pub(crate) struct Blocked {
+    pub path: String,
+    pub info: DeviceInfo,
+    /// `MISSING_DRIVER` (no access to the device: on Linux, the udev rule
+    /// is not installed).
+    pub blocker: &'static str,
+}
+
+/// Blocker of a device that failed to open: access denied means the
+/// system does not let the agent reach it (Linux without the udev rule);
+/// other errors (device busy, gone) are not reported.
+pub(crate) fn blocker_of_open_error(e: &ogh_hid::Error) -> Option<&'static str> {
+    match e {
+        ogh_hid::Error::Io(io) if io.kind() == std::io::ErrorKind::PermissionDenied => Some("MISSING_DRIVER"),
+        _ => None,
+    }
 }
 
 /// A connected webcam.
@@ -150,6 +171,7 @@ impl Agent {
             shutdown,
             foreground_monitor: Mutex::new(None),
             cameras: Mutex::new(Vec::new()),
+            blocked: Mutex::new(Vec::new()),
             onboard_cache: Mutex::new(std::collections::HashMap::new()),
             onboard_reading: Mutex::new(std::collections::HashSet::new()),
             me: std::sync::OnceLock::new(),
@@ -164,6 +186,20 @@ impl Agent {
         ));
         inner.refresh_active().await;
 
+        if let Some(blocker) = config.simulate_blocked {
+            let hid = ogh_hid::transport::DeviceInfo {
+                vid: 0x046D,
+                pid: 0xC08B,
+                interface: 1,
+                usage_page: 0xFF00,
+                usage: 2,
+                path: "sim:blocked".into(),
+                product: Some("G502 HERO".into()),
+                serial: None,
+            };
+            let b = inner.blocked_entry(&hid, blocker);
+            lock(&inner.blocked).push(b);
+        }
         if config.simulate_g502 {
             if let Err(e) = inner.attach_simulated().await {
                 tracing::error!("cannot attach the simulated G502: {e}");
@@ -640,6 +676,17 @@ impl Inner {
             }
         };
         let current = self.devices.hardware_paths();
+        // Blocked devices unplugged: gone from the list.
+        let unplugged: Vec<DeviceInfo> = {
+            let mut blocked = lock(&self.blocked);
+            let (gone, kept): (Vec<_>, Vec<_>) = blocked.drain(..).partition(|b| !found.iter().any(|f| f.path == b.path));
+            *blocked = kept;
+            gone.into_iter().map(|b| b.info).collect()
+        };
+        for mut info in unplugged {
+            info.state = "NOT_CONNECTED".into();
+            self.publish_device(&info);
+        }
         for gone in current
             .iter()
             .filter(|p| !found.iter().any(|f| &f.path == *p))
@@ -652,14 +699,54 @@ impl Inner {
             let path = info.path.clone();
             match tokio::task::spawn_blocking(move || Opened::open(&path)).await {
                 Ok(Ok(opened)) => {
+                    lock(&self.blocked).retain(|b| b.path != info.path);
                     if let Err(e) = self.attach(opened).await {
                         tracing::warn!("cannot attach {}: {e}", info.path);
                     }
                 }
-                Ok(Err(e)) => tracing::debug!("cannot open {}: {e}", info.path),
+                Ok(Err(e)) => match blocker_of_open_error(&e) {
+                    Some(blocker) if !lock(&self.blocked).iter().any(|b| b.path == info.path) => {
+                        tracing::warn!(path = %info.path, blocker, "device seen but not usable: {e}");
+                        let b = self.blocked_entry(&info, blocker);
+                        self.publish_device(&b.info);
+                        lock(&self.blocked).push(b);
+                    }
+                    Some(_) => {}
+                    None => tracing::debug!("cannot open {}: {e}", info.path),
+                },
                 Err(e) => tracing::warn!("open task failed: {e}"),
             }
         }
+    }
+
+    /// Device entry of a blocked device: what the HID listing tells.
+    fn blocked_entry(&self, hid: &ogh_hid::transport::DeviceInfo, blocker: &'static str) -> Blocked {
+        let n = lock(&self.blocked).len();
+        let name = hid.product.clone().unwrap_or_else(|| format!("Logitech {:04X}", hid.pid));
+        Blocked {
+            path: hid.path.clone(),
+            info: DeviceInfo {
+                id: format!("blk{n:08x}"),
+                pid: u32::from(hid.pid),
+                state: "BLOCKED".into(),
+                connection_type: "USB".into(),
+                display_connection_type: "USB".into(),
+                display_name: name.clone(),
+                extended_display_name: name,
+                ..Default::default()
+            },
+            blocker,
+        }
+    }
+
+    /// Entries of the blocked devices.
+    pub(crate) fn blocked_infos(&self) -> Vec<DeviceInfo> {
+        lock(&self.blocked).iter().map(|b| b.info.clone()).collect()
+    }
+
+    /// Blocker type of blocked device `id`.
+    pub(crate) fn blocker_of(&self, id: &str) -> Option<&'static str> {
+        lock(&self.blocked).iter().find(|b| b.info.id == id).map(|b| b.blocker)
     }
 
     pub(crate) async fn attach_simulated(&self) -> ApiResult<DeviceInfo> {
@@ -1092,5 +1179,21 @@ mod foreground_tests {
         assert!(is_transient_foreground("/usr/bin/ogh-ui"));
         assert!(!is_transient_foreground(r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe"));
         assert!(!is_transient_foreground(r"C:\Windows\explorer.exe"));
+    }
+}
+
+#[cfg(test)]
+mod blocker_tests {
+    use super::blocker_of_open_error;
+
+    /// F-HOM-14: access denied is G HUB's "missing driver" blocker (on
+    /// Linux: the udev rule); other open errors are not blockers.
+    #[test]
+    fn open_errors_become_blockers() {
+        let denied = ogh_hid::Error::Io(std::io::Error::from(std::io::ErrorKind::PermissionDenied));
+        assert_eq!(blocker_of_open_error(&denied), Some("MISSING_DRIVER"));
+        let gone = ogh_hid::Error::Io(std::io::Error::from(std::io::ErrorKind::NotFound));
+        assert_eq!(blocker_of_open_error(&gone), None);
+        assert_eq!(blocker_of_open_error(&ogh_hid::Error::Backend("busy".into())), None);
     }
 }

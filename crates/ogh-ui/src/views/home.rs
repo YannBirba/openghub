@@ -45,7 +45,11 @@ fn onboard_tip() -> SharedString {
 
 /// A hover tooltip on element `el`.
 fn with_tip(el: Stateful<Div>, text: SharedString) -> Stateful<Div> {
-    el.tooltip(move |window, cx| gpui_kit::component::tooltip::Tooltip::new(text.clone()).build(window, cx))
+    // Long help texts (F-HOM-14) wrap instead of running off the window.
+    el.tooltip(move |window, cx| {
+        let text = text.clone();
+        gpui_kit::component::tooltip::Tooltip::element(move |_, _| div().max_w(px(360.)).child(text.clone())).build(window, cx)
+    })
 }
 
 fn battery_icon(level: u8, charging: bool) -> IconName {
@@ -369,6 +373,17 @@ impl OpenGHubApp {
             .into_any_element()
     }
 
+    /// F-HOM-02 / F-HOM-14: the state label of a device that is not ready,
+    /// with G HUB's help text as its tooltip.
+    fn status_pill(&self, i: usize, device: &Device) -> Option<AnyElement> {
+        let (label, help) = device.status()?;
+        let pill_el = div().id(ElementId::NamedInteger("state".into(), i as u64)).child(pill(t(label), color::warning()));
+        Some(match help {
+            Some(key) => with_tip(pill_el, t_args(key, &[("DEVICE", &device.display_name)])).into_any_element(),
+            None => pill_el.into_any_element(),
+        })
+    }
+
     /// F-HOM-07: the device name, with a pencil shown on hover that turns
     /// it into a name field (Enter saves, leaving the field cancels).
     fn device_name(&self, i: usize, device: &Device, hover: f32, cx: &mut Context<Self>) -> AnyElement {
@@ -523,7 +538,7 @@ impl OpenGHubApp {
                             .child(picture),
                     )
                     .child(div().flex_1().min_w_0().child(self.device_name(i, device, hover, cx)))
-                    .when_some(device.state_label_key(), |d, key| d.child(pill(t(key), color::warning())))
+                    .when_some(self.status_pill(i, device), |d, p| d.child(p))
                     .when(device.onboard_mode, |d| {
                         d.child(with_tip(
                             div()
@@ -653,7 +668,7 @@ impl OpenGHubApp {
                             })
                             // F-HOM-02: "Initializing…", "Inactive"… (not
                             // selectable until active).
-                            .when_some(device.state_label_key(), |d, key| d.child(pill(t(key), color::warning())))
+                            .when_some(self.status_pill(i, device), |d, p| d.child(p))
                             .when_some(battery, |d, level| {
                                 let tint = if level < 20 && !charging { color::warning() } else { color::text_secondary() };
                                 d.child(with_tip(

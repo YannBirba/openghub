@@ -152,6 +152,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_CAM_FOCUS", "Focus", "Mise au point"),
     ("OGH_CAM_EXPOSURE", "Exposure", "Exposition"),
     ("OGH_CAM_OTHER", "Setting", "Réglage"),
+    ("OGH_NEEDS_ASSISTANCE_UDEV", "Open G HUB cannot reach {DEVICE}: the device access rule is not installed. Run ./install-linux.sh --udev, then unplug and replug the device.", "Open G HUB ne peut pas accéder à {DEVICE} : la règle d'accès aux appareils n'est pas installée. Lance ./install-linux.sh --udev, puis débranche et rebranche l'appareil."),
     ("OGH_KNOWN_DEVICES", "Devices already seen", "Appareils déjà vus"),
     ("OGH_KNOWN_FIRST_SEEN", "First seen {DATE}", "Vu pour la première fois le {DATE}"),
     ("OGH_KNOWN_CONNECTED", "Connected", "Connecté"),

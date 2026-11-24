@@ -96,7 +96,13 @@ impl AgentClient {
 
     /// A simulated in-process agent (demo mode, tests).
     pub fn demo() -> Result<Self, String> {
-        Self::in_process(AgentConfig::simulated(), LinkKind::Demo)
+        // `OGH_DEMO_BLOCKED=MISSING_DRIVER`: also list a blocked device.
+        let blocked = std::env::var("OGH_DEMO_BLOCKED").ok().and_then(|b| {
+            ["REQUIRES_REBOOT", "MISSING_DRIVER", "MISSING_APO", "DISABLED_APO", "DEVICE_DISABLED", "DEVICE_QUARANTINED"]
+                .into_iter()
+                .find(|k| *k == b)
+        });
+        Self::in_process(AgentConfig { simulate_blocked: blocked, ..AgentConfig::simulated() }, LinkKind::Demo)
     }
 
     /// Attaches to an agent that is already running, without starting one
