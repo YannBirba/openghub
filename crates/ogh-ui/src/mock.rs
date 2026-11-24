@@ -348,11 +348,33 @@ pub struct DeviceConfig {
     pub camera: Option<CameraSettings>,
 }
 
-/// `homeLayout`.
+/// `homeLayout`: G HUB's `"grid"` (tiles) and `"list"` (rows), plus Open
+/// G HUB's `"carousel"`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HomeLayout {
     Grid,
+    List,
     Carousel,
+}
+
+impl HomeLayout {
+    /// Stored value (`configuration.homeLayout`).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Grid => "grid",
+            Self::List => "list",
+            Self::Carousel => "carousel",
+        }
+    }
+
+    /// Parses a stored value; unknown ones are G HUB's default, the grid.
+    pub fn parse(s: &str) -> Self {
+        match s {
+            "list" => Self::List,
+            "carousel" => Self::Carousel,
+            _ => Self::Grid,
+        }
+    }
 }
 
 /// `GET /configuration`.
@@ -1065,6 +1087,15 @@ pub fn sort_levels(m: &mut MouseSettings, selected: &mut usize) {
 
 #[cfg(test)]
 mod tests {
+
+    /// F-HOM-04: layouts round-trip through G HUB's stored values.
+    #[test]
+    fn home_layout_values() {
+        for l in [HomeLayout::Grid, HomeLayout::List, HomeLayout::Carousel] {
+            assert_eq!(HomeLayout::parse(l.as_str()), l);
+        }
+        assert_eq!(HomeLayout::parse(""), HomeLayout::Grid, "G HUB's default");
+    }
 
     /// New ids are random UUIDs, distinct across sessions.
     #[test]

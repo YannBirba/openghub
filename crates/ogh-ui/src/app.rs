@@ -489,6 +489,7 @@ impl OpenGHubApp {
                 }
             }
             Some("grid") => self.store.configuration.home_layout = crate::mock::HomeLayout::Grid,
+            Some("list") => self.store.configuration.home_layout = crate::mock::HomeLayout::List,
             Some("device") => {
                 let Some(id) = parts.next().map(str::to_string) else {
                     return;

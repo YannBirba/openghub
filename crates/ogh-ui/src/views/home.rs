@@ -77,24 +77,14 @@ impl OpenGHubApp {
                         cx.listener(|this, _, window, cx| this.open_add_application(window, cx)),
                     ))
                     .child(div().w(px(1.)).h(px(24.)).mx(space::SM).bg(color::border()))
-                    .child(icon_button(
-                        "layout-carousel",
-                        IconName::GalleryHorizontal,
-                        layout == HomeLayout::Carousel,
-                        cx.listener(|this, _, _, cx| {
-                            this.store.configuration.home_layout = HomeLayout::Carousel;
-                            cx.notify();
-                        }),
-                    ))
-                    .child(icon_button(
-                        "layout-grid",
-                        IconName::LayoutGrid,
-                        layout == HomeLayout::Grid,
-                        cx.listener(|this, _, _, cx| {
-                            this.store.configuration.home_layout = HomeLayout::Grid;
-                            cx.notify();
-                        }),
-                    )),
+                    .children([
+                        (HomeLayout::Grid, "layout-grid", IconName::LayoutGrid),
+                        (HomeLayout::List, "layout-list", IconName::LayoutList),
+                        (HomeLayout::Carousel, "layout-carousel", IconName::GalleryHorizontal),
+                    ]
+                    .map(|(l, id, ic)| {
+                        icon_button(id, ic, layout == l, cx.listener(move |this, _, _, cx| this.set_home_layout(l, cx)))
+                    })),
             );
 
         let body = if count == 0 {
@@ -117,6 +107,7 @@ impl OpenGHubApp {
             match layout {
                 HomeLayout::Carousel => self.render_carousel(seq, window, cx),
                 HomeLayout::Grid => self.render_grid(seq, window, cx),
+                HomeLayout::List => self.render_list(seq, window, cx),
             }
         };
 
@@ -343,6 +334,112 @@ impl OpenGHubApp {
             .px(space::XXL)
             .py(space::XL)
             .child(div().flex().flex_wrap().gap(space::XL).children(tiles))
+            .into_any_element()
+    }
+
+    /// F-HOM-04: saves the home layout (persisted by the agent).
+    pub fn set_home_layout(&mut self, layout: HomeLayout, cx: &mut Context<Self>) {
+        if self.store.configuration.home_layout != layout {
+            self.store.configuration.home_layout = layout;
+            self.push_configuration("homeLayout", serde_json::json!(layout.as_str()), cx);
+        }
+        cx.notify();
+    }
+
+    /// F-HOM-04 list view: one row per device (picture, name, connection,
+    /// state, battery). Rows enter staggered and lift on a hover spring.
+    fn render_list(&mut self, seq: u64, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let devices: Vec<Device> = self.store.devices.clone();
+        let n = devices.len();
+        let mut rows: Vec<AnyElement> = Vec::with_capacity(n);
+        for (i, device) in devices.iter().enumerate() {
+            let hover = self.hover_spring(seq, i, window, cx);
+            let entrance = self.entrance(seq, i, n, window, cx);
+            let thumb = self.model_art(device, cx).and_then(|a| a.thumbnail.clone());
+            let picture = match thumb {
+                Some(t) => {
+                    let (w, h) = fit_art(crate::views::official_art::aspect(&t), 88.0, 56.0);
+                    img(t).w(px(w)).h(px(h))
+                }
+                None => {
+                    let (w, h) = fit_art(device_art_aspect(device.device_type), 88.0, 56.0);
+                    img(device_art(device.device_type)).w(px(w)).h(px(h))
+                }
+            };
+            let id = device.id.clone();
+            let battery = device.battery;
+            let charging = device.charging;
+            rows.push(
+                div()
+                    .id(ElementId::NamedInteger(SharedString::from(format!("device-row-{seq}")), i as u64))
+                    .w_full()
+                    .h(px(80.))
+                    .mt(px((1.0 - entrance) * 20.0))
+                    .ml(px(hover * 4.0))
+                    .opacity(entrance)
+                    .flex()
+                    .items_center()
+                    .gap(space::LG)
+                    .px(space::LG)
+                    .rounded(radius::LG)
+                    .bg(color::surface().blend(color::surface_2().opacity(hover)))
+                    .border_1()
+                    .border_color(color::border().blend(color::accent().opacity(0.55 * hover)))
+                    .cursor_pointer()
+                    .focus_ring()
+                    .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
+                        if *hovered {
+                            this.hovered_card = Some(i);
+                        } else if this.hovered_card == Some(i) {
+                            this.hovered_card = None;
+                        }
+                        cx.notify();
+                    }))
+                    .on_click(cx.listener(move |this, _, _, cx| this.open_device(id.clone(), cx)))
+                    .child(
+                        div()
+                            .w(px(96.))
+                            .flex()
+                            .justify_center()
+                            .when(!device.is_ready(), |d| d.opacity(0.45))
+                            .child(picture),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_size(text_size::LARGE)
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(color::text())
+                            .child(device.display_name.clone()),
+                    )
+                    .when_some(device.state_label_key(), |d, key| d.child(pill(t(key), color::warning())))
+                    .child(pill(t(device.connection.label_key()), color::text_secondary()))
+                    .when_some(battery, |d, level| {
+                        let tint = if level < 20 && !charging { color::warning() } else { color::text_secondary() };
+                        d.child(
+                            div()
+                                .w(px(64.))
+                                .flex()
+                                .items_center()
+                                .gap(space::XS)
+                                .text_size(text_size::SMALL)
+                                .text_color(tint)
+                                .child(icon(battery_icon(level, charging), px(16.), tint))
+                                .child(format!("{level}%")),
+                        )
+                    })
+                    .child(icon(IconName::ChevronRight, px(18.), color::text_muted().blend(color::accent().opacity(hover))))
+                    .into_any_element(),
+            );
+        }
+        div()
+            .id("home-list")
+            .flex_1()
+            .overflow_y_scroll()
+            .px(space::XXL)
+            .py(space::XL)
+            .child(div().flex().flex_col().gap(space::MD).children(rows))
             .into_any_element()
     }
 

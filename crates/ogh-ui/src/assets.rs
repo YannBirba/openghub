@@ -18,6 +18,7 @@ icon_assets!(
         SlidersHorizontal,
         LayoutGrid,
         GalleryHorizontal,
+        LayoutList,
         Usb,
         Bluetooth,
         Radio,

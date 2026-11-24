@@ -211,24 +211,18 @@ impl OpenGHubApp {
                 .on_click(cx.listener(move |this, _, _, cx| this.set_language(code, cx)))
                 .child(*name)
         }));
-        let layout_segments = vec![
-            Segment {
-                label: t("OGH_HOME_LAYOUT_CAROUSEL"),
-                selected: config.home_layout == HomeLayout::Carousel,
-                on_click: Box::new(cx.listener(|this, _, _, cx| {
-                    this.store.configuration.home_layout = HomeLayout::Carousel;
-                    cx.notify();
-                })),
-            },
-            Segment {
-                label: t("HOME_CARD_VIEW"),
-                selected: config.home_layout == HomeLayout::Grid,
-                on_click: Box::new(cx.listener(|this, _, _, cx| {
-                    this.store.configuration.home_layout = HomeLayout::Grid;
-                    cx.notify();
-                })),
-            },
-        ];
+        let layout_segments = [
+            (HomeLayout::Grid, "HOME_CARD_VIEW"),
+            (HomeLayout::List, "HOME_LIST_VIEW"),
+            (HomeLayout::Carousel, "OGH_HOME_LAYOUT_CAROUSEL"),
+        ]
+        .into_iter()
+        .map(|(l, key)| Segment {
+            label: t(key),
+            selected: config.home_layout == l,
+            on_click: Box::new(cx.listener(move |this, _, _, cx| this.set_home_layout(l, cx))),
+        })
+        .collect::<Vec<_>>();
         // Section order follows G HUB: general settings, notifications,
         // language; Open G HUB adds animations and the home layout.
         div()
