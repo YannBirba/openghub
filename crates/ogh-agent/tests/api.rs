@@ -907,3 +907,18 @@ fn background_agent_for_non_tokio_hosts() {
     assert_eq!(r.code(), ResultCode::Success);
     assert_eq!(r.msg_id, "1");
 }
+
+/// F-DEV-03: the UI's last menu per model is kept in the configuration
+/// (Open G HUB member `activeDeviceMenu`, merged with later changes).
+#[tokio::test]
+async fn configuration_keeps_ui_members() {
+    let a = agent().await;
+    let menus = json!({"g502_hero": "LIGHTING", "streamcam": "CAMERA"});
+    let r = a.send(Verb::Set, "/configuration", &json!({"activeDeviceMenu": menus})).await;
+    assert_eq!(r.code(), ResultCode::Success);
+    let r = a.send(Verb::Set, "/configuration", &json!({"homeLayout": "list"})).await;
+    assert_eq!(r.code(), ResultCode::Success);
+    let c = get(&a, "/configuration").await;
+    assert_eq!(c["activeDeviceMenu"], menus);
+    assert_eq!(c["homeLayout"], "list");
+}

@@ -90,6 +90,31 @@ pub enum Tool {
 }
 
 impl Tool {
+    const ALL: [Tool; 6] = [
+        Tool::Assignments,
+        Tool::Lighting,
+        Tool::Sensitivity,
+        Tool::Onboard,
+        Tool::Camera,
+        Tool::Settings,
+    ];
+
+    /// Stored name (`activeDeviceMenu`, F-DEV-03).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Assignments => "ASSIGNMENTS",
+            Self::Lighting => "LIGHTING",
+            Self::Sensitivity => "SENSITIVITY",
+            Self::Onboard => "ONBOARD",
+            Self::Camera => "CAMERA",
+            Self::Settings => "SETTINGS",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|t| t.as_str() == s)
+    }
+
     pub fn label_key(self) -> &'static str {
         match self {
             Self::Assignments => "DEVICE_ASSIGNMENTS_PANEL_HEADER",
@@ -124,6 +149,25 @@ pub enum LightTab {
     Freestyle,
     /// Animation prefabs.
     Animations,
+}
+
+/// Configuration member holding the last menu per model (G HUB keeps it
+/// as `activeDeviceMenu-<model>` in its renderer storage).
+pub const ACTIVE_DEVICE_MENU: &str = "activeDeviceMenu";
+
+/// F-DEV-03: the tool a device opens on: the saved one when the device
+/// still offers it, else its first tool.
+pub fn restored_tool(saved: Option<Tool>, tools: &[Tool]) -> Option<Tool> {
+    saved.filter(|t| tools.contains(t)).or_else(|| tools.first().copied())
+}
+
+/// Saved menus of a configuration's `activeDeviceMenu` member.
+pub fn saved_menus_of(extra: &serde_json::Map<String, serde_json::Value>) -> HashMap<String, Tool> {
+    extra
+        .get(ACTIVE_DEVICE_MENU)
+        .and_then(serde_json::Value::as_object)
+        .map(|m| m.iter().filter_map(|(model, t)| Some((model.clone(), Tool::parse(t.as_str()?)?))).collect())
+        .unwrap_or_default()
 }
 
 /// Per-device-model UI memory (G HUB remembers the last panel per model).
@@ -353,6 +397,8 @@ pub struct OpenGHubApp {
     /// Device being renamed on the home page: `(device id, name field)`
     /// (F-HOM-07).
     pub device_rename: Option<(String, Entity<gpui_kit::component::input::InputState>)>,
+    /// Last menu per device model (F-DEV-03).
+    pub saved_menus: HashMap<String, Tool>,
     /// Devices ever seen (F-HOM-10).
     pub known_devices: Vec<crate::agent_sync::KnownEntry>,
     /// Webcam setting cards from the agent (F-CAM-02 duplication).
@@ -422,6 +468,7 @@ impl OpenGHubApp {
             cam_presets: HashMap::new(),
             cam_cards: Vec::new(),
             known_devices: Vec::new(),
+            saved_menus: HashMap::new(),
             cam_rename: None,
             device_rename: None,
             focus: cx.focus_handle(),
@@ -588,8 +635,11 @@ impl OpenGHubApp {
             return;
         }
         if let Some(device) = self.store.device(&device_id) {
-            let first = self.tools_for(device_id.as_str()).first().copied();
+            let tools = self.tools_for(device_id.as_str());
             let model = device.model_id;
+            // F-DEV-03: the menu last opened on this model, if it still
+            // applies, else the first one.
+            let first = restored_tool(self.saved_menus.get(model).copied(), &tools);
             self.device_ui.entry(model).or_insert_with(|| DeviceUi {
                 tool: first,
                 last_tool: first.unwrap_or(Tool::Settings),
@@ -626,6 +676,16 @@ impl OpenGHubApp {
         if let Some(ui) = self.device_ui_mut(device_id) {
             ui.tool = if ui.tool == Some(tool) { None } else { Some(tool) };
             ui.last_tool = tool;
+        }
+        // F-DEV-03: remembered per model across sessions (saved when it
+        // changes only).
+        if let Some(model) = self.store.device(device_id).map(|d| d.model_id) {
+            if self.saved_menus.get(model) != Some(&tool) {
+                self.saved_menus.insert(model.to_owned(), tool);
+                let menus: serde_json::Map<String, serde_json::Value> =
+                    self.saved_menus.iter().map(|(m, t)| (m.clone(), t.as_str().into())).collect();
+                self.push_configuration(ACTIVE_DEVICE_MENU, serde_json::Value::Object(menus), cx);
+            }
         }
         cx.notify();
     }
@@ -1208,6 +1268,34 @@ mod startup_tests {
         let notices = super::device_greetings(store.devices.iter().take(1));
         assert_eq!(notices.len(), 1 + usize::from(store.devices[0].battery.is_some_and(|b| b < 20)));
         assert!(notices[0].text.contains(store.devices[0].display_name.as_str()));
+    }
+}
+
+#[cfg(test)]
+mod menu_tests {
+    use super::{restored_tool, saved_menus_of, Tool};
+
+    /// F-DEV-03: a device opens on its model's last menu when it still has
+    /// it; stored names round-trip; unknown ones are ignored.
+    #[test]
+    fn last_menu_per_model() {
+        for t in Tool::ALL {
+            assert_eq!(Tool::parse(t.as_str()), Some(t));
+        }
+        let mouse = [Tool::Assignments, Tool::Lighting, Tool::Sensitivity, Tool::Settings];
+        assert_eq!(restored_tool(Some(Tool::Lighting), &mouse), Some(Tool::Lighting));
+        assert_eq!(restored_tool(Some(Tool::Camera), &mouse), Some(Tool::Assignments), "not offered");
+        assert_eq!(restored_tool(None, &mouse), Some(Tool::Assignments));
+        assert_eq!(restored_tool(None, &[]), None);
+
+        let extra: serde_json::Map<String, serde_json::Value> = serde_json::from_value(serde_json::json!({
+            "activeDeviceMenu": {"g502_hero": "LIGHTING", "streamcam": "CAMERA", "old": "NOPE"}
+        }))
+        .unwrap();
+        let saved = saved_menus_of(&extra);
+        assert_eq!(saved.get("g502_hero"), Some(&Tool::Lighting));
+        assert_eq!(saved.get("streamcam"), Some(&Tool::Camera));
+        assert_eq!(saved.len(), 2);
     }
 }
 

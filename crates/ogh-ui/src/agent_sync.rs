@@ -709,6 +709,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             cfg.notifications_enabled = c.notifications_enabled;
             cfg.low_battery_notifications_enabled = c.low_battery_notifications_enabled;
             cfg.lock_notifications_enabled = c.lock_notifications_enabled;
+            app.saved_menus = crate::app::saved_menus_of(&c.extra);
             // F-HOM-04, unless a test start route chose the layout.
             if !std::env::var("OGH_START").is_ok_and(|r| r == "grid" || r == "list") {
                 cfg.home_layout = crate::mock::HomeLayout::parse(&c.home_layout);
