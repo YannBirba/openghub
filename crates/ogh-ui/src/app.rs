@@ -189,6 +189,32 @@ pub struct DeviceUi {
     pub layer: crate::mock::Layer,
     /// Official view shown on the device page (front, side…).
     pub view: usize,
+    /// Canvas zoom (F-DEV-04), [`ZOOM_MIN`]..=[`ZOOM_MAX`]; 1 = fitted.
+    pub zoom: f32,
+}
+
+/// Canvas zoom bounds and step (F-DEV-04).
+pub const ZOOM_MIN: f32 = 0.6;
+pub const ZOOM_MAX: f32 = 1.6;
+pub const ZOOM_STEP: f32 = 0.2;
+
+/// Next zoom level in direction `dir` (+1 / −1), on the 0.2 grid.
+pub fn zoom_step(zoom: f32, dir: i8) -> f32 {
+    let z = zoom + f32::from(dir) * ZOOM_STEP;
+    ((z / ZOOM_STEP).round() * ZOOM_STEP).clamp(ZOOM_MIN, ZOOM_MAX)
+}
+
+/// Configuration member of the legends shown per model (G HUB:
+/// `showLegends-<model>`).
+pub const SHOW_LEGENDS: &str = "showLegends";
+
+/// Per-model booleans of a configuration member.
+pub fn model_flags_of(extra: &serde_json::Map<String, serde_json::Value>, member: &str) -> HashMap<String, bool> {
+    extra
+        .get(member)
+        .and_then(serde_json::Value::as_object)
+        .map(|m| m.iter().filter_map(|(model, v)| Some((model.clone(), v.as_bool()?))).collect())
+        .unwrap_or_default()
 }
 
 /// What the pointer is currently dragging.
@@ -397,6 +423,10 @@ pub struct OpenGHubApp {
     /// Device being renamed on the home page: `(device id, name field)`
     /// (F-HOM-07).
     pub device_rename: Option<(String, Entity<gpui_kit::component::input::InputState>)>,
+    /// Slot legends shown per device model (F-DEV-04; default shown).
+    pub legends: HashMap<String, bool>,
+    /// Device canvas in full screen: no tool rail, no panel (F-DEV-04).
+    pub canvas_full: bool,
     /// Last menu per device model (F-DEV-03).
     pub saved_menus: HashMap<String, Tool>,
     /// Devices ever seen (F-HOM-10).
@@ -469,6 +499,8 @@ impl OpenGHubApp {
             cam_cards: Vec::new(),
             known_devices: Vec::new(),
             saved_menus: HashMap::new(),
+            legends: HashMap::new(),
+            canvas_full: false,
             cam_rename: None,
             device_rename: None,
             focus: cx.focus_handle(),
@@ -596,6 +628,7 @@ impl OpenGHubApp {
                         },
                         // OGH_START_VIEW=1: side view.
                         view: std::env::var("OGH_START_VIEW").ok().and_then(|v| v.parse().ok()).unwrap_or(0),
+                        zoom: 1.0,
                     },
                 );
                 self.route = Route::Device(id);
@@ -652,6 +685,7 @@ impl OpenGHubApp {
                 light_tab: LightTab::Presets,
                 layer: crate::mock::Layer::BASE,
                 view: 0,
+                zoom: 1.0,
             });
         }
         self.navigate(Route::Device(device_id), cx);
@@ -670,6 +704,25 @@ impl OpenGHubApp {
     pub fn device_ui(&self, device_id: &str) -> Option<&DeviceUi> {
         let model = self.store.device(device_id)?.model_id;
         self.device_ui.get(model)
+    }
+
+    /// F-DEV-04: shows or hides the slot legends of a model (saved).
+    pub fn toggle_legends(&mut self, device_id: &str, cx: &mut Context<Self>) {
+        let Some(model) = self.store.device(device_id).map(|d| d.model_id) else { return };
+        let shown = !self.legends.get(model).copied().unwrap_or(true);
+        self.legends.insert(model.to_owned(), shown);
+        let flags: serde_json::Map<String, serde_json::Value> =
+            self.legends.iter().map(|(m, v)| (m.clone(), (*v).into())).collect();
+        self.push_configuration(SHOW_LEGENDS, serde_json::Value::Object(flags), cx);
+        cx.notify();
+    }
+
+    /// F-DEV-04: zooms the device canvas in (+1) or out (−1).
+    pub fn zoom_canvas(&mut self, device_id: &str, dir: i8, cx: &mut Context<Self>) {
+        if let Some(ui) = self.device_ui_mut(device_id) {
+            ui.zoom = zoom_step(ui.zoom, dir);
+        }
+        cx.notify();
     }
 
     pub fn select_tool(&mut self, device_id: &str, tool: Tool, cx: &mut Context<Self>) {
@@ -1268,6 +1321,31 @@ mod startup_tests {
         let notices = super::device_greetings(store.devices.iter().take(1));
         assert_eq!(notices.len(), 1 + usize::from(store.devices[0].battery.is_some_and(|b| b < 20)));
         assert!(notices[0].text.contains(store.devices[0].display_name.as_str()));
+    }
+}
+
+#[cfg(test)]
+mod canvas_tests {
+    use super::{model_flags_of, zoom_step, ZOOM_MAX, ZOOM_MIN};
+
+    /// F-DEV-04: zoom moves on a 20 % grid within its bounds; legends
+    /// are read per model.
+    #[test]
+    fn zoom_and_legends() {
+        assert!((zoom_step(1.0, 1) - 1.2).abs() < 1e-6);
+        assert!((zoom_step(1.0, -1) - 0.8).abs() < 1e-6);
+        assert_eq!(zoom_step(ZOOM_MAX, 1), ZOOM_MAX);
+        assert_eq!(zoom_step(ZOOM_MIN, -1), ZOOM_MIN);
+        let mut z = 1.0;
+        for _ in 0..3 {
+            z = zoom_step(z, 1);
+        }
+        assert!((z - 1.6).abs() < 1e-6, "no drift: {z}");
+        let extra: serde_json::Map<String, serde_json::Value> =
+            serde_json::from_value(serde_json::json!({"showLegends": {"g502_hero": false, "x": "bad"}})).unwrap();
+        let f = model_flags_of(&extra, "showLegends");
+        assert_eq!(f.get("g502_hero"), Some(&false));
+        assert_eq!(f.len(), 1);
     }
 }
 

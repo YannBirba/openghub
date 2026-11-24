@@ -14,7 +14,7 @@ use crate::views::assignments::DraggedCard;
 use crate::i18n::{t, t_args};
 use crate::mock::{Device, DeviceConfig, Effect, Hotspot, Side, ZoneLighting, ZoneSpot, ZoneType};
 use crate::theme::{color, glow, layout, motion, radius, space, text_size};
-use crate::widgets::{device_art, device_art_aspect, fit_art, icon, pill};
+use crate::widgets::{device_art, device_art_aspect, fit_art, icon, icon_button, pill};
 use crate::widgets::FocusRing;
 
 const LABEL_COL: f32 = 190.0;
@@ -157,6 +157,11 @@ fn onboard_banner(text: SharedString) -> Div {
         .child(div().flex_1().min_w_0().text_size(text_size::SMALL).text_color(color::text_secondary()).child(text))
 }
 
+/// A hover tooltip on element `el`.
+fn with_tip(el: Stateful<Div>, text: SharedString) -> Stateful<Div> {
+    el.tooltip(move |window, cx| gpui_kit::component::tooltip::Tooltip::new(text.clone()).build(window, cx))
+}
+
 /// A hotspot label positioned next to the illustration.
 struct PlacedLabel {
     index: usize,
@@ -165,8 +170,9 @@ struct PlacedLabel {
     side: Side,
 }
 
-/// Spreads labels on each side so they never overlap.
-fn place_labels(device: &Device, art_w: f32, art_h: f32) -> Vec<PlacedLabel> {
+/// Spreads labels on each side so they never overlap. `col` is the label
+/// column width left of the picture (0 when legends are hidden).
+fn place_labels(device: &Device, col: f32, art_w: f32, art_h: f32) -> Vec<PlacedLabel> {
     let mut placed = Vec::new();
     for side in [Side::Left, Side::Right] {
         let mut items: Vec<(usize, (f32, f32))> = device
@@ -174,7 +180,7 @@ fn place_labels(device: &Device, art_w: f32, art_h: f32) -> Vec<PlacedLabel> {
             .iter()
             .enumerate()
             .filter(|(_, h)| h.side == side)
-            .map(|(i, h)| (i, (LABEL_COL + h.marker.0 * art_w, h.marker.1 * art_h)))
+            .map(|(i, h)| (i, (col + h.marker.0 * art_w, h.marker.1 * art_h)))
             .collect();
         items.sort_by(|a, b| a.1.1.total_cmp(&b.1.1));
         let mut last = f32::MIN;
@@ -208,6 +214,10 @@ impl OpenGHubApp {
             .map(|u| (u.tool, u.last_tool))
             .unwrap_or((None, Tool::Settings));
 
+        // F-DEV-04 full screen: the canvas takes the rail's and the panel's
+        // room; both slide away on the panel spring.
+        let full = self.canvas_full;
+        let tool = if full { None } else { tool };
         // Panel slide: one spring drives the panel offset and the stage inset.
         let open = spring(
             ElementId::NamedInteger("panel-open".into(), seq),
@@ -216,10 +226,24 @@ impl OpenGHubApp {
             window,
             cx,
         );
+        let rail_k = spring(
+            ElementId::NamedInteger("rail-shown".into(), seq),
+            if full { 0.0 } else { 1.0 },
+            motion::spring_panel(),
+            window,
+            cx,
+        )
+        .clamp(0.0, 1.0);
         let panel_w = f32::from(layout::PANEL_WIDTH);
+        let rail_w = f32::from(layout::TOOL_RAIL_WIDTH) * rail_k;
 
-        let rail = self.render_tool_rail(&device_id, &tools, tool, seq, window, cx);
-        let stage = self.render_stage(&device, &config, tool, open * panel_w, window, cx);
+        let rail = div()
+            .w(px(rail_w))
+            .h_full()
+            .flex_none()
+            .overflow_hidden()
+            .child(self.render_tool_rail(&device_id, &tools, tool, seq, window, cx));
+        let stage = self.render_stage(&device, &config, tool, rail_w, open * panel_w, seq, window, cx);
         let panel = if open > 0.002 {
             let content_tool = tool.unwrap_or(last_tool);
             Some(self.render_panel(&device, &config, content_tool, open, window, cx))
@@ -415,22 +439,35 @@ impl OpenGHubApp {
         device: &Device,
         config: &DeviceConfig,
         tool: Option<Tool>,
+        rail_w: f32,
         inset_right: f32,
+        seq: u64,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let viewport = window.viewport_size();
-        let stage_w = f32::from(viewport.width) - f32::from(layout::TOOL_RAIL_WIDTH) - inset_right;
+        let stage_w = f32::from(viewport.width) - rail_w - inset_right;
         let stage_h = f32::from(viewport.height) - f32::from(layout::TOP_BAR_HEIGHT) - 120.0;
         let OfficialStage { device: owned, image, aspect, views } = self.official_stage(device, window, cx);
         let device = &owned;
-        let show_labels = !device.hotspots.is_empty()
-            && matches!(tool, None | Some(Tool::Assignments));
+        // F-DEV-04: legends hidden per model; the zoom scales the fitted
+        // picture on a spring.
+        let legends = self.legends.get(device.model_id).copied().unwrap_or(true);
+        let has_slots = !device.hotspots.is_empty() && matches!(tool, None | Some(Tool::Assignments));
+        let show_labels = has_slots && legends;
+        let zoom_target = self.device_ui(&device.id).map_or(1.0, |u| u.zoom);
+        let zoom = spring(
+            ElementId::NamedInteger("canvas-zoom".into(), seq),
+            zoom_target,
+            motion::spring_panel(),
+            window,
+            cx,
+        );
         let side_cols = if show_labels { 2.0 * LABEL_COL } else { 0.0 };
         let (art_w, art_h) = fit_art(
             aspect,
-            (stage_w - side_cols - 96.0).max(160.0),
-            stage_h.clamp(200.0, 560.0),
+            (stage_w - side_cols - 96.0).max(160.0) * zoom,
+            stage_h.clamp(200.0, 560.0) * zoom,
         );
         let col = if show_labels { LABEL_COL } else { 0.0 };
         let stage_layer = self.device_ui(&device.id).map(|u| u.layer).unwrap_or_default();
@@ -518,9 +555,65 @@ impl OpenGHubApp {
             art = art.child(picture).children(lights);
         }
 
-        if !device.hotspots.is_empty() && matches!(tool, None | Some(Tool::Assignments)) {
+        if has_slots {
             art = self.render_hotspots(device, art, art_w, art_h, col, show_labels, window, cx);
         }
+
+        // F-DEV-04 toolbar: zoom, legends, full screen.
+        let toolbar = {
+            let (zin, zout, leg) = (device.id.clone(), device.id.clone(), device.id.clone());
+            div()
+                .absolute()
+                .right(space::XL)
+                .bottom(space::XL)
+                .flex()
+                .items_center()
+                .gap(px(2.))
+                .p(px(4.))
+                .rounded(radius::LG)
+                .bg(color::surface().opacity(0.9))
+                .border_1()
+                .border_color(color::border())
+                .child(with_tip(
+                    icon_button("canvas-zoom-out", IconName::ZoomOut, false, cx.listener(move |this, _, _, cx| this.zoom_canvas(&zout, -1, cx))),
+                    t("OGH_CANVAS_ZOOM_OUT"),
+                ))
+                .child(
+                    div()
+                        .w(px(44.))
+                        .text_center()
+                        .text_size(text_size::SMALL)
+                        .text_color(color::text_secondary())
+                        .child(format!("{}%", (zoom_target * 100.0).round() as u32)),
+                )
+                .child(with_tip(
+                    icon_button("canvas-zoom-in", IconName::ZoomIn, false, cx.listener(move |this, _, _, cx| this.zoom_canvas(&zin, 1, cx))),
+                    t("OGH_CANVAS_ZOOM_IN"),
+                ))
+                .when(!device.hotspots.is_empty(), |d| {
+                    d.child(with_tip(
+                        icon_button(
+                            "canvas-legends",
+                            if legends { IconName::Captions } else { IconName::CaptionsOff },
+                            legends,
+                            cx.listener(move |this, _, _, cx| this.toggle_legends(&leg, cx)),
+                        ),
+                        t(if legends { "OGH_CANVAS_HIDE_LEGENDS" } else { "OGH_CANVAS_SHOW_LEGENDS" }),
+                    ))
+                })
+                .child(with_tip(
+                    icon_button(
+                        "canvas-full",
+                        if self.canvas_full { IconName::Minimize2 } else { IconName::Maximize2 },
+                        self.canvas_full,
+                        cx.listener(|this, _, _, cx| {
+                            this.canvas_full = !this.canvas_full;
+                            cx.notify();
+                        }),
+                    ),
+                    t(if self.canvas_full { "OGH_CANVAS_EXIT_FULL" } else { "OGH_CANVAS_FULL" }),
+                ))
+        };
 
         div()
             .absolute()
@@ -535,6 +628,7 @@ impl OpenGHubApp {
             .gap(space::LG)
             .child(header)
             .child(div().flex_1().flex().items_center().justify_center().child(art))
+            .child(toolbar)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -553,7 +647,7 @@ impl OpenGHubApp {
         let layer = self.device_ui(&device.id).map(|u| u.layer).unwrap_or_default();
         let dragging = cx.has_active_drag();
         let reduce = !crate::app::ambient_motion(window, cx);
-        let placed = place_labels(device, art_w, art_h);
+        let placed = place_labels(device, col, art_w, art_h);
         for pl in placed {
             let Some(h) = device.hotspots.get(pl.index).cloned() else {
                 continue;
@@ -806,6 +900,27 @@ mod tests {
         assert!(Tool::Lighting.onboard_unavailable_key().is_some());
         for tool in [Tool::Assignments, Tool::Onboard, Tool::Camera, Tool::Settings] {
             assert!(tool.onboard_unavailable_key().is_none(), "{tool:?} stays available");
+        }
+    }
+}
+
+#[cfg(test)]
+mod place_tests {
+    use super::{place_labels, LABEL_COL};
+
+    /// F-DEV-04: markers sit on the picture whether the legend columns are
+    /// shown (picture shifted by one column) or hidden.
+    #[test]
+    fn markers_follow_the_picture() {
+        let device = crate::mock::MockStore::new("en-US".into()).devices.remove(0);
+        assert!(!device.hotspots.is_empty());
+        let (w, h) = (400.0, 500.0);
+        let shown = place_labels(&device, LABEL_COL, w, h);
+        let hidden = place_labels(&device, 0.0, w, h);
+        assert_eq!(shown.len(), hidden.len());
+        for (a, b) in shown.iter().zip(&hidden) {
+            assert!((a.marker.0 - b.marker.0 - LABEL_COL).abs() < 1e-3);
+            assert!((0.0..=w).contains(&b.marker.0), "on the picture: {}", b.marker.0);
         }
     }
 }
