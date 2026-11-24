@@ -16,6 +16,9 @@ fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
 }
 
+/// Longest device name the agent keeps (`maxLength` of `given_name`).
+const GIVEN_NAME_MAX: usize = 32;
+
 /// G HUB's four battery words (`HOME_TOOLTIP_BATTERY_LEVEL_*`).
 fn battery_level_key(level: u8) -> &'static str {
     match level {
@@ -366,6 +369,92 @@ impl OpenGHubApp {
             .into_any_element()
     }
 
+    /// F-HOM-07: the device name, with a pencil shown on hover that turns
+    /// it into a name field (Enter saves, leaving the field cancels).
+    fn device_name(&self, i: usize, device: &Device, hover: f32, cx: &mut Context<Self>) -> AnyElement {
+        if let Some((_, field)) = self.device_rename.as_ref().filter(|(id, _)| *id == device.id) {
+            return div()
+                .id(ElementId::NamedInteger("rename-field".into(), i as u64))
+                .w(px(200.))
+                // Clicks in the field do not open the device.
+                .on_click(|_, _, cx| cx.stop_propagation())
+                .child(gpui_kit::component::input::Input::new(field))
+                .into_any_element();
+        }
+        let id = device.id.clone();
+        let name = device.display_name.clone();
+        div()
+            .flex()
+            .items_center()
+            .gap(space::XS)
+            .child(
+                div()
+                    .text_size(text_size::LARGE)
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(color::text())
+                    .child(name.clone()),
+            )
+            .child(with_tip(
+                div()
+                    .id(ElementId::NamedInteger("rename".into(), i as u64))
+                    .p(px(2.))
+                    .rounded(radius::SM)
+                    .cursor_pointer()
+                    .opacity(hover)
+                    .hover(|s| s.bg(color::surface_3()))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        cx.stop_propagation();
+                        this.start_device_rename(id.clone(), window, cx);
+                    }))
+                    .child(icon(IconName::Pencil, px(14.), color::text_secondary())),
+                t_args("HOME_TOOLTIP_RENAME_DEVICE", &[("DEVICE_NAME", &name)]),
+            ))
+            .into_any_element()
+    }
+
+    fn start_device_rename(&mut self, device_id: String, window: &mut Window, cx: &mut Context<Self>) {
+        use gpui_kit::component::input::{InputEvent, InputState};
+        let name = self.store.devices.iter().find(|d| d.id == device_id).map(|d| d.display_name.clone()).unwrap_or_default();
+        let field = cx.new(|cx| InputState::new(window, cx));
+        field.update(cx, |s, cx| {
+            s.set_value(name, window, cx);
+            s.focus(window, cx);
+        });
+        self.subscriptions.push(cx.subscribe_in(&field, window, |this, state, ev: &InputEvent, _, cx| match ev {
+            InputEvent::PressEnter { .. } => {
+                let name = state.read(cx).value().trim().to_string();
+                this.commit_device_rename(name, cx);
+            }
+            InputEvent::Blur => {
+                this.device_rename = None;
+                cx.notify();
+            }
+            _ => {}
+        }));
+        self.device_rename = Some((device_id, field));
+        cx.notify();
+    }
+
+    /// Saves the name (the agent keeps it; empty goes back to the model
+    /// name, longer than the agent's bound is cut).
+    fn commit_device_rename(&mut self, name: String, cx: &mut Context<Self>) {
+        let Some((id, _)) = self.device_rename.take() else { return };
+        let name: String = name.chars().take(GIVEN_NAME_MAX).collect();
+        if let Some(d) = self.store.devices.iter_mut().find(|d| d.id == id) {
+            if !name.is_empty() {
+                d.display_name.clone_from(&name);
+            }
+        }
+        self.agent_call(
+            ogh_protocol::Verb::Set,
+            format!("/devices/{id}/given_name"),
+            serde_json::json!({ "value": name }),
+            cx,
+        );
+        self.refresh_later(std::time::Duration::from_millis(300), cx);
+        cx.notify();
+    }
+
     /// F-HOM-04: saves the home layout (persisted by the agent).
     pub fn set_home_layout(&mut self, layout: HomeLayout, cx: &mut Context<Self>) {
         if self.store.configuration.home_layout != layout {
@@ -433,15 +522,7 @@ impl OpenGHubApp {
                             .when(!device.is_ready(), |d| d.opacity(0.45))
                             .child(picture),
                     )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .text_size(text_size::LARGE)
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(color::text())
-                            .child(device.display_name.clone()),
-                    )
+                    .child(div().flex_1().min_w_0().child(self.device_name(i, device, hover, cx)))
                     .when_some(device.state_label_key(), |d, key| d.child(pill(t(key), color::warning())))
                     .when(device.onboard_mode, |d| {
                         d.child(with_tip(
@@ -639,13 +720,7 @@ impl OpenGHubApp {
                             .flex_col()
                             .items_center()
                             .gap(px(2.))
-                            .child(
-                                div()
-                                    .text_size(text_size::LARGE)
-                                    .font_weight(FontWeight::BOLD)
-                                    .text_color(color::text())
-                                    .child(device.display_name.clone()),
-                            )
+                            .child(self.device_name(i, device, e.min(1.0), cx))
                             .when_some(profile.clone(), |d, name| {
                                 d.child(with_tip(
                                     div()

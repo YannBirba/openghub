@@ -89,6 +89,10 @@ pub mod urls {
     pub fn config_file() -> TypeUrl {
         t("config", "File")
     }
+    /// `devices.Device.GivenName` (HYPOTHESIS: G HUB sends `{value}`).
+    pub fn given_name() -> TypeUrl {
+        t("devices", "Device.GivenName")
+    }
     /// `webcam.Controls` (Open G HUB extension).
     pub fn webcam_controls() -> TypeUrl {
         t("webcam", "Controls")

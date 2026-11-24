@@ -350,6 +350,9 @@ pub struct OpenGHubApp {
     pub cam_controls: HashMap<String, Vec<crate::agent_sync::WebcamControl>>,
     /// Webcam preset being renamed: `(card id, name field)` (F-CAM-02).
     pub cam_rename: Option<(String, Entity<gpui_kit::component::input::InputState>)>,
+    /// Device being renamed on the home page: `(device id, name field)`
+    /// (F-HOM-07).
+    pub device_rename: Option<(String, Entity<gpui_kit::component::input::InputState>)>,
     /// Webcam setting cards from the agent (F-CAM-02 duplication).
     pub cam_cards: Vec<ogh_model::Card>,
     /// Webcam preset groups by device (F-CAM-02).
@@ -417,6 +420,7 @@ impl OpenGHubApp {
             cam_presets: HashMap::new(),
             cam_cards: Vec::new(),
             cam_rename: None,
+            device_rename: None,
             focus: cx.focus_handle(),
             subscriptions,
         };

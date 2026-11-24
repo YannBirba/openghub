@@ -105,6 +105,7 @@ enum Route {
     MouseInfo,
     MouseDpi,
     WebcamControls,
+    GivenName,
     GhubImport,
     ConfigExport,
     ConfigImport,
@@ -201,6 +202,8 @@ const ROUTES: &[(&str, Spec)] = &[
     ("/mouse/%(id)s/info", spec(Route::MouseInfo, "G")),
     ("/mouse/%(id)s/dpi", spec(Route::MouseDpi, "GSU")),
     ("/webcam/%(id)s/controls", spec(Route::WebcamControls, "GS")),
+    // `{value}` (G HUB renderer, SET_DEVICE_GIVEN_NAME); GET adds `maxLength`.
+    ("/devices/%(id)s/given_name", spec(Route::GivenName, "GS")),
     ("/ghub/import", spec(Route::GhubImport, "GS")),
     ("/config/export", spec(Route::ConfigExport, "SP")),
     ("/config/import", spec(Route::ConfigImport, "SP")),
@@ -363,6 +366,11 @@ fn new_id() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
+/// Longest device name (characters). G HUB asks the device
+/// (`GET_DEVICE_GIVEN_NAME_MAX_LENGTH`); names are kept by Open G HUB here,
+/// so one bound serves every device.
+pub(crate) const GIVEN_NAME_MAX_LENGTH: u32 = 32;
+
 pub(crate) fn device_id(params: &PathParams) -> ApiResult<&str> {
     params.id().ok_or_else(ApiError::no_such_path)
 }
@@ -504,14 +512,7 @@ impl Inner {
         match s.route {
             Route::DevicesList => pack(
                 urls::device_info_list(),
-                &ogh_model::DeviceInfoList {
-                    device_infos: self
-                        .devices
-                        .connected()
-                        .into_iter()
-                        .chain(self.camera_infos())
-                        .collect(),
-                },
+                &ogh_model::DeviceInfoList { device_infos: self.device_infos() },
             ),
             Route::DevicesKnown => pack(
                 urls::known_list(),
@@ -551,6 +552,7 @@ impl Inner {
             }
             Route::MouseDpi => self.mouse_dpi(req, p).await,
             Route::WebcamControls => self.webcam_controls(req, p).await,
+            Route::GivenName => self.given_name(req, p),
             Route::AgentStatus => Ok(Some(AnyPayload::new(
                 urls::agent_status().to_string(),
                 serde_json::json!({ "scanDone": self.scan_done.load(std::sync::atomic::Ordering::Acquire) })
@@ -887,6 +889,68 @@ impl Inner {
         self.publish_profiles();
         self.refresh_active().await;
         pack(urls::application(), &saved)
+    }
+
+    /// Connected devices and webcams, with the names the user gave them.
+    pub(crate) fn device_infos(&self) -> Vec<ogh_model::DeviceInfo> {
+        let names: std::collections::HashMap<String, String> =
+            self.db.read(|c| c.setting(keys::GIVEN_NAMES)).unwrap_or_default();
+        let mut infos: Vec<_> = self.devices.connected().into_iter().chain(self.camera_infos()).collect();
+        for info in &mut infos {
+            if let Some(n) = names.get(&info.device_signature) {
+                info.given_name.clone_from(n);
+            }
+        }
+        infos
+    }
+
+    /// `/devices/<id>/given_name` (F-HOM-07). `GET` → `{value, maxLength}`;
+    /// `SET {value}` stores the name by device signature (an empty name
+    /// goes back to the model name). The name stays in Open G HUB's
+    /// settings: nothing is written to the device.
+    fn given_name(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        #[derive(Serialize, Deserialize, Default)]
+        #[serde(rename_all = "camelCase", default)]
+        struct GivenName {
+            value: String,
+            max_length: u32,
+        }
+        let id = device_id(p)?;
+        let signature = self
+            .device_infos()
+            .into_iter()
+            .find(|d| d.id == id)
+            .map(|d| d.device_signature)
+            .ok_or_else(|| ApiError::not_found(format!("device '{id}' not found")))?;
+        let value = if req.verb == Verb::Set {
+            let GivenName { value, .. } = payload(req)?;
+            let value = value.trim().to_owned();
+            if value.chars().count() > GIVEN_NAME_MAX_LENGTH as usize {
+                return Err(ApiError::invalid_arg(format!("name longer than {GIVEN_NAME_MAX_LENGTH} characters")));
+            }
+            self.db.write(|c| -> ApiResult<()> {
+                let mut names: std::collections::HashMap<String, String> =
+                    c.setting(keys::GIVEN_NAMES).unwrap_or_default();
+                if value.is_empty() {
+                    names.remove(&signature);
+                } else {
+                    names.insert(signature.clone(), value.clone());
+                }
+                c.set_setting(keys::GIVEN_NAMES, &names)?;
+                Ok(())
+            })?;
+            if let Some(info) = self.device_infos().into_iter().find(|d| d.id == id) {
+                self.publish(keys::PATH_DEVICE_STATE, urls::device_info(), &info);
+            }
+            value
+        } else {
+            self.db
+                .read(|c| c.setting::<std::collections::HashMap<String, String>>(keys::GIVEN_NAMES))
+                .unwrap_or_default()
+                .remove(&signature)
+                .unwrap_or_default()
+        };
+        pack(urls::given_name(), &GivenName { value, max_length: GIVEN_NAME_MAX_LENGTH })
     }
 
     /// `SET /application/disable {applicationId, isDisabled}` (F-PRO-07): a

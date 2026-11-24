@@ -15,6 +15,8 @@ pub const CUSTOM_PALETTE: &str = "lighting_custom_palette";
 pub const LIGHTING_SLEEP: &str = "lighting_sleep";
 /// Configuration members without a G HUB settings key (Open G HUB own).
 pub const CONFIGURATION_EXTRA: &str = "ogh/configuration";
+/// Names the user gave to devices (F-HOM-07), by device signature.
+pub const GIVEN_NAMES: &str = "ogh/given_names";
 /// Version that created the settings.
 pub const FIRST_RUN_VERSION: &str = "first_run_version";
 /// Creation time of the settings.
