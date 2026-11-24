@@ -169,6 +169,49 @@ pub struct KnownList {
     pub known_list: Vec<KnownDevice>,
 }
 
+impl KnownList {
+    /// Records a device seen now, in G HUB's form: the model id carries
+    /// the extension (`streamcam_ext1`), and an HID++ unit id is written as
+    /// G HUB does, the decimal value of its hex digits (`10000001` →
+    /// `268435457`). Entries older versions wrote for the same device
+    /// (`streamcam`, hex serial) are merged into it. Returns whether the
+    /// list changed.
+    pub fn record(&mut self, model: &str, device_type: &str, ext: u32, unit_id: &str, now_ms: u128) -> bool {
+        let model_id = if ext > 0 && !model.contains("_ext") { format!("{model}_ext{ext}") } else { model.to_owned() };
+        let base = |m: &str| m.split("_ext").next().unwrap_or(m).to_owned();
+        let serial = if device_type != "CAMERA" && unit_id.len() == 8 {
+            u32::from_str_radix(unit_id, 16).map_or_else(|_| unit_id.to_owned(), |v| v.to_string())
+        } else {
+            unit_id.to_owned()
+        };
+        let same_device =
+            |k: &KnownDevice| base(&k.model_id) == base(&model_id) && (k.serial_number == serial || k.serial_number == unit_id);
+        let before = self.known_list.len();
+        let keep = self
+            .known_list
+            .iter()
+            .position(|k| k.model_id == model_id && k.serial_number == serial);
+        let mut i = 0;
+        self.known_list.retain(|k| {
+            let drop = same_device(k) && Some(i) != keep;
+            i += 1;
+            !drop
+        });
+        if keep.is_some() {
+            return self.known_list.len() != before;
+        }
+        self.known_list.push(KnownDevice {
+            model_id,
+            device_type: device_type.to_owned(),
+            device_ext: ext,
+            serial_number: serial,
+            timestamp: now_ms.to_string(),
+            ..Default::default()
+        });
+        true
+    }
+}
+
 /// `util.Enable`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -259,4 +302,37 @@ impl Default for UpdatesStatus {
 pub struct FeatureFlags {
     /// Flag name → value.
     pub features: Map<String, Value>,
+}
+
+#[cfg(test)]
+mod known_tests {
+    use super::{KnownDevice, KnownList};
+
+    fn entry(model: &str, serial: &str) -> KnownDevice {
+        KnownDevice { model_id: model.into(), serial_number: serial.into(), ..Default::default() }
+    }
+
+    /// F-HOM-10: devices are recorded in G HUB's form, once.
+    #[test]
+    fn known_devices_use_ghub_ids() {
+        // What G HUB itself wrote for the user's devices.
+        let mut l = KnownList { known_list: vec![entry("streamcam_ext1", "ABCD0001"), entry("g502_hero", "268435457")] };
+        assert!(!l.record("streamcam", "CAMERA", 1, "ABCD0001", 5), "white StreamCam already known");
+        assert!(!l.record("g502_hero", "MOUSE", 0, "10000001", 5), "hex unit id = G HUB's decimal serial");
+        assert_eq!(l.known_list.len(), 2);
+
+        // Duplicates written by older versions are merged away.
+        l.known_list.push(entry("streamcam", "ABCD0001"));
+        l.known_list.push(entry("g502_hero", "10000001"));
+        assert!(l.record("g502_hero", "MOUSE", 0, "10000001", 6));
+        assert!(l.record("streamcam", "CAMERA", 1, "ABCD0001", 6));
+        let ids: Vec<_> = l.known_list.iter().map(|k| (k.model_id.as_str(), k.serial_number.as_str())).collect();
+        assert_eq!(ids, [("streamcam_ext1", "ABCD0001"), ("g502_hero", "268435457")]);
+        assert_eq!(l.known_list[1].timestamp, "", "first-seen time kept");
+
+        // A new device is added with its first-seen time.
+        assert!(l.record("g_pro_wireless", "MOUSE", 0, "0A0B0C0D", 7));
+        let last = l.known_list.last().unwrap();
+        assert_eq!((last.serial_number.as_str(), last.timestamp.as_str(), last.device_type.as_str()), ("168496141", "7", "MOUSE"));
+    }
 }

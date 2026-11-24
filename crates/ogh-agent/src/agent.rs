@@ -23,7 +23,7 @@ use crate::db::{lock, Db};
 use crate::devices::{DeviceManager, Opened};
 use crate::engine::{Applied, EngineState};
 use crate::error::{AgentError, ApiError, ApiResult};
-use crate::types::{urls, KnownDevice, KnownList};
+use crate::types::{urls, KnownList};
 use crate::{api, hotplug, keys, ws};
 
 /// Polling period used only when hotplug notifications are unavailable.
@@ -744,26 +744,13 @@ impl Inner {
     fn remember_known(&self, info: &DeviceInfo) {
         self.db.write(|c| {
             let mut known: KnownList = c.setting(keys::KNOWN_DEVICES).unwrap_or_default();
-            if known
-                .known_list
-                .iter()
-                .any(|k| k.model_id == info.device_model && k.serial_number == info.device_unit_id)
-            {
-                return;
-            }
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_millis());
-            known.known_list.push(KnownDevice {
-                model_id: info.device_model.clone(),
-                device_type: info.device_type.clone(),
-                device_ext: info.device_ext,
-                serial_number: info.device_unit_id.clone(),
-                timestamp: now.to_string(),
-                ..Default::default()
-            });
-            if let Err(e) = c.set_setting(keys::KNOWN_DEVICES, &known) {
-                tracing::warn!("cannot record known device: {e}");
+            if known.record(&info.device_model, &info.device_type, info.device_ext, &info.device_unit_id, now) {
+                if let Err(e) = c.set_setting(keys::KNOWN_DEVICES, &known) {
+                    tracing::warn!("cannot record known device: {e}");
+                }
             }
         });
     }

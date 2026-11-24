@@ -353,6 +353,8 @@ pub struct OpenGHubApp {
     /// Device being renamed on the home page: `(device id, name field)`
     /// (F-HOM-07).
     pub device_rename: Option<(String, Entity<gpui_kit::component::input::InputState>)>,
+    /// Devices ever seen (F-HOM-10).
+    pub known_devices: Vec<crate::agent_sync::KnownEntry>,
     /// Webcam setting cards from the agent (F-CAM-02 duplication).
     pub cam_cards: Vec<ogh_model::Card>,
     /// Webcam preset groups by device (F-CAM-02).
@@ -419,6 +421,7 @@ impl OpenGHubApp {
             onboard_saving: Default::default(),
             cam_presets: HashMap::new(),
             cam_cards: Vec::new(),
+            known_devices: Vec::new(),
             cam_rename: None,
             device_rename: None,
             focus: cx.focus_handle(),

@@ -74,6 +74,53 @@ pub struct Snapshot {
     pub onboard_active: HashMap<String, usize>,
     /// Onboard memory overview per device id: (memory used %, slots).
     pub onboard_slots: HashMap<String, (u8, Vec<OnboardSlot>)>,
+    /// Devices ever seen (`GET /devices/list/known`, F-HOM-10).
+    pub known: Vec<KnownEntry>,
+}
+
+/// One entry of the known-devices list.
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct KnownEntry {
+    pub model_id: String,
+    #[serde(rename = "type")]
+    pub device_type: String,
+    pub serial_number: String,
+    /// First seen, milliseconds since the epoch (a string, like G HUB).
+    pub timestamp: String,
+}
+
+impl KnownEntry {
+    /// Model id without its colour extension (`streamcam_ext1` → `streamcam`).
+    pub fn base_model(&self) -> &str {
+        self.model_id.split("_ext").next().unwrap_or(&self.model_id)
+    }
+
+    /// Readable model name when no connected device names it:
+    /// `g502_hero` → `G502 HERO`.
+    pub fn fallback_name(&self) -> String {
+        self.base_model().split('_').filter(|w| !w.is_empty()).map(str::to_uppercase).collect::<Vec<_>>().join(" ")
+    }
+
+    /// First-seen day, `YYYY-MM-DD` (UTC).
+    pub fn first_seen(&self) -> Option<String> {
+        let ms: i64 = self.timestamp.parse().ok()?;
+        let (y, m, d) = civil_from_days(ms.div_euclid(86_400_000));
+        Some(format!("{y:04}-{m:02}-{d:02}"))
+    }
+}
+
+/// Days since 1970-01-01 → (year, month, day) (H. Hinnant's algorithm).
+fn civil_from_days(z: i64) -> (i64, u32, u32) {
+    let z = z + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (yoe + era * 400 + i64::from(m <= 2), m, d)
 }
 
 /// One UVC control of a webcam, as served by the agent.
@@ -283,6 +330,12 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
     let profiles = payload::<Profiles>(&client.get("/profiles")).unwrap_or_default().profiles;
     let active = payload::<Id>(&client.get("/profile/active")).unwrap_or_default().id;
     let persistent = payload::<Id>(&client.get("/profile/persistent")).unwrap_or_default().id;
+    #[derive(serde::Deserialize, Default)]
+    #[serde(default, rename_all = "camelCase")]
+    struct Known {
+        known_list: Vec<KnownEntry>,
+    }
+    let known = payload::<Known>(&client.get("/devices/list/known")).unwrap_or_default().known_list;
     // Only settings cards matter here; built-in command cards are local.
     let cards = payload::<Cards>(&client.request(Verb::Get, "/cards", Some(json!({}))))
         .unwrap_or_default()
@@ -357,6 +410,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         payload::<ogh_model::PersistentFeatures>(&client.get("/profiles/persistent_features")).unwrap_or_default();
     let language = configuration.as_ref().map(|c| c.language.clone()).unwrap_or_default();
     Ok(Snapshot {
+        known,
         scan_done,
         onboard_pending,
         language,
@@ -716,6 +770,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         }
     }
     // Webcam setting cards (duplicated into new presets).
+    app.known_devices = snap.known.clone();
     app.cam_cards = snap
         .cards
         .iter()
@@ -1144,6 +1199,23 @@ mod tests {
 
     /// F-CAM-02: a camera's presets are the cards made for its model, by
     /// group, built-in ones first; the current one is its instance slot's.
+    /// F-HOM-10: known entries read as model names and first-seen days.
+    #[test]
+    fn known_entries() {
+        let k = super::KnownEntry {
+            model_id: "streamcam_ext1".into(),
+            timestamp: "1795160569809".into(),
+            ..Default::default()
+        };
+        assert_eq!(k.base_model(), "streamcam");
+        assert_eq!(k.fallback_name(), "STREAMCAM");
+        assert_eq!(k.first_seen().as_deref(), Some("2026-11-20"));
+        assert_eq!(super::civil_from_days(0), (1970, 1, 1));
+        assert_eq!(super::civil_from_days(11_016), (2000, 2, 29));
+        let bad = super::KnownEntry { timestamp: "x".into(), ..Default::default() };
+        assert_eq!(bad.first_seen(), None);
+    }
+
     /// Exposure moves through G HUB's shutter steps; gain reads as ISO.
     #[test]
     fn exposure_slider() {

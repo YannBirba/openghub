@@ -180,14 +180,53 @@ impl OpenGHubApp {
                 .child(icon(IconName::ChevronRight, px(16.), color::text_muted()))
         });
         let empty = self.store.devices.is_empty();
-        div().child(
-            card()
-                .child(caption(t("APPLICATION_SETTINGS_TAB_MY_GEAR")))
-                .when(empty, |c| {
-                    c.child(div().text_size(text_size::SMALL).text_color(color::text_muted()).child(t_args("NO_DEVICES_DETECTED", &[("BRAND", "Logitech G")])))
-                })
-                .children(rows),
-        )
+        // F-HOM-10: every device ever seen, named after a connected one of
+        // the same model when there is one.
+        let known = self.known_devices.iter().map(|k| {
+            let connected = self.store.devices.iter().find(|d| d.model_id.split("_ext").next() == Some(k.base_model()));
+            let name = connected.map_or_else(|| k.fallback_name(), |d| d.display_name.clone());
+            let kind = match k.device_type.as_str() {
+                "CAMERA" => crate::mock::DeviceType::Camera,
+                "KEYBOARD" => crate::mock::DeviceType::Keyboard,
+                "HEADSET" => crate::mock::DeviceType::Headset,
+                _ => connected.map_or(crate::mock::DeviceType::Mouse, |d| d.device_type),
+            };
+            div()
+                .flex()
+                .items_center()
+                .gap(space::MD)
+                .px(space::MD)
+                .py(px(8.))
+                .child(icon(device_icon(kind), px(20.), color::text_muted()))
+                .child(
+                    div()
+                        .flex_1()
+                        .flex()
+                        .flex_col()
+                        .child(div().text_size(text_size::BODY).child(name))
+                        .child(
+                            div()
+                                .text_size(text_size::SMALL)
+                                .text_color(color::text_muted())
+                                .child(k.first_seen().map_or_else(String::new, |d| t_args("OGH_KNOWN_FIRST_SEEN", &[("DATE", &d)]).to_string())),
+                        ),
+                )
+                .when(connected.is_some(), |r| r.child(crate::widgets::pill(t("OGH_KNOWN_CONNECTED"), color::accent())))
+        });
+        let known: Vec<_> = known.collect();
+        div()
+            .flex()
+            .flex_col()
+            .gap(space::LG)
+            .child(
+                card()
+                    .child(caption(t("APPLICATION_SETTINGS_TAB_MY_GEAR")))
+                    .when(empty, |c| {
+                        c.child(div().text_size(text_size::SMALL).text_color(color::text_muted()).child(t_args("NO_DEVICES_DETECTED", &[("BRAND", "Logitech G")])))
+                    })
+                    .children(rows),
+            )
+            .when(!known.is_empty(), |d| d.child(card().child(caption(t("OGH_KNOWN_DEVICES"))).children(known)))
     }
 
     fn settings_general(&mut self, cx: &mut Context<Self>) -> Div {
