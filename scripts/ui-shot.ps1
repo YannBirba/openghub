@@ -4,7 +4,7 @@
 #   powershell -File ui-shot.ps1 -Exe <ogh-ui.exe> -Start <route> -Out <png>
 #     [-View 1] [-Clicks "x,y;x,y"] [-Wait 7]
 param([string]$Exe, [string]$Start = "", [string]$Out, [string]$View = "", [string]$Clicks = "", [int]$Wait = 7,
-      [string]$Keys = "", [string]$After = "", [int]$Height = 820, [int]$SettleMs = -1, [int]$Burst = 1, [int]$BurstMs = 40, [string]$Region = "", [string]$Drag = "", [string]$Wheel = "")
+      [string]$Keys = "", [string]$After = "", [int]$Height = 820, [int]$SettleMs = -1, [int]$Burst = 1, [int]$BurstMs = 40, [string]$Region = "", [string]$Drag = "", [string]$Wheel = "", [string]$Hover = "")
 # -Keys "0x41,0x5A": virtual keys typed after -Clicks; -After: clicks after the keys.
 Add-Type @"
 using System; using System.Runtime.InteropServices;
@@ -86,6 +86,14 @@ if ($Wheel) {
   Start-Sleep -Milliseconds 900
 }
 Click-All $After
+# -Hover "x,y": rest the pointer there (tooltips, hover states).
+if ($Hover) {
+  $hv = $Hover -split ","
+  [U]::SetCursorPos($r.L + [int]$hv[0] - 6, $r.T + [int]$hv[1]) | Out-Null
+  Start-Sleep -Milliseconds 100
+  [U]::SetCursorPos($r.L + [int]$hv[0], $r.T + [int]$hv[1]) | Out-Null
+  Start-Sleep -Milliseconds 1200
+}
 # -SettleMs N: capture N ms after the last click (to see an animation in
 # flight); default: wait for writes and refreshes to settle.
 if ($SettleMs -ge 0) { Start-Sleep -Milliseconds $SettleMs }

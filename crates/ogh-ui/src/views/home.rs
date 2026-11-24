@@ -6,7 +6,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use crate::app::OpenGHubApp;
-use crate::i18n::t;
+use crate::i18n::{t, t_args};
 use crate::mock::{Device, HomeLayout};
 use crate::theme::{color, glow, motion, radius, space, text_size};
 use crate::widgets::{device_art, device_art_aspect, fit_art, ghost_button, icon, icon_button, pill};
@@ -14,6 +14,35 @@ use crate::widgets::FocusRing;
 
 fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
+}
+
+/// G HUB's four battery words (`HOME_TOOLTIP_BATTERY_LEVEL_*`).
+fn battery_level_key(level: u8) -> &'static str {
+    match level {
+        0..10 => "HOME_TOOLTIP_BATTERY_LEVEL_CRITICAL",
+        10..30 => "HOME_TOOLTIP_BATTERY_LEVEL_LOW",
+        30..90 => "HOME_TOOLTIP_BATTERY_LEVEL_GOOD",
+        _ => "HOME_TOOLTIP_BATTERY_LEVEL_FULL",
+    }
+}
+
+/// F-HOM-06 tooltip texts of a device card.
+fn connection_tip(device: &Device) -> SharedString {
+    t_args("HOME_TOOLTIP_CONNECTION_TYPE", &[("TYPE", &t(device.connection.label_key()))])
+}
+
+fn battery_tip(level: u8) -> SharedString {
+    let word = t(battery_level_key(level));
+    t_args("HOME_TOOLTIP_BATTERY_LEVEL", &[("LEVEL", &format!("{word} ({level}%)"))])
+}
+
+fn onboard_tip() -> SharedString {
+    t_args("HOME_TOOLTIP_ONBAORD_MEMORY_MODE", &[("STATUS", &t("APPLICATION_OVERLAY_APPLICATION_STATUS_ENABLED"))])
+}
+
+/// A hover tooltip on element `el`.
+fn with_tip(el: Stateful<Div>, text: SharedString) -> Stateful<Div> {
+    el.tooltip(move |window, cx| gpui_kit::component::tooltip::Tooltip::new(text.clone()).build(window, cx))
 }
 
 fn battery_icon(level: u8, charging: bool) -> IconName {
@@ -414,11 +443,25 @@ impl OpenGHubApp {
                             .child(device.display_name.clone()),
                     )
                     .when_some(device.state_label_key(), |d, key| d.child(pill(t(key), color::warning())))
-                    .child(pill(t(device.connection.label_key()), color::text_secondary()))
+                    .when(device.onboard_mode, |d| {
+                        d.child(with_tip(
+                            div()
+                                .id(ElementId::NamedInteger("row-onboard".into(), i as u64))
+                                .child(icon(IconName::MemoryStick, px(16.), color::warning())),
+                            onboard_tip(),
+                        ))
+                    })
+                    .child(with_tip(
+                        div()
+                            .id(ElementId::NamedInteger("row-conn".into(), i as u64))
+                            .child(pill(t(device.connection.label_key()), color::text_secondary())),
+                        connection_tip(device),
+                    ))
                     .when_some(battery, |d, level| {
                         let tint = if level < 20 && !charging { color::warning() } else { color::text_secondary() };
-                        d.child(
+                        d.child(with_tip(
                             div()
+                                .id(ElementId::NamedInteger("row-battery".into(), i as u64))
                                 .w(px(64.))
                                 .flex()
                                 .items_center()
@@ -427,7 +470,8 @@ impl OpenGHubApp {
                                 .text_color(tint)
                                 .child(icon(battery_icon(level, charging), px(16.), tint))
                                 .child(format!("{level}%")),
-                        )
+                            battery_tip(level),
+                        ))
                     })
                     .child(icon(IconName::ChevronRight, px(18.), color::text_muted().blend(color::accent().opacity(hover))))
                     .into_any_element(),
@@ -462,6 +506,12 @@ impl OpenGHubApp {
         let thumb_box = ((look.w - 2.0 * inset) * 0.8, (look.h - 2.0 * inset) * 0.6);
         let battery = device.battery;
         let charging = device.charging;
+        // F-HOM-06: the profile the device runs (onboard mode: its memory).
+        let profile: Option<SharedString> = if device.onboard_mode {
+            None
+        } else {
+            self.store.active_profile().map(|p| t(&p.name))
+        };
         div()
             .id(ElementId::NamedInteger(SharedString::from(format!("device-card-{seq}")), i as u64))
             .relative()
@@ -506,14 +556,28 @@ impl OpenGHubApp {
                             .flex()
                             .items_center()
                             .justify_between()
-                            .child(pill(t(device.connection.label_key()), color::text_secondary()))
+                            .child(with_tip(
+                                div()
+                                    .id(ElementId::NamedInteger("card-conn".into(), i as u64))
+                                    .child(pill(t(device.connection.label_key()), color::text_secondary())),
+                                connection_tip(device),
+                            ))
+                            .when(device.onboard_mode, |d| {
+                                d.child(with_tip(
+                                    div()
+                                        .id(ElementId::NamedInteger("card-onboard".into(), i as u64))
+                                        .child(icon(IconName::MemoryStick, px(16.), color::warning())),
+                                    onboard_tip(),
+                                ))
+                            })
                             // F-HOM-02: "Initializing…", "Inactive"… (not
                             // selectable until active).
                             .when_some(device.state_label_key(), |d, key| d.child(pill(t(key), color::warning())))
                             .when_some(battery, |d, level| {
                                 let tint = if level < 20 && !charging { color::warning() } else { color::text_secondary() };
-                                d.child(
+                                d.child(with_tip(
                                     div()
+                                        .id(ElementId::NamedInteger("card-battery".into(), i as u64))
                                         .flex()
                                         .items_center()
                                         .gap(space::XS)
@@ -521,7 +585,8 @@ impl OpenGHubApp {
                                         .text_color(tint)
                                         .child(icon(battery_icon(level, charging), px(16.), tint))
                                         .child(format!("{level}%")),
-                                )
+                                    battery_tip(level),
+                                ))
                             }),
                     )
                     .child(
@@ -581,6 +646,16 @@ impl OpenGHubApp {
                                     .text_color(color::text())
                                     .child(device.display_name.clone()),
                             )
+                            .when_some(profile.clone(), |d, name| {
+                                d.child(with_tip(
+                                    div()
+                                        .id(ElementId::NamedInteger("card-profile".into(), i as u64))
+                                        .text_size(text_size::SMALL)
+                                        .text_color(color::text_muted())
+                                        .child(name),
+                                    t("HOME_TOOLTIP_ACTIVE_PROFILE"),
+                                ))
+                            })
                             .child(
                                 div()
                                     .h(px(2.))
@@ -591,5 +666,31 @@ impl OpenGHubApp {
                             ),
                     ),
             )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{battery_level_key, battery_tip, onboard_tip};
+
+    /// F-HOM-06: G HUB's four battery words.
+    #[test]
+    fn battery_words() {
+        assert_eq!(battery_level_key(0), "HOME_TOOLTIP_BATTERY_LEVEL_CRITICAL");
+        assert_eq!(battery_level_key(9), "HOME_TOOLTIP_BATTERY_LEVEL_CRITICAL");
+        assert_eq!(battery_level_key(10), "HOME_TOOLTIP_BATTERY_LEVEL_LOW");
+        assert_eq!(battery_level_key(29), "HOME_TOOLTIP_BATTERY_LEVEL_LOW");
+        assert_eq!(battery_level_key(30), "HOME_TOOLTIP_BATTERY_LEVEL_GOOD");
+        assert_eq!(battery_level_key(90), "HOME_TOOLTIP_BATTERY_LEVEL_FULL");
+        assert_eq!(battery_level_key(100), "HOME_TOOLTIP_BATTERY_LEVEL_FULL");
+    }
+
+    /// Tooltip texts fill G HUB's placeholders.
+    #[test]
+    fn tooltip_texts() {
+        crate::i18n::set_language("en-US");
+        assert_eq!(battery_tip(18).as_ref(), "Battery Level: Low (18%)");
+        assert!(onboard_tip().starts_with("On-board Memory Mode: "));
+        assert!(!onboard_tip().contains('{'));
     }
 }
