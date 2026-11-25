@@ -31,6 +31,7 @@
 #![warn(missing_docs)]
 
 pub mod app_scan;
+pub(crate) mod audio;
 pub(crate) mod scripts;
 #[cfg(feature = "lua")]
 pub(crate) mod script_runtime;

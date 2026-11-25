@@ -84,6 +84,8 @@ pub enum Handling {
     GShift,
     /// Disabled button ("no action").
     None,
+    /// System audio action (mute output / microphone).
+    Audio,
     /// Assignment the agent cannot execute (audio, lighting…).
     Unsupported,
 }
@@ -774,6 +776,20 @@ impl Inner {
             }
             // Diverted and swallowed: the button does nothing.
             MacroKind::Ghub(a) if a.action == "DISABLE_GHUB_SLOT" => (Handling::None, Held::Nothing),
+            // F-ASG-07: mute the default output / microphone (tests and
+            // previews never touch the machine's audio).
+            MacroKind::Audio(a) => match crate::audio::mute_target(&a.action) {
+                Some(dir) => {
+                    if matches!(self.buttons.backend, InputBackend::Platform) {
+                        tokio::task::spawn_blocking(move || match crate::audio::toggle_mute(dir) {
+                            Ok(state) => tracing::info!(?dir, ?state, "audio mute toggled"),
+                            Err(e) => tracing::warn!(?dir, "audio mute not toggled: {e}"),
+                        });
+                    }
+                    (Handling::Audio, Held::Nothing)
+                }
+                None => (Handling::Unsupported, Held::Nothing),
+            },
             _ => (Handling::Unsupported, Held::Nothing),
         }
     }

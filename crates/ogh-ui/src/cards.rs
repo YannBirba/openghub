@@ -37,6 +37,9 @@ fn tab(category: BuiltinCategory, name: &str) -> Option<CardCategory> {
         BuiltinCategory::MouseButton | BuiltinCategory::MouseAction => Some(CardCategory::System),
         BuiltinCategory::Device | BuiltinCategory::Ghub => Some(CardCategory::System),
         BuiltinCategory::Media => Some(CardCategory::Commands),
+        // F-ASG-07: system mute of the output / microphone; the other audio
+        // actions drive a headset (not handled).
+        BuiltinCategory::Audio if matches!(name, "MUTE_SPEAKERS" | "MUTE_MICROPHONE") => Some(CardCategory::Commands),
         _ => None,
     }
 }
@@ -159,6 +162,19 @@ mod tests {
             assert_eq!(c.category, CardCategory::System);
             assert!(crate::i18n::has(name));
         }
+    }
+
+
+    /// F-ASG-07: the two mute cards are offered under Commands, the headset
+    /// actions are not.
+    #[test]
+    fn audio_mute_cards_are_offered() {
+        let cards = builtin_cards();
+        for name in ["ASSIGNMENT_NAME_MUTE_SPEAKERS", "ASSIGNMENT_NAME_MUTE_MICROPHONE"] {
+            let c = cards.iter().find(|c| c.name == name).unwrap_or_else(|| panic!("{name}"));
+            assert_eq!(c.category, CardCategory::Commands);
+        }
+        assert!(!cards.iter().any(|c| c.name.contains("BASS_INCREASE")));
     }
 
 }

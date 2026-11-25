@@ -611,3 +611,25 @@ async fn read_until(console: &mut ogh_agent::Subscription, lines: &mut String, w
         lines.push_str(b.payload.unwrap().to_value()["text"].as_str().unwrap_or_default());
     }
 }
+
+/// F-ASG-07: a mute card is handled as an audio action (the simulated agent
+/// leaves the machine's audio alone); a headset action is not supported.
+#[tokio::test]
+async fn audio_mute_cards_are_handled() {
+    const MUTE_MIC: &str = "0f82f693-5b78-4cf5-867e-060200000000";
+    const BASS_UP: &str = "0f82f693-5b78-4cf5-867e-060700000000";
+    let (a, rec) = agent().await;
+    assign(&a, "g502hero_g4_m1", MUTE_MIC).await;
+    assign(&a, "g502hero_g5_m1", BASS_UP).await;
+    let sim = a.sim_handle(DEV).unwrap();
+    for b in [3, 4] {
+        sim.press_button(b);
+        sim.release_button(b);
+    }
+    until("4 events", || a.button_events().events.len() == 4).await;
+    let ev = a.button_events().events;
+    assert_eq!(ev[0].handling, Handling::Audio);
+    assert_eq!(ev[2].handling, Handling::Unsupported);
+    assert!(rec.events().is_empty(), "no key injected");
+    a.shutdown().await;
+}
