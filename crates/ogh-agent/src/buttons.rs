@@ -674,6 +674,8 @@ impl Inner {
     }
 
     async fn button_down(&self, dev: &Connected, index: u8, received: std::time::Instant) {
+        // F-PRO-16: the profile script sees the button (1 = left).
+        self.scripts_host.button(true, index.saturating_add(1));
         let (slot_id, card, gshift, native) = self.resolve(dev, index);
         let id = &dev.info.id;
         let trigger = format!("{id}/{index}");
@@ -777,6 +779,7 @@ impl Inner {
     }
 
     async fn button_up(&self, dev: &Connected, index: u8) {
+        self.scripts_host.button(false, index.saturating_add(1));
         let id = &dev.info.id;
         let held = lock(&self.buttons.devices)
             .get_mut(id)

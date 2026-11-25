@@ -10,7 +10,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY,
     GetKeyboardLayout, KEYEVENTF_KEYUP, MapVirtualKeyExW, MAPVK_VSC_TO_VK_EX, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
     MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP,
-    MOUSEEVENTF_WHEEL, MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, MOUSEINPUT,
+    MOUSEEVENTF_MOVE, MOUSEEVENTF_WHEEL, MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, MOUSEINPUT,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetForegroundWindow, GetWindowThreadProcessId, WHEEL_DELTA, XBUTTON1, XBUTTON2,
@@ -113,6 +113,13 @@ impl SendInputSynth {
                 // mouseData is a signed amount carried in a DWORD.
                 let amount = clicks.saturating_mul(WHEEL_DELTA as i32);
                 Self::mouse_input(flags, amount as u32)
+            }
+            InputEvent::MouseMove { dx, dy } => {
+                let mut input = Self::mouse_input(MOUSEEVENTF_MOVE, 0);
+                // Union fields are written in place (no read).
+                input.Anonymous.mi.dx = dx;
+                input.Anonymous.mi.dy = dy;
+                input
             }
         })
     }

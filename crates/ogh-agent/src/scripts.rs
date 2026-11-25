@@ -217,6 +217,8 @@ impl Inner {
         if op == Op::Delete {
             self.publish_profiles();
         }
+        // An edited, renamed or deleted script of the active profile reloads.
+        self.sync_script();
         pack(url("Script"), &out)
     }
 
@@ -233,6 +235,7 @@ impl Inner {
             Ok(p.clone())
         })?;
         self.publish_profiles();
+        self.sync_script();
         pack(crate::types::urls::profile(), &profile)
     }
 }

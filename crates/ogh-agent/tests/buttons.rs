@@ -532,3 +532,82 @@ async fn ghub_profile_cycle_card_wraps_around() {
     }
     a.shutdown().await;
 }
+
+/// F-PRO-16: the active profile's Lua script gets PROFILE_ACTIVATED and the
+/// buttons the agent sees (G HUB numbers, 1 = left), prints to the console
+/// and injects keys and mouse motion; a script stuck in a loop is stopped
+/// when another one replaces it.
+#[cfg(feature = "lua")]
+#[tokio::test]
+async fn profile_script_runs_on_button_events() {
+    let (a, rec) = agent().await;
+    let mut console = a.subscribe("/script/editor/output").unwrap();
+    // G4 does nothing by itself: diverted, so the agent (and the script) sees it.
+    assign(&a, "g502hero_g4_m1", NO_ACTION).await;
+    let script = set(&a, "/script/new", json!({"name": "Test"})).await;
+    let id = script["scriptId"].as_str().unwrap().to_owned();
+    set(
+        &a,
+        "/script/editor/content",
+        json!({"scriptId": id, "content": r#"
+function OnEvent(event, arg, family)
+    OutputLogMessage("%s %d %s\n", event, arg, family)
+    if event == "MOUSE_BUTTON_PRESSED" and arg == 4 then
+        PressAndReleaseKey("lshift", "a")
+        MoveMouseRelative(5, -3)
+    end
+end"#}),
+    )
+    .await;
+    let profile = a.get("/profile/active").await.payload.unwrap().to_value()["id"].as_str().unwrap().to_owned();
+    set(&a, "/profile/script_id", json!({"id": profile, "scriptId": id})).await;
+
+    let mut lines = String::new();
+    read_until(&mut console, &mut lines, "PROFILE_ACTIVATED 0 mouse").await;
+
+    let sim = a.sim_handle(DEV).unwrap();
+    sim.press_button(3);
+    sim.release_button(3);
+    read_until(&mut console, &mut lines, "MOUSE_BUTTON_RELEASED 4 mouse").await;
+    assert!(lines.contains("MOUSE_BUTTON_PRESSED 4 mouse"), "{lines}");
+    let events: Vec<InputEvent> = rec.events();
+    assert_eq!(
+        events,
+        [
+            InputEvent::key(0xE1, true),
+            InputEvent::key(0x04, true),
+            InputEvent::key(0x04, false),
+            InputEvent::key(0xE1, false),
+            InputEvent::MouseMove { dx: 5, dy: -3 },
+        ]
+    );
+
+    // A script that never returns is stopped by the next one.
+    set(&a, "/script/editor/content", json!({"scriptId": id, "content": "function OnEvent(e) while true do end end"})).await;
+    set(
+        &a,
+        "/script/editor/content",
+        json!({"scriptId": id, "content": "function OnEvent(e, arg) OutputLogMessage('again %s\\n', e) end"}),
+    )
+    .await;
+    read_until(&mut console, &mut lines, "again PROFILE_ACTIVATED").await;
+
+    // Errors are reported, not fatal.
+    set(&a, "/script/editor/content", json!({"scriptId": id, "content": "function OnEvent(e) PressKey('nope') end"})).await;
+    read_until(&mut console, &mut lines, "unknown key 'nope'").await;
+    a.shutdown().await;
+}
+
+/// Reads the script console into `lines` until it contains `want`.
+#[cfg(feature = "lua")]
+async fn read_until(console: &mut ogh_agent::Subscription, lines: &mut String, want: &str) {
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while !lines.contains(want) {
+        let left = deadline.saturating_duration_since(Instant::now());
+        let b = tokio::time::timeout(left, console.recv())
+            .await
+            .unwrap_or_else(|_| panic!("console never showed {want:?}: {lines}"))
+            .unwrap();
+        lines.push_str(b.payload.unwrap().to_value()["text"].as_str().unwrap_or_default());
+    }
+}

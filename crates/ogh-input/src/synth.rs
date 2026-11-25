@@ -86,6 +86,13 @@ pub enum InputEvent {
         /// Signed number of notches.
         clicks: i32,
     },
+    /// Relative pointer motion in mickeys (Lua `MoveMouseRelative`).
+    MouseMove {
+        /// Right is positive.
+        dx: i32,
+        /// Down is positive.
+        dy: i32,
+    },
 }
 
 impl InputEvent {

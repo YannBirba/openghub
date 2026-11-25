@@ -7,9 +7,13 @@ rust-version.workspace = true
 license.workspace = true
 
 [features]
-default = ["tray"]
+default = ["tray", "lua"]
 # Notification-area icon (`ogh_input::tray`).
 tray = ["ogh-input/tray"]
+# Lua profile scripts (F-PRO-16): G HUB's scripting language, built in
+# (about 0.7 MB of executable; no thread nor RAM until a profile has a
+# script). Without it, scripts are kept but not run.
+lua = ["dep:mlua"]
 
 [dependencies]
 ogh-protocol.workspace = true
@@ -28,6 +32,8 @@ tokio-stream = { version = "0.1", features = ["sync"] }
 tokio-tungstenite = "0.30"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 dirs = "6"
+# Lua 5.4 (G HUB's scripting language), built in: no system library.
+mlua = { version = "0.12", default-features = false, features = ["lua54", "vendored"], optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"

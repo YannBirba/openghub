@@ -45,6 +45,8 @@ pub(crate) struct Inner {
     foreground_monitor: Mutex<Option<ForegroundMonitor>>,
     /// Logitech webcams (UVC, not HID++), by session id.
     pub cameras: Mutex<Vec<Camera>>,
+    /// The active profile's Lua script (F-PRO-16).
+    pub scripts_host: crate::script_runtime::ScriptHost,
     /// Where game scans look (F-PRO-04); `None`: the platform's places.
     pub scan_roots: Option<crate::app_scan::ScanRoots>,
     /// Logitech devices seen but not usable (F-HOM-14), listed `BLOCKED`.
@@ -163,10 +165,13 @@ impl Agent {
         }
         let (shutdown, _) = watch::channel(false);
         let (buttons, spy_rx) = Buttons::new(config.remap_buttons, config.input.clone());
+        let bus = Bus::new();
+        let scripts_host = crate::script_runtime::ScriptHost::new(config.input.clone(), bus.sender());
         let inner = Arc::new(Inner {
             db: db.clone(),
             devices: DeviceManager::default(),
-            bus: Bus::new(),
+            bus,
+            scripts_host,
             engine: Mutex::new(EngineState::default()),
             buttons,
             quit: tokio::sync::Notify::new(),

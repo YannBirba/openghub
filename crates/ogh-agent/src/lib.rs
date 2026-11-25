@@ -32,6 +32,11 @@
 
 pub mod app_scan;
 pub(crate) mod scripts;
+#[cfg(feature = "lua")]
+pub(crate) mod script_runtime;
+#[cfg(not(feature = "lua"))]
+#[path = "script_runtime_off.rs"]
+pub(crate) mod script_runtime;
 mod agent;
 mod api;
 mod autostart;

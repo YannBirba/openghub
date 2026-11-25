@@ -33,6 +33,11 @@ impl Bus {
         let _ = self.tx.send(b);
     }
 
+    /// A sender for threads outside the runtime (script console).
+    pub(crate) fn sender(&self) -> broadcast::Sender<Broadcast> {
+        self.tx.clone()
+    }
+
     pub(crate) fn receiver(&self) -> broadcast::Receiver<Broadcast> {
         self.tx.subscribe()
     }

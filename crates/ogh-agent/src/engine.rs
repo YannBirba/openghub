@@ -146,7 +146,16 @@ impl Inner {
             }
             self.apply_all().await;
         }
+        self.sync_script();
         changed
+    }
+
+    /// F-PRO-16: runs the active profile's script (or none).
+    pub(crate) fn sync_script(&self) {
+        let active = lock(&self.engine).active.clone();
+        let script = self.db.read(|c| c.profile(&active).map(|p| p.script_id.clone())).filter(|id| !id.is_empty());
+        let loaded = script.and_then(|id| self.script_source(&id).map(|src| (id, src)));
+        self.scripts_host.load(loaded);
     }
 
     /// Pauses (`true`) or resumes automatic profile switching.

@@ -26,6 +26,8 @@ const HID_EVENT_TAP: u32 = 0; // kCGHIDEventTap
 const SCROLL_UNIT_LINE: u32 = 1; // kCGScrollEventUnitLine
 const MOUSE_BUTTON_NUMBER_FIELD: u32 = 3; // kCGMouseEventButtonNumber
 const LEFT_DOWN: u32 = 1;
+/// `kCGEventMouseMoved`.
+const MOUSE_MOVED: u32 = 5;
 const LEFT_UP: u32 = 2;
 const RIGHT_DOWN: u32 = 3;
 const RIGHT_UP: u32 = 4;
@@ -161,6 +163,12 @@ impl InputSynth for CgEventSynth {
                     }
                     Self::post(e)
                 }
+            }
+            InputEvent::MouseMove { dx, dy } => {
+                let p = self.cursor();
+                let to = CGPoint { x: p.x + f64::from(dx), y: p.y + f64::from(dy) };
+                // SAFETY: plain CoreGraphics constructor.
+                Self::post(unsafe { CGEventCreateMouseEvent(self.src(), MOUSE_MOVED, to, 0) })
             }
             InputEvent::Wheel { axis, clicks } => {
                 // CG wheel 2 is positive to the left.

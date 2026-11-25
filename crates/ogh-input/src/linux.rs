@@ -194,6 +194,10 @@ impl InputSynth for UinputSynth {
                 };
                 self.emit(EV_REL, code, clicks)?;
             }
+            InputEvent::MouseMove { dx, dy } => {
+                self.emit(EV_REL, REL_X, dx)?;
+                self.emit(EV_REL, REL_Y, dy)?;
+            }
         }
         self.emit(EV_SYN, SYN_REPORT, 0)
     }
