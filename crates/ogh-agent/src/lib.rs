@@ -31,6 +31,7 @@
 #![warn(missing_docs)]
 
 pub mod app_scan;
+pub(crate) mod scripts;
 mod agent;
 mod api;
 mod autostart;

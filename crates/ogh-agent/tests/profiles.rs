@@ -177,3 +177,48 @@ async fn locked_feature_keeps_the_master_profile_settings() {
     assert_eq!(dpi(get(&a, "/mouse/dev00000000/dpi").await), 800, "unlocked: per-profile again");
     a.shutdown().await;
 }
+
+/// F-PRO-16: the script library (G HUB renderer routes): create, rename,
+/// describe, edit, duplicate, link to a profile, delete (the profile loses
+/// it).
+#[tokio::test]
+async fn script_library_and_profile_script() {
+    let a = agent().await;
+    let mut sub = a.subscribe("/scripts").unwrap();
+    let s = set(&a, "/script/new", json!({})).await;
+    let id = s["scriptId"].as_str().unwrap().to_string();
+    assert_eq!(s["name"], "Script");
+    assert!(s["content"].as_str().unwrap().contains("function OnEvent"), "template");
+    tokio::time::timeout(std::time::Duration::from_secs(2), sub.recv()).await.unwrap().unwrap();
+
+    set(&a, "/script/name", json!({"scriptId": id, "name": "Rapid fire"})).await;
+    set(&a, "/script/description", json!({"scriptId": id, "description": "G4 repeats"})).await;
+    set(&a, "/script/editor/content", json!({"scriptId": id, "content": "function OnEvent() end"})).await;
+    let r = a.send(Verb::Get, "/script/editor/content", &json!({"scriptId": id})).await;
+    assert_eq!(r.payload.unwrap().to_value()["content"], "function OnEvent() end");
+    let dup = set(&a, "/script/duplicate", json!({"scriptId": id})).await;
+    assert_eq!(dup["name"], "Rapid fire 2");
+    let list = get(&a, "/scripts").await;
+    let names: Vec<_> = list["scripts"].as_array().unwrap().iter().map(|s| s["name"].clone()).collect();
+    assert_eq!(names, [json!("Rapid fire"), json!("Rapid fire 2")]);
+    assert!(list["scripts"][0].get("content").is_none(), "listing without sources");
+
+    let profile = get(&a, "/profile/active").await["id"].as_str().unwrap().to_string();
+    set(&a, "/profile/script_id", json!({"id": profile, "scriptId": id})).await;
+    let p = profile_of(&a, &profile).await;
+    assert_eq!(p["scriptId"], id.as_str());
+    let r = a.send(Verb::Set, "/profile/script_id", &json!({"id": profile, "scriptId": "nope"})).await;
+    assert_eq!(r.code(), ResultCode::NotFound);
+
+    set(&a, "/script/delete", json!({"scriptId": id})).await;
+    assert_eq!(profile_of(&a, &profile).await["scriptId"], "", "deleting unlinks it");
+    assert_eq!(get(&a, "/scripts").await["scripts"].as_array().unwrap().len(), 1);
+    let r = a.send(Verb::Set, "/script/name", &json!({"scriptId": id, "name": "x"})).await;
+    assert_eq!(r.code(), ResultCode::NotFound);
+    a.shutdown().await;
+}
+
+async fn profile_of(a: &AgentHandle, id: &str) -> Value {
+    let list = get(a, "/profiles").await;
+    list["profiles"].as_array().unwrap().iter().find(|p| p["id"] == id).cloned().unwrap()
+}

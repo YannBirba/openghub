@@ -46,7 +46,6 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/notifications/audio_prompt/languages", "GU"),
     ("/receivers/list", "G"),
     ("/receivers/compatible_devices", "G"),
-    ("/scripts", "GU"),
     ("/resources/localized_packages", "GP"),
     ("/applications/all", "GP"),
     ("/integration_manager/settings/led_sdk_enabled", "GSU"),
@@ -286,7 +285,6 @@ impl Inner {
                 Err(ApiError::invalid_arg("Invalid Compatible Devices Request"))
             }
             // Lua scripting is not available yet.
-            "/scripts" => empty(t("scripting", "Scripts")),
             // Open G HUB ships its own UI strings: no package is served.
             "/resources/localized_packages" => {
                 let Packages { packages } = payload(req)?;

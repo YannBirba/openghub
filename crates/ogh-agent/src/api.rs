@@ -105,6 +105,15 @@ enum Route {
     MouseInfo,
     MouseDpi,
     WebcamControls,
+    Scripts,
+    ScriptNew,
+    ScriptDelete,
+    ScriptName,
+    ScriptDescription,
+    ScriptDuplicate,
+    ScriptContent,
+    ScriptOutput,
+    ProfileScript,
     ApplicationsScan,
     OnboardRestoreDefaults,
     GivenName,
@@ -193,6 +202,16 @@ const ROUTES: &[(&str, Spec)] = &[
         spec(Route::PersistentFeatures, "GSRU"),
     ),
     ("/applications", spec(Route::Applications, "GU")),
+    // Lua scripts (F-PRO-16), shapes of the G HUB renderer.
+    ("/scripts", spec(Route::Scripts, "GU")),
+    ("/script/new", spec(Route::ScriptNew, "GS")),
+    ("/script/delete", spec(Route::ScriptDelete, "SP")),
+    ("/script/name", spec(Route::ScriptName, "SP")),
+    ("/script/description", spec(Route::ScriptDescription, "SP")),
+    ("/script/duplicate", spec(Route::ScriptDuplicate, "SP")),
+    ("/script/editor/content", spec(Route::ScriptContent, "GSP")),
+    ("/script/editor/output", spec(Route::ScriptOutput, "U")),
+    ("/profile/script_id", spec(Route::ProfileScript, "SP")),
     // "SCAN NOW" (G HUB renderer: RESCAN_FOR_APPLICATIONS).
     ("/applications/scan", spec(Route::ApplicationsScan, "S")),
     ("/application", spec(Route::Application, "SRP")),
@@ -368,11 +387,28 @@ pub(crate) fn payload_or_default<T: DeserializeOwned + Default>(req: &Request) -
     }
 }
 
+impl Route {
+    /// Script operation of a script route.
+    fn script_op(self) -> crate::scripts::Op {
+        use crate::scripts::Op;
+        match self {
+            Route::ScriptNew => Op::New,
+            Route::ScriptDelete => Op::Delete,
+            Route::ScriptName => Op::Name,
+            Route::ScriptDescription => Op::Description,
+            Route::ScriptDuplicate => Op::Duplicate,
+            Route::ScriptContent => Op::Content,
+            Route::ProfileScript => Op::ProfileScript,
+            _ => Op::List,
+        }
+    }
+}
+
 /// Marker: the request must be answered with `INVALID_MESSAGE_RECEIVED`.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct InvalidPayload;
 
-fn new_id() -> String {
+pub(crate) fn new_id() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
@@ -624,6 +660,15 @@ impl Inner {
             Route::OnboardSlots => self.onboard_slots(p).await,
             Route::OnboardSlotsCached => self.onboard_slots_cached(p),
             Route::ApplicationsScan => self.scan_applications().await,
+            Route::Scripts
+            | Route::ScriptNew
+            | Route::ScriptDelete
+            | Route::ScriptName
+            | Route::ScriptDescription
+            | Route::ScriptDuplicate
+            | Route::ScriptContent
+            | Route::ProfileScript => self.script_route(s.route.script_op(), req),
+            Route::ScriptOutput => Ok(None),
             Route::OnboardRestoreDefaults => self.onboard_restore_defaults(req, p).await,
             Route::MacrosValidate => self.macros_validate(req),
             Route::LightingState => self.lighting_state(req, p).await,
@@ -644,7 +689,7 @@ impl Inner {
         }
     }
 
-    fn publish<T: Serialize>(&self, path: &str, url: TypeUrl, v: &T) {
+    pub(crate) fn publish<T: Serialize>(&self, path: &str, url: TypeUrl, v: &T) {
         match AnyPayload::pack(&url, v) {
             Ok(p) => self.bus.publish(Broadcast::new(path, Some(p))),
             Err(e) => tracing::error!("cannot pack broadcast for {path}: {e}"),
@@ -657,7 +702,7 @@ impl Inner {
         })
     }
 
-    fn publish_profiles(&self) {
+    pub(crate) fn publish_profiles(&self) {
         self.publish(
             keys::PATH_PROFILES_UPDATE,
             urls::profiles(),
