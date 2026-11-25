@@ -922,3 +922,30 @@ async fn configuration_keeps_ui_members() {
     assert_eq!(c["activeDeviceMenu"], menus);
     assert_eq!(c["homeLayout"], "list");
 }
+
+/// F-DEV-09: `/devices/<id>/persistent_data` keeps G HUB's per-device
+/// members (`{name: {value}}`), merges each SET, broadcasts it, and finds
+/// them again when the device comes back (kept by device signature).
+#[tokio::test]
+async fn device_persistent_data_is_merged_broadcast_and_kept() {
+    let a = agent().await;
+    let path = format!("/devices/{DEV}/persistent_data");
+    let mut sub = a.subscribe(&path).unwrap();
+    let r = a.send(Verb::Set, &path, &json!({"fkcOnboardingShown": {"value": true}})).await;
+    assert_eq!(r.code(), ResultCode::Success);
+    let b = next(&mut sub).await.payload.unwrap().to_value();
+    assert_eq!(b["fkcOnboardingShown"]["value"], true);
+    let r = a.send(Verb::Set, &path, &json!({"preferredImage": {"value": "white"}})).await;
+    assert_eq!(r.code(), ResultCode::Success);
+    let d = get(&a, &path).await;
+    assert_eq!(d["fkcOnboardingShown"]["value"], true, "merged, not replaced");
+    assert_eq!(d["preferredImage"]["value"], "white");
+
+    a.detach_device(DEV).unwrap();
+    a.attach_simulated_g502().await.unwrap();
+    let d = get(&a, &path).await;
+    assert_eq!(d["preferredImage"]["value"], "white", "kept across reconnection");
+    // Unknown device: the agent's convention for per-device paths.
+    let r = a.send(Verb::Get, "/devices/nope/persistent_data", &json!({})).await;
+    assert_eq!(r.code(), ResultCode::NoSuchPath);
+}
