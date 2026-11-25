@@ -11,5 +11,6 @@ pub mod home;
 pub mod lighting;
 pub mod macro_editor;
 pub mod official_art;
+pub mod script_editor;
 pub mod settings;
 pub mod top_bar;

@@ -154,7 +154,10 @@ impl Inner {
     pub(crate) fn sync_script(&self) {
         let active = lock(&self.engine).active.clone();
         let script = self.db.read(|c| c.profile(&active).map(|p| p.script_id.clone())).filter(|id| !id.is_empty());
-        let loaded = script.and_then(|id| self.script_source(&id).map(|src| (id, src)));
+        // Labelled by name in the console (a rename reloads it: harmless).
+        let loaded = script.and_then(|id| {
+            self.scripts().scripts.into_iter().find(|s| s.script_id == id).map(|s| (s.name, s.content))
+        });
         self.scripts_host.load(loaded);
     }
 

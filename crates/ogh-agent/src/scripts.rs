@@ -29,10 +29,12 @@ pub(crate) const PATH_SCRIPTS: &str = "/scripts";
 const NAME_MAX: usize = 64;
 
 /// Template of a new script (G-series Lua API: one entry point).
-pub(crate) const NEW_SCRIPT: &str = "-- Runs while its profile is active.\n\
-function OnEvent(event, arg)\n\
-    OutputLogMessage(\"event = %s, arg = %s\\n\", event, arg)\n\
-end\n";
+pub(crate) const NEW_SCRIPT: &str = concat!(
+    "-- Runs while its profile is active.\n",
+    "function OnEvent(event, arg)\n",
+    "    OutputLogMessage(\"event = %s, arg = %s\\n\", event, arg)\n",
+    "end\n",
+);
 
 /// One script.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -157,7 +159,7 @@ impl Inner {
             let out = match op {
                 Op::New => {
                     let name = match r.name.as_deref() {
-                        Some(n) => checked_name(n)?,
+                        Some(n) => lib.free_name(&checked_name(n)?),
                         None => lib.free_name("Script"),
                     };
                     let s = Script {
@@ -243,6 +245,12 @@ impl Inner {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The template keeps its indentation and is valid G-series Lua.
+    #[test]
+    fn template_is_indented() {
+        assert!(NEW_SCRIPT.contains("\n    OutputLogMessage(\"event = %s, arg = %s\\n\", event, arg)\n"));
+    }
 
     #[test]
     fn names_stay_distinct() {

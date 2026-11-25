@@ -19,6 +19,7 @@ icon_assets!(
         LayoutGrid,
         GalleryHorizontal,
         LayoutList,
+        FileCode,
         ZoomIn,
         ZoomOut,
         Maximize2,

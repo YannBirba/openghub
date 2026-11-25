@@ -279,6 +279,8 @@ pub enum ConfirmAction {
     DeleteProfile(String),
     DeleteApplication(String),
     DeleteMacro(String),
+    /// Lua script (F-PRO-16).
+    DeleteScript(String),
     /// Factory reset of a device's onboard memory (F-DEV-06).
     FactoryReset(String),
     /// Webcam preset `card` of `slot`; the slot falls back to `fallback`.
@@ -422,6 +424,11 @@ pub struct OpenGHubApp {
     pub apps: crate::views::applications::AppsUi,
     pub macro_editor: Option<crate::views::macro_editor::MacroEditor>,
     pub macro_open: bool,
+    /// Lua script editor (F-PRO-16).
+    pub script_editor: Option<crate::views::script_editor::ScriptEditorUi>,
+    pub script_open: bool,
+    /// The script console is listened to (once per session).
+    pub script_console_watched: bool,
     pub macro_inputs: Option<crate::views::macro_editor::MacroInputs>,
     pub confirm: Option<Confirm>,
     pub link: crate::views::connection::AgentLink,
@@ -513,6 +520,9 @@ impl OpenGHubApp {
             apps: Default::default(),
             macro_editor: None,
             macro_open: false,
+            script_editor: None,
+            script_open: false,
+            script_console_watched: false,
             macro_inputs: None,
             confirm: None,
             link: crate::views::connection::AgentLink { connected: true, ..Default::default() },
@@ -897,6 +907,7 @@ impl OpenGHubApp {
                     .detach();
                 }
             }
+            ConfirmAction::DeleteScript(id) => self.delete_script(id, cx),
             ConfirmAction::FactoryReset(device_id) => {
                 // The toast tells the outcome: success only once the agent
                 // answered (the reset rewrites several flash sectors).
@@ -1207,6 +1218,8 @@ impl OpenGHubApp {
             self.apps.adding = false;
         } else if self.apps.renaming.is_some() {
             self.cancel_rename(cx);
+        } else if self.script_open {
+            self.close_script_editor(cx);
         } else if self.macro_open {
             if let Some(ed) = self.macro_editor.as_mut().filter(|e| e.composer.is_some()) {
                 ed.composer = None;
@@ -1334,6 +1347,7 @@ impl Render for OpenGHubApp {
         let read_only = !self.link.connected;
         let apps_overlay = self.render_apps_overlay(window, cx);
         let macro_overlay = self.render_macro_editor(window, cx);
+        let script_overlay = self.render_script_editor(window, cx);
         let confirm = self.render_confirm(window, cx);
         let overlays = self.render_overlays(window, cx);
         let toasts = self.render_toasts(window, cx);
@@ -1386,6 +1400,7 @@ impl Render for OpenGHubApp {
                 )
                 .children(apps_overlay)
                 .children(macro_overlay)
+                .children(script_overlay)
                 .children(overlays)
                 .children(confirm)
                 .children(splash)

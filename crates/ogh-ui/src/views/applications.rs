@@ -945,6 +945,19 @@ impl OpenGHubApp {
                         this.start_rename(rename_id.clone(), window, cx)
                     }),
                 ))
+                .child({
+                    // F-PRO-16: the profile's Lua script.
+                    let sid = pid.clone();
+                    icon_button(
+                        ElementId::NamedInteger("profile-script".into(), i as u64),
+                        IconName::FileCode,
+                        false,
+                        cx.listener(move |this, _, window, cx| {
+                            cx.stop_propagation();
+                            this.open_script_editor(sid.clone(), window, cx)
+                        }),
+                    )
+                })
                 .child(icon_button(
                     ElementId::NamedInteger("profile-dup".into(), i as u64),
                     IconName::Copy,
