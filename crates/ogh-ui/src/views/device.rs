@@ -159,7 +159,10 @@ fn onboard_banner(text: SharedString) -> Div {
 
 /// A hover tooltip on element `el`.
 fn with_tip(el: Stateful<Div>, text: SharedString) -> Stateful<Div> {
-    el.tooltip(move |window, cx| gpui_kit::component::tooltip::Tooltip::new(text.clone()).build(window, cx))
+    el.tooltip(move |window, cx| {
+        let text = text.clone();
+        gpui_kit::component::tooltip::Tooltip::element(move |_, _| div().max_w(px(320.)).child(text.clone())).build(window, cx)
+    })
 }
 
 /// A hotspot label positioned next to the illustration.
@@ -593,7 +596,7 @@ impl OpenGHubApp {
                 .when(!device.hotspots.is_empty(), |d| {
                     d.child(with_tip(
                         icon_button(
-                            "canvas-legends",
+                            if legends { "canvas-legends-on" } else { "canvas-legends-off" },
                             if legends { IconName::Captions } else { IconName::CaptionsOff },
                             legends,
                             cx.listener(move |this, _, _, cx| this.toggle_legends(&leg, cx)),
@@ -822,6 +825,22 @@ impl OpenGHubApp {
             None => body,
         };
         let device_id = device.id.clone();
+        // F-PRO-14: padlock of the panel's feature (same settings in every
+        // profile), with G HUB's explanation as its tooltip.
+        let lock_button = crate::app::lock_spec(tool, device.slot_prefix).map(|(feature, _, on, off)| {
+            let locked = crate::app::is_feature_locked(&self.persistent_features, feature, device.slot_prefix);
+            let id = device.id.clone();
+            with_tip(
+                // The id follows the state: a new tooltip, not the old text.
+                crate::widgets::icon_button(
+                    if locked { "panel-lock-on" } else { "panel-lock-off" },
+                    if locked { IconName::Lock } else { IconName::LockOpen },
+                    locked,
+                    cx.listener(move |this, _, _, cx| this.toggle_feature_lock(&id, tool, cx)),
+                ),
+                t(if locked { on } else { off }),
+            )
+        });
         div()
             .id("tool-panel")
             .absolute()
@@ -858,7 +877,7 @@ impl OpenGHubApp {
                                     .child(t(tool.label_key())),
                             ),
                     )
-                    .child(crate::widgets::icon_button(
+                    .child(div().flex().items_center().gap(px(2.)).children(lock_button).child(crate::widgets::icon_button(
                         "panel-close",
                         IconName::X,
                         false,
@@ -868,7 +887,7 @@ impl OpenGHubApp {
                             }
                             cx.notify();
                         }),
-                    )),
+                    ))),
             )
             .child(
                 div()

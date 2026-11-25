@@ -819,6 +819,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     }
     // Webcam setting cards (duplicated into new presets).
     app.known_devices = snap.known.clone();
+    app.persistent_features = snap.persistent_features.clone();
     app.cam_cards = snap
         .cards
         .iter()

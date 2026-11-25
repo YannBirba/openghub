@@ -816,6 +816,28 @@ impl Inner {
                 let mut pf = persistent_features(c);
                 if req.verb == Verb::Set {
                     for f in incoming.features {
+                        // F-PRO-14: locking keeps the master profile's
+                        // settings: its cards become the persistent ones
+                        // (a slot already persistent keeps its card).
+                        let master = if f.master_profile.is_empty() {
+                            None
+                        } else {
+                            c.profile(&f.master_profile).cloned()
+                        };
+                        if let Some(master) = master {
+                            for slot in &f.configuring_slots {
+                                if pf.assignments.iter().any(|a| &a.slot_id == slot) {
+                                    continue;
+                                }
+                                if let Some(card) = master.card_for_slot(slot) {
+                                    pf.assignments.push(ogh_model::Assignment {
+                                        slot_id: slot.clone(),
+                                        card_id: card.to_owned(),
+                                        ..Default::default()
+                                    });
+                                }
+                            }
+                        }
                         pf.features.retain(|x| !same(x, &f));
                         pf.features.push(f);
                     }

@@ -151,6 +151,32 @@ pub enum LightTab {
     Animations,
 }
 
+/// F-PRO-14: the lockable feature of a panel: `(feature type, slots,
+/// tooltip key when locked, when unlocked)`.
+pub fn lock_spec(tool: Tool, slot_prefix: &str) -> Option<(&'static str, Vec<String>, &'static str, &'static str)> {
+    use ogh_model::SlotId;
+    Some(match tool {
+        Tool::Sensitivity => (
+            "MOUSE_SETTINGS",
+            vec![SlotId::mouse_settings(slot_prefix).to_string()],
+            "PERSISTENT_DPI_ON",
+            "PERSISTENT_DPI_OFF",
+        ),
+        Tool::Lighting => (
+            "LIGHTING",
+            vec![SlotId::firmware_lighting(slot_prefix).to_string()],
+            "PERSISTENT_LIGHTING_ON",
+            "PERSISTENT_LIGHTING_OFF",
+        ),
+        _ => return None,
+    })
+}
+
+/// Whether `feature` is locked for the model `slot_prefix`.
+pub fn is_feature_locked(pf: &ogh_model::PersistentFeatures, feature: &str, slot_prefix: &str) -> bool {
+    pf.features.iter().any(|f| f.feature_type == feature && f.device_prefix == slot_prefix)
+}
+
 /// Configuration member holding the last menu per model (G HUB keeps it
 /// as `activeDeviceMenu-<model>` in its renderer storage).
 pub const ACTIVE_DEVICE_MENU: &str = "activeDeviceMenu";
@@ -429,6 +455,8 @@ pub struct OpenGHubApp {
     pub legends: HashMap<String, bool>,
     /// Device canvas in full screen: no tool rail, no panel (F-DEV-04).
     pub canvas_full: bool,
+    /// Locked features (F-PRO-14), as the agent reports them.
+    pub persistent_features: ogh_model::PersistentFeatures,
     /// A snapshot set the active profile once: later changes are
     /// announced (F-PRO-12), not the first one.
     pub profile_seen: bool,
@@ -505,6 +533,7 @@ impl OpenGHubApp {
             known_devices: Vec::new(),
             saved_menus: HashMap::new(),
             profile_seen: false,
+            persistent_features: Default::default(),
             legends: HashMap::new(),
             canvas_full: false,
             cam_rename: None,
@@ -710,6 +739,40 @@ impl OpenGHubApp {
     pub fn device_ui(&self, device_id: &str) -> Option<&DeviceUi> {
         let model = self.store.device(device_id)?.model_id;
         self.device_ui.get(model)
+    }
+
+    /// F-PRO-14: locks the panel's feature with the active profile as the
+    /// master (its settings then apply in every profile), or unlocks it.
+    pub fn toggle_feature_lock(&mut self, device_id: &str, tool: Tool, cx: &mut Context<Self>) {
+        let Some(prefix) = self.store.device(device_id).map(|d| d.slot_prefix) else { return };
+        let Some((feature, slots, _, _)) = lock_spec(tool, prefix) else { return };
+        let locked = is_feature_locked(&self.persistent_features, feature, prefix);
+        if locked {
+            self.persistent_features.features.retain(|f| !(f.feature_type == feature && f.device_prefix == prefix));
+            self.agent_call(
+                ogh_protocol::Verb::Remove,
+                "/profiles/persistent_features",
+                serde_json::json!({"features": [{"type": feature, "devicePrefix": prefix}]}),
+                cx,
+            );
+        } else {
+            self.persistent_features.features.push(ogh_model::PersistentFeature {
+                feature_type: feature.into(),
+                configuring_slots: slots.clone(),
+                master_profile: self.store.active_profile.clone(),
+                device_prefix: prefix.into(),
+                ..Default::default()
+            });
+            self.agent_call(
+                ogh_protocol::Verb::Set,
+                "/profiles/persistent_features",
+                serde_json::json!({"features": [{"type": feature, "configuringSlots": slots,
+                    "masterProfile": self.store.active_profile, "devicePrefix": prefix}]}),
+                cx,
+            );
+        }
+        self.refresh_later(std::time::Duration::from_millis(300), cx);
+        cx.notify();
     }
 
     /// F-DEV-04: shows or hides the slot legends of a model (saved).
@@ -1355,6 +1418,30 @@ mod startup_tests {
         let notices = super::device_greetings(store.devices.iter().take(1));
         assert_eq!(notices.len(), 1 + usize::from(store.devices[0].battery.is_some_and(|b| b < 20)));
         assert!(notices[0].text.contains(store.devices[0].display_name.as_str()));
+    }
+}
+
+#[cfg(test)]
+mod lock_tests {
+    use super::{is_feature_locked, lock_spec, Tool};
+
+    /// F-PRO-14: the DPI and lighting panels lock G HUB's features on the
+    /// model's slots; a lock read from G HUB is recognised.
+    #[test]
+    fn panel_locks() {
+        let (f, slots, on, off) = lock_spec(Tool::Sensitivity, "g502hero").unwrap();
+        assert_eq!((f, slots.as_slice()), ("MOUSE_SETTINGS", ["g502hero_mouse_settings".to_string()].as_slice()));
+        assert!(crate::i18n::has(on) && crate::i18n::has(off));
+        let (f, slots, _, _) = lock_spec(Tool::Lighting, "g502hero").unwrap();
+        assert_eq!((f, slots[0].as_str()), ("LIGHTING", "g502hero_lighting_setting_firmware"));
+        assert!(lock_spec(Tool::Settings, "g502hero").is_none());
+        let pf: ogh_model::PersistentFeatures = serde_json::from_value(serde_json::json!({"features": [
+            {"type": "LIGHTING", "configuringSlots": ["g502hero_lighting_setting_firmware"], "devicePrefix": "g502hero"}
+        ]}))
+        .unwrap();
+        assert!(is_feature_locked(&pf, "LIGHTING", "g502hero"));
+        assert!(!is_feature_locked(&pf, "MOUSE_SETTINGS", "g502hero"));
+        assert!(!is_feature_locked(&pf, "LIGHTING", "g903"));
     }
 }
 

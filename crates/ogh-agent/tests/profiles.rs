@@ -133,3 +133,47 @@ async fn persistent_profile_disables_automatic_switching() {
     assert_eq!(get(&a, "/profile/active").await["id"], game.as_str());
     a.shutdown().await;
 }
+
+/// F-PRO-14: locking the DPI (MOUSE_SETTINGS) keeps the master profile's
+/// card in every profile; unlocking gives each profile its own again.
+#[tokio::test]
+async fn locked_feature_keeps_the_master_profile_settings() {
+    let a = agent().await;
+    let mouse = |id: &str, dpi: u32| {
+        json!({"id": id, "name": id, "attribute": "MOUSE_SETTINGS",
+               "mouseSettings": {"dpiTable": {"levels": [dpi], "defaultDpi": dpi, "shiftDpi": dpi, "activeDpi": dpi}}})
+    };
+    set(&a, "/card", mouse("dpi-1600", 1600)).await;
+    set(&a, "/card", mouse("dpi-800", 800)).await;
+    let desktop = get(&a, "/profile/active").await["id"].as_str().unwrap().to_string();
+    set(&a, "/assignment", json!({"slotId": "g502hero_mouse_settings", "cardId": "dpi-1600"})).await;
+    let app = set(&a, "/application", json!({"name": "Some Game", "userPaths": ["C:\\Games\\g.exe"]})).await;
+    let game = app["applicationId"].as_str().unwrap().to_string();
+    set(&a, "/assignment", json!({"profileId": game, "slotId": "g502hero_mouse_settings", "cardId": "dpi-800"})).await;
+
+    let dpi = |v: Value| v["value"].as_u64().unwrap();
+    set(&a, "/profile/active", json!({"id": game})).await;
+    assert_eq!(dpi(get(&a, "/mouse/dev00000000/dpi").await), 800, "per-profile before the lock");
+
+    // Lock while the desktop profile is the master.
+    let feature = json!({"type": "MOUSE_SETTINGS", "configuringSlots": ["g502hero_mouse_settings"],
+                         "masterProfile": desktop, "devicePrefix": "g502hero"});
+    let pf = set(&a, "/profiles/persistent_features", json!({"features": [feature]})).await;
+    let kept = pf["assignments"].as_array().unwrap().iter().find(|x| x["slotId"] == "g502hero_mouse_settings").cloned();
+    assert_eq!(kept.map(|k| k["cardId"].clone()), Some(json!("dpi-1600")), "master card made persistent");
+    assert_eq!(dpi(get(&a, "/mouse/dev00000000/dpi").await), 1600, "locked: master DPI in the game profile");
+
+    // Unlock: the game's own DPI again.
+    let r = a
+        .send(
+            Verb::Remove,
+            "/profiles/persistent_features",
+            &json!({"features": [{"type": "MOUSE_SETTINGS", "devicePrefix": "g502hero"}]}),
+        )
+        .await;
+    assert_eq!(r.code(), ResultCode::Success);
+    let pf = get(&a, "/profiles/persistent_features").await;
+    assert!(pf["features"].as_array().is_none_or(Vec::is_empty));
+    assert_eq!(dpi(get(&a, "/mouse/dev00000000/dpi").await), 800, "unlocked: per-profile again");
+    a.shutdown().await;
+}
