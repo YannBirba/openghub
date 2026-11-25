@@ -46,6 +46,31 @@ pub struct AppsUi {
     pub scroll: UniformListScrollHandle,
     pub inputs: Option<AppsInputs>,
     pub scanning: bool,
+    /// Tab of the application panel (F-PRO-08), kept across applications
+    /// like G HUB's active sub-menu.
+    pub tab: AppTab,
+}
+
+/// Tabs of the application panel (G HUB: PROFILES, MACROS, INTEGRATIONS,
+/// SETTINGS; Open G HUB has no integrations).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum AppTab {
+    #[default]
+    Profiles,
+    Macros,
+    Settings,
+}
+
+impl AppTab {
+    pub const ALL: [AppTab; 3] = [AppTab::Profiles, AppTab::Macros, AppTab::Settings];
+
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::Profiles => "APPLICATION_OVERLAY_TAB_PROFILES",
+            Self::Macros => "APPLICATION_OVERLAY_TAB_MACROS",
+            Self::Settings => "APPLICATION_OVERLAY_TAB_SETTINGS",
+        }
+    }
 }
 
 impl Default for AppsUi {
@@ -63,6 +88,7 @@ impl Default for AppsUi {
             scroll: UniformListScrollHandle::new(),
             inputs: None,
             scanning: false,
+            tab: AppTab::Profiles,
         }
     }
 }
@@ -801,8 +827,31 @@ impl OpenGHubApp {
         let rename_len = self.rename_value(cx).trim().chars().count();
         let app_id = app.id.clone();
         let deletable = !app.is_desktop();
-        let _ = window;
+        let tab = self.apps.tab;
+        let tabs = crate::widgets::segmented_spring(
+            "app-tabs",
+            AppTab::ALL
+                .into_iter()
+                .map(|t_| crate::widgets::Segment {
+                    label: t(t_.label_key()),
+                    selected: t_ == tab,
+                    on_click: Box::new(cx.listener(move |this, _, _, cx| {
+                        this.apps.tab = t_;
+                        cx.notify();
+                    })),
+                })
+                .collect(),
+            window,
+            cx,
+        );
+        // F-PRO-08: the application's macros (shown by name and type).
+        let macros: Vec<(String, String, &'static str)> = self
+            .store
+            .macros_of(&app.id)
+            .map(|m| (m.id.clone(), m.name.clone(), m.mode.label_key()))
+            .collect();
 
+        let macros_tab = (tab == AppTab::Macros).then(|| self.app_macros_tab(&app_id, macros, cx));
         let detail_poster = self.poster_or_art(&app, &name, 92.0, 116.0, 0.0, cx);
         let rows = profiles.into_iter().enumerate().map(|(i, (pid, pname))| {
             let is_active = pid == active;
@@ -922,7 +971,7 @@ impl OpenGHubApp {
                     ))
                 })
                 .into_any_element()
-        });
+        }).collect::<Vec<_>>();
 
         div()
             .id("apps-detail")
@@ -988,6 +1037,9 @@ impl OpenGHubApp {
                             }),
                     ),
             )
+            .child(tabs)
+            .map(|d| match tab {
+                AppTab::Profiles => d
             .child(
                 div()
                     .flex()
@@ -1018,6 +1070,33 @@ impl OpenGHubApp {
                     .text_color(color::text_muted())
                     .child(t("APPLICATION_OVERLAY_PROFILES_DESCRIPTION")),
             )
+                ,
+                AppTab::Macros => d.children(macros_tab),
+                AppTab::Settings => d
+                    .when(!deletable, |d| {
+                        d.child(
+                            div()
+                                .text_size(text_size::SMALL)
+                                .text_color(color::text_muted())
+                                .child(t("OGH_APP_DESKTOP_SETTINGS")),
+                        )
+                    })
+                    .when_some(app.exe_path.clone(), |d, path| {
+                        d.child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .gap(space::XS)
+                                .child(caption(t("OGH_APP_PATH")))
+                                .child(
+                                    div()
+                                        .text_size(text_size::SMALL)
+                                        .font_family(crate::fonts::mono_family())
+                                        .text_color(color::text_secondary())
+                                        .child(path),
+                                ),
+                        )
+                    })
             // F-PRO-07: (re-)enable automatic profile switching for it.
             .when(deletable, |d| {
                 let disabled = app.disabled;
@@ -1077,7 +1156,53 @@ impl OpenGHubApp {
                     .child(icon(IconName::Trash, px(14.), color::danger())),
                 )
             })
+                ,
+            })
             .into_any_element()
+    }
+
+    /// F-PRO-08 Macros tab: the application's macros (opened in the editor)
+    /// and a button creating one for this application.
+    fn app_macros_tab(&self, app_id: &str, macros: Vec<(String, String, &'static str)>, cx: &mut Context<Self>) -> Div {
+        let empty = macros.is_empty();
+        let rows = macros.into_iter().enumerate().map(|(i, (id, name, kind))| {
+            div()
+                .id(ElementId::NamedInteger("app-macro".into(), i as u64))
+                .flex()
+                .items_center()
+                .gap(space::SM)
+                .px(space::MD)
+                .py(px(10.))
+                .rounded(radius::MD)
+                .bg(color::surface_2())
+                .cursor_pointer()
+                .focus_ring()
+                .hover(|s| s.bg(color::surface_3()))
+                .on_click(cx.listener(move |this, _, window, cx| this.open_macro_editor(Some(id.clone()), None, window, cx)))
+                .child(div().flex_1().truncate().child(name))
+                .child(div().text_size(text_size::CAPTION).text_color(color::text_muted()).child(t(kind)))
+                .child(icon(IconName::Pencil, px(14.), color::text_secondary()))
+        });
+        let app = app_id.to_owned();
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(6.))
+            .when(empty, |d| {
+                d.child(div().text_size(text_size::SMALL).text_color(color::text_muted()).child(t("OGH_APP_NO_MACROS")))
+            })
+            .children(rows)
+            .child(div().mt(space::SM).flex().child(button(
+                "app-macro-new",
+                t("DEVICE_ASSIGNMENTS_MACROS_CREATE_NEW_BUTTON"),
+                ButtonKind::Ghost,
+                cx.listener(move |this, _, window, cx| {
+                    this.open_macro_editor(None, None, window, cx);
+                    if let Some(ed) = this.macro_editor.as_mut() {
+                        ed.draft.application_id.clone_from(&app);
+                    }
+                }),
+            )))
     }
 
     fn add_application_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -1144,5 +1269,22 @@ impl OpenGHubApp {
                 )
                 .into_any_element(),
         )
+    }
+}
+
+#[cfg(test)]
+mod tab_tests {
+    use super::AppTab;
+
+    /// F-PRO-08: G HUB's tabs (no integrations here), all with a text,
+    /// profiles first.
+    #[test]
+    fn application_tabs() {
+        assert_eq!(AppTab::default(), AppTab::Profiles);
+        assert_eq!(AppTab::ALL[0], AppTab::Profiles);
+        for tab in AppTab::ALL {
+            assert!(crate::i18n::has(tab.label_key()), "{:?}", tab);
+        }
+        assert!(crate::i18n::has("OGH_APP_NO_MACROS"));
     }
 }
