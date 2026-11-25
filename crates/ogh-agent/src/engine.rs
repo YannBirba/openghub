@@ -32,6 +32,9 @@ pub(crate) struct EngineState {
     /// `"<device id>:<slot>"` settings this agent wrote during the session
     /// (see [`Inner::apply_to`]).
     pub touched: std::collections::HashSet<String>,
+    /// Lighting brightness per device signature, percent (F-ASG-08;
+    /// session only, 100 when absent).
+    pub brightness: std::collections::HashMap<String, u8>,
 }
 
 /// What [`Inner::apply_to`] pushed to a device (for logs and tests).
@@ -223,6 +226,28 @@ impl Inner {
 
     /// Pushes the active profile's mouse settings and firmware lighting to
     /// one device. Devices running from onboard memory are left alone.
+    /// Brightness of the device's lighting (percent; F-ASG-08).
+    pub(crate) fn brightness_of(&self, signature: &str) -> u8 {
+        lock(&self.engine).brightness.get(signature).copied().unwrap_or(100)
+    }
+
+    /// F-ASG-08 "cycle brightness" card: the next step, then the lighting
+    /// is written again at that brightness.
+    pub(crate) async fn cycle_brightness(&self, dev: &Connected) -> u8 {
+        let steps = crate::devices::convert::BRIGHTNESS_STEPS;
+        let next = {
+            let mut s = lock(&self.engine);
+            let now = s.brightness.get(&dev.info.device_signature).copied().unwrap_or(100);
+            let i = steps.iter().position(|v| *v == now).map_or(0, |i| (i + 1) % steps.len());
+            s.brightness.insert(dev.info.device_signature.clone(), steps[i]);
+            steps[i]
+        };
+        if let Err(e) = self.apply_to(dev).await {
+            tracing::warn!(device = %dev.info.id, "brightness not applied: {e}");
+        }
+        next
+    }
+
     pub(crate) async fn apply_to(&self, dev: &Connected) -> ApiResult<Applied> {
         let mut applied = Applied::default();
         if dev.probe.onboard_mode {
@@ -263,7 +288,9 @@ impl Inner {
                 .and_then(|card| card.sync_lighting_settings)
                 .map(|s| s.effects)
         });
-        let want_light = light_assigned || touched(&light_slot) || sync_effects.is_some();
+        // F-ASG-08: a dimmed device gets its lighting written (dimmed).
+        let brightness = self.brightness_of(&dev.info.device_signature);
+        let want_light = light_assigned || touched(&light_slot) || sync_effects.is_some() || brightness < 100;
         let (mouse_card, light_card) = self.db.read(|c| {
             (
                 want_mouse
@@ -330,7 +357,7 @@ impl Inner {
                         .zones
                         .iter()
                         .find(|z| zone_type(z.location) == e.zone_type)?;
-                    Some((zone.index, led_effect(e)?))
+                    Some((zone.index, crate::devices::convert::dimmed(led_effect(e)?, brightness)))
                 })
                 .collect();
             if !writes.is_empty() {

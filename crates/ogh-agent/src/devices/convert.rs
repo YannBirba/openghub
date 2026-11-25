@@ -105,6 +105,33 @@ pub fn led_effect(e: &LightingEffect) -> Option<LedEffect> {
     })
 }
 
+/// Brightness steps of the "cycle brightness" cards (F-ASG-08), percent.
+pub const BRIGHTNESS_STEPS: [u8; 4] = [100, 66, 33, 0];
+
+/// `effect` at `pct` % of its brightness: colours dimmed, cycle and
+/// breathing intensities scaled; 0 % turns the zone off.
+pub fn dimmed(effect: LedEffect, pct: u8) -> LedEffect {
+    let pct = pct.min(100);
+    if pct == 100 {
+        return effect;
+    }
+    if pct == 0 {
+        return LedEffect::Off;
+    }
+    let scale = |v: u8| u8::try_from(u16::from(v) * u16::from(pct) / 100).unwrap_or(v);
+    // Intensity 0 is the device default, 100 %.
+    let level = |i: u8| scale(if i == 0 { 100 } else { i }).max(1);
+    let rgb = |c: Rgb| Rgb::new(scale(c.r), scale(c.g), scale(c.b));
+    match effect {
+        LedEffect::Fixed { color } => LedEffect::Fixed { color: rgb(color) },
+        LedEffect::Cycle { period_ms, intensity } => LedEffect::Cycle { period_ms, intensity: level(intensity) },
+        LedEffect::Breathing { color, period_ms, waveform, intensity } => {
+            LedEffect::Breathing { color, period_ms, waveform, intensity: level(intensity) }
+        }
+        other => other,
+    }
+}
+
 /// G HUB effect for a firmware effect.
 pub fn lighting_effect(zone: ZoneType, e: &LedEffect) -> LightingEffect {
     let mut out = LightingEffect {
@@ -333,6 +360,22 @@ pub fn parse_slot_name(s: &str) -> Option<u16> {
 
 #[cfg(test)]
 mod tests {
+
+    /// F-ASG-08: dimming scales colours and intensities; 0 % is off.
+    #[test]
+    fn dimming() {
+        use super::{dimmed, BRIGHTNESS_STEPS};
+        let white = LedEffect::Fixed { color: Rgb::new(255, 128, 0) };
+        assert_eq!(dimmed(white, 100), white);
+        assert_eq!(dimmed(white, 50), LedEffect::Fixed { color: Rgb::new(127, 64, 0) });
+        assert_eq!(dimmed(white, 0), LedEffect::Off);
+        let cycle = LedEffect::Cycle { period_ms: 4000, intensity: 0 };
+        assert_eq!(dimmed(cycle, 33), LedEffect::Cycle { period_ms: 4000, intensity: 33 }, "0 = default 100 %");
+        assert_eq!(dimmed(LedEffect::Cycle { period_ms: 1, intensity: 1 }, 33), LedEffect::Cycle { period_ms: 1, intensity: 1 }, "never 0");
+        assert_eq!(BRIGHTNESS_STEPS[0], 100);
+        assert_eq!(*BRIGHTNESS_STEPS.last().unwrap(), 0);
+    }
+
     use super::*;
 
     #[test]

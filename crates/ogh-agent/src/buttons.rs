@@ -86,6 +86,8 @@ pub enum Handling {
     None,
     /// System audio action (mute output / microphone).
     Audio,
+    /// Lighting brightness stepped.
+    Lighting,
     /// Assignment the agent cannot execute (audio, lighting…).
     Unsupported,
 }
@@ -776,6 +778,12 @@ impl Inner {
             }
             // Diverted and swallowed: the button does nothing.
             MacroKind::Ghub(a) if a.action == "DISABLE_GHUB_SLOT" => (Handling::None, Held::Nothing),
+            // F-ASG-08: brightness of the device's lighting, by steps.
+            MacroKind::Lighting(l) if matches!(l.action.as_str(), "CYCLE_FIRMWARE_BRIGHTNESS" | "CYCLE_SOFTWARE_BRIGHTNESS") => {
+                let pct = self.cycle_brightness(dev).await;
+                tracing::info!(device = %dev.info.id, pct, "lighting brightness");
+                (Handling::Lighting, Held::Nothing)
+            }
             // F-ASG-07: mute the default output / microphone (tests and
             // previews never touch the machine's audio).
             MacroKind::Audio(a) => match crate::audio::mute_target(&a.action) {

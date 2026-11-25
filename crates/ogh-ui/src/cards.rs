@@ -21,7 +21,7 @@ pub fn keystroke_id(usage: u32, modifiers: &[u32]) -> Option<String> {
 /// Localisation key of a built-in action name (`PRIMARY_CLICK` →
 /// `ASSIGNMENT_NAME_PRIMARY_CLICK`, G HUB actions under `…_GHUB_…`).
 fn name_key(name: &str) -> String {
-    [format!("ASSIGNMENT_NAME_{name}"), format!("ASSIGNMENT_NAME_GHUB_{name}")]
+    [format!("ASSIGNMENT_NAME_{name}"), format!("ASSIGNMENT_NAME_GHUB_{name}"), format!("ASSIGNMENT_NAME_LIGHTING_{name}")]
         .into_iter()
         .find(|k| crate::i18n::has(k))
         .unwrap_or_else(|| name.to_owned())
@@ -40,6 +40,9 @@ fn tab(category: BuiltinCategory, name: &str) -> Option<CardCategory> {
         // F-ASG-07: system mute of the output / microphone; the other audio
         // actions drive a headset (not handled).
         BuiltinCategory::Audio if matches!(name, "MUTE_SPEAKERS" | "MUTE_MICROPHONE") => Some(CardCategory::Commands),
+        // F-ASG-08: brightness cycle (firmware and software do the same here:
+        // one card offered; both run when imported from G HUB).
+        BuiltinCategory::Lighting if name == "CYCLE_FIRMWARE_BRIGHTNESS" => Some(CardCategory::System),
         _ => None,
     }
 }
@@ -175,6 +178,16 @@ mod tests {
             assert_eq!(c.category, CardCategory::Commands);
         }
         assert!(!cards.iter().any(|c| c.name.contains("BASS_INCREASE")));
+    }
+
+
+    /// F-ASG-08: one brightness card under System.
+    #[test]
+    fn brightness_card_is_offered_once() {
+        let cards = builtin_cards();
+        let n = cards.iter().filter(|c| c.name == "ASSIGNMENT_NAME_LIGHTING_CYCLE_FIRMWARE_BRIGHTNESS").count();
+        assert_eq!(n, 1);
+        assert!(!cards.iter().any(|c| c.name == "ASSIGNMENT_NAME_LIGHTING_CYCLE_SOFTWARE_BRIGHTNESS"));
     }
 
 }

@@ -153,3 +153,34 @@ async fn built_in_palettes_are_read_only_and_custom_is_kept() {
     assert_eq!(get(&a, "/lighting/palette/custom").await["colors"][0]["hex"], "#123456");
     a.shutdown().await;
 }
+
+/// F-ASG-08: the "cycle brightness" card steps the lighting through
+/// 100 → 66 → 33 → 0 (off) → 100 %, on the device.
+#[tokio::test]
+async fn brightness_card_steps_the_lighting() {
+    const CYCLE_BRIGHTNESS: &str = "0f82f693-5b78-4cf5-867e-070100000000";
+    let a = agent().await;
+    let card = set(
+        &a,
+        "/card",
+        json!({"attribute": "FIRMWARE_LIGHTING_SETTINGS", "firmwareLightingSettings": {"effects": [
+            {"id": "FIXED", "zoneType": "ZONE_PRIMARY", "fixedParams": {"color": {"hex": "#FFFFFF"}}},
+            {"id": "FIXED", "zoneType": "ZONE_BRANDING", "fixedParams": {"color": {"hex": "#FFFFFF"}}}]}}),
+    )
+    .await;
+    set(&a, "/assignment", json!({"slotId": "g502hero_lighting_setting_firmware", "cardId": card["id"]})).await;
+    set(&a, "/assignment", json!({"slotId": "g502hero_g4_m1", "cardId": CYCLE_BRIGHTNESS})).await;
+    a.reapply(DEV).await.unwrap();
+    let sim = a.sim_handle(DEV).unwrap();
+    let grey = |v: u8| LedEffect::Fixed { color: ogh_hid::features::color_led::Rgb::new(v, v, v) };
+    for want in [grey(168), grey(84), LedEffect::Off, grey(255)] {
+        sim.press_button(3);
+        sim.release_button(3);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+        while written_effects(&a)[0] != want && std::time::Instant::now() < deadline {
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        assert_eq!(written_effects(&a), [want, want]);
+    }
+    a.shutdown().await;
+}
