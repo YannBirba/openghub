@@ -659,6 +659,35 @@ impl OpenGHubApp {
             body = body.child(section(t("DEVICE_SETTINGS_SLEEP_AFTER")).child(segmented("sleep", segments)));
         }
 
+        // F-DEV-06: factory reset of the onboard memory, after confirmation.
+        if caps.onboard_profiles.is_some() {
+            let id = device.id.clone();
+            let name = device.display_name.clone();
+            body = body.child(
+                section(t("DEVICE_SETTINGS_FACTORY_RESET"))
+                    .child(
+                        div()
+                            .text_size(text_size::SMALL)
+                            .text_color(color::text_muted())
+                            .child(t("OGH_FACTORY_RESET_HELP")),
+                    )
+                    .child(div().flex().child(ghost_button(
+                        "device-factory-reset",
+                        t("DEVICE_SETTINGS_FACTORY_RESET"),
+                        cx.listener(move |this, _, _, cx| {
+                            let mut c = crate::app::Confirm::delete(
+                                t("DEVICE_SETTINGS_DIALOG_FACTORY_RESET_TITLE"),
+                                t_args("OGH_FACTORY_RESET_BODY", &[("DEVICE", &name)]),
+                                crate::app::ConfirmAction::FactoryReset(id.clone()),
+                            );
+                            c.confirm_label = t("DEVICE_SETTINGS_DIALOG_FACTORY_RESET_PRIMARY");
+                            this.confirm = Some(c);
+                            cx.notify();
+                        }),
+                    ))),
+            );
+        }
+
         let id = device.id.clone();
         body = body.child(div().flex().child(ghost_button(
             "device-restore",

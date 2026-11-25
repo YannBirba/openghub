@@ -202,3 +202,34 @@ async fn slots_overview_reports_names_state_and_occupancy() {
     assert_eq!(after["activeProfile"], "PROFILE_1");
     a.shutdown().await;
 }
+
+/// F-DEV-06: the factory reset puts the ROM profiles back into the user
+/// slots (a saved profile is gone), enables every slot and makes slot 1
+/// current; doing it twice gives the same memory.
+#[tokio::test]
+async fn factory_reset_restores_the_rom_profiles() {
+    let a = agent().await;
+    set(&a, "/assignment", json!({"slotId": "g502hero_g4_m1", "cardId": KEY_A})).await;
+    let profile = get(&a, "/profile/active").await["id"].as_str().unwrap().to_string();
+    set(
+        &a,
+        &format!("/onboard_profiles/{DEV}/profile"),
+        json!({"onboardSlotId": "PROFILE_3", "profileId": profile}),
+    )
+    .await;
+    let saved = slot_entry(&get(&a, &format!("/onboard_profiles/{DEV}/profiles")).await, "PROFILE_3");
+    assert_eq!(saved["buttonMappings"][3]["macro"]["keystroke"]["code"], 4);
+
+    let reset = set(&a, &format!("/onboard_profiles/{DEV}/restore_defaults"), json!({})).await;
+    let p3 = slot_entry(&reset, "PROFILE_3");
+    assert_ne!(p3["buttonMappings"][3]["macro"]["keystroke"]["code"], 4, "saved binding gone: {p3}");
+    let entries = reset["directoryEntries"].as_array().unwrap();
+    assert_eq!(entries.len(), 5);
+    let read = get(&a, &format!("/onboard_profiles/{DEV}/profiles")).await;
+    assert_eq!(read["directoryEntries"], reset["directoryEntries"], "answer = what the device now holds");
+    assert!(entries.iter().all(|e| e["enabled"] == true), "every slot enabled");
+
+    let again = set(&a, &format!("/onboard_profiles/{DEV}/restore_defaults"), json!({})).await;
+    assert_eq!(again["directoryEntries"], reset["directoryEntries"], "idempotent");
+    a.shutdown().await;
+}

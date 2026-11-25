@@ -506,6 +506,44 @@ impl Device {
         )
     }
 
+    /// Factory reset of the onboard memory (F-DEV-06, G HUB's
+    /// `/onboard_profiles/<id>/restore_defaults`): every user profile sector
+    /// gets its ROM ("out of the box") profile back, the directory lists the
+    /// user sectors enabled (as read from a G502 HERO out of the box), and
+    /// profile 1 becomes current. Only ROM data that parses is written; each
+    /// write goes through [`onboard::write_sector`]'s checks. Macro sectors
+    /// are left alone (no profile points at them any more).
+    pub fn restore_onboard_defaults(&mut self) -> Result<()> {
+        let i = self.require(ids::ONBOARD_PROFILES)?;
+        let desc = onboard::description(&mut self.ch, i)?;
+        if !desc.is_supported_layout() {
+            return Err(Error::Unsafe("unsupported onboard memory layout".into()));
+        }
+        let size = desc.sector_size;
+        let rom_count = u16::from(desc.profile_count_oob.max(1));
+        let sectors: Vec<u16> = (1..=u16::from(desc.profile_count)).filter(|s| desc.is_user_profile_sector(*s)).collect();
+        if sectors.is_empty() {
+            return Err(Error::Unsafe("no user profile sector".into()));
+        }
+        // Read every ROM profile first: nothing is written if one is unreadable.
+        let mut images = Vec::with_capacity(sectors.len());
+        for (n, sector) in sectors.iter().enumerate() {
+            let n = u16::try_from(n).unwrap_or(0);
+            let rom = onboard::ROM_BASE + 1 + n.min(rom_count - 1);
+            let raw = onboard::read_sector(&mut self.ch, i, rom, size)?;
+            let profile = OnboardProfile::parse_unchecked(&raw)?;
+            images.push((*sector, profile.to_sector(usize::from(size))?));
+        }
+        for (sector, data) in &images {
+            onboard::write_sector(&mut self.ch, i, &desc, *sector, data, WriteOptions::default())?;
+        }
+        let dir = ProfileDirectory {
+            entries: sectors.iter().map(|s| onboard::DirectoryEntry { sector: *s, enabled: true }).collect(),
+        };
+        self.write_profile_directory(&dir)?;
+        onboard::set_current_profile(&mut self.ch, i, 1)
+    }
+
     /// Rewrites the profile directory (sector 0). Explicit opt-in only.
     pub fn write_profile_directory(&mut self, dir: &ProfileDirectory) -> Result<()> {
         let i = self.require(ids::ONBOARD_PROFILES)?;

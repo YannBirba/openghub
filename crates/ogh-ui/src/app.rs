@@ -253,6 +253,8 @@ pub enum ConfirmAction {
     DeleteProfile(String),
     DeleteApplication(String),
     DeleteMacro(String),
+    /// Factory reset of a device's onboard memory (F-DEV-06).
+    FactoryReset(String),
     /// Webcam preset `card` of `slot`; the slot falls back to `fallback`.
     DeleteCameraPreset { slot: String, card: String, fallback: Option<String> },
     /// Save the macro despite validation warnings.
@@ -816,6 +818,34 @@ impl OpenGHubApp {
                         let _ = this.update(cx, |this, cx| {
                             let code = resp.code();
                             if !code.is_success() && code != ogh_protocol::ResultCode::NotFound {
+                                this.push_toast(
+                                    t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", code.as_str())]),
+                                    NoticeKind::Warning,
+                                    cx,
+                                );
+                            }
+                            this.refresh_from_agent(cx);
+                        });
+                    })
+                    .detach();
+                }
+            }
+            ConfirmAction::FactoryReset(device_id) => {
+                // The toast tells the outcome: success only once the agent
+                // answered (the reset rewrites several flash sectors).
+                if let Some(client) = self.agent.clone() {
+                    cx.spawn(async move |this, cx| {
+                        let path = format!("/onboard_profiles/{device_id}/restore_defaults");
+                        let resp = cx
+                            .background_spawn(async move {
+                                client.request(ogh_protocol::Verb::Set, &path, Some(serde_json::json!({})))
+                            })
+                            .await;
+                        let _ = this.update(cx, |this, cx| {
+                            let code = resp.code();
+                            if code.is_success() {
+                                this.push_toast(t("OGH_FACTORY_RESET_DONE"), NoticeKind::Success, cx);
+                            } else {
                                 this.push_toast(
                                     t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", code.as_str())]),
                                     NoticeKind::Warning,

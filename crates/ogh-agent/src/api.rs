@@ -105,6 +105,7 @@ enum Route {
     MouseInfo,
     MouseDpi,
     WebcamControls,
+    OnboardRestoreDefaults,
     GivenName,
     GhubImport,
     ConfigExport,
@@ -222,6 +223,12 @@ const ROUTES: &[(&str, Spec)] = &[
     (
         "/onboard_profiles/%(id)s/profile",
         spec(Route::OnboardSave, "S"),
+    ),
+    // Factory reset of the onboard memory (G HUB renderer:
+    // SET_ONBOARD_RESTORE_DEFAULTS; payload not used).
+    (
+        "/onboard_profiles/%(id)s/restore_defaults",
+        spec(Route::OnboardRestoreDefaults, "S"),
     ),
     (
         "/onboard_profiles/%(id)s/slots",
@@ -593,7 +600,9 @@ impl Inner {
                     format!("PROFILE_{}", self.onboard_slot(&dev, profiles.active));
                 pack(urls::onboard_directory(), &dir)
             }
-            Route::OnboardActive | Route::OnboardMode | Route::OnboardSave if req.verb != Verb::Get => {
+            Route::OnboardActive | Route::OnboardMode | Route::OnboardSave | Route::OnboardRestoreDefaults
+                if req.verb != Verb::Get =>
+            {
                 // The slot list is cached (a full read takes ~1.5 s): any
                 // write to the onboard memory invalidates it.
                 if let Ok(id) = device_id(p) {
@@ -602,6 +611,7 @@ impl Inner {
                 match s.route {
                     Route::OnboardActive => self.onboard_active(req, p).await,
                     Route::OnboardMode => self.onboard_mode(req, p).await,
+                    Route::OnboardRestoreDefaults => self.onboard_restore_defaults(req, p).await,
                     _ => self.onboard_save(req, p).await,
                 }
             }
@@ -610,6 +620,7 @@ impl Inner {
             Route::OnboardSave => self.onboard_save(req, p).await,
             Route::OnboardSlots => self.onboard_slots(p).await,
             Route::OnboardSlotsCached => self.onboard_slots_cached(p),
+            Route::OnboardRestoreDefaults => self.onboard_restore_defaults(req, p).await,
             Route::MacrosValidate => self.macros_validate(req),
             Route::LightingState => self.lighting_state(req, p).await,
             Route::Palette(name) => self.palette(req, name),
@@ -1535,6 +1546,22 @@ impl Inner {
         };
         self.publish(&req.path, urls::onboard_slot(), &out);
         pack(urls::onboard_slot(), &out)
+    }
+
+    /// F-DEV-06: factory reset of the onboard memory (ROM profiles copied
+    /// back, every slot enabled, slot 1 current). Answers with the new slot
+    /// directory, broadcast to `/onboard_profiles/<id>/profiles`.
+    async fn onboard_restore_defaults(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        let _ = req;
+        let id = device_id(p)?;
+        let dev = self.devices.get(id)?;
+        require_feature(&dev, ids::ONBOARD_PROFILES)?;
+        tracing::info!(id, "onboard memory: factory reset");
+        dev.worker.call(|d| d.restore_onboard_defaults()).await??;
+        let after = dev.worker.call(|d| d.read_onboard_profiles()).await??;
+        let dir = crate::devices::convert::onboard_directory(&after);
+        self.publish(&format!("/onboard_profiles/{id}/profiles"), urls::onboard_directory(), &dir);
+        pack(urls::onboard_directory(), &dir)
     }
 
     async fn onboard_mode(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
