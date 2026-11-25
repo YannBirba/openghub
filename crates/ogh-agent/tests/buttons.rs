@@ -493,3 +493,42 @@ async fn quit_request_wakes_the_host() {
         .unwrap();
     a.shutdown().await;
 }
+
+/// F-PRO-15: G HUB's "Profile cycle" card (CYCLE_GHUB_PROFILE) goes to the
+/// application's next profile on each press, back to the first after the
+/// last.
+#[tokio::test]
+async fn ghub_profile_cycle_card_wraps_around() {
+    const CYCLE_GHUB_PROFILE: &str = "0f82f693-5b78-4cf5-867e-080100000000";
+    let (a, _rec) = agent().await;
+    let active = || async {
+        a.get("/profile/active").await.payload.unwrap().to_value()["id"].as_str().unwrap().to_owned()
+    };
+    let first = active().await;
+    let app = a.get("/applications").await.payload.unwrap().to_value()["applications"][0]["applicationId"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let second = set(&a, "/profile", json!({"name": "Second", "applicationId": app})).await["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assign(&a, "g502hero_g4_m1", CYCLE_GHUB_PROFILE).await;
+    let sim = a.sim_handle(DEV).unwrap();
+    for expected in [&second, &first] {
+        sim.press_button(3);
+        sim.release_button(3);
+        let deadline = Instant::now() + Duration::from_secs(3);
+        let mut now = active().await;
+        while &now != expected && Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+            now = active().await;
+        }
+        assert_eq!(&now, expected);
+        // The second profile copies no assignment: G4 must keep cycling.
+        if expected == &second {
+            assign(&a, "g502hero_g4_m1", CYCLE_GHUB_PROFILE).await;
+        }
+    }
+    a.shutdown().await;
+}

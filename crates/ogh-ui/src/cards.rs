@@ -149,4 +149,16 @@ mod tests {
         assert_eq!(card_for_id(&disabled_id()).unwrap().name, "ASSIGNMENT_NAME_GHUB_DISABLE_GHUB_SLOT");
         assert!(card_for_id("not-builtin").is_none());
     }
+
+    /// F-PRO-15: both profile cycle cards are offered under System.
+    #[test]
+    fn profile_cycle_cards_are_offered() {
+        let cards = builtin_cards();
+        for name in ["ASSIGNMENT_NAME_GHUB_CYCLE_GHUB_PROFILE", "ASSIGNMENT_NAME_PROFILE_CYCLE"] {
+            let c = cards.iter().find(|c| c.name == name).unwrap_or_else(|| panic!("{name}"));
+            assert_eq!(c.category, CardCategory::System);
+            assert!(crate::i18n::has(name));
+        }
+    }
+
 }
