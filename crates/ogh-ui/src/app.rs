@@ -429,6 +429,9 @@ pub struct OpenGHubApp {
     pub legends: HashMap<String, bool>,
     /// Device canvas in full screen: no tool rail, no panel (F-DEV-04).
     pub canvas_full: bool,
+    /// A snapshot set the active profile once: later changes are
+    /// announced (F-PRO-12), not the first one.
+    pub profile_seen: bool,
     /// Last menu per device model (F-DEV-03).
     pub saved_menus: HashMap<String, Tool>,
     /// Devices ever seen (F-HOM-10).
@@ -501,6 +504,7 @@ impl OpenGHubApp {
             cam_cards: Vec::new(),
             known_devices: Vec::new(),
             saved_menus: HashMap::new(),
+            profile_seen: false,
             legends: HashMap::new(),
             canvas_full: false,
             cam_rename: None,

@@ -125,6 +125,26 @@ fn civil_from_days(z: i64) -> (i64, u32, u32) {
     (yoe + era * 400 + i64::from(m <= 2), m, d)
 }
 
+/// F-PRO-12: G HUB's "{APPLICATION_NAME} {PROFILE_NAME} is now active"
+/// when the agent's active profile is another one than the UI shows (a
+/// switch the UI asked for is already shown, so it is not announced).
+pub fn activation_notice(
+    store: &crate::mock::MockStore,
+    active: &str,
+    profiles: &[AgentProfile],
+    applications: &[AgentApp],
+) -> Option<SharedString> {
+    if active.is_empty() || active == store.active_profile {
+        return None;
+    }
+    let profile = profiles.iter().find(|p| p.id == active)?;
+    let app = applications.iter().find(|a| a.application_id == profile.application_id)?;
+    Some(crate::i18n::t_args(
+        "PROFILE_ACTIVATED_NOTIFICATION_TEXT",
+        &[("APPLICATION_NAME", &crate::i18n::t(&app.name)), ("PROFILE_NAME", &crate::i18n::t(&profile.name))],
+    ))
+}
+
 /// One UVC control of a webcam, as served by the agent.
 #[derive(Clone, Debug, Default, PartialEq, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -1021,7 +1041,16 @@ impl OpenGHubApp {
                 }
                 match snap {
                     Ok(snap) => {
+                        // F-PRO-12: a profile the agent switched to (game
+                        // started or closed) is announced.
+                        let notice = (!this.store.active_profile.is_empty() && this.profile_seen)
+                            .then(|| activation_notice(&this.store, &snap.active, &snap.profiles, &snap.applications))
+                            .flatten();
                         apply(this, snap);
+                        this.profile_seen = true;
+                        if let Some(text) = notice {
+                            this.push_toast(text, NoticeKind::Info, cx);
+                        }
                         this.sync_device_ui();
                     }
                     Err(e) => tracing::warn!("agent refresh failed: {e}"),
@@ -1227,6 +1256,32 @@ mod tests {
 
     /// F-CAM-02: a camera's presets are the cards made for its model, by
     /// group, built-in ones first; the current one is its instance slot's.
+    /// F-PRO-12: a switch made by the agent is announced in G HUB's words;
+    /// the profile already shown (switch asked by the UI) is not.
+    #[test]
+    fn profile_switches_are_announced() {
+        crate::i18n::set_language("en-US");
+        let store = crate::mock::MockStore::new("en-US".into());
+        let apps = vec![ogh_model::Application {
+            application_id: "cs2".into(),
+            name: "Counter-Strike 2".into(),
+            ..Default::default()
+        }];
+        let profiles = vec![ogh_model::Profile {
+            id: "p-cs2".into(),
+            application_id: "cs2".into(),
+            name: "PROFILE_NAME_DEFAULT".into(),
+            ..Default::default()
+        }];
+        assert_eq!(
+            super::activation_notice(&store, "p-cs2", &profiles, &apps).as_deref(),
+            Some("Counter-Strike 2 Default is now active.")
+        );
+        assert_eq!(super::activation_notice(&store, &store.active_profile, &profiles, &apps), None);
+        assert_eq!(super::activation_notice(&store, "", &profiles, &apps), None);
+        assert_eq!(super::activation_notice(&store, "unknown", &profiles, &apps), None);
+    }
+
     /// F-HOM-10: known entries read as model names and first-seen days.
     #[test]
     fn known_entries() {
