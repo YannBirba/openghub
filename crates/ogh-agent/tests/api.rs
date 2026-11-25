@@ -949,3 +949,42 @@ async fn device_persistent_data_is_merged_broadcast_and_kept() {
     let r = a.send(Verb::Get, "/devices/nope/persistent_data", &json!({})).await;
     assert_eq!(r.code(), ResultCode::NoSuchPath);
 }
+
+/// F-PRO-04: "scan now" adds the games of a Steam library with a default
+/// profile each, broadcasts the applications, and a second scan adds nothing.
+#[tokio::test]
+async fn applications_scan_adds_installed_games_once() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(root.path().join("steamapps")).unwrap();
+    std::fs::write(
+        root.path().join("steamapps/appmanifest_1145360.acf"),
+        "\"AppState\"\n{\n\"appid\"\t\"1145360\"\n\"name\"\t\"Hades\"\n\"installdir\"\t\"Hades\"\n}",
+    )
+    .unwrap();
+    let cfg = AgentConfig {
+        scan_roots: Some(ogh_agent::app_scan::ScanRoots { steam: vec![root.path().into()], ..Default::default() }),
+        ..AgentConfig::simulated()
+    };
+    let a = Agent::start(cfg).await.unwrap();
+    let before = get(&a, "/applications").await["applications"].as_array().unwrap().len();
+    let mut sub = a.subscribe("/applications").unwrap();
+    let r = a.send(Verb::Set, "/applications/scan", &json!({})).await;
+    assert_eq!(r.code(), ResultCode::Success, "{:?}", r.result);
+    let apps = next(&mut sub).await.payload.unwrap().to_value();
+    let hades = apps["applications"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|x| x["name"] == "Hades")
+        .expect("Hades added")
+        .clone();
+    assert_eq!(hades["isInstalled"], true);
+    assert!(hades["applicationFolder"].as_str().unwrap().ends_with("Hades"));
+    let profiles = get(&a, "/profiles").await;
+    assert!(profiles["profiles"].as_array().unwrap().iter().any(|p| p["applicationId"] == hades["applicationId"]));
+
+    let r = a.send(Verb::Set, "/applications/scan", &json!({})).await;
+    assert_eq!(r.code(), ResultCode::Success);
+    let after = get(&a, "/applications").await["applications"].as_array().unwrap().len();
+    assert_eq!(after, before + 1, "a second scan adds nothing");
+}

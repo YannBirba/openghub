@@ -45,6 +45,8 @@ pub(crate) struct Inner {
     foreground_monitor: Mutex<Option<ForegroundMonitor>>,
     /// Logitech webcams (UVC, not HID++), by session id.
     pub cameras: Mutex<Vec<Camera>>,
+    /// Where game scans look (F-PRO-04); `None`: the platform's places.
+    pub scan_roots: Option<crate::app_scan::ScanRoots>,
     /// Logitech devices seen but not usable (F-HOM-14), listed `BLOCKED`.
     pub blocked: Mutex<Vec<Blocked>>,
     /// The first device scan finished (`GET /devices/list` is complete).
@@ -172,6 +174,7 @@ impl Agent {
             foreground_monitor: Mutex::new(None),
             cameras: Mutex::new(Vec::new()),
             blocked: Mutex::new(Vec::new()),
+            scan_roots: config.scan_roots.clone(),
             onboard_cache: Mutex::new(std::collections::HashMap::new()),
             onboard_reading: Mutex::new(std::collections::HashSet::new()),
             me: std::sync::OnceLock::new(),

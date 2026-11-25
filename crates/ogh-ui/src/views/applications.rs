@@ -179,18 +179,41 @@ impl OpenGHubApp {
         cx.notify();
     }
 
-    /// "SCAN NOW": the agent scans Steam/Epic/GOG manifests (UF-09). The
-    /// simulated agent finds nothing new after a short scan.
+    /// "SCAN NOW" (F-PRO-04): the agent reads the Steam, Epic and GOG
+    /// records and adds the games it finds; the toast tells how many.
     pub fn scan_applications(&mut self, cx: &mut Context<Self>) {
         if self.apps.scanning {
             return;
         }
+        let Some(client) = self.agent.clone() else { return };
         self.apps.scanning = true;
+        let before = self.store.applications.len();
         cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(std::time::Duration::from_millis(1800)).await;
+            let resp = cx
+                .background_spawn(async move {
+                    client.request(ogh_protocol::Verb::Set, "/applications/scan", Some(serde_json::json!({})))
+                })
+                .await;
             let _ = this.update(cx, |this, cx| {
                 this.apps.scanning = false;
-                this.push_toast(t("OGH_SCAN_NOTHING_NEW"), NoticeKind::Info, cx);
+                let code = resp.code();
+                if code.is_success() {
+                    let total = resp
+                        .payload
+                        .as_ref()
+                        .and_then(|p| p.to_value().get("applications").and_then(|a| a.as_array()).map(Vec::len))
+                        .unwrap_or(before);
+                    let added = total.saturating_sub(before);
+                    let text = if added == 0 {
+                        t("OGH_SCAN_NOTHING_NEW")
+                    } else {
+                        t_args("OGH_SCAN_FOUND", &[("N", &added.to_string())])
+                    };
+                    this.push_toast(text, NoticeKind::Info, cx);
+                } else {
+                    this.push_toast(t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", code.as_str())]), NoticeKind::Warning, cx);
+                }
+                this.refresh_from_agent(cx);
                 cx.notify();
             });
         })

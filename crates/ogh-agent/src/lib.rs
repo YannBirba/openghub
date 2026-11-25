@@ -30,6 +30,7 @@
 
 #![warn(missing_docs)]
 
+pub mod app_scan;
 mod agent;
 mod api;
 mod autostart;

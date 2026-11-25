@@ -105,6 +105,7 @@ enum Route {
     MouseInfo,
     MouseDpi,
     WebcamControls,
+    ApplicationsScan,
     OnboardRestoreDefaults,
     GivenName,
     GhubImport,
@@ -192,6 +193,8 @@ const ROUTES: &[(&str, Spec)] = &[
         spec(Route::PersistentFeatures, "GSRU"),
     ),
     ("/applications", spec(Route::Applications, "GU")),
+    // "SCAN NOW" (G HUB renderer: RESCAN_FOR_APPLICATIONS).
+    ("/applications/scan", spec(Route::ApplicationsScan, "S")),
     ("/application", spec(Route::Application, "SRP")),
     // `{applicationId, isDisabled}` (G HUB renderer, EDIT_APPLICATION flow).
     ("/application/disable", spec(Route::ApplicationDisable, "S")),
@@ -620,6 +623,7 @@ impl Inner {
             Route::OnboardSave => self.onboard_save(req, p).await,
             Route::OnboardSlots => self.onboard_slots(p).await,
             Route::OnboardSlotsCached => self.onboard_slots_cached(p),
+            Route::ApplicationsScan => self.scan_applications().await,
             Route::OnboardRestoreDefaults => self.onboard_restore_defaults(req, p).await,
             Route::MacrosValidate => self.macros_validate(req),
             Route::LightingState => self.lighting_state(req, p).await,
@@ -900,6 +904,54 @@ impl Inner {
         self.publish_profiles();
         self.refresh_active().await;
         pack(urls::application(), &saved)
+    }
+
+    /// `SET /applications/scan` (F-PRO-04): looks for installed games and
+    /// adds them (each new one with a default profile); games already known
+    /// are marked installed. Answers with the applications (HYPOTHESIS: the
+    /// G HUB answer is not observed) and broadcasts `/applications`.
+    async fn scan_applications(&self) -> ApiResult<Option<AnyPayload>> {
+        let roots = self.scan_roots.clone();
+        let started = std::time::Instant::now();
+        let (found, catalog) = tokio::task::spawn_blocking(move || {
+            let roots = roots.unwrap_or_else(crate::app_scan::ScanRoots::platform);
+            let found = crate::app_scan::scan(&roots);
+            let catalog = roots
+                .catalog
+                .as_ref()
+                .and_then(|p| std::fs::read_to_string(p).ok())
+                .map(|j| crate::app_scan::catalog_index(&j))
+                .unwrap_or_default();
+            (found, catalog)
+        })
+        .await
+        .map_err(|e| ApiError::runtime(e.to_string()))?;
+        let merged = self.db.write(|c| {
+            let merged = crate::app_scan::merge(&c.apps, &found, &catalog, new_id);
+            for app in merged.updated.iter().chain(&merged.added) {
+                c.upsert_app(app.clone());
+            }
+            for app in &merged.added {
+                if !c.profiles.iter().any(|p| p.application_id == app.application_id) {
+                    c.upsert_profile(default_profile(&app.application_id));
+                }
+            }
+            merged
+        });
+        tracing::info!(
+            found = found.len(),
+            added = merged.added.len(),
+            updated = merged.updated.len(),
+            ms = started.elapsed().as_millis() as u64,
+            "applications scanned"
+        );
+        let apps = self.db.read(|c| c.applications());
+        if !merged.added.is_empty() || !merged.updated.is_empty() {
+            self.publish(keys::PATH_APPLICATIONS, urls::applications(), &apps);
+            self.publish_profiles();
+            self.refresh_active().await;
+        }
+        pack(urls::applications(), &apps)
     }
 
     /// Connected devices and webcams, with the names the user gave them.

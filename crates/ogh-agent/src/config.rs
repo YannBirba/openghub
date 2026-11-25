@@ -88,6 +88,9 @@ pub struct AgentConfig {
     pub remap_buttons: bool,
     /// Destination of synthetic input.
     pub input: InputBackend,
+    /// Where `SET /applications/scan` looks for games (F-PRO-04); `None`:
+    /// the launchers' usual places on this system.
+    pub scan_roots: Option<crate::app_scan::ScanRoots>,
 }
 
 impl Default for AgentConfig {
@@ -106,6 +109,7 @@ impl Default for AgentConfig {
             foreground: ForegroundConfig::Platform,
             remap_buttons: true,
             input: InputBackend::Platform,
+            scan_roots: None,
         }
     }
 }
@@ -125,6 +129,8 @@ impl AgentConfig {
             foreground: ForegroundConfig::Disabled,
             remap_buttons: true,
             input: InputBackend::Disabled,
+            // Tests and previews do not read the machine's game libraries.
+            scan_roots: Some(crate::app_scan::ScanRoots::default()),
         }
     }
 
