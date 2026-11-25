@@ -47,8 +47,15 @@ fn tab(category: BuiltinCategory, name: &str) -> Option<CardCategory> {
     }
 }
 
-/// Shortcut cards of the Actions tab: `(name key, key usage, modifiers)`.
-const ACTIONS: &[(&str, u32, &[u32])] = &[
+/// Left Shift (HID usage).
+const SHIFT: u32 = 0xE1;
+
+/// Shortcut presets (F-ASG-10): `(name key, key usage, modifiers)`.
+type Shortcut = (&'static str, u32, &'static [u32]);
+
+/// G HUB's Editing and OS presets for Windows (also used on Linux:
+/// Ctrl shortcuts, Super+L locks GNOME and KDE).
+const ACTIONS_PC: &[Shortcut] = &[
     ("ASSIGNMENT_NAME_SYSTEM_WINDOWS_COPY", 0x06, &[CTRL]),
     ("ASSIGNMENT_NAME_SYSTEM_WINDOWS_CUT", 0x1B, &[CTRL]),
     ("ASSIGNMENT_NAME_SYSTEM_WINDOWS_PASTE", 0x19, &[CTRL]),
@@ -56,6 +63,21 @@ const ACTIONS: &[(&str, u32, &[u32])] = &[
     ("ASSIGNMENT_NAME_SYSTEM_WINDOWS_REDO", 0x1C, &[CTRL]),
     ("ASSIGNMENT_NAME_SYSTEM_LOCK_SCREEN", 0x0F, &[WIN]),
 ];
+
+/// The same presets for macOS: ⌘ shortcuts, ⇧⌘Z redo, ⌃⌘Q lock.
+const ACTIONS_MAC: &[Shortcut] = &[
+    ("ASSIGNMENT_NAME_SYSTEM_OSX_COPY", 0x06, &[WIN]),
+    ("ASSIGNMENT_NAME_SYSTEM_OSX_CUT", 0x1B, &[WIN]),
+    ("ASSIGNMENT_NAME_SYSTEM_OSX_PASTE", 0x19, &[WIN]),
+    ("ASSIGNMENT_NAME_SYSTEM_OSX_UNDO", 0x1D, &[WIN]),
+    ("ASSIGNMENT_NAME_SYSTEM_OSX_REDO", 0x1D, &[SHIFT, WIN]),
+    ("ASSIGNMENT_NAME_SYSTEM_LOCK_SCREEN", 0x14, &[CTRL, WIN]),
+];
+
+/// Presets of the platform the UI runs on.
+fn actions(mac: bool) -> &'static [Shortcut] {
+    if mac { ACTIONS_MAC } else { ACTIONS_PC }
+}
 
 /// Every card offered in the assignment panel.
 pub fn builtin_cards() -> Vec<Card> {
@@ -71,7 +93,7 @@ pub fn builtin_cards() -> Vec<Card> {
         })
         .collect();
     out.push(disabled_card());
-    out.extend(ACTIONS.iter().filter_map(|&(name, usage, mods)| {
+    out.extend(actions(cfg!(target_os = "macos")).iter().filter_map(|&(name, usage, mods)| {
         Some(Card {
             id: keystroke_id(usage, mods)?,
             name: name.to_owned(),
@@ -188,6 +210,29 @@ mod tests {
         let n = cards.iter().filter(|c| c.name == "ASSIGNMENT_NAME_LIGHTING_CYCLE_FIRMWARE_BRIGHTNESS").count();
         assert_eq!(n, 1);
         assert!(!cards.iter().any(|c| c.name == "ASSIGNMENT_NAME_LIGHTING_CYCLE_SOFTWARE_BRIGHTNESS"));
+    }
+
+
+    /// F-ASG-10: G HUB's Editing (5 per platform) and OS (lock) presets,
+    /// Ctrl on Windows / Linux, ⌘ on macOS, all named and encodable.
+    #[test]
+    fn platform_shortcut_presets() {
+        for mac in [false, true] {
+            let set = super::actions(mac);
+            assert_eq!(set.len(), 6);
+            for &(name, usage, mods) in set {
+                assert!(crate::i18n::has(name), "{name}");
+                assert!(keystroke_id(usage, mods).is_some(), "{name}");
+            }
+        }
+        let pc = super::actions(false);
+        assert_eq!(pc[0], ("ASSIGNMENT_NAME_SYSTEM_WINDOWS_COPY", 0x06, &[CTRL][..]));
+        let mac = super::actions(true);
+        assert_eq!(mac[0], ("ASSIGNMENT_NAME_SYSTEM_OSX_COPY", 0x06, &[WIN][..]));
+        assert_eq!(mac[4].2, &[super::SHIFT, WIN][..], "⇧⌘Z redo");
+        // The platform's set is what the Actions tab offers.
+        let offered: Vec<_> = builtin_cards().into_iter().filter(|c| c.category == CardCategory::Actions).collect();
+        assert_eq!(offered.len(), 6);
     }
 
 }
