@@ -253,3 +253,76 @@ async fn bluetooth_devices_are_listed() {
     assert_eq!(b["percentage"], 70);
     a.shutdown().await;
 }
+
+/// F-PAI-04: `SET /receivers/pair` opens the pairing lock, a mouse switched
+/// on in pairing mode takes a free slot and the receiver ends in
+/// `SUCCESS`; a window without a device ends in `FAILURE_TIMEOUT`;
+/// `REMOVE /receivers/pair` unpairs and detaches.
+#[tokio::test]
+async fn pairing_and_unpairing_through_a_receiver() {
+    use ogh_hid::sim::{SimDevice, SimReceiver};
+    use std::time::{Duration, Instant};
+    let a = Agent::start(AgentConfig { simulate_g502: false, ..AgentConfig::simulated() }).await.unwrap();
+    let rx = SimReceiver::new(vec![SimDevice::g502_hero().paired(1, 0x407F)]);
+    a.attach_simulated_receiver(rx.clone()).await;
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !rx.notifications_enabled() {
+        assert!(Instant::now() < deadline, "notifications never enabled");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let receiver = |a: &AgentHandle| {
+        let a = a.clone();
+        async move { get(&a, "/receivers/list").await["receiverInfos"][0].clone() }
+    };
+    let wait_state = |want: &'static str| {
+        let a = a.clone();
+        async move {
+            let deadline = Instant::now() + Duration::from_secs(5);
+            loop {
+                let r = receiver(&a).await;
+                if r["pairingState"] == want {
+                    return r;
+                }
+                assert!(Instant::now() < deadline, "pairing state {}, want {want}", r["pairingState"]);
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        }
+    };
+    let id = receiver(&a).await["id"].as_str().unwrap().to_string();
+
+    // Pairing: the lock opens, then a new mouse comes in pairing mode.
+    let r = a.send(Verb::Set, "/receivers/pair", &json!({"receiverId": id, "method": 1})).await;
+    assert!(r.code().is_success(), "{r:?}");
+    wait_state("IN_PROGRESS").await;
+    assert!(rx.pairing_open());
+    rx.offer(SimDevice::g502_hero().paired(0, 0x4079));
+    let done = wait_state("SUCCESS").await;
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let new_id = loop {
+        let r = receiver(&a).await;
+        if let Some(id) = r["pairedDevices"]["2"].as_str() {
+            break id.to_string();
+        }
+        assert!(Instant::now() < deadline, "new device not attached: {done}");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    };
+
+    // A window that ends without a device.
+    a.send(Verb::Set, "/receivers/pair", &json!({"receiverId": id, "method": 1})).await;
+    wait_state("IN_PROGRESS").await;
+    rx.pairing_times_out();
+    wait_state("FAILURE_TIMEOUT").await;
+
+    // Unpairing.
+    let r = a.send(Verb::Remove, "/receivers/pair", &json!({"receiverId": id, "deviceId": new_id})).await;
+    assert!(r.code().is_success(), "{r:?}");
+    let r = receiver(&a).await;
+    assert!(r["pairedDevices"].get("2").is_none(), "{r}");
+    assert!(r.get("pairingState").is_none(), "the last attempt is forgotten: {r}");
+    assert!(rx.device(2).is_none(), "the receiver forgot the slot");
+    let bad = a.send(Verb::Remove, "/receivers/pair", &json!({"receiverId": id, "deviceId": new_id})).await;
+    assert_eq!(bad.code(), ResultCode::InvalidArg);
+    let bad = a.send(Verb::Set, "/receivers/pair", &json!({"receiverId": "rcv99999999"})).await;
+    assert_eq!(bad.code(), ResultCode::InvalidArg);
+    a.shutdown().await;
+}

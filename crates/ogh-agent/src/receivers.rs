@@ -6,24 +6,59 @@
 //! activeInterfaces[{type, id, pid, path, serialNumber, pairingSlots}],
 //! pairedDevices).
 //!
+//! Pairing (F-PAI-04, from G HUB's renderer): `SET /receivers/pair`
+//! `{receiverId, method}` (method 1 = normal, 3 = force) opens the
+//! receiver's pairing lock; `REMOVE /receivers/pair` `{receiverId,
+//! deviceId}` unpairs. The progress is the receiver's `pairingState`
+//! (`BEGIN_PAIRING`, `IN_PROGRESS`, `SUCCESS`, `FAILURE_TIMEOUT`,
+//! `FAILURE_INCOMPATIBLE`, `FAILURE_UNKNOWN`) in `/receivers/state/changed`.
+//!
 //! HYPOTHESES (not observed: no receiver on the recording machine): the
 //! receiver type of each product id, `pairedDevices` keyed by slot with the
 //! device id as value, the display names.
 
+use std::sync::Arc;
+use std::time::Duration;
+
+use ogh_hid::receiver::{LockStatus, PairingError};
 use ogh_hid::transport::DeviceInfo as HidInfo;
-use ogh_protocol::{AnyPayload, Broadcast, TypeUrl};
+use ogh_protocol::{AnyPayload, Broadcast, Request, TypeUrl};
+use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use crate::agent::Inner;
+use crate::agent::{Inner, OpenReceiver};
+use crate::error::{ApiError, ApiResult};
+
+/// Pairing window opened by `SET /receivers/pair`, in seconds.
+const PAIRING_WINDOW_S: u8 = 30;
 
 /// Broadcast path.
 pub(crate) const PATH_CHANGED: &str = "/receivers/state/changed";
 
 /// A receiver seen this session.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub(crate) struct Receiver {
     pub id: String,
     pub hid: HidInfo,
+    /// Opens a new handle on the receiver (absent in unit tests).
+    pub open: Option<Arc<OpenReceiver>>,
+    /// G HUB `pairingState` of the current or last pairing.
+    pub pairing: Option<&'static str>,
+    /// A device connected while the lock was open.
+    pub paired_new: bool,
+}
+
+/// `SET` / `REMOVE /receivers/pair` payload.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct PairPayload {
+    receiver_id: String,
+    device_id: String,
+}
+
+/// Bolt receivers pair with a passkey through other registers.
+fn pairs_with_register(pid: u16) -> bool {
+    pid != 0xC548
 }
 
 /// G HUB receiver type and display name of a product id.
@@ -62,6 +97,9 @@ pub(crate) fn info(r: &Receiver, state: &str, paired: &[(u8, String)]) -> Value 
     if let Some(serial) = r.hid.serial.as_ref().filter(|s| !s.is_empty()) {
         v["activeInterfaces"][0]["serialNumber"] = json!(serial);
     }
+    if let Some(state) = r.pairing {
+        v["pairingState"] = json!(state);
+    }
     v
 }
 
@@ -99,14 +137,14 @@ impl Inner {
     }
 
     /// Records receiver `hid` (once) and announces it.
-    pub(crate) fn receiver_arrived(&self, hid: &HidInfo) {
+    pub(crate) fn receiver_arrived(&self, hid: &HidInfo, open: Option<Arc<OpenReceiver>>) {
         let r = {
             let mut list = crate::db::lock(&self.receivers);
             if list.iter().any(|r| r.hid.path == hid.path) {
                 return;
             }
             let n = (0..).find(|n| !list.iter().any(|r| r.id == format!("rcv{n:08}"))).unwrap_or(0);
-            let r = Receiver { id: format!("rcv{n:08}"), hid: hid.clone() };
+            let r = Receiver { id: format!("rcv{n:08}"), hid: hid.clone(), open, pairing: None, paired_new: false };
             list.push(r.clone());
             r
         };
@@ -119,6 +157,99 @@ impl Inner {
         let r = crate::db::lock(&self.receivers).iter().find(|r| r.hid.path == path).cloned();
         if let Some(r) = r {
             self.publish_receiver(&info(&r, "ACTIVE", &self.paired_of(&r)));
+        }
+    }
+
+    /// Updates receiver `path` with `f` and announces it.
+    fn update_receiver(&self, path: &str, f: impl FnOnce(&mut Receiver)) {
+        let r = {
+            let mut list = crate::db::lock(&self.receivers);
+            let Some(r) = list.iter_mut().find(|r| r.hid.path == path) else { return };
+            f(r);
+            r.clone()
+        };
+        self.publish_receiver(&info(&r, "ACTIVE", &self.paired_of(&r)));
+    }
+
+    /// `SET` / `REMOVE /receivers/pair` (F-PAI-04).
+    pub(crate) async fn receiver_pair(self: &Arc<Self>, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        let p: PairPayload = crate::api::payload(req)?;
+        let r = crate::db::lock(&self.receivers)
+            .iter()
+            .find(|r| r.id == p.receiver_id)
+            .cloned()
+            .ok_or_else(|| ApiError::invalid_arg(format!("no receiver '{}'", p.receiver_id)))?;
+        let open = r.open.clone().ok_or_else(|| ApiError::not_supported("receiver not opened"))?;
+        if !pairs_with_register(r.hid.pid) {
+            return Err(ApiError::not_supported("Bolt pairing is not supported"));
+        }
+        let remove = req.verb == ogh_protocol::Verb::Remove;
+        if remove {
+            let slot = self
+                .paired_of(&r)
+                .into_iter()
+                .find(|(_, id)| *id == p.device_id)
+                .map(|(slot, _)| slot)
+                .ok_or_else(|| ApiError::invalid_arg(format!("'{}' is not paired to {}", p.device_id, r.id)))?;
+            tracing::info!(receiver = %r.id, slot, device = %p.device_id, "unpairing");
+            run_on(open, move |ch| ogh_hid::receiver::unpair(ch, slot)).await?;
+            self.detach(&p.device_id);
+            self.update_receiver(&r.hid.path, |r| r.pairing = None);
+            return Ok(None);
+        }
+        tracing::info!(receiver = %r.id, "pairing lock opened");
+        self.update_receiver(&r.hid.path, |r| {
+            r.pairing = Some("BEGIN_PAIRING");
+            r.paired_new = false;
+        });
+        if let Err(e) = run_on(open, |ch| ogh_hid::receiver::start_pairing(ch, PAIRING_WINDOW_S)).await {
+            self.update_receiver(&r.hid.path, |r| r.pairing = Some("FAILURE_UNKNOWN"));
+            return Err(e);
+        }
+        // A receiver that never reports the lock closing still ends the
+        // attempt.
+        let (me, path) = (self.clone(), r.hid.path.clone());
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(u64::from(PAIRING_WINDOW_S) + 5)).await;
+            me.update_receiver_if(&path, |r| matches!(r.pairing, Some("BEGIN_PAIRING" | "IN_PROGRESS")), |r| {
+                r.pairing = Some(if r.paired_new { "SUCCESS" } else { "FAILURE_TIMEOUT" });
+            });
+        });
+        Ok(None)
+    }
+
+    fn update_receiver_if(&self, path: &str, cond: impl Fn(&Receiver) -> bool, f: impl FnOnce(&mut Receiver)) {
+        let hit = crate::db::lock(&self.receivers).iter().any(|r| r.hid.path == path && cond(r));
+        if hit {
+            self.update_receiver(path, f);
+        }
+    }
+
+    /// Lock status notification (`0x4A`) of receiver `path`.
+    pub(crate) fn pairing_lock(&self, path: &str, l: LockStatus) {
+        tracing::info!(%path, open = l.open, error = l.error, "pairing lock");
+        self.update_receiver_if(path, |r| r.pairing.is_some(), |r| {
+            r.pairing = Some(if l.open {
+                "IN_PROGRESS"
+            } else {
+                match PairingError::from_code(l.error) {
+                    None if r.paired_new => "SUCCESS",
+                    None | Some(PairingError::Timeout) => "FAILURE_TIMEOUT",
+                    Some(PairingError::Unsupported) => "FAILURE_INCOMPATIBLE",
+                    Some(_) => "FAILURE_UNKNOWN",
+                }
+            });
+        });
+    }
+
+    /// A device connected to receiver `path`: counted as the newly paired
+    /// one while the lock is open.
+    pub(crate) fn pairing_connected(&self, path: &str) {
+        let mut list = crate::db::lock(&self.receivers);
+        if let Some(r) = list.iter_mut().find(|r| r.hid.path == path) {
+            if matches!(r.pairing, Some("BEGIN_PAIRING" | "IN_PROGRESS")) {
+                r.paired_new = true;
+            }
         }
     }
 
@@ -138,14 +269,39 @@ impl Inner {
     }
 }
 
+/// Runs `f` on a new handle of the receiver (blocking I/O off the runtime).
+async fn run_on<F>(open: Arc<OpenReceiver>, f: F) -> ApiResult<()>
+where
+    F: FnOnce(&mut ogh_hid::hidpp::Channel) -> ogh_hid::Result<()> + Send + 'static,
+{
+    tokio::task::spawn_blocking(move || {
+        let t = open()?;
+        let mut ch = ogh_hid::hidpp::Channel::new(t, ogh_hid::receiver::RECEIVER_INDEX);
+        f(&mut ch)
+    })
+    .await
+    .map_err(|e| ApiError::runtime(format!("receiver task: {e}")))?
+    .map_err(ApiError::from)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn receiver_info_form() {
-        let r = Receiver { id: "rcv00000000".into(), hid: ogh_hid::sim::SimReceiver::info() };
+        let mut r = Receiver {
+            id: "rcv00000000".into(),
+            hid: ogh_hid::sim::SimReceiver::info(),
+            open: None,
+            pairing: None,
+            paired_new: false,
+        };
         let v = info(&r, "ACTIVE", &[(1, "dev00000000".into())]);
+        assert!(v.get("pairingState").is_none());
+        r.pairing = Some("IN_PROGRESS");
+        assert_eq!(info(&r, "ACTIVE", &[])["pairingState"], "IN_PROGRESS");
+        assert!(!pairs_with_register(0xC548) && pairs_with_register(0xC539));
         assert_eq!((v["receiverType"].as_str(), v["pid"].as_u64()), (Some("LS1"), Some(0xC539)));
         assert_eq!(v["pairedDevices"]["1"], "dev00000000");
         assert_eq!(v["activeInterfaces"][0]["path"], "sim:receiver");

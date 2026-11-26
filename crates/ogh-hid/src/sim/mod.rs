@@ -1285,6 +1285,10 @@ pub struct SimReceiver {
 struct ReceiverState {
     slots: Vec<SimHandle>,
     notifications: bool,
+    /// Pairing lock open (register 0xB2).
+    lock_open: bool,
+    /// A device switched on in pairing mode, waiting for an open lock.
+    offered: Option<SimDevice>,
     inboxes: Vec<std::sync::Weak<Mutex<VecDeque<Vec<u8>>>>>,
 }
 
@@ -1316,11 +1320,14 @@ impl SimReceiver {
     }
 
     fn announce(st: &mut ReceiverState, index: u8, connected: bool, wpid: u16) {
+        let [lo, hi] = wpid.to_le_bytes();
+        Self::notify(st, vec![0x10, index, 0x41, 0x0C, if connected { 0x00 } else { 0x40 }, lo, hi]);
+    }
+
+    fn notify(st: &mut ReceiverState, report: Vec<u8>) {
         if !st.notifications {
             return;
         }
-        let [lo, hi] = wpid.to_le_bytes();
-        let report = vec![0x10, index, 0x41, 0x0C, if connected { 0x00 } else { 0x40 }, lo, hi];
         st.inboxes.retain(|w| w.strong_count() > 0);
         for inbox in st.inboxes.iter().filter_map(std::sync::Weak::upgrade) {
             inbox.lock().unwrap_or_else(|e| e.into_inner()).push_back(report.clone());
@@ -1335,6 +1342,47 @@ impl SimReceiver {
         st.slots.retain(|h| h.lock().device_index != index);
         st.slots.push(SimHandle::new(dev));
         Self::announce(&mut st, index, true, wpid);
+    }
+
+    /// Whether the pairing lock is open.
+    pub fn pairing_open(&self) -> bool {
+        self.lock().lock_open
+    }
+
+    /// `dev` is switched on in pairing mode: it pairs at the first free
+    /// index once the lock is open (now or later).
+    pub fn offer(&self, dev: SimDevice) {
+        let mut st = self.lock();
+        st.offered = Some(dev);
+        Self::try_pair(&mut st);
+    }
+
+    /// The pairing window ends without a device (lock error 1: timeout).
+    pub fn pairing_times_out(&self) {
+        let mut st = self.lock();
+        if st.lock_open {
+            st.lock_open = false;
+            Self::notify(&mut st, vec![0x10, 0xFF, 0x4A, 0x00, 0x01, 0x00, 0x00]);
+        }
+    }
+
+    fn try_pair(st: &mut ReceiverState) {
+        if !st.lock_open {
+            return;
+        }
+        let Some(dev) = st.offered.take() else { return };
+        let Some(index) = (1..=6u8).find(|i| !st.slots.iter().any(|h| h.lock().device_index == *i)) else {
+            st.lock_open = false;
+            Self::notify(st, vec![0x10, 0xFF, 0x4A, 0x00, 0x03, 0x00, 0x00]);
+            return;
+        };
+        let pid = dev.transport_pid;
+        let dev = dev.paired(index, pid);
+        let wpid = dev.transport_pid;
+        st.slots.push(SimHandle::new(dev));
+        Self::announce(st, index, true, wpid);
+        st.lock_open = false;
+        Self::notify(st, vec![0x10, 0xFF, 0x4A, 0x00, 0x00, 0x00, 0x00]);
     }
 
     /// The device at `index` disconnects (switched off, asleep, out of range).
@@ -1389,6 +1437,38 @@ impl Transport for SimReceiverTransport {
             // SET_REGISTER 0x00: notification flags (wireless: 0x000100).
             self.rx.lock().notifications = report.get(5).is_some_and(|b| b & 0x01 != 0);
             self.push(vec![0x10, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x00]);
+            return Ok(());
+        }
+        if idx == 0xFF && report.get(2) == Some(&0x80) && report.get(3) == Some(&0xB2) {
+            // SET_REGISTER 0xB2: pairing lock / unpair.
+            let (action, device) = (report.get(4).copied().unwrap_or(0), report.get(5).copied().unwrap_or(0));
+            let st = self.rx.lock();
+            let known = st.slots.iter().any(|h| h.lock().device_index == device);
+            if action == 0x03 && !known {
+                drop(st);
+                // ERR_INVALID_VALUE.
+                self.push(vec![0x10, 0xFF, 0x8F, 0x80, 0xB2, 0x03, 0x00]);
+                return Ok(());
+            }
+            drop(st);
+            self.push(vec![0x10, 0xFF, 0x80, 0xB2, 0x00, 0x00, 0x00]);
+            let mut st = self.rx.lock();
+            match action {
+                0x01 => {
+                    st.lock_open = true;
+                    SimReceiver::notify(&mut st, vec![0x10, 0xFF, 0x4A, 0x01, 0x00, 0x00, 0x00]);
+                    SimReceiver::try_pair(&mut st);
+                }
+                0x02 if st.lock_open => {
+                    st.lock_open = false;
+                    SimReceiver::notify(&mut st, vec![0x10, 0xFF, 0x4A, 0x00, 0x00, 0x00, 0x00]);
+                }
+                0x03 => {
+                    st.slots.retain(|h| h.lock().device_index != device);
+                    SimReceiver::notify(&mut st, vec![0x10, device, 0x40, 0x02, 0x00, 0x00, 0x00]);
+                }
+                _ => {}
+            }
             return Ok(());
         }
         match self.rx.device(idx) {

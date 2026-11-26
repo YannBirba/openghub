@@ -84,6 +84,20 @@ pub struct Snapshot {
     pub known: Vec<KnownEntry>,
     /// Blocker type of each blocked device (F-HOM-14).
     pub blockers: HashMap<String, String>,
+    /// Wireless receivers (F-PAI-01/02).
+    pub receivers: Vec<ReceiverEntry>,
+}
+
+/// One receiver of `GET /receivers/list`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct ReceiverEntry {
+    pub id: String,
+    pub display_name: String,
+    /// G HUB `pairingState` of the current or last pairing, empty if none.
+    pub pairing_state: String,
+    /// Device id by slot (`"1"`…`"6"`).
+    pub paired_devices: std::collections::BTreeMap<String, String>,
 }
 
 /// One entry of the known-devices list.
@@ -473,7 +487,14 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
     let custom_palette = payload::<Value>(&client.get("/lighting/palette/custom"))
         .map(|v| palette_of(&v))
         .unwrap_or_default();
+    #[derive(serde::Deserialize, Default)]
+    #[serde(default, rename_all = "camelCase")]
+    struct Receivers {
+        receiver_infos: Vec<ReceiverEntry>,
+    }
+    let receivers = payload::<Receivers>(&client.get("/receivers/list")).unwrap_or_default().receiver_infos;
     Ok(Snapshot {
+        receivers,
         blockers,
         known,
         scan_done,
@@ -877,6 +898,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     }
     // Webcam setting cards (duplicated into new presets).
     app.known_devices = snap.known.clone();
+    app.receivers = snap.receivers.clone();
     app.persistent_features = snap.persistent_features.clone();
     app.cam_cards = snap
         .cards
@@ -1027,7 +1049,14 @@ impl OpenGHubApp {
             })
             .detach();
         }
-        for path in ["/devices/state/changed", "/profiles/update", "/applications", "/profile/active", "/battery/state/changed"] {
+        for path in [
+            "/devices/state/changed",
+            "/profiles/update",
+            "/applications",
+            "/profile/active",
+            "/battery/state/changed",
+            "/receivers/state/changed",
+        ] {
             let client = client.clone();
             cx.spawn(async move |this, cx| {
                 let rx = cx.background_spawn(async move { client.subscribe(path) }).await;

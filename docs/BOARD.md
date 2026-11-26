@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `1f334eb feat(F-DLK-03): une seule UI par utilisateur (mutex de session sous Windows, socke`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `721ad0f feat(F-ONB-05/06/08): activer / désactiver, renommer et restaurer un emplacement d`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 44 %** `█████████████░░░░░░░░░░░░░░░░░`  
-268 fonctions : 91 testées, 44 partielles, 12 hors périmètre, 121 à faire.
+**Catalogue G HUB complet : 45 %** `█████████████░░░░░░░░░░░░░░░░░`  
+268 fonctions : 91 testées, 46 partielles, 12 hors périmètre, 119 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 50 % | `██████████░░░░░░░░░░` | 26 | 36 | 2 | 26 |
+| **P1** | courant / utile au plus grand nombre | 51 % | `██████████░░░░░░░░░░` | 26 | 38 | 2 | 24 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 91
-    "Partiel" : 44
+    "Partiel" : 46
     "Hors périmètre" : 12
-    "À faire" : 121
+    "À faire" : 119
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 50, 3]
+    bar [99, 51, 3]
 ```
 
 ## Par domaine
@@ -46,7 +46,7 @@ xychart-beta
 | Micros (Blue / Yeti) | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Volants, pédaliers et axes HID | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Batterie, veille et alimentation | 8 | 12 % | `██░░░░░░░░░░░░░` |
-| Appairage, LIGHTSPEED et récepteurs | 9 | 17 % | `███░░░░░░░░░░░░` |
+| Appairage, LIGHTSPEED et récepteurs | 9 | 28 % | `████░░░░░░░░░░░` |
 | Mises à jour logicielles et firmware (DFU) | 9 | 0 % | `░░░░░░░░░░░░░░░` |
 | Scripts Lua | 5 | 40 % | `██████░░░░░░░░░` |
 | Intégrations et applets | 7 | 0 % | `░░░░░░░░░░░░░░░` |
@@ -115,6 +115,8 @@ xychart-beta
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
 - `F-BAT-01` Niveau et état de batterie (P1) — appareils derrière un récepteur LIGHTSPEED / Unifying (index HID++ 1–6), notifications de batterie de l'appareil, vérification sur une vraie souris sans fil (aucune ici)
 - `F-BAT-03` Notifications de batterie faible (P1) — le bandeau ignore l'interrupteur, pas de notification système, pas de batterie réelle
+- `F-PAI-01` Outil d'appairage (P1) — voir la preuve dans le fichier d'état
+- `F-PAI-04` Appairer / désappairer (P1) — vérification sur un vrai récepteur LIGHTSPEED / Unifying (aucun ici ; disposition du registre 0xB2 d'après Solaar et la spécification Unifying)
 - `F-PAI-08` Type de connexion affiché (P0) — vérification sur un vrai récepteur et une vraie souris Bluetooth (aucun ici)
 - `F-LUA-01` Gestionnaire de scripts (P1) — champ description dans l'UI, limite du nom à 100 caractères (l'agent coupe à 64), limite de 1000 pour la description
 - `F-LUA-02` CRUD des scripts (P1) — renommer, décrire et dupliquer depuis l'UI
@@ -136,6 +138,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `721ad0f` 2026-11-26 — feat(F-ONB-05/06/08): activer / désactiver, renommer et restaurer un emplacement de la mémoire intégrée (route
 - `1f334eb` 2026-11-26 — feat(F-DLK-03): une seule UI par utilisateur (mutex de session sous Windows, socket Unix privée sous Linux/mac
 - `318ccb3` 2026-11-26 — feat(F-TRY-05): veille et reprise du système (WM_POWERBROADCAST sous Windows, PrepareForSleep de logind sous L
 - `13b1dd1` 2026-11-26 — feat(linux): appli au premier plan sous GNOME (extension Shell installée et activée par l'agent), Sway / i3 (I
@@ -145,6 +148,5 @@ xychart-beta
 - `63b7891` 2026-11-26 — feat(F-PAI-08): souris allumée ou réveillée après le récepteur attachée, détachée à la déconnexion (notificati
 - `90d4055` 2026-11-26 — feat(F-PAI-08/02): appareils derrière un récepteur LIGHTSPEED / Unifying / Bolt (index 1–6 sondés, une poignée
 - `0bd2561` 2026-11-26 — feat(F-BAT-01): niveau de batterie réel (HID++ 0x1004 / 0x1000 / 0x1001), route /battery/<id>/state au format 
-- `23c4c24` 2026-11-26 — build(windows): installeur OpenGHUB-setup.exe (crate ogh-setup : un seul fichier, par utilisateur sans admin, 
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

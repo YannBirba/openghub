@@ -97,7 +97,7 @@ pub(crate) type OpenReceiver = dyn Fn() -> ogh_hid::Result<Box<dyn ogh_hid::tran
 /// up later is attached, one that disconnects is detached. The thread ends
 /// with the receiver (read error) or the agent.
 fn watch_receiver(inner: Arc<Inner>, rx: ogh_hid::transport::DeviceInfo, open: Arc<OpenReceiver>) {
-    let (tx, mut events) = tokio::sync::mpsc::unbounded_channel::<ogh_hid::receiver::Connection>();
+    let (tx, mut events) = tokio::sync::mpsc::unbounded_channel::<ogh_hid::receiver::Event>();
     let stop = inner.shutdown.subscribe();
     let (reader_open, path) = (open.clone(), rx.path.clone());
     let started = std::thread::Builder::new().name("ogh-receiver".into()).stack_size(128 * 1024).spawn(move || {
@@ -115,8 +115,8 @@ fn watch_receiver(inner: Arc<Inner>, rx: ogh_hid::transport::DeviceInfo, open: A
             match reader.read_timeout(&mut buf, Duration::from_millis(500)) {
                 Ok(0) => {}
                 Ok(n) => {
-                    if let Some(c) = ogh_hid::receiver::connection(&buf[..n]) {
-                        if tx.send(c).is_err() {
+                    if let Some(e) = ogh_hid::receiver::event(&buf[..n]) {
+                        if tx.send(e).is_err() {
                             break;
                         }
                     }
@@ -130,10 +130,28 @@ fn watch_receiver(inner: Arc<Inner>, rx: ogh_hid::transport::DeviceInfo, open: A
         return;
     }
     tokio::spawn(async move {
-        while let Some(c) = events.recv().await {
+        while let Some(e) = events.recv().await {
+            use ogh_hid::receiver::Event;
+            let c = match e {
+                Event::Connection(c) => c,
+                Event::Lock(l) => {
+                    inner.pairing_lock(&rx.path, l);
+                    continue;
+                }
+                Event::Unpaired(index) => {
+                    let path = crate::devices::paired_path(&rx.path, index);
+                    tracing::info!(%path, "unpaired");
+                    if let Some(id) = inner.devices.id_of_path(&path) {
+                        inner.detach(&id);
+                    }
+                    inner.receiver_changed(&rx.path);
+                    continue;
+                }
+            };
             let path = crate::devices::paired_path(&rx.path, c.index);
             tracing::info!(%path, connected = c.connected, wpid = format!("{:04X}", c.wpid), "receiver connection");
             if c.connected {
+                inner.pairing_connected(&rx.path);
                 inner.paired_connected(&rx, &open, c.index).await;
             } else if let Some(id) = inner.devices.id_of_path(&path) {
                 inner.detach(&id);
@@ -261,6 +279,16 @@ impl Agent {
         ));
         inner.refresh_active().await;
 
+        if config.simulate_receiver {
+            use ogh_hid::sim::{SimDevice, SimReceiver};
+            let rx = SimReceiver::new(vec![SimDevice::g502_hero().paired(1, 0x407F).with_unified_battery(80, 0)]);
+            rx.offer(SimDevice::g502_hero().paired(0, 0x4079));
+            inner
+                .attach_paired(SimReceiver::info(), move || {
+                    Ok(Box::new(rx.open()) as Box<dyn ogh_hid::transport::Transport + Send>)
+                })
+                .await;
+        }
         if let Some(blocker) = config.simulate_blocked {
             let hid = ogh_hid::transport::DeviceInfo {
                 vid: 0x046D,
@@ -661,7 +689,7 @@ impl Inner {
 
     /// Reads the onboard slot list in the background so the UI never waits
     /// for it (a full read is ~1.5 s of HID traffic).
-    fn self_arc(&self) -> Option<Arc<Inner>> {
+    pub(crate) fn self_arc(&self) -> Option<Arc<Inner>> {
         self.me.get().and_then(std::sync::Weak::upgrade)
     }
 
@@ -845,7 +873,7 @@ impl Inner {
     {
         let open: Arc<OpenReceiver> = Arc::new(open);
         let path = rx.path.clone();
-        self.receiver_arrived(&rx);
+        self.receiver_arrived(&rx, Some(open.clone()));
         let (info, scan) = (rx.clone(), open.clone());
         let found = tokio::task::spawn_blocking(move || {
             ogh_hid::Device::open_all_paired(&info, || scan())

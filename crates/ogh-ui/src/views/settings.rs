@@ -226,7 +226,103 @@ impl OpenGHubApp {
                     })
                     .children(rows),
             )
+            .when(!self.receivers.is_empty(), |d| d.child(self.settings_pairing(cx)))
             .when(!known.is_empty(), |d| d.child(card().child(caption(t("OGH_KNOWN_DEVICES"))).children(known)))
+    }
+
+    /// F-PAI-01/04: each receiver, its paired devices (unpair with
+    /// confirmation) and a pairing button with the progress of the attempt.
+    fn settings_pairing(&mut self, cx: &mut Context<Self>) -> Div {
+        let receivers = self.receivers.clone();
+        card().child(caption(t("PAIRING_TOOL_TITLE_DEVICE_SELECT"))).children(receivers.into_iter().enumerate().map(|(ri, r)| {
+            let searching = matches!(r.pairing_state.as_str(), "BEGIN_PAIRING" | "IN_PROGRESS");
+            let status: Option<(SharedString, Hsla)> = match r.pairing_state.as_str() {
+                "BEGIN_PAIRING" | "IN_PROGRESS" => Some((
+                    SharedString::from(format!(
+                        "{} {}",
+                        t("PAIRING_TOOL_RECEIVER_STATE_SEARCHING_FOR_MOUSE"),
+                        t("PAIRING_TOOL_MESSAGE_INSTRUCTIONS_MOUSE_ACTION_POWER_CYCLE")
+                    )),
+                    color::accent(),
+                )),
+                "SUCCESS" => Some((t("PAIRING_TOOL_PAIRING_SUCCESS"), color::success())),
+                "FAILURE_TIMEOUT" => Some((t("PAIRING_TOOL_MESSAGE_DEVICE_TIMEOUT_MOUSE_WARNING"), color::warning())),
+                "" => None,
+                _ => Some((t("PAIRING_TOOL_PAIRING_FAIL_INCOMPATIBLE"), color::warning())),
+            };
+            let devices: Vec<String> = r.paired_devices.values().cloned().collect();
+            let receiver_name = r.display_name.clone();
+            let rows = devices.into_iter().enumerate().map(|(di, id)| {
+                let name = self.store.devices.iter().find(|d| d.id == id).map_or_else(|| id.clone(), |d| d.display_name.to_string());
+                let (rid, rname, dname) = (r.id.clone(), receiver_name.clone(), name.clone());
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(space::MD)
+                    .px(space::MD)
+                    .py(px(6.))
+                    .child(icon(IconName::Mouse, px(18.), color::text_muted()))
+                    .child(div().flex_1().text_size(text_size::BODY).child(name))
+                    .child(button(
+                        ElementId::NamedInteger("unpair".into(), (ri * 8 + di) as u64),
+                        t("PAIRING_TOOL_UNPAIR_BUTTON"),
+                        ButtonKind::Ghost,
+                        cx.listener(move |this, _, _, cx| {
+                            this.ask_confirm_as(
+                                t("PAIRING_TOOL_UNPAIR_CONFIRMATION_TITLE"),
+                                t_args("PAIRING_TOOL_UNPAIR_CONFIRMATION_MESSAGE", &[("DEVICE", &dname), ("RECEIVER", &rname)]),
+                                t("PAIRING_TOOL_UNPAIR_BUTTON"),
+                                crate::app::ConfirmAction::Unpair { receiver: rid.clone(), device: id.clone() },
+                                cx,
+                            );
+                        }),
+                    ))
+            });
+            let rid = r.id.clone();
+            div()
+                .flex()
+                .flex_col()
+                .gap(space::SM)
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(space::MD)
+                        .child(div().flex_1().text_size(text_size::BODY).font_weight(FontWeight::SEMIBOLD).child(r.display_name.clone()))
+                        .child(
+                            button(
+                                ElementId::NamedInteger("pair".into(), ri as u64),
+                                t("PAIRING_TOOL_BEGIN_PAIRING"),
+                                ButtonKind::Primary,
+                                cx.listener(move |this, _, _, cx| {
+                                    if let Some(r) = this.receivers.iter_mut().find(|r| r.id == rid) {
+                                        r.pairing_state = "BEGIN_PAIRING".into();
+                                    }
+                                    this.agent_calls(
+                                        vec![(
+                                            ogh_protocol::Verb::Set,
+                                            "/receivers/pair".into(),
+                                            serde_json::json!({ "receiverId": rid, "method": 1 }),
+                                        )],
+                                        cx,
+                                    );
+                                    cx.notify();
+                                }),
+                            )
+                            .when(searching, |b| b.opacity(0.5)),
+                        ),
+                )
+                .when(r.paired_devices.is_empty(), |d| {
+                    d.child(
+                        div()
+                            .text_size(text_size::SMALL)
+                            .text_color(color::text_muted())
+                            .child(t("PAIRING_TOOL_RECEIVER_STATE_NO_DEVICE_PAIRED")),
+                    )
+                })
+                .children(rows)
+                .when_some(status, |d, (text, c)| d.child(div().text_size(text_size::SMALL).text_color(c).child(text)))
+        }))
     }
 
     fn settings_general(&mut self, cx: &mut Context<Self>) -> Div {

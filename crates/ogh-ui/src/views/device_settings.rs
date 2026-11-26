@@ -217,9 +217,10 @@ impl OpenGHubApp {
                     .hover(|s| s.bg(color::surface_2()))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         cx.stop_propagation();
-                        this.ask_confirm(
+                        this.ask_confirm_as(
                             t("DEVICE_SETTINGS_ONBOARD_DROPDOWN_RESTORE_DEFAULT"),
                             t_args("OGH_ONBOARD_SLOT", &[("N", &slot.to_string())]),
+                            t("DEVICE_SETTINGS_ONBOARD_DROPDOWN_RESTORE_DEFAULT"),
                             crate::app::ConfirmAction::RestoreOnboardSlot(d3.clone(), slot),
                             cx,
                         );

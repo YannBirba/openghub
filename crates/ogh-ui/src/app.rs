@@ -283,6 +283,8 @@ pub enum ConfirmAction {
     DeleteScript(String),
     /// Factory reset of a device's onboard memory (F-DEV-06).
     FactoryReset(String),
+    /// Unpairs `device` from `receiver` (F-PAI-04).
+    Unpair { receiver: String, device: String },
     /// Factory profile back in one onboard slot `(device id, slot)` (F-ONB-06).
     RestoreOnboardSlot(String, usize),
     /// Webcam preset `card` of `slot`; the slot falls back to `fallback`.
@@ -478,6 +480,8 @@ pub struct OpenGHubApp {
     pub saved_menus: HashMap<String, Tool>,
     /// Devices ever seen (F-HOM-10).
     pub known_devices: Vec<crate::agent_sync::KnownEntry>,
+    /// Wireless receivers (F-PAI-01).
+    pub receivers: Vec<crate::agent_sync::ReceiverEntry>,
     /// Webcam setting cards from the agent (F-CAM-02 duplication).
     pub cam_cards: Vec<ogh_model::Card>,
     /// Webcam preset groups by device (F-CAM-02).
@@ -550,6 +554,7 @@ impl OpenGHubApp {
             cam_presets: HashMap::new(),
             cam_cards: Vec::new(),
             known_devices: Vec::new(),
+            receivers: Vec::new(),
             saved_menus: HashMap::new(),
             profile_seen: false,
             persistent_features: Default::default(),
@@ -606,7 +611,12 @@ impl OpenGHubApp {
         };
         let mut parts = start.split('/');
         match parts.next() {
-            Some("settings") => self.route = Route::Settings,
+            Some("settings") => {
+                self.route = Route::Settings;
+                if parts.next() == Some("gear") {
+                    self.settings_tab = SettingsTab::MyGear;
+                }
+            }
             Some("macro") => match parts.next() {
                 Some("edit") => {
                     let id = self.store.macros.first().map(|m| m.id.clone());
@@ -855,6 +865,19 @@ impl OpenGHubApp {
         cx.notify();
     }
 
+    /// [`Self::ask_confirm`] with the action's own button label.
+    pub fn ask_confirm_as(
+        &mut self,
+        title: SharedString,
+        message: SharedString,
+        label: SharedString,
+        action: ConfirmAction,
+        cx: &mut Context<Self>,
+    ) {
+        self.confirm = Some(Confirm { confirm_label: label, ..Confirm::delete(title, message, action) });
+        cx.notify();
+    }
+
     /// Closes the open confirmation without accepting it.
     pub fn refuse_confirm(&mut self, cx: &mut Context<Self>) {
         if let Some(c) = self.confirm.take() {
@@ -918,6 +941,17 @@ impl OpenGHubApp {
                 }
             }
             ConfirmAction::DeleteScript(id) => self.delete_script(id, cx),
+            ConfirmAction::Unpair { receiver, device } => {
+                self.agent_calls(
+                    vec![(
+                        ogh_protocol::Verb::Remove,
+                        "/receivers/pair".into(),
+                        serde_json::json!({ "receiverId": receiver, "deviceId": device }),
+                    )],
+                    cx,
+                );
+                self.refresh_later(std::time::Duration::from_millis(400), cx);
+            }
             ConfirmAction::RestoreOnboardSlot(device_id, slot) => {
                 self.onboard_slot_op(&device_id, slot, "restore_default_profile", serde_json::json!({}), cx);
             }

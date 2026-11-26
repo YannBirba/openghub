@@ -49,6 +49,7 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/receivers/list", "G"),
     ("/receivers/state/changed", "U"),
     ("/receivers/compatible_devices", "G"),
+    ("/receivers/pair", "SRUP"),
     ("/resources/localized_packages", "GP"),
     ("/applications/all", "GP"),
     ("/integration_manager/settings/led_sdk_enabled", "GSU"),
@@ -297,6 +298,10 @@ impl Inner {
             ),
             "/receivers/list" => message(t("devices", "Receiver.Info.List"), self.receivers_list()),
             "/receivers/state/changed" => Ok(None),
+            "/receivers/pair" => match (&req.verb, self.self_arc()) {
+                (Verb::Set | Verb::Remove, Some(me)) => me.receiver_pair(req).await,
+                _ => Ok(None),
+            },
             "/receivers/compatible_devices" => {
                 Err(ApiError::invalid_arg("Invalid Compatible Devices Request"))
             }

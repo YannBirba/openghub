@@ -663,7 +663,7 @@ impl MockStore {
                 blocker: None,
             },
             Device {
-                id: "dev00000002".into(),
+                id: "dev90000002".into(),
                 pid: 0xc547,
                 model_id: "demo_keyboard",
                 display_name: "Demo TKL Keyboard".into(),
@@ -700,7 +700,7 @@ impl MockStore {
                 blocker: None,
             },
             Device {
-                id: "dev00000003".into(),
+                id: "dev90000003".into(),
                 pid: 0x0af7,
                 model_id: "demo_headset",
                 display_name: "Demo Wireless Headset".into(),

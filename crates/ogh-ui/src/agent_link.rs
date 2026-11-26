@@ -102,7 +102,12 @@ impl AgentClient {
                 .into_iter()
                 .find(|k| *k == b)
         });
-        Self::in_process(AgentConfig { simulate_blocked: blocked, ..AgentConfig::simulated() }, LinkKind::Demo)
+        // `OGH_DEMO_RECEIVER=1`: also a LIGHTSPEED receiver (F-PAI-01).
+        let receiver = std::env::var("OGH_DEMO_RECEIVER").is_ok_and(|v| v != "0");
+        Self::in_process(
+            AgentConfig { simulate_blocked: blocked, simulate_receiver: receiver, ..AgentConfig::simulated() },
+            LinkKind::Demo,
+        )
     }
 
     /// Attaches to an agent that is already running, without starting one
