@@ -4588,6 +4588,7 @@ dependencies = [
 name = "ogh-input"
 version = "0.1.0"
 dependencies = [
+ "futures-lite",
  "ksni",
  "libc",
  "objc2 0.6.5",

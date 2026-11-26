@@ -1048,3 +1048,21 @@ async fn dpi_always_on_drives_the_dpi_leds() {
     assert_eq!(set(&a, &path, json!({"enabled": false})).await.get("enabled"), None);
     assert_eq!(get(&a, &path).await.get("enabled"), None);
 }
+
+/// F-TRY-05: after the system resumes, the active profile is applied again
+/// (the mouse may have come back with its firmware state).
+#[tokio::test]
+async fn resume_applies_the_profile_again() {
+    let a = agent().await;
+    let (game, _) = create_game(&a).await;
+    set(&a, "/profile/active", json!({"id": game})).await;
+    assert_eq!(sim_dpi(&a), 3200);
+    // Asleep: the mouse lost its state.
+    a.sim_handle(DEV).unwrap().lock().dpi = 800;
+    a.resumed();
+    let deadline = std::time::Instant::now() + Duration::from_secs(6);
+    while sim_dpi(&a) != 3200 {
+        assert!(std::time::Instant::now() < deadline, "profile not applied again after resume");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}

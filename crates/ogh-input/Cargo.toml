@@ -9,7 +9,7 @@ license.workspace = true
 [features]
 default = []
 # Notification-area icon of the agent (`tray` module).
-tray = ["dep:ksni", "dep:tokio", "dep:zbus", "dep:serde", "dep:objc2-app-kit", "dep:objc2-foundation"]
+tray = ["dep:ksni", "dep:tokio", "dep:zbus", "dep:serde", "dep:futures-lite", "dep:objc2-app-kit", "dep:objc2-foundation"]
 
 [dependencies]
 ogh-model.workspace = true
@@ -25,6 +25,7 @@ tokio = { version = "1", default-features = false, features = ["rt", "sync", "ma
 serde = { version = "1", optional = true }
 # Desktop notifications (OSD); the zbus ksni already uses.
 zbus = { version = "5", default-features = false, features = ["tokio"], optional = true }
+futures-lite = { version = "2", default-features = false, optional = true }
 xkbcommon-dl = { version = "0.4", default-features = false }
 serde_json.workspace = true
 

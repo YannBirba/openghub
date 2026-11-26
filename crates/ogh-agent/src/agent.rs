@@ -53,6 +53,8 @@ pub(crate) struct Inner {
     pub blocked: Mutex<Vec<Blocked>>,
     /// The first device scan finished (`GET /devices/list` is complete).
     pub scan_done: std::sync::atomic::AtomicBool,
+    /// Real HID devices are scanned (not only simulated ones).
+    pub(crate) scan_hardware: bool,
     /// Wireless receivers seen (F-PAI-02).
     pub(crate) receivers: Mutex<Vec<crate::receivers::Receiver>>,
     /// Wakes the battery poller (a device was attached).
@@ -83,6 +85,9 @@ pub(crate) fn blocker_of_open_error(e: &ogh_hid::Error) -> Option<&'static str> 
         _ => None,
     }
 }
+
+/// Time given to USB devices to come back after the system resumes.
+const RESUME_SETTLE: Duration = Duration::from_secs(2);
 
 /// Opens a new handle on a receiver.
 pub(crate) type OpenReceiver = dyn Fn() -> ogh_hid::Result<Box<dyn ogh_hid::transport::Transport + Send>> + Send + Sync;
@@ -244,6 +249,7 @@ impl Agent {
             scan_done: std::sync::atomic::AtomicBool::new(false),
             battery_poke: tokio::sync::Notify::new(),
             receivers: Mutex::new(Vec::new()),
+            scan_hardware: config.scan_hardware,
         });
         let _ = inner.me.set(Arc::downgrade(&inner));
         tokio::spawn(flusher(db, dirty_rx, inner.shutdown.subscribe()));
@@ -820,6 +826,17 @@ impl Inner {
         }
     }
 
+    /// See [`AgentHandle::resumed`].
+    pub(crate) async fn resumed(&self) {
+        tokio::time::sleep(RESUME_SETTLE).await;
+        tracing::info!("system resumed: devices refreshed and profile applied again");
+        if self.scan_hardware {
+            self.rescan().await;
+        }
+        self.apply_all().await;
+        self.battery_poke.notify_one();
+    }
+
     /// Probes the slots of receiver `rx` and attaches every device that
     /// answers (F-PAI-08: LIGHTSPEED / Unifying / Bolt).
     pub(crate) async fn attach_paired<F>(&self, rx: ogh_hid::transport::DeviceInfo, open: F)
@@ -1322,6 +1339,15 @@ impl AgentHandle {
             let _ = tx.send(());
         });
         let _ = rx.await;
+    }
+
+    /// The system woke up (F-TRY-05): devices may have been reset or
+    /// re-enumerated while it slept. After the USB stack settles, the
+    /// device list is refreshed, the active profile applied again and the
+    /// batteries read. Callable from any thread.
+    pub fn resumed(&self) {
+        let inner = self.inner.clone();
+        self.rt.spawn(async move { inner.resumed().await });
     }
 
     /// Writes every pending setting now, from any thread (the session is

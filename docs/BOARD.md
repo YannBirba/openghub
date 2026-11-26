@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `b8dcf8b fix(ogh-hid): exemple probe compilé avec le champ bluetooth`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `13b1dd1 feat(linux): appli au premier plan sous GNOME (extension Shell installée et activé`.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 43 %** `█████████████░░░░░░░░░░░░░░░░░`  
-268 fonctions : 87 testées, 45 partielles, 12 hors périmètre, 124 à faire.
+268 fonctions : 88 testées, 45 partielles, 12 hors périmètre, 123 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 46 % | `█████████░░░░░░░░░░░` | 22 | 37 | 2 | 29 |
+| **P1** | courant / utile au plus grand nombre | 47 % | `█████████░░░░░░░░░░░` | 23 | 37 | 2 | 28 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 87
+    "Testé" : 88
     "Partiel" : 45
     "Hors périmètre" : 12
-    "À faire" : 124
+    "À faire" : 123
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 46, 3]
+    bar [99, 47, 3]
 ```
 
 ## Par domaine
@@ -55,7 +55,7 @@ xychart-beta
 | Onboarding, visites guidées et coach marks | 7 | 17 % | `███░░░░░░░░░░░░` |
 | Rapports de plantage et analytique | 6 | 50 % | `████████░░░░░░░` |
 | Liens profonds (deeplinks) | 2 | 25 % | `████░░░░░░░░░░░` |
-| Zone de notification (tray) et cycle de vie | 5 | 50 % | `████████░░░░░░░` |
+| Zone de notification (tray) et cycle de vie | 5 | 70 % | `██████████░░░░░` |
 | Transverse : localisation, accessibilité, chaînes | 3 | 50 % | `████████░░░░░░░` |
 
 ## Plateformes (ce qui a réellement tourné)
@@ -137,6 +137,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `13b1dd1` 2026-11-26 — feat(linux): appli au premier plan sous GNOME (extension Shell installée et activée par l'agent), Sway / i3 (I
 - `b8dcf8b` 2026-11-26 — fix(ogh-hid): exemple probe compilé avec le champ bluetooth
 - `5523ff5` 2026-11-26 — feat(F-PAI-08): souris G en Bluetooth reconnues (collection HID++ BLE 0xFF43/0x0202, bus Bluetooth sous Linux 
 - `b51cc80` 2026-11-26 — feat(F-PAI-02): /receivers/list et /receivers/state/changed au format G HUB (Receiver.Info : type LS1/LS2/LEGA
@@ -146,6 +147,5 @@ xychart-beta
 - `23c4c24` 2026-11-26 — build(windows): installeur OpenGHUB-setup.exe (crate ogh-setup : un seul fichier, par utilisateur sans admin, 
 - `33aa63e` 2026-11-26 — build(linux): binaires portables glibc 2.28+ (cargo-zigbuild) et paquet RPM (cargo-generate-rpm : /usr, règle 
 - `2d778a9` 2026-11-26 — feat(linux): appli au premier plan sous KDE Plasma via un script KWin (fenêtres Wayland natives comprises, pid
-- `927e371` 2026-11-26 — fix(stabilité): réglages enregistrés à la fin de session Windows (fenêtre WM_ENDSESSION, écriture synchrone) e
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

@@ -80,7 +80,8 @@ fn runtime() -> std::io::Result<tokio::runtime::Runtime> {
 
 /// Waits for Ctrl-C, SIGTERM / SIGHUP (log out, `systemctl`, `kill`) or the
 /// tray's *Quit agent*. Windows ends a session without a signal: the
-/// settings are then saved by [`ogh_input::session::on_session_end`].
+/// settings are then saved through [`ogh_input::session::watch`], which also
+/// reports sleep (settings saved) and resume (devices refreshed).
 async fn wait_for_stop(agent: &AgentHandle) {
     #[cfg(unix)]
     let unix_stop = async {
@@ -97,9 +98,16 @@ async fn wait_for_stop(agent: &AgentHandle) {
     };
     #[cfg(not(unix))]
     let unix_stop = std::future::pending::<()>();
-    let saver = agent.clone();
-    if let Err(e) = ogh_input::session::on_session_end(move || saver.save_now()) {
-        tracing::warn!("session end not watched: {e}");
+    let session = agent.clone();
+    let watched = ogh_input::session::watch(move |e| {
+        use ogh_input::session::SessionEvent;
+        match e {
+            SessionEvent::End | SessionEvent::Suspend => session.save_now(),
+            SessionEvent::Resume => session.resumed(),
+        }
+    });
+    if let Err(e) = watched {
+        tracing::warn!("session events not watched: {e}");
     }
     tokio::select! {
         r = tokio::signal::ctrl_c() => if let Err(e) = r {
