@@ -1206,7 +1206,7 @@ impl OpenGHubApp {
             if let Some(g) = self.cam_mic.get(&device_id).copied() {
                 self.agent_call(
                     ogh_protocol::Verb::Set,
-                    &format!("/audio/{device_id}/volume"),
+                    format!("/audio/{device_id}/volume"),
                     serde_json::json!({ "channel": "INPUT", "gain": g }),
                     cx,
                 );

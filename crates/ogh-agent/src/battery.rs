@@ -58,6 +58,8 @@ pub(crate) fn payload(device_id: &str, b: &Battery) -> Value {
 }
 
 fn publish(inner: &Inner, device_id: &str, b: &Battery) {
+    crate::db::lock(&inner.battery_levels)
+        .insert(device_id.to_owned(), (b.percent, b.charge == Charge::Charging));
     let url = TypeUrl::logi("wireless", "Battery");
     if let Ok(p) = AnyPayload::pack(&url, &payload(device_id, b)) {
         inner.bus.publish(Broadcast::new(PATH_CHANGED, Some(p)));
@@ -104,6 +106,7 @@ pub(crate) async fn poll_task(inner: Arc<Inner>, mut stop: tokio::sync::watch::R
             }
         }
         last.retain(|id, _| inner.devices.get(id).is_ok());
+        crate::db::lock(&inner.battery_levels).retain(|id, _| inner.devices.get(id).is_ok());
         tokio::select! {
             _ = tokio::time::sleep(POLL) => {}
             _ = inner.battery_poke.notified() => {}

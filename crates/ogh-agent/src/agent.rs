@@ -61,6 +61,8 @@ pub(crate) struct Inner {
     pub(crate) receivers: Mutex<Vec<crate::receivers::Receiver>>,
     /// Wakes the battery poller (a device was attached).
     pub(crate) battery_poke: tokio::sync::Notify,
+    /// Last battery reading per device id: `(percent, charging)` (F-TRY-02).
+    pub(crate) battery_levels: Mutex<std::collections::HashMap<String, (Option<u8>, bool)>>,
     /// This agent, for background tasks started from `&self` methods.
     me: std::sync::OnceLock<std::sync::Weak<Inner>>,
     /// Onboard slot list per device (read once: ~1.5 s of HID reads).
@@ -274,6 +276,7 @@ impl Agent {
             me: std::sync::OnceLock::new(),
             scan_done: std::sync::atomic::AtomicBool::new(false),
             battery_poke: tokio::sync::Notify::new(),
+            battery_levels: Mutex::new(std::collections::HashMap::new()),
             receivers: Mutex::new(Vec::new()),
             scan_hardware: config.scan_hardware,
         });

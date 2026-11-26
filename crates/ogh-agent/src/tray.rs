@@ -24,6 +24,10 @@ use crate::locale::{self, tr, Table};
 const ID_OPEN: u32 = 1;
 const ID_PAUSE: u32 = 2;
 const ID_QUIT: u32 = 3;
+/// "More settings…" of a device (opens the UI).
+const ID_MORE: u32 = 4;
+/// Information lines (not clickable).
+const ID_INFO: u32 = 5;
 /// Profile entries are `ID_PROFILE_BASE + index`.
 const ID_PROFILE_BASE: u32 = 100;
 
@@ -219,13 +223,23 @@ impl TrayModel for Model {
             })
             .collect();
         *lock(&self.shown) = ids;
-        vec![
+        let mut items = vec![
             TrayItem::Action {
                 id: ID_OPEN,
                 label: tr(&t, "TRAY_MENU_LAUNCH", "Launch Open G HUB"),
                 enabled: true,
             },
             TrayItem::Separator,
+        ];
+        // F-TRY-02: one entry per connected device, with its connection and
+        // battery (G HUB's tray texts).
+        let batteries = lock(&self.inner.battery_levels).clone();
+        let devices = device_items(&t, &self.inner.device_infos(), &batteries);
+        if !devices.is_empty() {
+            items.extend(devices);
+            items.push(TrayItem::Separator);
+        }
+        items.extend([
             TrayItem::Submenu {
                 label: {
                     let title = tr(&t, "HOME_TOOLTIP_ACTIVE_PROFILE", "Active Profile");
@@ -253,13 +267,15 @@ impl TrayModel for Model {
                 label: tr(&t, "TRAY_MENU_QUIT", "Quit"),
                 enabled: true,
             },
-        ]
+        ]);
+        items
     }
 
     fn activate(&self, id: u32) {
         let inner = self.inner.clone();
         match id {
-            ID_OPEN => open_ui(),
+            ID_OPEN | ID_MORE => open_ui(),
+            ID_INFO => {}
             ID_PAUSE => {
                 let paused = !inner.auto_switch_paused();
                 self.run(async move { inner.set_auto_switch_paused(paused).await });
@@ -374,7 +390,10 @@ pub(crate) fn start(inner: Arc<Inner>) -> Tray {
                         continue;
                     }
                     let refresh = b.as_ref().is_none_or(|b| {
-                        b.path == keys::PATH_PROFILE_ACTIVE || b.path == keys::PATH_PROFILES_UPDATE
+                        b.path == keys::PATH_PROFILE_ACTIVE
+                            || b.path == keys::PATH_PROFILES_UPDATE
+                            || b.path == "/devices/state/changed"
+                            || b.path == crate::battery::PATH_CHANGED
                     });
                     if let (true, Some(w)) = (refresh, &weak) {
                         match w.upgrade() {
@@ -390,6 +409,46 @@ pub(crate) fn start(inner: Arc<Inner>) -> Tray {
     Tray { handle }
 }
 
+/// Device entries of the menu: `name` submenu with its connection, its
+/// battery when known (`percent`, charging) and "More settings…".
+fn device_items(
+    t: &Table,
+    devices: &[ogh_model::DeviceInfo],
+    batteries: &std::collections::HashMap<String, (Option<u8>, bool)>,
+) -> Vec<TrayItem> {
+    devices
+        .iter()
+        .filter(|d| d.state == "ACTIVE")
+        .map(|d| {
+            let connection = match d.display_connection_type.as_str() {
+                "LIGHTSPEED" => tr(t, "TRAY_MENU_CONNECTION_LIGHTSPEED", "LIGHTSPEED"),
+                "BLUETOOTH" => tr(t, "TRAY_MENU_CONNECTION_BLUETOOTH", "BLUETOOTH"),
+                "WIRELESS" => tr(t, "TRAY_MENU_CONNECTION_WIRELESS", "WIRELESS"),
+                _ => tr(t, "TRAY_MENU_CONNECTION_USB", "USB"),
+            };
+            let mut items = vec![TrayItem::Action {
+                id: ID_INFO,
+                label: format!("{} : {connection}", tr(t, "TRAY_MENU_CONNECTION", "Connection")),
+                enabled: false,
+            }];
+            if let Some((Some(p), charging)) = batteries.get(&d.id) {
+                let plus = if *charging { " ⚡" } else { "" };
+                items.push(TrayItem::Action {
+                    id: ID_INFO,
+                    label: format!("{} : {p} %{plus}", tr(t, "TRAY_MENU_BATTERY", "Battery")),
+                    enabled: false,
+                });
+            }
+            items.push(TrayItem::Action {
+                id: ID_MORE,
+                label: tr(t, "TRAY_MENU_MORE_SETTINGS", "More settings..."),
+                enabled: true,
+            });
+            TrayItem::Submenu { label: d.display_name.clone(), items }
+        })
+        .collect()
+}
+
 /// macOS: shows the status item and runs the AppKit loop on the calling
 /// thread, which must be the main thread (the agent runs on another
 /// thread). Returns only on error.
@@ -400,7 +459,34 @@ pub fn run_macos_main_loop(agent: &crate::AgentHandle) -> Result<(), ogh_input::
 
 #[cfg(test)]
 mod tests {
-    use super::{label, profile_items, Table, TrayItem, ID_PROFILE_BASE};
+    use super::{device_items, label, profile_items, Table, TrayItem, ID_PROFILE_BASE};
+
+    /// F-TRY-02: a submenu per connected device with its connection, its
+    /// battery when known and "More settings…" (G HUB's French texts).
+    #[test]
+    fn device_entries() {
+        let fr = crate::locale::table("fr-FR");
+        let dev = |id: &str, name: &str, conn: &str, state: &str| ogh_model::DeviceInfo {
+            id: id.into(),
+            display_name: name.into(),
+            display_connection_type: conn.into(),
+            state: state.into(),
+            ..Default::default()
+        };
+        let devices = [dev("a", "G502 HERO", "USB", "ACTIVE"), dev("b", "G502 LIGHTSPEED", "LIGHTSPEED", "ACTIVE"), dev("c", "Old", "USB", "ABSENT")];
+        let batteries = std::collections::HashMap::from([("b".to_string(), (Some(76), true))]);
+        let items = device_items(&fr, &devices, &batteries);
+        assert_eq!(items.len(), 2, "absent devices are not listed");
+        let labels = |i: &TrayItem| match i {
+            TrayItem::Submenu { label, items } => (
+                label.clone(),
+                items.iter().filter_map(|x| match x { TrayItem::Action { label, .. } => Some(label.clone()), _ => None }).collect::<Vec<_>>(),
+            ),
+            _ => panic!("submenu expected"),
+        };
+        assert_eq!(labels(&items[0]), ("G502 HERO".into(), vec!["Connexion : USB".into(), "Plus de paramètres...".into()]));
+        assert_eq!(labels(&items[1]).1[..2], ["Connexion : LIGHTSPEED".to_string(), "Batterie : 76 % ⚡".to_string()]);
+    }
 
     #[test]
     fn dpi_osd_text() {

@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `04920b1 feat(F-LUA-01/02/03, F-BAT-03): scripts Lua renommer, décrire (limites G HUB 100 /`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `1d2b041 feat(F-CAM-07, F-CAM-09): anti-scintillement 50/60 Hz (UVC power line frequency, /`.
 
 ## Vue d'ensemble
 
@@ -131,7 +131,7 @@ xychart-beta
 - `F-CRA-07` Journal du renderer (P1) — vraie rotation à 10 Mo, test de la limite
 - `F-DLK-03` Instance unique (P1) — transmission d'un lien (pas de schéma de liens, F-DLK-01/02 en P2)
 - `F-TRY-01` Application de zone de notification (P1) — démarrage de session sous macOS, test
-- `F-TRY-02` Menu du tray (P1) — connexions, audio, batterie, « plus »
+- `F-TRY-02` Menu du tray (P1) — mixage audio (casques), menu vu sur une vraie session
 - `F-TRY-03` Fermer ou quitter (P1) — test côté UI
 - `F-X-01` Chaînes servies par l'agent (P1) — chaînes servies par l'agent, paquets par appareil
 - `F-X-02` Accessibilité (P1) — libellés et arbre d'accessibilité
@@ -139,6 +139,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `1d2b041` 2026-11-26 — feat(F-CAM-07, F-CAM-09): anti-scintillement 50/60 Hz (UVC power line frequency, /uvc/<id>/deep/settings, gard
 - `04920b1` 2026-11-26 — feat(F-LUA-01/02/03, F-BAT-03): scripts Lua renommer, décrire (limites G HUB 100 / 1000), dupliquer, importer 
 - `7ed0677` 2026-11-26 — docs(F-NOT-08): état à jour après F-NOT-07
 - `eab1b0e` 2026-11-26 — feat(F-NOT-07): notifications système au format G HUB (/notifications messageKey + data) traduites par le tray
@@ -148,6 +149,5 @@ xychart-beta
 - `4b6701b` 2026-11-26 — feat(F-PAI-01/04): appairer et désappairer par le récepteur (SET / REMOVE /receivers/pair, registre HID++ 1.0 
 - `721ad0f` 2026-11-26 — feat(F-ONB-05/06/08): activer / désactiver, renommer et restaurer un emplacement de la mémoire intégrée (route
 - `1f334eb` 2026-11-26 — feat(F-DLK-03): une seule UI par utilisateur (mutex de session sous Windows, socket Unix privée sous Linux/mac
-- `318ccb3` 2026-11-26 — feat(F-TRY-05): veille et reprise du système (WM_POWERBROADCAST sous Windows, PrepareForSleep de logind sous L
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
