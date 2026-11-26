@@ -233,3 +233,29 @@ async fn factory_reset_restores_the_rom_profiles() {
     assert_eq!(again["directoryEntries"], reset["directoryEntries"], "idempotent");
     a.shutdown().await;
 }
+
+/// F-ONB-05/06/08 through G HUB's routes: a slot leaves and rejoins the
+/// cycle, is renamed, then gets its factory profile back alone.
+#[tokio::test]
+async fn one_slot_routes() {
+    let a = agent().await;
+    let path = |r: &str| format!("/onboard_profiles/{DEV}/{r}");
+    let off = set(&a, &path("disable_profile"), json!({"onboardSlotId": "PROFILE_2"})).await;
+    assert_eq!(slot_entry(&off, "PROFILE_2")["enabled"], false);
+    assert_eq!(slot_entry(&off, "PROFILE_1")["enabled"], true);
+    let on = set(&a, &path("enable_profile"), json!({"onboardSlotId": "PROFILE_2"})).await;
+    assert_eq!(slot_entry(&on, "PROFILE_2")["enabled"], true);
+
+    let renamed = set(&a, &path("edit_profile"), json!({"onboardSlotId": "PROFILE_3", "name": "Aim"})).await;
+    let read = get(&a, &path("profiles")).await;
+    assert_eq!(read["directoryEntries"], renamed["directoryEntries"], "answer = what the device now holds");
+    assert_eq!(slot_entry(&read, "PROFILE_3")["name"], "Aim", "{}", slot_entry(&read, "PROFILE_3"));
+    let bad = a.send(Verb::Set, &path("edit_profile"), &json!({"onboardSlotId": "PROFILE_3", "name": " "})).await;
+    assert_eq!(bad.code(), ResultCode::InvalidArg);
+
+    let restored = set(&a, &path("restore_default_profile"), json!({"onboardSlotId": "PROFILE_3"})).await;
+    assert_ne!(slot_entry(&restored, "PROFILE_3")["name"], "Aim");
+    let bad = a.send(Verb::Set, &path("enable_profile"), &json!({"onboardSlotId": "PROFILE_9"})).await;
+    assert_eq!(bad.code(), ResultCode::InvalidArg);
+    a.shutdown().await;
+}

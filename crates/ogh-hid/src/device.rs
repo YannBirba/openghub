@@ -24,6 +24,10 @@ use crate::notify::NotificationListener;
 use crate::sim::{self, SimHandle, SimTransport};
 use crate::transport::{self, DeviceInfo, Transport};
 
+/// Longest onboard profile name, in characters (UTF-16 units): the
+/// profile's 48-byte name area.
+pub const ONBOARD_NAME_MAX: usize = 24;
+
 /// Static identity of an opened device.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct DeviceIdentity {
@@ -634,6 +638,74 @@ impl Device {
         };
         self.write_profile_directory(&dir)?;
         onboard::set_current_profile(&mut self.ch, i, 1)
+    }
+
+    /// Includes (`true`) or excludes onboard `slot` (1-based) from the
+    /// profile cycle (F-ONB-05, G HUB's `enable_profile` /
+    /// `disable_profile`): the directory's flag of that slot changes, the
+    /// profiles are untouched. At least one slot stays enabled.
+    pub fn set_onboard_slot_enabled(&mut self, slot: u8, enabled: bool) -> Result<()> {
+        let all = self.read_onboard_profiles()?;
+        if !all.directory_valid {
+            return Err(Error::Unsafe("the profile directory is not valid".into()));
+        }
+        if !all.slots.iter().any(|s| s.slot == slot) {
+            return Err(Error::InvalidArgument(format!("no onboard slot {slot}")));
+        }
+        let entries: Vec<onboard::DirectoryEntry> = all
+            .slots
+            .iter()
+            .map(|s| onboard::DirectoryEntry { sector: s.sector, enabled: if s.slot == slot { enabled } else { s.enabled } })
+            .collect();
+        if !entries.iter().any(|e| e.enabled) {
+            return Err(Error::InvalidArgument("at least one onboard slot stays enabled".into()));
+        }
+        self.write_profile_directory(&ProfileDirectory { entries })
+    }
+
+    /// Renames the profile of onboard `slot` (F-ONB-08): 1 to
+    /// [`ONBOARD_NAME_MAX`] characters (the name area holds 24 UTF-16
+    /// units); the rest of the profile is written back as read.
+    pub fn rename_onboard_profile(&mut self, slot: u8, name: &str) -> Result<()> {
+        let name = name.trim();
+        if name.is_empty() || name.encode_utf16().count() > ONBOARD_NAME_MAX {
+            return Err(Error::InvalidArgument(format!("onboard profile names have 1 to {ONBOARD_NAME_MAX} characters")));
+        }
+        let all = self.read_onboard_profiles()?;
+        let s = all
+            .slots
+            .iter()
+            .find(|s| s.slot == slot)
+            .ok_or_else(|| Error::InvalidArgument(format!("no onboard slot {slot}")))?;
+        let mut profile = s.profile.clone();
+        profile.name = Some(name.to_owned());
+        self.write_onboard_profile(s.sector, &profile)
+    }
+
+    /// Puts the factory (ROM) profile back in onboard `slot` only (F-ONB-06,
+    /// G HUB's `restore_default_profile`) and enables it; the other slots
+    /// are untouched.
+    pub fn restore_onboard_default_profile(&mut self, slot: u8) -> Result<()> {
+        let i = self.require(ids::ONBOARD_PROFILES)?;
+        let desc = onboard::description(&mut self.ch, i)?;
+        if !desc.is_supported_layout() {
+            return Err(Error::Unsafe("unsupported onboard memory layout".into()));
+        }
+        let all = self.read_onboard_profiles()?;
+        let target = all
+            .slots
+            .iter()
+            .find(|s| s.slot == slot)
+            .ok_or_else(|| Error::InvalidArgument(format!("no onboard slot {slot}")))?;
+        let rom_count = u16::from(desc.profile_count_oob.max(1));
+        let rom = onboard::ROM_BASE + 1 + (u16::from(slot) - 1).min(rom_count - 1);
+        let raw = onboard::read_sector(&mut self.ch, i, rom, desc.sector_size)?;
+        let profile = OnboardProfile::parse_unchecked(&raw)?;
+        self.write_onboard_profile(target.sector, &profile)?;
+        if !target.enabled {
+            self.set_onboard_slot_enabled(slot, true)?;
+        }
+        Ok(())
     }
 
     /// Rewrites the profile directory (sector 0). Explicit opt-in only.

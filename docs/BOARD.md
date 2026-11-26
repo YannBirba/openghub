@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `318ccb3 feat(F-TRY-05): veille et reprise du système (WM_POWERBROADCAST sous Windows, Prep`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `1f334eb feat(F-DLK-03): une seule UI par utilisateur (mutex de session sous Windows, socke`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 43 %** `█████████████░░░░░░░░░░░░░░░░░`  
-268 fonctions : 88 testées, 45 partielles, 12 hors périmètre, 123 à faire.
+**Catalogue G HUB complet : 44 %** `█████████████░░░░░░░░░░░░░░░░░`  
+268 fonctions : 91 testées, 44 partielles, 12 hors périmètre, 121 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 47 % | `█████████░░░░░░░░░░░` | 23 | 37 | 2 | 28 |
+| **P1** | courant / utile au plus grand nombre | 50 % | `██████████░░░░░░░░░░` | 26 | 36 | 2 | 26 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 88
-    "Partiel" : 45
+    "Testé" : 91
+    "Partiel" : 44
     "Hors périmètre" : 12
-    "À faire" : 123
+    "À faire" : 121
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 47, 3]
+    bar [99, 50, 3]
 ```
 
 ## Par domaine
@@ -40,7 +40,7 @@ xychart-beta
 | Macros | 18 | 85 % | `█████████████░░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 62 % | `█████████░░░░░░` |
 | LIGHTSYNC (éclairage) | 24 | 31 % | `█████░░░░░░░░░░` |
-| Mémoire intégrée (onboard) | 12 | 50 % | `████████░░░░░░░` |
+| Mémoire intégrée (onboard) | 12 | 71 % | `███████████░░░░` |
 | Audio (casques, haut-parleurs, écouteurs) | 13 | 0 % | `░░░░░░░░░░░░░░░` |
 | Webcam (StreamCam) | 18 | 39 % | `██████░░░░░░░░░` |
 | Micros (Blue / Yeti) | 7 | 0 % | `░░░░░░░░░░░░░░░` |
@@ -80,12 +80,12 @@ xychart-beta
 - [ ] `F-LGT-16` Effets de démarrage et d'arrêt (P1)
 - [ ] `F-LGT-17` Économie d'énergie / extinction des LED (P1)
 - [ ] `F-LGT-22` Effets personnalisés sauvegardés (P1)
-- [ ] `F-ONB-05` Activer / désactiver un slot (P1)
-- [ ] `F-ONB-08` Renommer un profil intégré (P1)
 - [ ] `F-ONB-10` Dialogue d'explication (P1)
 - [ ] `F-ONB-11` Effet trop volumineux (P1)
 - [ ] `F-CAM-07` Anti-scintillement et stabilisation (P1)
 - [ ] `F-CAM-08` Champ de vision (P1)
+- [ ] `F-CAM-09` Micro de la webcam (P1)
+- [ ] `F-CAM-10` Aperçu vidéo en direct (P1)
 
 ## Partielles : ce qui reste
 
@@ -112,7 +112,6 @@ xychart-beta
 - `F-LGT-14` Extinction après inactivité (P1) — détection d'inactivité, extinction, interrupteur UI
 - `F-LGT-15` Luminosité globale de l'appareil (P1) — luminosité globale appliquée, préréglages 75/50/25/0, UI
 - `F-LGT-19` Éclairage en mémoire intégrée (P1) — test de l'éclairage relu, réglage de fréquence 50–100 %
-- `F-ONB-06` Restaurer les valeurs par défaut (P1) — restauration d'un seul slot (`/restore_default_profile`)
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
 - `F-BAT-01` Niveau et état de batterie (P1) — appareils derrière un récepteur LIGHTSPEED / Unifying (index HID++ 1–6), notifications de batterie de l'appareil, vérification sur une vraie souris sans fil (aucune ici)
 - `F-BAT-03` Notifications de batterie faible (P1) — le bandeau ignore l'interrupteur, pas de notification système, pas de batterie réelle
@@ -137,6 +136,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `1f334eb` 2026-11-26 — feat(F-DLK-03): une seule UI par utilisateur (mutex de session sous Windows, socket Unix privée sous Linux/mac
 - `318ccb3` 2026-11-26 — feat(F-TRY-05): veille et reprise du système (WM_POWERBROADCAST sous Windows, PrepareForSleep de logind sous L
 - `13b1dd1` 2026-11-26 — feat(linux): appli au premier plan sous GNOME (extension Shell installée et activée par l'agent), Sway / i3 (I
 - `b8dcf8b` 2026-11-26 — fix(ogh-hid): exemple probe compilé avec le champ bluetooth
@@ -146,6 +146,5 @@ xychart-beta
 - `90d4055` 2026-11-26 — feat(F-PAI-08/02): appareils derrière un récepteur LIGHTSPEED / Unifying / Bolt (index 1–6 sondés, une poignée
 - `0bd2561` 2026-11-26 — feat(F-BAT-01): niveau de batterie réel (HID++ 0x1004 / 0x1000 / 0x1001), route /battery/<id>/state au format 
 - `23c4c24` 2026-11-26 — build(windows): installeur OpenGHUB-setup.exe (crate ogh-setup : un seul fichier, par utilisateur sans admin, 
-- `33aa63e` 2026-11-26 — build(linux): binaires portables glibc 2.28+ (cargo-zigbuild) et paquet RPM (cargo-generate-rpm : /usr, règle 
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

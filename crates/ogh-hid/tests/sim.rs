@@ -643,3 +643,44 @@ fn devices_behind_a_receiver() {
     assert_eq!(rx.device(3).unwrap().lock().dpi, 800, "the other device is untouched");
     assert!(SimReceiver::info().is_receiver());
 }
+
+/// F-ONB-05/06/08: a slot leaves and rejoins the profile cycle (not the
+/// last one), a profile is renamed, and one slot gets its factory profile
+/// back while the others keep theirs.
+#[test]
+fn onboard_slot_enable_rename_and_restore_one() {
+    let (mut dev, _sim) = Device::open_simulated().unwrap();
+    let before = dev.read_onboard_profiles().unwrap();
+    let n = before.slots.len() as u8;
+    assert!(n >= 2);
+
+    dev.set_onboard_slot_enabled(2, false).unwrap();
+    let after = dev.read_onboard_profiles().unwrap();
+    assert!(!after.slots[1].enabled && after.slots[0].enabled);
+    assert_eq!(after.slots[1].profile, before.slots[1].profile, "only the directory changes");
+    for s in 1..=n {
+        if s != 1 {
+            let _ = dev.set_onboard_slot_enabled(s, false);
+        }
+    }
+    assert!(dev.set_onboard_slot_enabled(1, false).is_err(), "the last enabled slot stays");
+    dev.set_onboard_slot_enabled(2, true).unwrap();
+    assert!(dev.read_onboard_profiles().unwrap().slots[1].enabled);
+
+    dev.rename_onboard_profile(3, "  Aim  ").unwrap();
+    let renamed = dev.read_onboard_profiles().unwrap();
+    assert_eq!(renamed.slots[2].profile.name.as_deref(), Some("Aim"));
+    assert_eq!(renamed.slots[2].profile.dpi, before.slots[2].profile.dpi, "rest of the profile kept");
+    assert!(dev.rename_onboard_profile(3, "   ").is_err());
+    assert!(dev.rename_onboard_profile(3, &"x".repeat(25)).is_err());
+    assert!(dev.rename_onboard_profile(3, &"é".repeat(24)).is_ok());
+    assert!(dev.rename_onboard_profile(9, "x").is_err());
+
+    // Slot 3 back to its ROM profile; slot 2 (disabled earlier, renamed?) untouched.
+    dev.set_onboard_slot_enabled(3, false).unwrap();
+    dev.restore_onboard_default_profile(3).unwrap();
+    let restored = dev.read_onboard_profiles().unwrap();
+    assert!(restored.slots[2].enabled, "restored slot enabled again");
+    assert_ne!(restored.slots[2].profile.name.as_deref(), Some(&*"é".repeat(24)));
+    assert_eq!(restored.slots[1].profile, renamed.slots[1].profile);
+}

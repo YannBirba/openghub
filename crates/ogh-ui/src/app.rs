@@ -283,6 +283,8 @@ pub enum ConfirmAction {
     DeleteScript(String),
     /// Factory reset of a device's onboard memory (F-DEV-06).
     FactoryReset(String),
+    /// Factory profile back in one onboard slot `(device id, slot)` (F-ONB-06).
+    RestoreOnboardSlot(String, usize),
     /// Webcam preset `card` of `slot`; the slot falls back to `fallback`.
     DeleteCameraPreset { slot: String, card: String, fallback: Option<String> },
     /// Save the macro despite validation warnings.
@@ -458,6 +460,8 @@ pub struct OpenGHubApp {
     pub cam_controls: HashMap<String, Vec<crate::agent_sync::WebcamControl>>,
     /// Webcam preset being renamed: `(card id, name field)` (F-CAM-02).
     pub cam_rename: Option<(String, Entity<gpui_kit::component::input::InputState>)>,
+    /// F-ONB-08: name field of onboard slot `(device id, slot 1-based)`.
+    pub onboard_rename: Option<(String, usize, Entity<gpui_kit::component::input::InputState>)>,
     /// Device being renamed on the home page: `(device id, name field)`
     /// (F-HOM-07).
     pub device_rename: Option<(String, Entity<gpui_kit::component::input::InputState>)>,
@@ -552,6 +556,7 @@ impl OpenGHubApp {
             legends: HashMap::new(),
             canvas_full: false,
             cam_rename: None,
+            onboard_rename: None,
             device_rename: None,
             focus: cx.focus_handle(),
             subscriptions,
@@ -913,6 +918,9 @@ impl OpenGHubApp {
                 }
             }
             ConfirmAction::DeleteScript(id) => self.delete_script(id, cx),
+            ConfirmAction::RestoreOnboardSlot(device_id, slot) => {
+                self.onboard_slot_op(&device_id, slot, "restore_default_profile", serde_json::json!({}), cx);
+            }
             ConfirmAction::FactoryReset(device_id) => {
                 // The toast tells the outcome: success only once the agent
                 // answered (the reset rewrites several flash sectors).

@@ -71,6 +71,23 @@ pub(crate) struct OnboardSlotsView {
     slots: Vec<OnboardSlotView>,
 }
 
+/// One-slot operation of the onboard memory (F-ONB-05/06/08).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SlotOp {
+    Enable,
+    Disable,
+    Rename,
+    Restore,
+}
+
+/// Payload of the one-slot routes.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct SlotOpPayload {
+    onboard_slot_id: String,
+    name: String,
+}
+
 /// `SET /onboard_profiles/<id>/profile` payload: which onboard slot to write
 /// and which software profile to copy into it.
 #[derive(Debug, serde::Deserialize)]
@@ -120,6 +137,8 @@ enum Route {
     ProfileScript,
     ApplicationsScan,
     OnboardRestoreDefaults,
+    /// F-ONB-05/06/08: one slot of the onboard memory.
+    OnboardSlotOp(SlotOp),
     GivenName,
     GhubImport,
     ConfigExport,
@@ -261,6 +280,10 @@ const ROUTES: &[(&str, Spec)] = &[
         "/onboard_profiles/%(id)s/restore_defaults",
         spec(Route::OnboardRestoreDefaults, "S"),
     ),
+    ("/onboard_profiles/%(id)s/enable_profile", spec(Route::OnboardSlotOp(SlotOp::Enable), "S")),
+    ("/onboard_profiles/%(id)s/disable_profile", spec(Route::OnboardSlotOp(SlotOp::Disable), "S")),
+    ("/onboard_profiles/%(id)s/edit_profile", spec(Route::OnboardSlotOp(SlotOp::Rename), "S")),
+    ("/onboard_profiles/%(id)s/restore_default_profile", spec(Route::OnboardSlotOp(SlotOp::Restore), "S")),
     (
         "/onboard_profiles/%(id)s/slots",
         spec(Route::OnboardSlots, "G"),
@@ -648,7 +671,11 @@ impl Inner {
                     format!("PROFILE_{}", self.onboard_slot(&dev, profiles.active));
                 pack(urls::onboard_directory(), &dir)
             }
-            Route::OnboardActive | Route::OnboardMode | Route::OnboardSave | Route::OnboardRestoreDefaults
+            Route::OnboardActive
+            | Route::OnboardMode
+            | Route::OnboardSave
+            | Route::OnboardRestoreDefaults
+            | Route::OnboardSlotOp(_)
                 if req.verb != Verb::Get =>
             {
                 // The slot list is cached (a full read takes ~1.5 s): any
@@ -660,6 +687,7 @@ impl Inner {
                     Route::OnboardActive => self.onboard_active(req, p).await,
                     Route::OnboardMode => self.onboard_mode(req, p).await,
                     Route::OnboardRestoreDefaults => self.onboard_restore_defaults(req, p).await,
+                    Route::OnboardSlotOp(op) => self.onboard_slot_op(op, req, p).await,
                     _ => self.onboard_save(req, p).await,
                 }
             }
@@ -681,6 +709,7 @@ impl Inner {
             | Route::ProfileScript => self.script_route(s.route.script_op(), req),
             Route::ScriptOutput | Route::OsdDpi => Ok(None),
             Route::OnboardRestoreDefaults => self.onboard_restore_defaults(req, p).await,
+            Route::OnboardSlotOp(op) => self.onboard_slot_op(op, req, p).await,
             Route::MacrosValidate => self.macros_validate(req),
             Route::LightingState => self.lighting_state(req, p).await,
             Route::Palette(name) => self.palette(req, name),
@@ -1728,6 +1757,35 @@ impl Inner {
         dev.worker.call(|d| d.restore_onboard_defaults()).await??;
         let after = dev.worker.call(|d| d.read_onboard_profiles()).await??;
         let dir = crate::devices::convert::onboard_directory(&after);
+        self.publish(&format!("/onboard_profiles/{id}/profiles"), urls::onboard_directory(), &dir);
+        pack(urls::onboard_directory(), &dir)
+    }
+
+    /// F-ONB-05/06/08 (`enable_profile`, `disable_profile`,
+    /// `restore_default_profile`: `{onboardSlotId}`, observed in G HUB's
+    /// renderer; `edit_profile`: `{onboardSlotId, name}`, HYPOTHESIS: the
+    /// renderer no longer sends it for mice). Answers with the new slot
+    /// directory, broadcast to `/onboard_profiles/<id>/profiles`.
+    async fn onboard_slot_op(&self, op: SlotOp, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        let id = device_id(p)?;
+        let dev = self.devices.get(id)?;
+        require_feature(&dev, ids::ONBOARD_PROFILES)?;
+        let SlotOpPayload { onboard_slot_id, name } = payload(req)?;
+        let slot = parse_slot_name(&onboard_slot_id)
+            .and_then(|s| u8::try_from(s).ok())
+            .ok_or_else(|| ApiError::invalid_arg(format!("bad slot '{onboard_slot_id}'")))?;
+        tracing::info!(id, slot, ?op, "onboard memory");
+        dev.worker
+            .call(move |d| match op {
+                SlotOp::Enable => d.set_onboard_slot_enabled(slot, true),
+                SlotOp::Disable => d.set_onboard_slot_enabled(slot, false),
+                SlotOp::Rename => d.rename_onboard_profile(slot, &name),
+                SlotOp::Restore => d.restore_onboard_default_profile(slot),
+            })
+            .await??;
+        let after = dev.worker.call(|d| d.read_onboard_profiles()).await??;
+        let mut dir = crate::devices::convert::onboard_directory(&after);
+        dir.active_profile = format!("PROFILE_{}", self.onboard_slot(&dev, after.active));
         self.publish(&format!("/onboard_profiles/{id}/profiles"), urls::onboard_directory(), &dir);
         pack(urls::onboard_directory(), &dir)
     }

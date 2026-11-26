@@ -5,6 +5,9 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use crate::app::{DragTarget, OpenGHubApp};
+
+/// Longest onboard profile name (UTF-16 units), as `ogh_hid` enforces.
+const ONBOARD_NAME_MAX: usize = 24;
 use crate::i18n::{t, t_args};
 use crate::mock::{Device, DeviceConfig, default_config};
 use crate::widgets::pill;
@@ -70,28 +73,41 @@ impl OpenGHubApp {
                         .flex()
                         .flex_col()
                         .gap(px(2.))
-                        .child(div().text_size(text_size::BODY).child(if info.empty || info.name.is_empty() {
-                            t_args("OGH_ONBOARD_SLOT", &[("N", &(i + 1).to_string())])
-                        } else {
-                            // Names written by G HUB are localisation keys.
-                            t(&info.name)
-                        }))
+                        .child(match self.onboard_rename.as_ref().filter(|(d, s, _)| *d == device.id && *s == i + 1) {
+                            Some((_, _, field)) => {
+                                div()
+                                    .id("onboard-rename-field")
+                                    .w(px(220.))
+                                    .on_click(|_, _, cx| cx.stop_propagation())
+                                    .child(gpui_kit::component::input::Input::new(field))
+                                    .into_any_element()
+                            }
+                            None => div()
+                                .text_size(text_size::BODY)
+                                .child(if info.empty || info.name.is_empty() {
+                                    t_args("OGH_ONBOARD_SLOT", &[("N", &(i + 1).to_string())])
+                                } else {
+                                    // Names written by G HUB are localisation keys.
+                                    t(&info.name)
+                                })
+                                .into_any_element(),
+                        })
                         .child(
                             div()
                                 .text_size(text_size::CAPTION)
                                 .text_color(color::text_muted())
-                                .child(t_args("OGH_ONBOARD_USED", &[("STORAGE", &info.used_percent.to_string())])),
+                                .child({
+                                    let used = t_args("OGH_ONBOARD_USED", &[("STORAGE", &info.used_percent.to_string())]);
+                                    if is_active {
+                                        SharedString::from(format!("{used} · {}", t("APPLICATION_BAR_ACTIVE_PROFILE")))
+                                    } else {
+                                        used
+                                    }
+                                }),
                         ),
                 )
                 .when(!info.enabled, |d| d.child(pill(t("OGH_ONBOARD_DISABLED"), color::text_muted())))
-                .when(is_active, |d| {
-                    d.child(
-                        div()
-                            .text_size(text_size::CAPTION)
-                            .text_color(color::text_muted())
-                            .child(t("APPLICATION_BAR_ACTIVE_PROFILE")),
-                    )
-                })
+                .child(self.onboard_slot_actions(&device.id, i + 1, info.enabled, cx))
         }));
         div()
             .flex()
@@ -142,6 +158,134 @@ impl OpenGHubApp {
                 )))
             })
             .into_any_element()
+    }
+
+    /// F-ONB-05/06/08: per-slot commands (G HUB's slot menu: enable /
+    /// disable, restore the default profile; renaming).
+    fn onboard_slot_actions(&self, device_id: &str, slot: usize, enabled: bool, cx: &mut Context<Self>) -> impl IntoElement {
+        let small = |id: &'static str, label: SharedString| {
+            div()
+                .id(ElementId::NamedInteger(id.into(), slot as u64))
+                .px(space::SM)
+                .py(px(3.))
+                .rounded(radius::SM)
+                .cursor_pointer()
+                .focus_ring()
+                .text_size(text_size::CAPTION)
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(color::text_secondary())
+                .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
+                .child(label)
+        };
+        let (d1, d2, d3) = (device_id.to_owned(), device_id.to_owned(), device_id.to_owned());
+        div()
+            .flex()
+            .items_center()
+            .gap(px(2.))
+            .child(
+                small(
+                    "onboard-slot-enable",
+                    t(if enabled { "DEVICE_SETTINGS_ONBOARD_DROPDOWN_MENU_DISABLE" } else { "DEVICE_SETTINGS_ONBOARD_DROPDOWN_MENU_ENABLE" }),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    cx.stop_propagation();
+                    let route = if enabled { "disable_profile" } else { "enable_profile" };
+                    this.onboard_slot_op(&d1, slot, route, serde_json::json!({}), cx);
+                })),
+            )
+            .child(
+                div()
+                    .id(ElementId::NamedInteger("onboard-slot-rename".into(), slot as u64))
+                    .p(px(4.))
+                    .rounded(radius::SM)
+                    .cursor_pointer()
+                    .focus_ring()
+                    .hover(|s| s.bg(color::surface_2()))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        cx.stop_propagation();
+                        this.start_onboard_rename(d2.clone(), slot, window, cx);
+                    }))
+                    .child(icon(IconName::Pencil, px(13.), color::text_muted())),
+            )
+            .child(
+                div()
+                    .id(ElementId::NamedInteger("onboard-slot-restore".into(), slot as u64))
+                    .p(px(4.))
+                    .rounded(radius::SM)
+                    .cursor_pointer()
+                    .focus_ring()
+                    .hover(|s| s.bg(color::surface_2()))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.ask_confirm(
+                            t("DEVICE_SETTINGS_ONBOARD_DROPDOWN_RESTORE_DEFAULT"),
+                            t_args("OGH_ONBOARD_SLOT", &[("N", &slot.to_string())]),
+                            crate::app::ConfirmAction::RestoreOnboardSlot(d3.clone(), slot),
+                            cx,
+                        );
+                    }))
+                    .child(icon(IconName::RotateCcw, px(13.), color::text_muted())),
+            )
+    }
+
+    /// Sends a one-slot onboard command (`/onboard_profiles/<id>/<route>`
+    /// with `onboardSlotId` and `extra`), then shows the result.
+    pub fn onboard_slot_op(&mut self, device_id: &str, slot: usize, route: &str, extra: serde_json::Value, cx: &mut Context<Self>) {
+        let mut body = serde_json::json!({ "onboardSlotId": format!("PROFILE_{slot}") });
+        if let (Some(b), serde_json::Value::Object(m)) = (body.as_object_mut(), extra) {
+            b.extend(m);
+        }
+        if let Some(d) = self.store.device_mut(device_id) {
+            if let Some(s) = d.onboard_slots.get_mut(slot - 1) {
+                match route {
+                    "enable_profile" => s.enabled = true,
+                    "disable_profile" => s.enabled = false,
+                    _ => {}
+                }
+            }
+        }
+        self.agent_calls(vec![(ogh_protocol::Verb::Set, format!("/onboard_profiles/{device_id}/{route}"), body)], cx);
+        self.refresh_later(std::time::Duration::from_millis(600), cx);
+        cx.notify();
+    }
+
+    /// F-ONB-08: opens the name field of onboard `slot`.
+    fn start_onboard_rename(&mut self, device_id: String, slot: usize, window: &mut Window, cx: &mut Context<Self>) {
+        use gpui_kit::component::input::{InputEvent, InputState};
+        let name = self
+            .store
+            .devices
+            .iter()
+            .find(|d| d.id == device_id)
+            .and_then(|d| d.onboard_slots.get(slot - 1))
+            .map(|s| t(&s.name).to_string())
+            .unwrap_or_default();
+        let field = cx.new(|cx| InputState::new(window, cx));
+        field.update(cx, |s, cx| {
+            s.set_value(name, window, cx);
+            s.focus(window, cx);
+        });
+        self.subscriptions.push(cx.subscribe_in(&field, window, |this, state, ev: &InputEvent, _, cx| match ev {
+            InputEvent::PressEnter { .. } => {
+                let name = state.read(cx).value().trim().to_string();
+                if let Some((device, slot, _)) = this.onboard_rename.take() {
+                    if !name.is_empty() && name.encode_utf16().count() <= ONBOARD_NAME_MAX {
+                        if let Some(s) = this.store.device_mut(&device).and_then(|d| d.onboard_slots.get_mut(slot - 1)) {
+                            s.name = name.clone();
+                        }
+                        this.onboard_slot_op(&device, slot, "edit_profile", serde_json::json!({ "name": name }), cx);
+                    }
+                }
+                cx.notify();
+            }
+            InputEvent::Blur => {
+                this.onboard_rename = None;
+                cx.notify();
+            }
+            _ => {}
+        }));
+        self.onboard_rename = Some((device_id, slot, field));
+        cx.notify();
     }
 
     /// F-CAM-02: opens the name field of the user's preset `card`.
