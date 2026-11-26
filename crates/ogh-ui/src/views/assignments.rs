@@ -6,7 +6,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 
-use crate::app::OpenGHubApp;
+use crate::app::{NoticeKind, OpenGHubApp};
 use crate::i18n::{t, t_args};
 use crate::mock::{CardCategory, Device, Layer};
 use crate::theme::{color, elevation, motion, radius, space, text_size};
@@ -152,6 +152,11 @@ impl OpenGHubApp {
         let Some(slot_id) = self.store.device(device_id).map(|d| d.slot_id_in(slot, layer)) else {
             return;
         };
+        // F-ASG-15: same rule as the agent (wheel slots).
+        if !scroll_allows(&slot_id, &card_id) {
+            self.push_toast(t("ASSIGNMENT_LIMITATION_FOR_SCROLL_TOOLTIP"), NoticeKind::Warning, cx);
+            return;
+        }
         self.store.assign(slot_id.clone(), card_id.clone());
         self.push_assignment(slot_id, card_id, cx);
         if let Some(ui) = self.device_ui_mut(device_id) {
@@ -554,4 +559,34 @@ fn status_action(
         .on_click(on_click)
         .child(icon(glyph, px(13.), color::text_secondary()))
         .child(label.to_uppercase())
+}
+
+/// F-ASG-15: whether `card_id` may go on `slot_id` (G HUB's wheel-slot
+/// rule, `ogh_model::macros::allowed_on_slot`). Built-in cards are judged
+/// by their macro; user cards (macros, launches) are refused on wheel
+/// slots.
+pub fn scroll_allows(slot_id: &str, card_id: &str) -> bool {
+    if !slot_id.contains("scroll") {
+        return true;
+    }
+    let builtin = ogh_model::card_id::BuiltinCardId::decode(card_id).and_then(|b| ogh_model::card_id::builtin_card(&b));
+    match builtin {
+        Some(card) => ogh_model::macros::allowed_on_slot(slot_id, card.macro_.as_ref()),
+        None => card_id.is_empty(),
+    }
+}
+
+#[cfg(test)]
+mod scroll_tests {
+    use super::scroll_allows;
+
+    #[test]
+    fn wheel_slots() {
+        let slot = "g903_scroll_up_m1";
+        assert!(scroll_allows(slot, "0f82f693-5b78-4cf5-867e-010400000000"), "key A");
+        assert!(scroll_allows(slot, "0f82f693-5b78-4cf5-867e-040900000000"), "wheel up");
+        assert!(!scroll_allows(slot, "0f82f693-5b78-4cf5-867e-040100000000"), "DPI up");
+        assert!(!scroll_allows(slot, "4d5b7ee6-1ca1-47f3-9f1a-2ef0cf9b5ac2"), "user macro");
+        assert!(scroll_allows("g502hero_g4_m1", "4d5b7ee6-1ca1-47f3-9f1a-2ef0cf9b5ac2"));
+    }
 }

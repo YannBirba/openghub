@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `aa5ac44 feat(F-ASG-13): banque M par appareil et route /input/<id>/mstate (NO_SUCH_PATH po`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `641b5b9 docs: tableau de bord visuel docs/board.html (anneaux, barres par priorité et doma`.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 30 %** `█████████░░░░░░░░░░░░░░░░░░░░░`  
-277 fonctions : 76 testées, 11 partielles, 1 hors périmètre, 189 à faire.
+277 fonctions : 77 testées, 11 partielles, 1 hors périmètre, 188 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 17 % | `███░░░░░░░░░░░░░░░░░` | 11 | 9 | 1 | 69 |
+| **P1** | courant / utile au plus grand nombre | 19 % | `████░░░░░░░░░░░░░░░░` | 12 | 9 | 1 | 68 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 0 % | `░░░░░░░░░░░░░░░░░░░░` | 0 | 0 | 0 | 120 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 76
+    "Testé" : 77
     "Partiel" : 11
     "Hors périmètre" : 1
-    "À faire" : 189
+    "À faire" : 188
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 17, 0]
+    bar [99, 19, 0]
 ```
 
 ## Par domaine
@@ -36,7 +36,7 @@ xychart-beta
 | Accueil et appareils | 14 | 57 % | `█████████░░░░░░` |
 | Page appareil (structure commune) | 10 | 83 % | `████████████░░░` |
 | Profils et applications | 20 | 62 % | `█████████░░░░░░` |
-| Assignations | 24 | 48 % | `███████░░░░░░░░` |
+| Assignations | 24 | 52 % | `████████░░░░░░░` |
 | Macros | 18 | 50 % | `████████░░░░░░░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 41 % | `██████░░░░░░░░░` |
 | LIGHTSYNC (éclairage) | 24 | 17 % | `███░░░░░░░░░░░░` |
@@ -78,7 +78,6 @@ xychart-beta
 
 ## Prochaines fonctions (ordre du catalogue)
 
-- [ ] `F-ASG-15` Limitation des slots molette (P1)
 - [ ] `F-ASG-16` Presets d'assignation (P1)
 - [ ] `F-MAC-06` Étape texte et emojis (P1)
 - [ ] `F-MAC-07` Étape lancer une application (P1)
@@ -88,6 +87,7 @@ xychart-beta
 - [ ] `F-MAC-17` Macro embarquable (P1)
 - [ ] `F-MAC-18` Saisie numérique bornée (P1)
 - [ ] `F-DPI-08` Indicateur DPI lumineux (P1)
+- [ ] `F-DPI-09` DPI toujours allumé (P1)
 
 ## Partielles : ce qui reste
 
@@ -105,6 +105,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `641b5b9` 2026-11-26 — docs: tableau de bord visuel docs/board.html (anneaux, barres par priorité et domaine, plateformes, prochaines
 - `aa5ac44` 2026-11-26 — feat(F-ASG-13): banque M par appareil et route /input/<id>/mstate (NO_SUCH_PATH pour une seule banque, comme G
 - `61dc4dd` 2026-11-26 — docs: tableau de bord de l'avancement (docs/BOARD.md généré par scripts/board.py : % par priorité et par domai
 - `f15f4aa` 2026-11-26 — feat(F-ASG-11): cartes « lancer l'application » (forme G HUB macro.app, lancement multiplateforme, création de
@@ -114,6 +115,5 @@ xychart-beta
 - `370fe9e` 2026-11-25 — feat(F-PRO-16): éditeur de scripts Lua (liste, création, éditeur de code, enregistrer et exécuter, lien au pro
 - `5738dc0` 2026-11-25 — feat(F-PRO-16): exécution des scripts Lua 5.4 du profil actif (API G-series, événements souris et profil, cons
 - `00b5510` 2026-11-25 — feat(F-PRO-16): bibliothèque de scripts Lua et script du profil (routes /scripts, /script/*, /profile/script_i
-- `15bd7ac` 2026-11-25 — test(F-PRO-15): cycle de profils par bouton (CYCLE_GHUB_PROFILE et PROFILE_CYCLE proposés, passage au suivant 
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

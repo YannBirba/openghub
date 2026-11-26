@@ -988,3 +988,23 @@ async fn applications_scan_adds_installed_games_once() {
     let after = get(&a, "/applications").await["applications"].as_array().unwrap().len();
     assert_eq!(after, before + 1, "a second scan adds nothing");
 }
+
+/// F-ASG-15: a wheel up / down slot refuses what G HUB refuses (a DPI
+/// action, a macro) and takes a key or a wheel action.
+#[tokio::test]
+async fn scroll_slots_refuse_dpi_and_macros() {
+    const DPI_UP: &str = "0f82f693-5b78-4cf5-867e-040100000000";
+    const WHEEL_UP: &str = "0f82f693-5b78-4cf5-867e-040900000000";
+    const KEY_A: &str = "0f82f693-5b78-4cf5-867e-010400000000";
+    let a = agent().await;
+    let slot = "g502hero_scroll_up_m1";
+    let r = a.send(Verb::Set, "/assignment", &json!({"slotId": slot, "cardId": DPI_UP})).await;
+    assert_eq!(r.code(), ResultCode::InvalidArg);
+    for ok in [KEY_A, WHEEL_UP] {
+        let r = a.send(Verb::Set, "/assignment", &json!({"slotId": slot, "cardId": ok})).await;
+        assert_eq!(r.code(), ResultCode::Success, "{ok}");
+    }
+    // Any card elsewhere.
+    let r = a.send(Verb::Set, "/assignment", &json!({"slotId": "g502hero_g4_m1", "cardId": DPI_UP})).await;
+    assert_eq!(r.code(), ResultCode::Success);
+}

@@ -144,6 +144,22 @@ pub struct LightingMacro {
     pub firmware_lighting_action: bool,
 }
 
+/// F-ASG-15: whether `m` (`None`: no card) may be assigned to `slot_id`.
+/// G HUB's rule (renderer, `ASSIGNMENT_LIMITATION_FOR_SCROLL_TOOLTIP`):
+/// a slot whose id contains `scroll` (wheel up / down) takes only a key,
+/// a media key or a mouse action other than a DPI one.
+pub fn allowed_on_slot(slot_id: &str, m: Option<&Macro>) -> bool {
+    if !slot_id.contains("scroll") {
+        return true;
+    }
+    match m.map(Macro::kind) {
+        None => true,
+        Some(MacroKind::Keystroke(_) | MacroKind::Media(_)) => true,
+        Some(MacroKind::Mouse(mm)) => !mm.action.as_str().contains("DPI"),
+        Some(_) => false,
+    }
+}
+
 /// `LAUNCH_APPLICATION` body (G HUB renderer: `macro.app`).
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -510,5 +526,25 @@ mod tests {
             Macro::sequence(Sequence::default()).effective_type(),
             MacroType::Sequence
         );
+    }
+}
+
+#[cfg(test)]
+mod scroll_tests {
+    use super::*;
+
+    /// F-ASG-15: G HUB's limits on wheel up / down slots.
+    #[test]
+    fn scroll_slots_take_keys_media_and_non_dpi_mouse_actions() {
+        let mouse = |a: MouseAction| Macro { mouse: Some(MouseMacro { action: a, hid_usage: 0 }), ..Default::default() };
+        let key = Macro::keystroke(0x04, vec![]);
+        let seq = Macro { sequence: Some(Sequence::default()), ..Default::default() };
+        let up = "g903_scroll_up_m1";
+        assert!(allowed_on_slot(up, None));
+        assert!(allowed_on_slot(up, Some(&key)));
+        assert!(allowed_on_slot(up, Some(&mouse(MouseAction::WheelUp))));
+        assert!(!allowed_on_slot(up, Some(&mouse(MouseAction::DpiUp))));
+        assert!(!allowed_on_slot(up, Some(&seq)), "no macro");
+        assert!(allowed_on_slot("g502hero_g4_m1", Some(&seq)), "other slots: anything");
     }
 }

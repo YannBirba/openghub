@@ -1328,6 +1328,14 @@ impl Inner {
         if slot_id.is_empty() {
             return Err(ApiError::invalid_arg("slotId is empty"));
         }
+        // F-ASG-15: wheel up / down slots take keys, media keys and non-DPI
+        // mouse actions only (G HUB's rule).
+        if !card_id.is_empty() {
+            let card = self.db.read(|c| c.card(&card_id).cloned()).or_else(|| builtin_or_default(&card_id));
+            if !ogh_model::macros::allowed_on_slot(&slot_id, card.as_ref().and_then(|c| c.macro_.as_ref())) {
+                return Err(ApiError::invalid_arg(format!("card '{card_id}' cannot be assigned to '{slot_id}'")));
+            }
+        }
         let profile_id = if profile_id.is_empty() {
             self.active_profile()
         } else {
