@@ -62,6 +62,7 @@ pub mod keys;
 mod locale;
 pub mod logs;
 mod pairing;
+mod notify;
 #[cfg(feature = "tray")]
 pub mod tray;
 pub mod types;

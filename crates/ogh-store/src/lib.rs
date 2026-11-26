@@ -77,13 +77,18 @@ impl Store {
         Ok(r == "ok")
     }
 
-    /// Writes a consistent copy of the database to `path` (`VACUUM INTO`
-    /// a temporary file, then renamed over `path`).
+    /// Writes a copy of the database file to `path` (through a temporary
+    /// file renamed over it): the WAL is folded into the file first, then
+    /// the file is copied as is, without going through SQLite's page
+    /// cache. Call it while nothing else writes (at open).
     pub fn backup_to(&self, path: &Path) -> Result<()> {
+        let source = self.conn.path().filter(|p| !p.is_empty()).map(std::path::PathBuf::from);
+        let Some(source) = source else {
+            return Ok(()); // in-memory database
+        };
+        self.conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
         let tmp = path.with_extension("bak-tmp");
-        let _ = std::fs::remove_file(&tmp);
-        let target = tmp.to_string_lossy().into_owned();
-        self.conn.execute("VACUUM INTO ?1", [target])?;
+        std::fs::copy(&source, &tmp)?;
         std::fs::rename(&tmp, path)?;
         Ok(())
     }

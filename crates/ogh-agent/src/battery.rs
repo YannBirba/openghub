@@ -64,13 +64,36 @@ fn publish(inner: &Inner, device_id: &str, b: &Battery) {
     }
 }
 
-/// Reads every battery now and then every [`POLL`], announcing changes.
+/// The "low battery notifications" setting (on unless turned off).
+fn low_battery_notifications(inner: &Inner) -> bool {
+    inner.db.read(|c| c.setting::<bool>("low_battery_notifications_enabled")).unwrap_or(true)
+}
+
+/// Reads every battery now and then every [`POLL`], announcing changes
+/// and low levels (F-NOT-07).
 pub(crate) async fn poll_task(inner: Arc<Inner>, mut stop: tokio::sync::watch::Receiver<bool>) {
     let mut last: HashMap<String, Battery> = HashMap::new();
+    // F-NOT-07: alert already given per device (once per descent).
+    let mut alerted: HashMap<String, &'static str> = HashMap::new();
     loop {
         for dev in inner.devices.connected_handles() {
             match read(&dev).await {
                 Ok(Some(b)) => {
+                    let alert = crate::notify::battery_alert(&b);
+                    let before = alerted.get(&dev.info.id).copied();
+                    let worse = alert.is_some() && alert != before && before != Some("OSD_BATTERY_CRITICAL");
+                    if worse && low_battery_notifications(&inner) {
+                        inner.notify(alert.unwrap_or_default(), &[("DEVICE", dev.info.display_name.clone())]);
+                    }
+                    match alert {
+                        Some(a) if worse => {
+                            alerted.insert(dev.info.id.clone(), a);
+                        }
+                        Some(_) => {}
+                        None => {
+                            alerted.remove(&dev.info.id);
+                        }
+                    }
                     if last.get(&dev.info.id) != Some(&b) {
                         publish(&inner, &dev.info.id, &b);
                         last.insert(dev.info.id.clone(), b);

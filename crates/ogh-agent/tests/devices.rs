@@ -358,3 +358,22 @@ async fn compatible_and_pairable_devices() {
     assert_eq!((d["deviceModel"].as_str(), d["displayName"].as_str()), (Some("g502_wireless"), Some("G502 LIGHTSPEED")));
     a.shutdown().await;
 }
+
+/// F-NOT-07: a mouse at 10 % gets one "battery low" notification; the
+/// setting turns them off.
+#[tokio::test]
+async fn low_battery_is_notified_once() {
+    use ogh_hid::sim::{SimDevice, SimReceiver};
+    let a = Agent::start(AgentConfig { simulate_g502: false, ..AgentConfig::simulated() }).await.unwrap();
+    let mut notes = a.subscribe("/notifications").unwrap();
+    a.attach_simulated_receiver(SimReceiver::new(vec![SimDevice::g502_hero().paired(1, 0x407F).with_unified_battery(10, 0)])).await;
+    let n = tokio::time::timeout(std::time::Duration::from_secs(5), notes.recv()).await.expect("no notification").unwrap();
+    let n = n.payload.unwrap().to_value();
+    assert_eq!(n["messageKey"], "OSD_BATTERY_LOW");
+    assert_eq!(n["data"]["DEVICE"], "G502 LIGHTSPEED");
+    // Not repeated at the next reading.
+    a.send(Verb::Get, "/battery/dev00000000/state", &json!({})).await;
+    a.resumed();
+    assert!(tokio::time::timeout(std::time::Duration::from_millis(2500), notes.recv()).await.is_err(), "notified twice");
+    a.shutdown().await;
+}

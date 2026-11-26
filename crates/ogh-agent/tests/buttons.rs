@@ -307,6 +307,7 @@ async fn dpi_buttons_drive_the_sensor() {
     // F-DPI-10: DPI changes by button are announced on `/osd/dpi`, not
     // the held DPI shift.
     let mut osd = a.subscribe("/osd/dpi").unwrap();
+    let mut notes = a.subscribe("/notifications").unwrap();
     let sim = a.sim_handle(DEV).unwrap();
     sim.press_button(5); // G6 DPI shift
     until("shift", || dpi(&a) == 1200).await;
@@ -317,6 +318,10 @@ async fn dpi_buttons_drive_the_sensor() {
     until("up", || dpi(&a) == 3200).await;
     let b = tokio::time::timeout(Duration::from_secs(3), osd.recv()).await.unwrap().unwrap();
     assert_eq!(b.payload.unwrap().to_value()["value"], 3200, "first announce is DPI up, not the shift");
+    // F-NOT-07: the same change as a G HUB notification.
+    let n = tokio::time::timeout(Duration::from_secs(3), notes.recv()).await.unwrap().unwrap();
+    let n = n.payload.unwrap().to_value();
+    assert_eq!((n["messageKey"].as_str(), n["data"]["DPI"].as_str()), (Some("OSD_DPI_CHANGED"), Some("3200")));
     for _ in 0..3 {
         sim.press_button(7);
         sim.release_button(7);

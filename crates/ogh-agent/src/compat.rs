@@ -52,6 +52,7 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/receivers/pair", "SRUP"),
     ("/logging/ghub_backend/status", "G"),
     ("/settings/error", "GSU"),
+    ("/notifications", "U"),
     ("/logging/ghub_backend/trigger", "SP"),
     ("/resources/localized_packages", "GP"),
     ("/applications/all", "GP"),
@@ -364,6 +365,8 @@ impl Inner {
             ),
             "/receivers/list" => message(t("devices", "Receiver.Info.List"), self.receivers_list()),
             "/receivers/state/changed" => Ok(None),
+            // F-NOT-07: broadcast only.
+            "/notifications" => Ok(None),
             // F-SET-10: GET the current write error (`code` empty if none);
             // SET retries the write now ("try to fix").
             "/settings/error" => {

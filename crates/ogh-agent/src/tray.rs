@@ -132,11 +132,6 @@ impl Model {
         self.inner.db.read(|c| c.setting::<bool>("notifications_enabled")).unwrap_or(true)
     }
 
-    /// G HUB's `OSD_DPI_CHANGED` in the shared language.
-    fn osd_dpi_text(&self, dpi: u64) -> String {
-        osd_dpi_text(&self.table(), dpi)
-    }
-
     /// `(application label, [(profile id, label)], active id)`.
     fn profiles(&self, t: &Table) -> (String, Vec<(String, String)>, String) {
         let active = self.inner.active_profile();
@@ -358,10 +353,13 @@ pub(crate) fn start(inner: Arc<Inner>) -> Tray {
                         Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => None,
                         Err(_) => break,
                     };
-                    // F-DPI-10: G HUB's "DPI set to …" on-screen message.
-                    if let Some(b) = b.as_ref().filter(|b| b.path == keys::PATH_OSD_DPI) {
-                        let dpi = b.payload.as_ref().and_then(|p| p.to_value()["value"].as_u64());
-                        if let Some(text) = dpi.filter(|_| m.notifications_enabled()).map(|v| m.osd_dpi_text(v)) {
+                    // F-NOT-07 / F-DPI-10: G HUB's notifications (DPI set to…,
+                    // low battery…) as OS notifications.
+                    if let Some(b) = b.as_ref().filter(|b| b.path == crate::notify::PATH) {
+                        let body = b.payload.as_ref().map(ogh_protocol::AnyPayload::to_value).unwrap_or_default();
+                        let text = Some(crate::notify::text(&m.table(), &body))
+                            .filter(|t| !t.is_empty() && m.notifications_enabled());
+                        if let Some(text) = text {
                             #[cfg(target_os = "linux")]
                             if let Some(n) = &notifier {
                                 if let Err(e) = n.show("Open G HUB", &text).await {
@@ -392,11 +390,6 @@ pub(crate) fn start(inner: Arc<Inner>) -> Tray {
     Tray { handle }
 }
 
-/// `OSD_DPI_CHANGED` with its `{DPI}`.
-fn osd_dpi_text(t: &Table, dpi: u64) -> String {
-    tr(t, "OSD_DPI_CHANGED", "Device DPI set to {DPI}").replace("{DPI}", &dpi.to_string())
-}
-
 /// macOS: shows the status item and runs the AppKit loop on the calling
 /// thread, which must be the main thread (the agent runs on another
 /// thread). Returns only on error.
@@ -407,12 +400,13 @@ pub fn run_macos_main_loop(agent: &crate::AgentHandle) -> Result<(), ogh_input::
 
 #[cfg(test)]
 mod tests {
-    use super::{label, osd_dpi_text, profile_items, Table, TrayItem, ID_PROFILE_BASE};
+    use super::{label, profile_items, Table, TrayItem, ID_PROFILE_BASE};
 
     #[test]
     fn dpi_osd_text() {
-        assert_eq!(osd_dpi_text(&crate::locale::table("fr-FR"), 1600), "PPP du dispositif défini sur 1600");
-        assert!(osd_dpi_text(&Table::default(), 800).contains("800"));
+        let dpi = |v: u32| crate::notify::payload("OSD_DPI_CHANGED", &[("DPI", v.to_string())]);
+        assert_eq!(crate::notify::text(&crate::locale::table("fr-FR"), &dpi(1600)), "PPP du dispositif défini sur 1600");
+        assert!(crate::notify::text(&Table::default(), &dpi(800)).contains("800"));
     }
 
     /// Ids run on across submenus and map back to the recorded profiles.

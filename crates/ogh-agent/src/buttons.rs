@@ -916,6 +916,7 @@ impl Inner {
                     if let Ok(p) = AnyPayload::pack(&urls::mouse_dpi(), &out) {
                         self.bus.publish(Broadcast::new(crate::keys::PATH_OSD_DPI, Some(p)));
                     }
+                    self.notify("OSD_DPI_CHANGED", &[("DPI", applied.to_string())]);
                 }
             }
         }
