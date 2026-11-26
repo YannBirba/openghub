@@ -115,6 +115,8 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_AGENT_RETRY_IN", "Retrying in {N} s", "Nouvel essai dans {N} s"),
     ("OGH_AGENT_RETRY_NOW", "RETRY NOW", "RÉESSAYER"),
     ("OGH_AGENT_RECONNECTED", "Agent reconnected, settings resynchronised", "Agent reconnecté, réglages resynchronisés"),
+    ("OGH_LAUNCH_ARGS_TOO_LONG", "At most 10 arguments of 128 characters.", "10 arguments de 128 caractères au plus."),
+    ("OGH_LAUNCH_CREATED", "Application shortcut created: drag it onto a button", "Raccourci d'application créé : glisse-le sur un bouton"),
     ("OGH_SCRIPT_LINK", "Use for this profile", "Utiliser pour ce profil"),
     ("OGH_SCRIPT_UNLINK", "Remove from this profile", "Retirer de ce profil"),
     ("OGH_SCRIPT_DELETE_WARNING", "The script is deleted and removed from every profile using it.", "Le script est supprimé et retiré de tous les profils qui l'utilisent."),

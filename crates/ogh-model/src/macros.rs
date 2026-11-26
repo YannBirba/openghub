@@ -144,6 +144,16 @@ pub struct LightingMacro {
     pub firmware_lighting_action: bool,
 }
 
+/// `LAUNCH_APPLICATION` body (G HUB renderer: `macro.app`).
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AppLaunch {
+    /// Program to start.
+    pub executable_path: String,
+    /// Its arguments (G HUB: at most 10, 128 characters each).
+    pub argument_list: Vec<String>,
+}
+
 /// `keyboard` sequence component.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -331,6 +341,9 @@ pub struct Macro {
     /// `GHUB` body.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ghub: Option<SimpleAction>,
+    /// `LAUNCH_APPLICATION` body.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppLaunch>,
     /// Bodies of kinds not modelled (`text`, …).
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -357,6 +370,8 @@ pub enum MacroKind<'a> {
     Lighting(&'a LightingMacro),
     /// G HUB action.
     Ghub(&'a SimpleAction),
+    /// Application to launch.
+    Launch(&'a AppLaunch),
     /// Body missing or of an unmodelled kind.
     Other,
 }
@@ -383,6 +398,8 @@ impl Macro {
             MacroKind::Lighting(b)
         } else if let Some(b) = &self.ghub {
             MacroKind::Ghub(b)
+        } else if let Some(b) = &self.app {
+            MacroKind::Launch(b)
         } else {
             MacroKind::Other
         }
@@ -400,6 +417,7 @@ impl Macro {
             MacroKind::Audio(_) => MacroType::Audio,
             MacroKind::Lighting(_) => MacroType::Lighting,
             MacroKind::Ghub(_) => MacroType::Ghub,
+            MacroKind::Launch(_) => MacroType::LaunchApplication,
             MacroKind::Other => self.macro_type.clone(),
         }
     }

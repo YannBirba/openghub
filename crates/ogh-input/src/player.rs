@@ -472,6 +472,7 @@ fn kind_name(k: &MacroKind<'_>) -> &'static str {
         MacroKind::Audio(_) => "AUDIO",
         MacroKind::Lighting(_) => "LIGHTING",
         MacroKind::Ghub(_) => "GHUB",
+        MacroKind::Launch(_) => "LAUNCH_APPLICATION",
         MacroKind::Other => "OTHER",
     }
 }

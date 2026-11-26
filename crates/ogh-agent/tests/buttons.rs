@@ -633,3 +633,27 @@ async fn audio_mute_cards_are_handled() {
     assert!(rec.events().is_empty(), "no key injected");
     a.shutdown().await;
 }
+
+/// F-ASG-11: a G HUB "launch application" card keeps its shape and is
+/// handled as a launch (the simulated agent starts nothing).
+#[tokio::test]
+async fn launch_application_card_is_handled() {
+    let (a, rec) = agent().await;
+    let card = set(
+        &a,
+        "/card",
+        json!({"name": "Notepad", "attribute": "MACRO_PLAYBACK",
+               "macro": {"type": "LAUNCH_APPLICATION",
+                         "app": {"executablePath": "C:\\\\Windows\\\\notepad.exe", "argumentList": ["a.txt"]}}}),
+    )
+    .await;
+    assert_eq!(card["macro"]["app"]["argumentList"][0], "a.txt", "shape kept");
+    assign(&a, "g502hero_g4_m1", card["id"].as_str().unwrap()).await;
+    let sim = a.sim_handle(DEV).unwrap();
+    sim.press_button(3);
+    sim.release_button(3);
+    until("2 events", || a.button_events().events.len() == 2).await;
+    assert_eq!(a.button_events().events[0].handling, Handling::Launch);
+    assert!(rec.events().is_empty());
+    a.shutdown().await;
+}

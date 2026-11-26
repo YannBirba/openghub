@@ -450,6 +450,16 @@ impl OpenGHubApp {
                         .child(if cards.is_empty() { t("OGH_NO_MACROS") } else { t("DEVICE_ASSIGNMENTS_MACROS_INSTRUCTIONS") }),
                 )
         });
+        // F-ASG-11: Actions tab: a "launch application" card is created here.
+        let launch_header = (tab == CardCategory::Actions && !searching).then(|| {
+            button(
+                "launch-create",
+                t("MACRO_EDITOR_LAUNCH_APPLICATION"),
+                ButtonKind::Ghost,
+                cx.listener(|this, _, window, cx| this.open_launch_dialog(window, cx)),
+            )
+            .child(icon(IconName::Plus, px(14.), color::text_secondary()))
+        });
         let current_id = current.as_ref().map(|c| c.0.clone());
         let list = div().flex().flex_col().gap(px(2.)).children(cards.into_iter().enumerate().map(|(i, (card_id, name))| {
             let is_current = current_id.as_deref() == Some(card_id.as_str());
@@ -513,6 +523,7 @@ impl OpenGHubApp {
             .when(tab == CardCategory::Keys || searching, |d| d.child(self.key_mods_row(cx)))
             .when(!searching, |d| d.child(tabs))
             .children(macros_header)
+            .children(launch_header)
             .children(no_match)
             .child(list)
             .into_any_element()

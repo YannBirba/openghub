@@ -427,6 +427,9 @@ pub struct OpenGHubApp {
     /// Lua script editor (F-PRO-16).
     pub script_editor: Option<crate::views::script_editor::ScriptEditorUi>,
     pub script_open: bool,
+    /// "Launch application" card editor (F-ASG-11).
+    pub launch_dialog: Option<crate::views::launch_dialog::LaunchDialog>,
+    pub launch_open: bool,
     /// The script console is listened to (once per session).
     pub script_console_watched: bool,
     pub macro_inputs: Option<crate::views::macro_editor::MacroInputs>,
@@ -522,6 +525,8 @@ impl OpenGHubApp {
             macro_open: false,
             script_editor: None,
             script_open: false,
+            launch_dialog: None,
+            launch_open: false,
             script_console_watched: false,
             macro_inputs: None,
             confirm: None,
@@ -1218,6 +1223,8 @@ impl OpenGHubApp {
             self.apps.adding = false;
         } else if self.apps.renaming.is_some() {
             self.cancel_rename(cx);
+        } else if self.launch_open {
+            self.launch_open = false;
         } else if self.script_open {
             self.close_script_editor(cx);
         } else if self.macro_open {
@@ -1348,6 +1355,7 @@ impl Render for OpenGHubApp {
         let apps_overlay = self.render_apps_overlay(window, cx);
         let macro_overlay = self.render_macro_editor(window, cx);
         let script_overlay = self.render_script_editor(window, cx);
+        let launch_overlay = self.render_launch_dialog(window, cx);
         let confirm = self.render_confirm(window, cx);
         let overlays = self.render_overlays(window, cx);
         let toasts = self.render_toasts(window, cx);
@@ -1401,6 +1409,7 @@ impl Render for OpenGHubApp {
                 .children(apps_overlay)
                 .children(macro_overlay)
                 .children(script_overlay)
+                .children(launch_overlay)
                 .children(overlays)
                 .children(confirm)
                 .children(splash)

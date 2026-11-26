@@ -790,7 +790,12 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         let entry = crate::mock::Card {
             id: c.id.clone(),
             name: if c.name.is_empty() { crate::i18n::t("OGH_MACRO_UNNAMED").to_string() } else { c.name.clone() },
-            category: crate::mock::CardCategory::Macros,
+            // F-ASG-11: launch cards are actions, not macros.
+            category: if matches!(c.macro_.as_ref().map(|m| m.kind()), Some(ogh_model::macros::MacroKind::Launch(_))) {
+                crate::mock::CardCategory::Actions
+            } else {
+                crate::mock::CardCategory::Macros
+            },
         };
         match app.store.cards.iter_mut().find(|x| x.id == c.id) {
             Some(x) => *x = entry,

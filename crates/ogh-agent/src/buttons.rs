@@ -88,6 +88,8 @@ pub enum Handling {
     Audio,
     /// Lighting brightness stepped.
     Lighting,
+    /// Application started.
+    Launch,
     /// Assignment the agent cannot execute (audio, lighting…).
     Unsupported,
 }
@@ -778,6 +780,16 @@ impl Inner {
             }
             // Diverted and swallowed: the button does nothing.
             MacroKind::Ghub(a) if a.action == "DISABLE_GHUB_SLOT" => (Handling::None, Held::Nothing),
+            // F-ASG-11: start a program (tests and previews never do).
+            MacroKind::Launch(app) => {
+                if matches!(self.buttons.backend, InputBackend::Platform) {
+                    match crate::launch::start(app) {
+                        Ok(()) => tracing::info!(path = %app.executable_path, "application launched"),
+                        Err(e) => tracing::warn!(path = %app.executable_path, "application not launched: {e}"),
+                    }
+                }
+                (Handling::Launch, Held::Nothing)
+            }
             // F-ASG-08: brightness of the device's lighting, by steps.
             MacroKind::Lighting(l) if matches!(l.action.as_str(), "CYCLE_FIRMWARE_BRIGHTNESS" | "CYCLE_SOFTWARE_BRIGHTNESS") => {
                 let pct = self.cycle_brightness(dev).await;
