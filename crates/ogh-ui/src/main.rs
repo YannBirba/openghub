@@ -36,8 +36,13 @@ fn log_file_path() -> std::path::PathBuf {
     if let Some(p) = std::env::var_os("OGH_LOG_FILE") {
         return p.into();
     }
+    // Windows: %LOCALAPPDATA%; elsewhere the user's XDG state folder
+    // (not /tmp, shared between users).
+    let home = || std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".local/state"));
     let base = std::env::var_os("LOCALAPPDATA")
+        .or_else(|| std::env::var_os("XDG_STATE_HOME"))
         .map(std::path::PathBuf::from)
+        .or_else(home)
         .unwrap_or_else(std::env::temp_dir)
         .join("OpenGHUB");
     base.join("ogh-ui.log")
