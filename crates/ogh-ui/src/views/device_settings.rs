@@ -757,6 +757,17 @@ impl OpenGHubApp {
                 if let Some(d) = this.store.device_mut(&device_id) {
                     d.onboard_mode = *checked;
                 }
+                // F-ONB-10: G HUB's explanation when the mode is turned on.
+                if *checked && !this.onboard_dialog_hidden && this.confirm.is_none() {
+                    this.confirm = Some(crate::app::Confirm {
+                        title: t("OMM_DIALOG_TITLE"),
+                        message: t("OMM_DIALOG_CONTENT"),
+                        action: crate::app::ConfirmAction::Acknowledge,
+                        confirm_label: t("OMM_DIALOG_CLOSE_LABLE"),
+                        danger: false,
+                        alternative: Some((t("OMM_DIALOG_DONT_SHOW"), crate::app::ConfirmAction::HideOnboardMemoryDialog)),
+                    });
+                }
                 this.agent_call(
                     ogh_protocol::Verb::Set,
                     format!("/onboard_profiles/{device_id}/onboard_mode"),

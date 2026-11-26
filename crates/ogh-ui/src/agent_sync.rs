@@ -834,6 +834,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             cfg.lock_notifications_enabled = c.lock_notifications_enabled;
             app.saved_menus = crate::app::saved_menus_of(&c.extra);
             from_backup = c.extra.get("settingsLoadedFromBackup").and_then(Value::as_bool) == Some(true);
+            app.onboard_dialog_hidden = c.extra.get("showOnBoardMemoryDialog").and_then(Value::as_bool) == Some(false);
             app.legends = crate::app::model_flags_of(&c.extra, crate::app::SHOW_LEGENDS);
             // F-HOM-04, unless a test start route chose the layout.
             if !std::env::var("OGH_START").is_ok_and(|r| r == "grid" || r == "list") {

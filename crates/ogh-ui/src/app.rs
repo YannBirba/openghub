@@ -293,6 +293,10 @@ pub enum ConfirmAction {
     DeleteScript(String),
     /// Factory reset of a device's onboard memory (F-DEV-06).
     FactoryReset(String),
+    /// Nothing to do (information dialogs).
+    Acknowledge,
+    /// F-ONB-10: the onboard memory explanation is not shown again.
+    HideOnboardMemoryDialog,
     /// Writes the settings again (F-SET-10 "try to fix").
     RetrySettingsWrite,
     /// The "loaded from a backup" notice was read (F-SET-10).
@@ -503,6 +507,8 @@ pub struct OpenGHubApp {
     pub receivers: Vec<crate::agent_sync::ReceiverEntry>,
     /// F-SET-07: detailed logging.
     pub logging: LoggingState,
+    /// F-ONB-10: "don't show again" chosen for the onboard memory dialog.
+    pub onboard_dialog_hidden: bool,
     /// Webcam setting cards from the agent (F-CAM-02 duplication).
     pub cam_cards: Vec<ogh_model::Card>,
     /// Webcam preset groups by device (F-CAM-02).
@@ -578,6 +584,7 @@ impl OpenGHubApp {
             known_devices: Vec::new(),
             receivers: Vec::new(),
             logging: LoggingState::Disabled,
+            onboard_dialog_hidden: false,
             saved_menus: HashMap::new(),
             profile_seen: false,
             persistent_features: Default::default(),
@@ -1019,6 +1026,11 @@ impl OpenGHubApp {
                 }
             }
             ConfirmAction::DeleteScript(id) => self.delete_script(id, cx),
+            ConfirmAction::Acknowledge => {}
+            ConfirmAction::HideOnboardMemoryDialog => {
+                self.onboard_dialog_hidden = true;
+                self.push_configuration("showOnBoardMemoryDialog", serde_json::json!(false), cx);
+            }
             ConfirmAction::AckSettingsBackup => {
                 self.push_configuration("settingsLoadedFromBackup", serde_json::json!(false), cx);
             }
@@ -1150,6 +1162,11 @@ impl OpenGHubApp {
         let id = self.next_toast;
         self.notices.insert(0, Notice { text: text.clone(), kind });
         self.unread += 1;
+        // F-NOT-06: no banner before the app is ready (start-up splash):
+        // the message stays in the notification centre.
+        if self.startup.splash_shown() {
+            return;
+        }
         self.toasts.push(Toast { id, text, kind, visible: true });
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(motion::TOAST_LIFETIME).await;
