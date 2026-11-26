@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `5626e2d feat(F-CAM-10): aperçu vidéo en direct dans le panneau caméra (Media Foundation, V`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `eba070c docs(F-CAM-07): anti-scintillement appliqué seulement pendant un flux et remis à 5`.
 
 ## Vue d'ensemble
 
@@ -113,7 +113,7 @@ xychart-beta
 - `F-LGT-15` Luminosité globale de l'appareil (P1) — luminosité globale appliquée, préréglages 75/50/25/0, UI
 - `F-LGT-19` Éclairage en mémoire intégrée (P1) — test de l'éclairage relu, réglage de fréquence 50–100 %
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
-- `F-CAM-07` Anti-scintillement et stabilisation (P1) — écriture effective (protocole exact de G HUB à étudier), stabilisation vidéo (unité d'extension Logitech inconnue)
+- `F-CAM-07` Anti-scintillement et stabilisation (P1) — réapplication fiable au démarrage d'un flux, stabilisation vidéo
 - `F-CAM-09` Micro de la webcam (P1) — mode mono / stéréo, activation du micro (`/uvc/<id>/microphone/enable`, redémarre la caméra)
 - `F-CAM-10` Aperçu vidéo en direct (P1) — capture Linux non essayée (pas de caméra Linux ici)
 - `F-BAT-01` Niveau et état de batterie (P1) — appareils derrière un récepteur LIGHTSPEED / Unifying (index HID++ 1–6), notifications de batterie de l'appareil, vérification sur une vraie souris sans fil (aucune ici)
@@ -144,6 +144,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `eba070c` 2026-11-26 — docs(F-CAM-07): anti-scintillement appliqué seulement pendant un flux et remis à 50 Hz à chaque flux sur la St
 - `5626e2d` 2026-11-26 — feat(F-CAM-10): aperçu vidéo en direct dans le panneau caméra (Media Foundation, V4L2), capture seulement pann
 - `3f92816` 2026-11-26 — feat(F-LGT-14): éclairage éteint après 5 min d'inactivité et restauré à l'identique à la reprise (Windows GetL
 - `75fee70` 2026-11-26 — feat(F-ONG-06): bulles d'aide au premier usage (seenCoachMarks), revoir le didacticiel
@@ -153,6 +154,5 @@ xychart-beta
 - `479a054` 2026-11-26 — docs(F-LUA-03): référence de l'API Lua dans l'éditeur
 - `7ed8309` 2026-11-26 — fix(F-CAM-07): fréquence secteur adressée au nœud processing unit comme G HUB ; écriture sans effet sur la Str
 - `11d7407` 2026-11-26 — feat(F-TRY-02, F-CAM-09): appareils dans le menu du tray (connexion, batterie, plus de paramètres) ; curseur d
-- `1d2b041` 2026-11-26 — feat(F-CAM-07, F-CAM-09): anti-scintillement 50/60 Hz (UVC power line frequency, /uvc/<id>/deep/settings, gard
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
