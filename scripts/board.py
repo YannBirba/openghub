@@ -23,7 +23,7 @@ DOCS = os.path.join(ROOT, "docs")
 PLATFORMS = [
     # (élément, Windows, Linux, macOS)
     ("Compilation et tests automatiques", "✅", "✅", "⬜ jamais compilé"),
-    ("Paquet / installation", "✅", "✅ (WSL)", "⬜"),
+    ("Paquet / installation", "✅ zip", "✅ RPM + tar.gz (glibc 2.28+)", "⬜"),
     ("Interface", "✅ vraie machine", "✅ WSLg", "⬜"),
     ("Souris HID++ (G502)", "✅ vraie souris", "🟡 code prêt, jamais sur vrai Linux", "⬜"),
     ("Injection touches / souris", "✅", "🟡 uinput, jamais sur vrai Linux", "🟡 écrite, jamais compilée"),

@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `927e371 fix(stabilité): réglages enregistrés à la fin de session Windows (fenêtre WM_ENDSE`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `2d778a9 feat(linux): appli au premier plan sous KDE Plasma via un script KWin (fenêtres Wa`.
 
 ## Vue d'ensemble
 
@@ -63,7 +63,7 @@ xychart-beta
 | Élément | Windows | Linux | macOS |
 |---|---|---|---|
 | Compilation et tests automatiques | ✅ | ✅ | ⬜ jamais compilé |
-| Paquet / installation | ✅ | ✅ (WSL) | ⬜ |
+| Paquet / installation | ✅ zip | ✅ RPM + tar.gz (glibc 2.28+) | ⬜ |
 | Interface | ✅ vraie machine | ✅ WSLg | ⬜ |
 | Souris HID++ (G502) | ✅ vraie souris | 🟡 code prêt, jamais sur vrai Linux | ⬜ |
 | Injection touches / souris | ✅ | 🟡 uinput, jamais sur vrai Linux | 🟡 écrite, jamais compilée |
@@ -137,6 +137,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `2d778a9` 2026-11-26 — feat(linux): appli au premier plan sous KDE Plasma via un script KWin (fenêtres Wayland natives comprises, pid
 - `927e371` 2026-11-26 — fix(stabilité): réglages enregistrés à la fin de session Windows (fenêtre WM_ENDSESSION, écriture synchrone) e
 - `17fceb4` 2026-11-26 — docs: relevés de l'éclairage logiciel de G HUB (effets, blocs de paramètres) pour F-LGT-06
 - `7b4dd2e` 2026-11-26 — feat(F-LGT-05): palette perso de l'UI lue et écrite dans l'agent (/lighting/palette/custom), conservée après r
@@ -146,6 +147,5 @@ xychart-beta
 - `db97ff5` 2026-11-26 — feat(F-MAC-18): étape molette (crans 1–999, champ de 3 chiffres comme G HUB), enregistrée en composants mouse.
 - `6c64569` 2026-11-26 — feat(F-MAC-17): macro embarquable décidée par l'agent comme G HUB (séquences simples de touches, clics et déla
 - `298e5f2` 2026-11-26 — feat(F-MAC-06/07/08): étapes texte et emojis, lancement et système enregistrées au format G HUB (textBlock, ap
-- `23ff347` 2026-11-26 — docs: audit des 174 fonctions « à faire » (2 testées, 36 partielles, 10 hors périmètre, avec ce qui manque) ; 
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

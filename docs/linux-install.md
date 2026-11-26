@@ -65,16 +65,28 @@ sudo rm /etc/udev/rules.d/70-open-g-hub.rules   # if installed
 
 ## Checked
 
-Release package (`scripts/package-linux.sh`, built on Ubuntu 24.04: needs
-glibc 2.39 or newer, so Fedora 40+ and Ubuntu 24.04+). On WSL2 (WSLg,
-pure Wayland with `DISPLAY` unset, software rendering): installed with
-`install-linux.sh` in a temporary home, the agent created its settings and
-listened on its port, the UI showed its first frame in 404 ms and opened its
-WebSocket to the agent (`ss`: ESTABLISHED); private memory: agent 2.2 MB,
-UI 60 MB (llvmpipe). Logs: `~/.local/share/OpenGHUB/ogh-agent.log`,
-`~/.local/state/OpenGHUB/ogh-ui.log`. Not checked on a real Linux machine
-with a Logitech device (udev rule, hidraw, uinput) or webcam (V4L2: built
-and unit-tested, ioctl numbers checked, not run against a camera).
+Packages (`scripts/package-linux.sh`): binaries built with cargo-zigbuild
+against glibc 2.28, so they run on RHEL / Rocky / Alma 8+, Debian 10+,
+Ubuntu 20.04+, Fedora, Arch, openSUSE. The UI also needs the desktop's
+libxkbcommon, libxcb and a Vulkan loader (present on any desktop).
+
+* `open-g-hub-<version>.x86_64.rpm` (Fedora, openSUSE, RHEL): installs in
+  `/usr` with the udev rule (applied at install), launcher and icon:
+  `sudo dnf install ./open-g-hub-*.rpm`. Checked in a `fedora:latest`
+  container: dependencies resolved, 20 languages in
+  `/usr/share/open-g-hub/locales`, agent started and stopped cleanly, no
+  missing library for the UI.
+* `OpenGHUB-linux-x86_64.tar.gz` (any distribution, per-user
+  `install-linux.sh`). Agent checked in `rockylinux:8` (glibc 2.28),
+  `ubuntu:22.04` and `debian:12` containers.
+
+On WSL2 (WSLg, pure Wayland with `DISPLAY` unset, software rendering): the
+portable UI showed its first frame in 439 ms and connected to the agent;
+private memory: agent 1.7–2.2 MB, UI 60 MB (llvmpipe). Logs:
+`~/.local/share/OpenGHUB/ogh-agent.log`, `~/.local/state/OpenGHUB/ogh-ui.log`.
+Not checked on a real Linux machine with a Logitech device (udev rule,
+hidraw, uinput) or webcam (V4L2: built and unit-tested, ioctl numbers
+checked, not run against a camera).
 
 On KDE Plasma the foreground application comes from KWin (native Wayland
 windows included); checked against a stand-in KWin on the D-Bus session

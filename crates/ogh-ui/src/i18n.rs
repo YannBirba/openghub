@@ -217,6 +217,8 @@ fn locales_dirs() -> Vec<PathBuf> {
     }
     if let Some(exe_dir) = std::env::current_exe().ok().and_then(|p| p.parent().map(PathBuf::from)) {
         dirs.push(exe_dir.join("locales"));
+        // System packages (RPM, deb): /usr/bin + /usr/share/open-g-hub.
+        dirs.push(exe_dir.join("../share/open-g-hub/locales"));
     }
     dirs.push(PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/locales")));
     dirs

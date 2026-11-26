@@ -32,3 +32,23 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globali
 [build-dependencies]
 # Application icon resource of the Windows executable (build.rs).
 embed-resource = "3"
+
+# System package for Fedora / openSUSE / RHEL (scripts/package-linux.sh:
+# `cargo generate-rpm`). Binaries come from the portable zig build
+# (glibc 2.28+); dist/linux-rpm holds the generated desktop entry.
+[package.metadata.generate-rpm]
+name = "open-g-hub"
+summary = "Open G HUB: configure Logitech G mice, keyboards and webcams"
+url = "https://github.com/YannBirba/openghub"
+auto-req = "no"
+requires = { libxkbcommon = "*", libxkbcommon-x11 = "*", vulkan-loader = "*" }
+post_install_script = "udevadm control --reload-rules >/dev/null 2>&1 || :\nudevadm trigger --subsystem-match=hidraw --subsystem-match=misc >/dev/null 2>&1 || :"
+post_uninstall_script = "udevadm control --reload-rules >/dev/null 2>&1 || :"
+assets = [
+    { source = "target/x86_64-unknown-linux-gnu/release/ogh-ui", dest = "/usr/bin/ogh-ui", mode = "755" },
+    { source = "target/x86_64-unknown-linux-gnu/release/ogh-agent", dest = "/usr/bin/ogh-agent", mode = "755" },
+    { source = "assets/locales/*.json", dest = "/usr/share/open-g-hub/locales/", mode = "644" },
+    { source = "dist/linux-rpm/open-g-hub.desktop", dest = "/usr/share/applications/open-g-hub.desktop", mode = "644" },
+    { source = "packaging/linux/open-g-hub.png", dest = "/usr/share/icons/hicolor/256x256/apps/open-g-hub.png", mode = "644" },
+    { source = "packaging/linux/70-open-g-hub.rules", dest = "/usr/lib/udev/rules.d/70-open-g-hub.rules", mode = "644" },
+]
