@@ -157,3 +157,53 @@ async fn devices_behind_a_receiver_are_listed() {
     assert_eq!(a.get(&format!("/battery/{}/state", ids[1])).await.code(), ResultCode::NoSuchPath);
     a.shutdown().await;
 }
+
+/// F-PAI-08: a paired device switched on later is attached when the
+/// receiver announces it (HID++ 1.0 0x41, notifications turned on by the
+/// agent), and detached when it disconnects.
+#[tokio::test]
+async fn receiver_connections_attach_and_detach() {
+    use ogh_hid::sim::{SimDevice, SimReceiver};
+    let a = Agent::start(AgentConfig { simulate_g502: false, ..AgentConfig::simulated() }).await.unwrap();
+    let rx = SimReceiver::new(vec![SimDevice::g502_hero().paired(1, 0x407F)]);
+    a.attach_simulated_receiver(rx.clone()).await;
+    let connected = |a: &AgentHandle| {
+        let a = a.clone();
+        async move {
+            let v = a.get("/devices/list").await.payload.unwrap().to_value();
+            v["deviceInfos"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|d| d["state"] == "ACTIVE")
+                .map(|d| d["pid"].as_u64().unwrap())
+                .collect::<Vec<_>>()
+        }
+    };
+    assert_eq!(connected(&a).await, [0x407F]);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while !rx.notifications_enabled() {
+        assert!(std::time::Instant::now() < deadline, "notifications never enabled");
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    rx.connect(SimDevice::g502_hero().paired(3, 0x4079).with_unified_battery(55, 0));
+    let wait = |want: Vec<u64>| {
+        let a = a.clone();
+        async move {
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            loop {
+                let mut now = connected(&a).await;
+                now.sort_unstable();
+                if now == want {
+                    return;
+                }
+                assert!(std::time::Instant::now() < deadline, "devices {now:x?}, want {want:x?}");
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        }
+    };
+    wait(vec![0x4079, 0x407F]).await;
+    rx.disconnect(1);
+    wait(vec![0x4079]).await;
+    a.shutdown().await;
+}

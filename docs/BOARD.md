@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `0bd2561 feat(F-BAT-01): niveau de batterie réel (HID++ 0x1004 / 0x1000 / 0x1001), route /b`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `90d4055 feat(F-PAI-08/02): appareils derrière un récepteur LIGHTSPEED / Unifying / Bolt (i`.
 
 ## Vue d'ensemble
 
@@ -117,7 +117,7 @@ xychart-beta
 - `F-BAT-01` Niveau et état de batterie (P1) — appareils derrière un récepteur LIGHTSPEED / Unifying (index HID++ 1–6), notifications de batterie de l'appareil, vérification sur une vraie souris sans fil (aucune ici)
 - `F-BAT-03` Notifications de batterie faible (P1) — le bandeau ignore l'interrupteur, pas de notification système, pas de batterie réelle
 - `F-PAI-02` Liste des récepteurs (P1) — `/receivers/list` (liste des récepteurs eux-mêmes), infos d'appairage HID++ 1.0 (registre 0xB5), appareils endormis
-- `F-PAI-08` Type de connexion affiché (P0) — souris qui se réveillent après le branchement du récepteur (notifications de connexion 0x41), Bluetooth, vérification sur un vrai récepteur (aucun ici)
+- `F-PAI-08` Type de connexion affiché (P0) — Bluetooth, vérification sur un vrai récepteur (aucun ici)
 - `F-LUA-01` Gestionnaire de scripts (P1) — champ description dans l'UI, limite du nom à 100 caractères (l'agent coupe à 64), limite de 1000 pour la description
 - `F-LUA-02` CRUD des scripts (P1) — renommer, décrire et dupliquer depuis l'UI
 - `F-LUA-03` Éditeur de code (P1) — import et export de fichier .lua, liens de documentation, coloration syntaxique
@@ -138,6 +138,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `90d4055` 2026-11-26 — feat(F-PAI-08/02): appareils derrière un récepteur LIGHTSPEED / Unifying / Bolt (index 1–6 sondés, une poignée
 - `0bd2561` 2026-11-26 — feat(F-BAT-01): niveau de batterie réel (HID++ 0x1004 / 0x1000 / 0x1001), route /battery/<id>/state au format 
 - `23c4c24` 2026-11-26 — build(windows): installeur OpenGHUB-setup.exe (crate ogh-setup : un seul fichier, par utilisateur sans admin, 
 - `33aa63e` 2026-11-26 — build(linux): binaires portables glibc 2.28+ (cargo-zigbuild) et paquet RPM (cargo-generate-rpm : /usr, règle 
@@ -147,6 +148,5 @@ xychart-beta
 - `7b4dd2e` 2026-11-26 — feat(F-LGT-05): palette perso de l'UI lue et écrite dans l'agent (/lighting/palette/custom), conservée après r
 - `2a9887c` 2026-11-26 — feat(F-DPI-10): OSD « PPP défini sur … » au changement de DPI par bouton (bulle du tray sous Windows, notifica
 - `c5e1ef3` 2026-11-26 — feat(F-DPI-08/09): DPI toujours allumé sur les LED DPI (HID++ 0x1300 setNvConfig, fonctions confirmées dans lg
-- `55a6e2c` 2026-11-26 — fix(linux): journal de l'UI dans ~/.local/state/OpenGHUB (XDG) au lieu de /tmp ; doc : paquet release vérifié 
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

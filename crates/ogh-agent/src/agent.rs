@@ -82,6 +82,59 @@ pub(crate) fn blocker_of_open_error(e: &ogh_hid::Error) -> Option<&'static str> 
     }
 }
 
+/// Opens a new handle on a receiver.
+pub(crate) type OpenReceiver = dyn Fn() -> ogh_hid::Result<Box<dyn ogh_hid::transport::Transport + Send>> + Send + Sync;
+
+/// Watches receiver `rx` for device connections (HID++ 1.0 `0x41`, after
+/// turning its wireless notifications on): a device switched on or woken
+/// up later is attached, one that disconnects is detached. The thread ends
+/// with the receiver (read error) or the agent.
+fn watch_receiver(inner: Arc<Inner>, rx: ogh_hid::transport::DeviceInfo, open: Arc<OpenReceiver>) {
+    let (tx, mut events) = tokio::sync::mpsc::unbounded_channel::<ogh_hid::receiver::Connection>();
+    let stop = inner.shutdown.subscribe();
+    let (reader_open, path) = (open.clone(), rx.path.clone());
+    let started = std::thread::Builder::new().name("ogh-receiver".into()).stack_size(128 * 1024).spawn(move || {
+        let Ok(mut reader) = reader_open() else { return };
+        match reader_open().map(|t| ogh_hid::hidpp::Channel::new(t, ogh_hid::receiver::RECEIVER_INDEX)) {
+            Ok(mut ch) => {
+                if let Err(e) = ogh_hid::receiver::enable_connection_notifications(&mut ch) {
+                    tracing::warn!(%path, "receiver notifications not enabled: {e}");
+                }
+            }
+            Err(e) => tracing::warn!(%path, "receiver not opened: {e}"),
+        }
+        let mut buf = [0u8; 64];
+        while !*stop.borrow() {
+            match reader.read_timeout(&mut buf, Duration::from_millis(500)) {
+                Ok(0) => {}
+                Ok(n) => {
+                    if let Some(c) = ogh_hid::receiver::connection(&buf[..n]) {
+                        if tx.send(c).is_err() {
+                            break;
+                        }
+                    }
+                }
+                Err(_) => break,
+            }
+        }
+    });
+    if let Err(e) = started {
+        tracing::warn!("receiver watcher not started: {e}");
+        return;
+    }
+    tokio::spawn(async move {
+        while let Some(c) = events.recv().await {
+            let path = crate::devices::paired_path(&rx.path, c.index);
+            tracing::info!(%path, connected = c.connected, wpid = format!("{:04X}", c.wpid), "receiver connection");
+            if c.connected {
+                inner.paired_connected(&rx, &open, c.index).await;
+            } else if let Some(id) = inner.devices.id_of_path(&path) {
+                inner.detach(&id);
+            }
+        }
+    });
+}
+
 /// A connected webcam.
 #[derive(Debug, Clone)]
 pub(crate) struct Camera {
@@ -765,13 +818,15 @@ impl Inner {
     /// answers (F-PAI-08: LIGHTSPEED / Unifying / Bolt).
     pub(crate) async fn attach_paired<F>(&self, rx: ogh_hid::transport::DeviceInfo, open: F)
     where
-        F: Fn() -> ogh_hid::Result<Box<dyn ogh_hid::transport::Transport + Send>> + Send + 'static,
+        F: Fn() -> ogh_hid::Result<Box<dyn ogh_hid::transport::Transport + Send>> + Send + Sync + 'static,
     {
+        let open: Arc<OpenReceiver> = Arc::new(open);
         let path = rx.path.clone();
+        let (info, scan) = (rx.clone(), open.clone());
         let found = tokio::task::spawn_blocking(move || {
-            ogh_hid::Device::open_all_paired(&rx, open)
+            ogh_hid::Device::open_all_paired(&info, || scan())
                 .into_iter()
-                .map(|(i, d)| Opened::paired(d, &rx.path, i))
+                .map(|(i, d)| Opened::paired(d, &info.path, i))
                 .collect::<Vec<_>>()
         })
         .await
@@ -781,6 +836,38 @@ impl Inner {
             if let Err(e) = self.attach(opened).await {
                 tracing::warn!("cannot attach a device of {path}: {e}");
             }
+        }
+        if let Some(me) = self.self_arc() {
+            watch_receiver(me, rx, open);
+        }
+    }
+
+    /// A device of receiver `rx` connected (switched on, woke up): opened
+    /// and attached unless already there. It may need a moment before it
+    /// answers HID++ 2.0 requests.
+    async fn paired_connected(&self, rx: &ogh_hid::transport::DeviceInfo, open: &Arc<OpenReceiver>, index: u8) {
+        let path = crate::devices::paired_path(&rx.path, index);
+        if self.devices.id_of_path(&path).is_some() {
+            return;
+        }
+        for attempt in 0..4 {
+            let (info, open) = (rx.clone(), open.clone());
+            let opened = tokio::task::spawn_blocking(move || {
+                let t = open()?;
+                ogh_hid::Device::from_transport_at(t, &info, Some(index)).map(|d| Opened::paired(d, &info.path, index))
+            })
+            .await;
+            match opened {
+                Ok(Ok(o)) => {
+                    if let Err(e) = self.attach(o).await {
+                        tracing::warn!(%path, "cannot attach: {e}");
+                    }
+                    return;
+                }
+                Ok(Err(e)) => tracing::debug!(%path, attempt, "not answering yet: {e}"),
+                Err(e) => tracing::warn!("open task failed: {e}"),
+            }
+            tokio::time::sleep(Duration::from_millis(300)).await;
         }
     }
 

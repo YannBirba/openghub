@@ -1260,32 +1260,86 @@ pub const SIM_RECEIVER_PATH: &str = "sim:receiver";
 
 /// A simulated wireless receiver: devices paired at indexes 1–6 answer
 /// their own requests; empty slots answer HID++ 1.0 `UnknownDevice` like
-/// a real receiver.
+/// a real receiver. Devices can connect / disconnect later
+/// ([`SimReceiver::connect`]): every open handle then gets the HID++ 1.0
+/// `0x41` notification, once wireless notifications were enabled
+/// (register 0x00).
 #[derive(Clone)]
 pub struct SimReceiver {
-    slots: Arc<Vec<SimHandle>>,
+    state: Arc<Mutex<ReceiverState>>,
+}
+
+#[derive(Default)]
+struct ReceiverState {
+    slots: Vec<SimHandle>,
+    notifications: bool,
+    inboxes: Vec<std::sync::Weak<Mutex<VecDeque<Vec<u8>>>>>,
 }
 
 impl std::fmt::Debug for SimReceiver {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("SimReceiver").field("paired", &self.slots.len()).finish()
+        f.debug_struct("SimReceiver").field("paired", &self.lock().slots.len()).finish()
     }
 }
 
 impl SimReceiver {
     /// A receiver with `devices` (each made with [`SimDevice::paired`]).
     pub fn new(devices: Vec<SimDevice>) -> Self {
-        Self { slots: Arc::new(devices.into_iter().map(SimHandle::new).collect()) }
+        let state = ReceiverState { slots: devices.into_iter().map(SimHandle::new).collect(), ..Default::default() };
+        Self { state: Arc::new(Mutex::new(state)) }
+    }
+
+    fn lock(&self) -> MutexGuard<'_, ReceiverState> {
+        self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// The device paired at `index`.
     pub fn device(&self, index: u8) -> Option<SimHandle> {
-        self.slots.iter().find(|h| h.lock().device_index == index).cloned()
+        self.lock().slots.iter().find(|h| h.lock().device_index == index).cloned()
+    }
+
+    /// Whether wireless notifications were turned on.
+    pub fn notifications_enabled(&self) -> bool {
+        self.lock().notifications
+    }
+
+    fn announce(st: &mut ReceiverState, index: u8, connected: bool, wpid: u16) {
+        if !st.notifications {
+            return;
+        }
+        let [lo, hi] = wpid.to_le_bytes();
+        let report = vec![0x10, index, 0x41, 0x0C, if connected { 0x00 } else { 0x40 }, lo, hi];
+        st.inboxes.retain(|w| w.strong_count() > 0);
+        for inbox in st.inboxes.iter().filter_map(std::sync::Weak::upgrade) {
+            inbox.lock().unwrap_or_else(|e| e.into_inner()).push_back(report.clone());
+        }
+    }
+
+    /// `dev` (made with [`SimDevice::paired`]) connects: switched on or
+    /// woken up.
+    pub fn connect(&self, dev: SimDevice) {
+        let (index, wpid) = (dev.device_index, dev.transport_pid);
+        let mut st = self.lock();
+        st.slots.retain(|h| h.lock().device_index != index);
+        st.slots.push(SimHandle::new(dev));
+        Self::announce(&mut st, index, true, wpid);
+    }
+
+    /// The device at `index` disconnects (switched off, asleep, out of range).
+    pub fn disconnect(&self, index: u8) {
+        let mut st = self.lock();
+        let wpid = st.slots.iter().find(|h| h.lock().device_index == index).map(|h| h.lock().transport_pid);
+        st.slots.retain(|h| h.lock().device_index != index);
+        if let Some(wpid) = wpid {
+            Self::announce(&mut st, index, false, wpid);
+        }
     }
 
     /// A new handle on the receiver, as the OS gives one per open.
     pub fn open(&self) -> SimReceiverTransport {
-        SimReceiverTransport { rx: self.clone(), inbox: VecDeque::new() }
+        let inbox = Arc::new(Mutex::new(VecDeque::new()));
+        self.lock().inboxes.push(Arc::downgrade(&inbox));
+        SimReceiverTransport { rx: self.clone(), inbox }
     }
 
     /// [`DeviceInfo`] of the receiver (a LIGHTSPEED one).
@@ -1306,16 +1360,33 @@ impl SimReceiver {
 /// One handle on a [`SimReceiver`].
 pub struct SimReceiverTransport {
     rx: SimReceiver,
-    inbox: VecDeque<Vec<u8>>,
+    inbox: Arc<Mutex<VecDeque<Vec<u8>>>>,
+}
+
+impl SimReceiverTransport {
+    fn push(&self, r: Vec<u8>) {
+        self.inbox.lock().unwrap_or_else(|e| e.into_inner()).push_back(r);
+    }
 }
 
 impl Transport for SimReceiverTransport {
     fn write(&mut self, report: &[u8]) -> Result<()> {
         let idx = report.get(1).copied().unwrap_or(0);
+        if idx == 0xFF && report.get(2) == Some(&0x80) && report.get(3) == Some(&0x00) {
+            // SET_REGISTER 0x00: notification flags (wireless: 0x000100).
+            self.rx.lock().notifications = report.get(5).is_some_and(|b| b & 0x01 != 0);
+            self.push(vec![0x10, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x00]);
+            return Ok(());
+        }
         match self.rx.device(idx) {
-            Some(h) => self.inbox.extend(h.lock().handle(report)),
+            Some(h) => {
+                let replies = h.lock().handle(report);
+                for r in replies {
+                    self.push(r);
+                }
+            }
             // HID++ 1.0 error 0x08 ERR_UNKNOWN_DEVICE.
-            None => self.inbox.push_back(vec![
+            None => self.push(vec![
                 0x10,
                 idx,
                 0x8F,
@@ -1329,7 +1400,8 @@ impl Transport for SimReceiverTransport {
     }
 
     fn read_timeout(&mut self, buf: &mut [u8], timeout: Duration) -> Result<usize> {
-        match self.inbox.pop_front() {
+        let next = self.inbox.lock().unwrap_or_else(|e| e.into_inner()).pop_front();
+        match next {
             Some(r) => {
                 let n = r.len().min(buf.len());
                 buf[..n].copy_from_slice(&r[..n]);

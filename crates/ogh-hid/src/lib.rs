@@ -22,6 +22,7 @@ pub mod features;
 pub mod hidpp;
 pub mod names;
 pub mod notify;
+pub mod receiver;
 pub mod sim;
 pub mod transport;
 
