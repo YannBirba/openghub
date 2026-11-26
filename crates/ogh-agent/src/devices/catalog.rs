@@ -224,15 +224,18 @@ fn generic(p: &Probe) -> DeviceInfo {
             DEVICE_DEFAULT_FIRMWARE_LIGHTING,
         );
     }
+    // F-PAI-03: G HUB's model id and names when the product id is known.
+    let known = crate::pairing::model_for_pid(pid);
+    let model = known.map_or_else(|| format!("hidpp_{pid:04x}"), |m| m.model_id.clone());
     let mut info = DeviceInfo {
         pid: u32::from(pid),
         connection_type: "USB".into(),
         display_connection_type: "USB".into(),
         device_type: device_type(p.identity.kind).into(),
-        device_model: format!("hidpp_{pid:04x}"),
-        device_base_model: format!("hidpp_{pid:04x}"),
-        display_name: p.identity.name.clone(),
-        extended_display_name: p.identity.name.clone(),
+        device_model: model.clone(),
+        device_base_model: model,
+        display_name: known.map_or_else(|| p.identity.name.clone(), |m| m.display_name.clone()),
+        extended_display_name: known.map_or_else(|| p.identity.name.clone(), |m| m.extended_display_name.clone()),
         slot_prefix: prefix,
         slots,
         ..Default::default()

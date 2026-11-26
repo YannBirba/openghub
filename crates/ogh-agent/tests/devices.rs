@@ -326,3 +326,35 @@ async fn pairing_and_unpairing_through_a_receiver() {
     assert_eq!(bad.code(), ResultCode::InvalidArg);
     a.shutdown().await;
 }
+
+/// F-PAI-03: models a receiver takes, receivers a model pairs with, every
+/// pairable model, and G HUB's names for a known wireless product id.
+#[tokio::test]
+async fn compatible_and_pairable_devices() {
+    use ogh_hid::sim::{SimDevice, SimReceiver};
+    let a = Agent::start(AgentConfig { simulate_g502: false, ..AgentConfig::simulated() }).await.unwrap();
+    a.attach_simulated_receiver(SimReceiver::new(vec![SimDevice::g502_hero().paired(1, 0x407F)])).await;
+    let rx = get(&a, "/receivers/list").await["receiverInfos"][0].clone();
+    assert_eq!((rx["receiverType"].as_str(), rx["deviceType"].as_str()), (Some("LS1"), Some("MOUSE")));
+    let id = rx["id"].as_str().unwrap().to_string();
+
+    let r = a.send(Verb::Get, "/receivers/compatible_devices", &json!({"id": id, "receiverId": id, "method": 1})).await;
+    let v = r.payload.unwrap().to_value();
+    let models: Vec<&str> = v["resultDevices"].as_array().unwrap().iter().map(|d| d["modelInfo"]["modelId"].as_str().unwrap()).collect();
+    assert!(models.contains(&"g502_wireless") && !models.contains(&"g915"), "{models:?}");
+    assert_eq!(v["resultDevices"][0]["pairingInfo"]["pairingAction"], "ACTION_POWER_CYCLE");
+
+    let r = a.send(Verb::Get, "/receivers/compatible_devices", &json!({"deviceModel": "g903_hero", "method": 1})).await;
+    assert_eq!(r.payload.unwrap().to_value()["resultReceivers"][0]["id"], id.as_str());
+    let r = a.send(Verb::Get, "/receivers/compatible_devices", &json!({"deviceModel": "g915", "method": 1})).await;
+    assert!(r.payload.unwrap().to_value()["resultReceivers"].as_array().unwrap().is_empty());
+    let bad = a.send(Verb::Get, "/receivers/compatible_devices", &json!({"receiverId": "rcv99999999"})).await;
+    assert_eq!(bad.code(), ResultCode::InvalidArg);
+
+    let list = get(&a, "/devices/pairable").await["list"].as_array().unwrap().len();
+    assert!(list >= 16, "{list}");
+    // The paired mouse (wireless pid 0x407F) gets G HUB's model and name.
+    let d = get(&a, "/devices/list").await["deviceInfos"][0].clone();
+    assert_eq!((d["deviceModel"].as_str(), d["displayName"].as_str()), (Some("g502_wireless"), Some("G502 LIGHTSPEED")));
+    a.shutdown().await;
+}

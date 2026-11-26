@@ -48,7 +48,7 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/notifications/audio_prompt/languages", "GU"),
     ("/receivers/list", "G"),
     ("/receivers/state/changed", "U"),
-    ("/receivers/compatible_devices", "G"),
+    ("/receivers/compatible_devices", "GP"),
     ("/receivers/pair", "SRUP"),
     ("/logging/ghub_backend/status", "G"),
     ("/settings/error", "GSU"),
@@ -230,9 +230,10 @@ impl Inner {
                     json!({ "devices": devices }),
                 )
             }
-            // No receiver pairing (wired devices only for now).
+            // F-PAI-03: every model that pairs with a receiver.
             "/devices/pairable" => {
-                message(t("pairing", "Pairing.Device.List"), json!({"list": []}))
+                let list: Vec<Value> = crate::pairing::models().iter().map(crate::pairing::device_entry).collect();
+                message(t("pairing", "Pairing.Device.List"), json!({ "list": list }))
             }
             "/devices/subdevices/list" => {
                 let _: DeviceIdPayload = payload(req)?;
@@ -387,7 +388,7 @@ impl Inner {
                 _ => Ok(None),
             },
             "/receivers/compatible_devices" => {
-                Err(ApiError::invalid_arg("Invalid Compatible Devices Request"))
+                message(t("pairing", "Pairing.Compatibility"), self.compatible_devices(req)?)
             }
             // Lua scripting is not available yet.
             // Open G HUB ships its own UI strings: no package is served.

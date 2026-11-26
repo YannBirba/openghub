@@ -44,6 +44,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_ANIMATIONS_DESCRIPTION", "When disabled, transitions are instant (reduced motion).", "Désactivées, les transitions sont instantanées (mouvements réduits)."),
     ("OGH_LOW_BATTERY_NOTIFICATIONS", "Low battery notifications", "Notifications de batterie faible"),
     ("OGH_LOCK_NOTIFICATIONS", "Profile lock notifications", "Notifications de verrouillage du profil"),
+    ("OGH_PAIRING_COMPATIBLE", "Compatible:", "Compatibles :"),
     ("OGH_SETTINGS_WRITE_TITLE", "Settings not saved", "Paramètres non enregistrés"),
     ("OGH_SETTINGS_WRITE_PERMISSIONS", "Settings cannot be saved: the settings file is read-only or its folder cannot be written. Check its permissions, then try again. Changes are kept meanwhile.", "Impossible d'enregistrer les paramètres : le fichier des réglages est en lecture seule ou son dossier n'est pas accessible en écriture. Vérifie ses permissions, puis réessaie. Les modifications sont gardées en attendant."),
     ("OGH_SETTINGS_WRITE_DISK_FULL", "Settings cannot be saved: the disk is full. Free some space, then try again. Changes are kept meanwhile.", "Impossible d'enregistrer les paramètres : le disque est plein. Libère de l'espace, puis réessaie. Les modifications sont gardées en attendant."),

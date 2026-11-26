@@ -61,27 +61,30 @@ fn pairs_with_register(pid: u16) -> bool {
     pid != 0xC548
 }
 
-/// G HUB receiver type and display name of a product id.
-fn kind(pid: u16) -> (&'static str, &'static str) {
+/// G HUB receiver type, display name and device type of a product id:
+/// from the pairing table (F-PAI-03) when it knows the receiver.
+fn kind(pid: u16) -> (&'static str, &'static str, &'static str) {
+    if let Some(r) = crate::pairing::receiver(pid) {
+        return (r.kind.as_str(), r.display_name.as_str(), r.device_type.as_str());
+    }
     match pid {
-        0xC539 | 0xC53A | 0xC53D | 0xC53F => ("LS1", "LIGHTSPEED Receiver"),
-        0xC541 | 0xC545 | 0xC547 | 0xC54D => ("LS2", "LIGHTSPEED Receiver"),
-        0xC548 => ("LEGACY", "Bolt Receiver"),
-        0xC534 => ("LEGACY", "Nano Receiver"),
-        _ => ("LEGACY", "Unifying Receiver"),
+        0xC54D => ("LS2", "LIGHTSPEED Receiver", "MOUSE"),
+        0xC548 => ("LEGACY", "Bolt Receiver", "ADAPTER"),
+        0xC534 => ("LEGACY", "Nano Receiver", "ADAPTER"),
+        _ => ("LEGACY", "Unifying Receiver", "ADAPTER"),
     }
 }
 
 /// `Receiver.Info` of `r`; `paired` = `(slot, device id)`.
 pub(crate) fn info(r: &Receiver, state: &str, paired: &[(u8, String)]) -> Value {
-    let (receiver_type, name) = kind(r.hid.pid);
+    let (receiver_type, name, device_type) = kind(r.hid.pid);
     let devices: Map<String, Value> = paired.iter().map(|(slot, id)| (slot.to_string(), json!(id))).collect();
     let mut v = json!({
         "id": r.id,
         "pid": r.hid.pid,
         "state": state,
         "pairingSlots": 6,
-        "deviceType": "ADAPTER",
+        "deviceType": device_type,
         "receiverType": receiver_type,
         "receiverModel": format!("{:04x}", r.hid.pid),
         "displayName": name,
@@ -103,7 +106,47 @@ pub(crate) fn info(r: &Receiver, state: &str, paired: &[(u8, String)]) -> Value 
     v
 }
 
+/// `GET /receivers/compatible_devices` payload.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct CompatibilityQuery {
+    receiver_id: String,
+    device_model: String,
+    method: u32,
+}
+
 impl Inner {
+    /// F-PAI-03, G HUB's `Pairing.Compatibility`: the models a receiver
+    /// takes (`receiverId`), or the connected receivers a model pairs with
+    /// (`deviceModel`).
+    pub(crate) fn compatible_devices(&self, req: &Request) -> ApiResult<Value> {
+        let q: CompatibilityQuery = crate::api::payload(req)?;
+        let method = if q.method == 0 { crate::pairing::METHOD_STANDARD } else { q.method };
+        let receivers = crate::db::lock(&self.receivers).clone();
+        if !q.receiver_id.is_empty() {
+            let r = receivers
+                .iter()
+                .find(|r| r.id == q.receiver_id)
+                .ok_or_else(|| ApiError::invalid_arg("Invalid Compatible Devices Request"))?;
+            let devices: Vec<Value> =
+                crate::pairing::compatible(r.hid.pid, method).into_iter().map(crate::pairing::device_entry).collect();
+            return Ok(json!({ "receiverId": r.id, "method": method, "resultDevices": devices }));
+        }
+        let m = crate::pairing::models()
+            .iter()
+            .find(|m| m.model_id == q.device_model)
+            .ok_or_else(|| ApiError::invalid_arg("Invalid Compatible Devices Request"))?;
+        let fits: Vec<Value> = receivers
+            .iter()
+            .filter(|r| crate::pairing::receiver(r.hid.pid).is_some_and(|rm| crate::pairing::pairs_with(m, rm, method)))
+            .map(|r| {
+                let (kind, name, device_type) = kind(r.hid.pid);
+                json!({ "id": r.id, "pid": r.hid.pid, "receiverType": kind, "displayName": name, "deviceType": device_type })
+            })
+            .collect();
+        Ok(json!({ "deviceModel": m.model_id, "method": method, "resultReceivers": fits }))
+    }
+
     /// Devices registered behind receiver `r`, by slot.
     fn paired_of(&self, r: &Receiver) -> Vec<(u8, String)> {
         let mut out: Vec<(u8, String)> = (1..=6u8)
@@ -306,6 +349,8 @@ mod tests {
         assert_eq!(v["pairedDevices"]["1"], "dev00000000");
         assert_eq!(v["activeInterfaces"][0]["path"], "sim:receiver");
         assert_eq!(kind(0xC547).0, "LS2");
+        assert_eq!(kind(0xC53A), ("LS_HYBRID", "POWERPLAY", "MOUSE"));
+        assert_eq!(kind(0xC541).2, "KEYBOARD");
         assert_eq!(kind(0xC52B).1, "Unifying Receiver");
     }
 }

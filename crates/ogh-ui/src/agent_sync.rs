@@ -100,6 +100,11 @@ pub struct ReceiverEntry {
     pub pairing_state: String,
     /// Device id by slot (`"1"`…`"6"`).
     pub paired_devices: std::collections::BTreeMap<String, String>,
+    /// `MOUSE` or `KEYBOARD` receiver.
+    pub device_type: String,
+    /// F-PAI-03: `(display name, pairing action)` of the models it takes.
+    #[serde(skip)]
+    pub compatible: Vec<(String, String)>,
 }
 
 /// One entry of the known-devices list.
@@ -494,7 +499,23 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
     struct Receivers {
         receiver_infos: Vec<ReceiverEntry>,
     }
-    let receivers = payload::<Receivers>(&client.get("/receivers/list")).unwrap_or_default().receiver_infos;
+    let mut receivers = payload::<Receivers>(&client.get("/receivers/list")).unwrap_or_default().receiver_infos;
+    for r in &mut receivers {
+        let body = json!({ "receiverId": r.id, "method": 1 });
+        if let Some(v) = payload::<Value>(&client.request(Verb::Get, "/receivers/compatible_devices", Some(body))) {
+            r.compatible = v["resultDevices"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|d| {
+                    Some((
+                        d["modelInfo"]["displayName"].as_str()?.to_owned(),
+                        d["pairingInfo"]["pairingAction"].as_str().unwrap_or_default().to_owned(),
+                    ))
+                })
+                .collect();
+        }
+    }
     let verbose_logging = payload::<Value>(&client.get("/logging/ghub_backend/status"))
         .is_some_and(|v| v["enabledByUser"] == true);
     Ok(Snapshot {

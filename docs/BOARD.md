@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `79de3db feat(F-SET-07): journaux (routes G HUB /logging/ghub_backend/status et trigger) : `.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `6a1694d feat(F-SET-10): erreurs d'écriture des réglages (changements gardés et réessayés, `.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 45 %** `██████████████░░░░░░░░░░░░░░░░`  
-268 fonctions : 93 testées, 46 partielles, 12 hors périmètre, 117 à faire.
+**Catalogue G HUB complet : 46 %** `██████████████░░░░░░░░░░░░░░░░`  
+268 fonctions : 94 testées, 46 partielles, 12 hors périmètre, 116 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 53 % | `███████████░░░░░░░░░` | 28 | 38 | 2 | 22 |
+| **P1** | courant / utile au plus grand nombre | 55 % | `███████████░░░░░░░░░` | 29 | 38 | 2 | 21 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 93
+    "Testé" : 94
     "Partiel" : 46
     "Hors périmètre" : 12
-    "À faire" : 117
+    "À faire" : 116
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 53, 3]
+    bar [99, 55, 3]
 ```
 
 ## Par domaine
@@ -46,7 +46,7 @@ xychart-beta
 | Micros (Blue / Yeti) | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Volants, pédaliers et axes HID | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Batterie, veille et alimentation | 8 | 12 % | `██░░░░░░░░░░░░░` |
-| Appairage, LIGHTSPEED et récepteurs | 9 | 28 % | `████░░░░░░░░░░░` |
+| Appairage, LIGHTSPEED et récepteurs | 9 | 39 % | `██████░░░░░░░░░` |
 | Mises à jour logicielles et firmware (DFU) | 9 | 0 % | `░░░░░░░░░░░░░░░` |
 | Scripts Lua | 5 | 40 % | `██████░░░░░░░░░` |
 | Intégrations et applets | 7 | 0 % | `░░░░░░░░░░░░░░░` |
@@ -138,6 +138,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `6a1694d` 2026-11-26 — feat(F-SET-10): erreurs d'écriture des réglages (changements gardés et réessayés, /settings/error, essayer de 
 - `79de3db` 2026-11-26 — feat(F-SET-07): journaux (routes G HUB /logging/ghub_backend/status et trigger) : journal debug à chaud, archi
 - `4b6701b` 2026-11-26 — feat(F-PAI-01/04): appairer et désappairer par le récepteur (SET / REMOVE /receivers/pair, registre HID++ 1.0 
 - `721ad0f` 2026-11-26 — feat(F-ONB-05/06/08): activer / désactiver, renommer et restaurer un emplacement de la mémoire intégrée (route
@@ -147,6 +148,5 @@ xychart-beta
 - `b8dcf8b` 2026-11-26 — fix(ogh-hid): exemple probe compilé avec le champ bluetooth
 - `5523ff5` 2026-11-26 — feat(F-PAI-08): souris G en Bluetooth reconnues (collection HID++ BLE 0xFF43/0x0202, bus Bluetooth sous Linux 
 - `b51cc80` 2026-11-26 — feat(F-PAI-02): /receivers/list et /receivers/state/changed au format G HUB (Receiver.Info : type LS1/LS2/LEGA
-- `63b7891` 2026-11-26 — feat(F-PAI-08): souris allumée ou réveillée après le récepteur attachée, détachée à la déconnexion (notificati
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

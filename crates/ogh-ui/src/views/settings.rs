@@ -236,17 +236,25 @@ impl OpenGHubApp {
         let receivers = self.receivers.clone();
         card().child(caption(t("PAIRING_TOOL_TITLE_DEVICE_SELECT"))).children(receivers.into_iter().enumerate().map(|(ri, r)| {
             let searching = matches!(r.pairing_state.as_str(), "BEGIN_PAIRING" | "IN_PROGRESS");
+            // F-PAI-03: keyboard or mouse receiver, and the gesture its
+            // models need (G HUB's texts).
+            let kind = if r.device_type == "KEYBOARD" { "KEYBOARD" } else { "MOUSE" };
+            let action = match r.compatible.first().map(|(_, a)| a.as_str()) {
+                Some(a) if !a.is_empty() && r.compatible.iter().all(|(_, b)| b == a) => a.to_owned(),
+                _ => "ACTION_POWER_CYCLE".to_owned(),
+            };
+            let compatible_names = r.compatible.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>().join(", ");
             let status: Option<(SharedString, Hsla)> = match r.pairing_state.as_str() {
                 "BEGIN_PAIRING" | "IN_PROGRESS" => Some((
                     SharedString::from(format!(
                         "{} {}",
-                        t("PAIRING_TOOL_RECEIVER_STATE_SEARCHING_FOR_MOUSE"),
-                        t("PAIRING_TOOL_MESSAGE_INSTRUCTIONS_MOUSE_ACTION_POWER_CYCLE")
+                        t(&format!("PAIRING_TOOL_RECEIVER_STATE_SEARCHING_FOR_{kind}")),
+                        t(&format!("PAIRING_TOOL_MESSAGE_INSTRUCTIONS_{kind}_{action}"))
                     )),
                     color::accent(),
                 )),
                 "SUCCESS" => Some((t("PAIRING_TOOL_PAIRING_SUCCESS"), color::success())),
-                "FAILURE_TIMEOUT" => Some((t("PAIRING_TOOL_MESSAGE_DEVICE_TIMEOUT_MOUSE_WARNING"), color::warning())),
+                "FAILURE_TIMEOUT" => Some((t(&format!("PAIRING_TOOL_MESSAGE_DEVICE_TIMEOUT_{kind}_WARNING")), color::warning())),
                 "" => None,
                 _ => Some((t("PAIRING_TOOL_PAIRING_FAIL_INCOMPATIBLE"), color::warning())),
             };
@@ -321,6 +329,14 @@ impl OpenGHubApp {
                     )
                 })
                 .children(rows)
+                .when(!compatible_names.is_empty(), |d| {
+                    d.child(
+                        div()
+                            .text_size(text_size::CAPTION)
+                            .text_color(color::text_muted())
+                            .child(SharedString::from(format!("{} {compatible_names}", t("OGH_PAIRING_COMPATIBLE")))),
+                    )
+                })
                 .when_some(status, |d, (text, c)| d.child(div().text_size(text_size::SMALL).text_color(c).child(text)))
         }))
     }

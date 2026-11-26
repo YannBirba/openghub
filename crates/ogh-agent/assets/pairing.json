@@ -1,0 +1,273 @@
+{
+ "_source": "Facts (model ids, names, product ids, receiver types, pairing gestures) read from G HUB 2025.3 plain-text device descriptions (core/data/devices, core/data/receivers); encrypted descriptions not read.",
+ "receivers": [
+  {
+   "pid": 50489,
+   "displayName": "LIGHTSPEED MOUSE",
+   "type": "LS1",
+   "deviceType": "MOUSE"
+  },
+  {
+   "pid": 50490,
+   "displayName": "POWERPLAY",
+   "type": "LS_HYBRID",
+   "deviceType": "MOUSE"
+  },
+  {
+   "pid": 50493,
+   "displayName": "G613",
+   "type": "LS1",
+   "deviceType": "KEYBOARD",
+   "restricted": true
+  },
+  {
+   "pid": 50495,
+   "displayName": "G304 / G305",
+   "type": "LS1",
+   "deviceType": "MOUSE",
+   "restricted": true
+  },
+  {
+   "pid": 50497,
+   "displayName": "G915 / G913",
+   "type": "LS2",
+   "deviceType": "KEYBOARD"
+  },
+  {
+   "pid": 50501,
+   "displayName": "G915 / G913 TKL",
+   "type": "LS2",
+   "deviceType": "KEYBOARD"
+  },
+  {
+   "pid": 50503,
+   "displayName": "LIGHTSPEED MOUSE",
+   "type": "LS2",
+   "deviceType": "MOUSE"
+  }
+ ],
+ "devices": [
+  {
+   "modelId": "g303_wireless",
+   "displayName": "G303 SHROUD EDITION",
+   "extendedDisplayName": "G303 Shroud Edition Wireless Gaming Mouse",
+   "type": "MOUSE",
+   "slotPrefix": "g303wireless",
+   "receiverType": "LS2",
+   "pairingAction": "ACTION_POWER_CYCLE",
+   "pids": [
+    16542,
+    43793,
+    49303
+   ],
+   "hasForcePairing": true
+  },
+  {
+   "modelId": "g305",
+   "displayName": "G305",
+   "extendedDisplayName": "G305 Lightspeed Wireless Gaming Mouse",
+   "type": "MOUSE",
+   "slotPrefix": "g305",
+   "receiverType": "LS1",
+   "pairingAction": "ACTION_POWER_CYCLE",
+   "pids": [
+    16500
+   ],
+   "receiverPid": 50495
+  },
+  {
+   "modelId": "g403_wireless",
+   "displayName": "G403",
+   "extendedDisplayName": "G403 Prodigy Gaming Mouse Wireless",
+   "type": "MOUSE",
+   "slotPrefix": "g403",
+   "receiverType": "LS1",
+   "pairingAction": "ACTION_POWER_CYCLE",
+   "pids": [
+    16477,
+    49282
+   ]
+  },
+  {
+   "modelId": "g502_wireless",
+   "displayName": "G502 LIGHTSPEED",
+   "extendedDisplayName": "G502 LIGHTSPEED Wireless Gaming Mouse",
+   "type": "MOUSE",
+   "slotPrefix": "g502wireless",
+   "receiverType": "LS1",
+   "pairingAction": "ACTION_POWER_CYCLE",
+   "pids": [
+    16511,
+    43759,
+    49293
+   ]
+  },
+  {
+   "modelId": "g603",
+   "displayName": "G603",
+   "extendedDisplayName": "G603 Lightspeed Wireless Gaming Mouse",
+   "type": "MOUSE",
+   "slotPrefix": "g603",
+   "receiverType": "LS1",
+   "pairingAction": "ACTION_POWER_CYCLE",
+   "pids": [
+    16492
+   ]
+  },
+  {
+   "modelId": "g604",
+   "displayName": "G604 LIGHTSPEED",
+   "extendedDisplayName": "G604 Lightspeed Wireless Gaming Mouse",
+   "type": "MOUSE",
+   "slotPrefix": "g604",
+   "receiverType": "LS1",
+   "pairingAction": "ACTION_POWER_CYCLE",
+   "pids": [
+    16517,
+    45092
+   ]
+  },
+  {
+   "modelId": "g613",
+   "displayName": "G613",
+   "extendedDisplayName": "G613 Wireless Gaming Keyboard",
+   "type": "KEYBOARD",
+   "slotPrefix": "g613",
+   "receiverType": "LS1",
+   "pairingAction": "ACTION_POWER_CYCLE",
+   "pids": [
+    16485,
+    43725
+   ],
+   "receiverPid": 50493
+  },
+  {
+   "modelId": "g703",
+   "displayName": "G703",
+   "extendedDisplayName": "G703 LIGHTSPEED Wireless Gaming Mouse",
+   "type": "MOUSE",
+   "slotPrefix": "g703",
+   "receiverType": "LS1",
+   "pairingAction": "ACTION_POWER_CYCLE",
+   "pids": [
+    16496,
+    49287
+   ]
+  },
+  {
+   "modelId": "g703_hero",
+   "displayName": "G703 LIGHTSPEED",
+   "extendedDisplayName": "G703 LIGHTSPEED Wireless Gaming Mouse",
+   "type": "MOUSE",
+   "slotPrefix": "g703hero",
+   "receiverType": "LS1",
+   "pairingAction": "ACTION_POWER_CYCLE",
+   "pids": [
+    16518,
+    43766,
+    49296
+   ]
+  },
+  {
+   "modelId": "g900",
+   "displayName": "G900",
+   "extendedDisplayName": "G900 Chaos Spectrum Wireless Gaming Mouse",
+   "type": "MOUSE",
+   "slotPrefix": "g900",
+   "receiverType": "LS1",
+   "pairingAction": "ACTION_POWER_CYCLE",
+   "pids": [
+    16467,
+    43706,
+    49281
+   ]
+  },
+  {
+   "modelId": "g903",
+   "displayName": "G903",
+   "extendedDisplayName": "G903 LIGHTSPEED Wireless Gaming Mouse",
+   "type": "MOUSE",
+   "slotPrefix": "g903",
+   "receiverType": "LS1",
+   "pairingAction": "ACTION_POWER_CYCLE",
+   "pids": [
+    16487,
+    43736,
+    49286
+   ]
+  },
+  {
+   "modelId": "g903_hero",
+   "displayName": "G903 LIGHTSPEED",
+   "extendedDisplayName": "G903 LIGHTSPEED Wireless Gaming Mouse",
+   "type": "MOUSE",
+   "slotPrefix": "g903hero",
+   "receiverType": "LS1",
+   "pairingAction": "ACTION_POWER_CYCLE",
+   "pids": [
+    16519,
+    43767,
+    49297
+   ]
+  },
+  {
+   "modelId": "g915",
+   "displayName": "G915",
+   "extendedDisplayName": "G915 Wireless RGB Mechanical Gaming Keyboard",
+   "type": "KEYBOARD",
+   "slotPrefix": "g915",
+   "receiverType": "LS2",
+   "pairingAction": "ACTION_LONG_PRESS_LIGHTSPEED",
+   "pids": [
+    16508,
+    43747,
+    45908,
+    49982
+   ]
+  },
+  {
+   "modelId": "g915_tkl",
+   "displayName": "G915 TKL",
+   "extendedDisplayName": "G915 TKL Wireless RGB Mechanical Gaming Keyboard",
+   "type": "KEYBOARD",
+   "slotPrefix": "g915tkl",
+   "receiverType": "LS2",
+   "pairingAction": "ACTION_LONG_PRESS_LIGHTSPEED",
+   "pids": [
+    16526,
+    43771,
+    45919,
+    49987
+   ]
+  },
+  {
+   "modelId": "pro_wireless_mouse",
+   "displayName": "PRO WIRELESS",
+   "extendedDisplayName": "Pro Wireless Mouse",
+   "type": "MOUSE",
+   "slotPrefix": "prowirelessmouse",
+   "receiverType": "LS1",
+   "pairingAction": "ACTION_POWER_CYCLE",
+   "pids": [
+    16505,
+    43743,
+    49288
+   ]
+  },
+  {
+   "modelId": "pro_x_wireless_mouse",
+   "displayName": "PRO X SUPERLIGHT",
+   "extendedDisplayName": "PRO X SUPERLIGHT Wireless Mouse",
+   "type": "MOUSE",
+   "slotPrefix": "proxwirelessmouse",
+   "receiverType": "LS2",
+   "pairingAction": "ACTION_POWER_CYCLE",
+   "pids": [
+    16531,
+    43776,
+    49300
+   ],
+   "hasForcePairing": true
+  }
+ ]
+}
