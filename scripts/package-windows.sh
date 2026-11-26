@@ -24,3 +24,13 @@ cp scripts/install-windows.ps1 "$out/"
 cp docs/windows-install.md "$out/README.txt"
 (cd dist && rm -f OpenGHUB-windows-$profile.zip && zip -qr OpenGHUB-windows-$profile.zip OpenGHUB)
 echo "package: dist/OpenGHUB-windows-$profile.zip ($(du -h dist/OpenGHUB-windows-$profile.zip | cut -f1))"
+
+# One-file installer: the same program packed into ogh-setup.exe (per-user
+# install, Start menu shortcut, Settings › Apps entry with uninstall).
+payload=dist/setup-payload
+rm -rf "$payload"
+mkdir -p "$payload"
+cp -r "$out/ogh-ui.exe" "$out/ogh-agent.exe" "$out/locales" "$out/README.txt" "$payload/"
+OGH_SETUP_PAYLOAD="$PWD/$payload" cargo build "${flags[@]}" --target "$target" -p ogh-setup
+cp "$CARGO_TARGET_DIR/$target/$profile/ogh-setup.exe" "dist/OpenGHUB-setup.exe"
+echo "installer: dist/OpenGHUB-setup.exe ($(du -h dist/OpenGHUB-setup.exe | cut -f1))"

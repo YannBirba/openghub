@@ -9,6 +9,7 @@ members = [
     "crates/ogh-agent",
     "crates/ogh-ui",
     "crates/ogh-conformance",
+    "crates/ogh-setup",
 ]
 
 [workspace.package]

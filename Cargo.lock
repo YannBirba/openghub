@@ -4625,6 +4625,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ogh-setup"
+version = "0.1.0"
+dependencies = [
+ "miniz_oxide 0.8.9",
+ "windows 0.62.2",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "ogh-store"
 version = "0.1.0"
 dependencies = [

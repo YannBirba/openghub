@@ -21,6 +21,21 @@ même sans console. Envoie ce fichier en cas de problème.
 
 Installation
 ------------
+Lance OpenGHUB-setup.exe (un seul fichier, aucun droit administrateur) :
+- l'application est copiée dans %LOCALAPPDATA%\Programs\OpenGHUB ;
+- un raccourci "Open G HUB" apparaît dans le menu Démarrer ;
+- elle figure dans Paramètres > Applications > Applications installées,
+  d'où on la désinstalle ;
+- Open G HUB démarre à la fin.
+Une nouvelle version s'installe par-dessus (l'ancienne est arrêtée puis
+remplacée). Installation silencieuse : OpenGHUB-setup.exe /S.
+
+La désinstallation retire le programme, le raccourci, l'entrée et le
+démarrage avec Windows. Les réglages restent dans %LOCALAPPDATA%\OpenGHUB ;
+ceux de G HUB ne sont jamais touchés.
+
+Sans installeur (archive zip)
+-----------------------------
 1. Dézippe l'archive où tu veux.
 2. Ouvre PowerShell dans ce dossier et lance :
 
