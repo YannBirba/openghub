@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `11d7407 feat(F-TRY-02, F-CAM-09): appareils dans le menu du tray (connexion, batterie, plu`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `7ed8309 fix(F-CAM-07): fréquence secteur adressée au nœud processing unit comme G HUB ; éc`.
 
 ## Vue d'ensemble
 
@@ -120,7 +120,7 @@ xychart-beta
 - `F-PAI-01` Outil d'appairage (P1) — voir la preuve dans le fichier d'état
 - `F-PAI-04` Appairer / désappairer (P1) — vérification sur un vrai récepteur LIGHTSPEED / Unifying (aucun ici ; disposition du registre 0xB2 d'après Solaar et la spécification Unifying)
 - `F-PAI-08` Type de connexion affiché (P0) — vérification sur un vrai récepteur et une vraie souris Bluetooth (aucun ici)
-- `F-LUA-03` Éditeur de code (P1) — liens de documentation, coloration syntaxique
+- `F-LUA-03` Éditeur de code (P1) — coloration syntaxique
 - `F-LUA-04` API Lua G-series (P1) — (journalisés « not supported ») : IsModifierPressed, IsKeyLockOn, MoveMouseTo(Virtual), GetMousePosition, Play/Press/Release/AbortMacro, SetBacklightColor, SetMouseDPITable(Index), Get/Set/Increment/DecrementMouseSpeed ; événements G_/M_ des claviers
 - `F-NOT-07` Notifications système (OS) (P1) — affichage pas encore observé sur une vraie session (DPI+ sur la G502, souris sans fil réelle)
 - `F-NOT-08` Réglages des notifications (P1) — préférences par appareil (`/notifications/devices/config` en erreur), interrupteur « verrouillage » sans notification émise
@@ -139,6 +139,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `7ed8309` 2026-11-26 — fix(F-CAM-07): fréquence secteur adressée au nœud processing unit comme G HUB ; écriture sans effet sur la Str
 - `11d7407` 2026-11-26 — feat(F-TRY-02, F-CAM-09): appareils dans le menu du tray (connexion, batterie, plus de paramètres) ; curseur d
 - `1d2b041` 2026-11-26 — feat(F-CAM-07, F-CAM-09): anti-scintillement 50/60 Hz (UVC power line frequency, /uvc/<id>/deep/settings, gard
 - `04920b1` 2026-11-26 — feat(F-LUA-01/02/03, F-BAT-03): scripts Lua renommer, décrire (limites G HUB 100 / 1000), dupliquer, importer 
@@ -148,6 +149,5 @@ xychart-beta
 - `6a1694d` 2026-11-26 — feat(F-SET-10): erreurs d'écriture des réglages (changements gardés et réessayés, /settings/error, essayer de 
 - `79de3db` 2026-11-26 — feat(F-SET-07): journaux (routes G HUB /logging/ghub_backend/status et trigger) : journal debug à chaud, archi
 - `4b6701b` 2026-11-26 — feat(F-PAI-01/04): appairer et désappairer par le récepteur (SET / REMOVE /receivers/pair, registre HID++ 1.0 
-- `721ad0f` 2026-11-26 — feat(F-ONB-05/06/08): activer / désactiver, renommer et restaurer un emplacement de la mémoire intégrée (route
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
