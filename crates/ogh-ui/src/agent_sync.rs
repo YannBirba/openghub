@@ -76,6 +76,8 @@ pub struct Snapshot {
     pub onboard_active: HashMap<String, usize>,
     /// "DPI always on" per device id (devices with DPI LEDs).
     pub dpi_always_on: HashMap<String, bool>,
+    /// F-BAT-01: `(percent, charging)` per wireless device id.
+    pub battery: HashMap<String, (Option<u8>, bool)>,
     /// Onboard memory overview per device id: (memory used %, slots).
     pub onboard_slots: HashMap<String, (u8, Vec<OnboardSlot>)>,
     /// Devices ever seen (`GET /devices/list/known`, F-HOM-10).
@@ -400,6 +402,12 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
     struct ActiveSlot {
         onboard_slot_id: String,
     }
+    let mut battery = HashMap::new();
+    for d in devices.device_infos.iter().filter(|d| d.capabilities.has_battery_status) {
+        if let Some(v) = payload::<Value>(&client.get(&format!("/battery/{}/state", d.id))) {
+            battery.insert(d.id.clone(), battery_of(&v));
+        }
+    }
     let mut dpi_always_on = HashMap::new();
     for d in devices.device_infos.iter().filter(|d| d.capabilities.dpi_lighting) {
         if let Some(v) = payload::<Value>(&client.get(&format!("/mouse/{}/dpi_always_on", d.id))) {
@@ -484,6 +492,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         cards,
         onboard_active,
         dpi_always_on,
+        battery,
         onboard_slots,
     })
 }
@@ -642,6 +651,12 @@ fn hex_of(c: Hsl) -> String {
     format!("#{:02x}{:02x}{:02x}", to(rgb.r), to(rgb.g), to(rgb.b))
 }
 
+/// `(percent, charging)` of a `wireless.Battery` (G HUB form).
+pub fn battery_of(v: &Value) -> (Option<u8>, bool) {
+    let percent = v["percentage"].as_u64().and_then(|p| u8::try_from(p.min(100)).ok());
+    (percent, v["charging"].as_bool().unwrap_or(false))
+}
+
 /// `lighting.Palette` body of the user's palette (G HUB: `{colors: [{hex}]}`).
 pub fn palette_payload(colors: &[Hsl]) -> Value {
     json!({ "colors": colors.iter().map(|c| json!({ "hex": hex_of(*c) })).collect::<Vec<_>>() })
@@ -789,6 +804,10 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             d.onboard_active = *slot;
         }
         d.dpi_always_on = snap.dpi_always_on.get(&d.id).copied().unwrap_or(false);
+        if let Some(&(percent, charging)) = snap.battery.get(&d.id) {
+            d.battery = percent;
+            d.charging = charging;
+        }
         if let Some((storage, slots)) = snap.onboard_slots.get(&d.id) {
             d.onboard_storage = *storage;
             d.onboard_slots = slots.clone();
@@ -1008,7 +1027,7 @@ impl OpenGHubApp {
             })
             .detach();
         }
-        for path in ["/devices/state/changed", "/profiles/update", "/applications", "/profile/active"] {
+        for path in ["/devices/state/changed", "/profiles/update", "/applications", "/profile/active", "/battery/state/changed"] {
             let client = client.clone();
             cx.spawn(async move |this, cx| {
                 let rx = cx.background_spawn(async move { client.subscribe(path) }).await;
@@ -1295,6 +1314,14 @@ mod tests {
 
     /// F-LGT-05: the user's palette goes to the agent as G HUB's
     /// `{colors: [{hex}]}` and comes back as the same colours.
+    #[test]
+    fn battery_state() {
+        use serde_json::json;
+        assert_eq!(super::battery_of(&json!({"deviceId": "d", "percentage": 64})), (Some(64), false));
+        assert_eq!(super::battery_of(&json!({"percentage": 15, "charging": true})), (Some(15), true));
+        assert_eq!(super::battery_of(&json!({"batteryStateOfChargeSupport": "STATE_OF_CHARGE_NOT_SUPPORTED"})), (None, false));
+    }
+
     #[test]
     fn custom_palette_round_trip() {
         use super::{palette_of, palette_payload};

@@ -86,7 +86,12 @@ impl Opened {
 
     /// Opens a fresh simulated G502 HERO (blocking).
     pub fn simulated() -> ogh_hid::Result<Self> {
-        let (mut device, sim) = Device::open_simulated()?;
+        Self::simulated_device(ogh_hid::sim::SimDevice::g502_hero())
+    }
+
+    /// Opens an emulated device (e.g. a wireless variant; blocking).
+    pub fn simulated_device(dev: ogh_hid::sim::SimDevice) -> ogh_hid::Result<Self> {
+        let (mut device, sim) = Device::open_simulated_device(dev)?;
         let probe = probe(&mut device);
         Ok(Self {
             device,

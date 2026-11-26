@@ -108,3 +108,28 @@ async fn one_bank_devices_have_no_mstate() {
     assert!(a.subscribe("/input/mstate/changed").is_ok());
     a.shutdown().await;
 }
+
+/// F-BAT-01: a wireless device's battery is served in G HUB's form and
+/// announced on change; the wired G502 answers NO_SUCH_PATH like G HUB.
+#[tokio::test]
+async fn battery_of_wireless_devices() {
+    use ogh_hid::sim::SimDevice;
+    let wired = Agent::start(AgentConfig::simulated()).await.unwrap();
+    let r = wired.get("/battery/dev00000000/state").await;
+    assert_eq!(r.code(), ResultCode::NoSuchPath);
+    wired.shutdown().await;
+
+    let a = Agent::start(AgentConfig { simulate_g502: false, ..AgentConfig::simulated() }).await.unwrap();
+    let mut changed = a.subscribe("/battery/state/changed").unwrap();
+    let info = a.attach_simulated_device(SimDevice::g502_hero().with_unified_battery(64, 0)).await.unwrap();
+    assert!(info.capabilities.has_battery_status);
+    let b = tokio::time::timeout(std::time::Duration::from_secs(5), changed.recv()).await.unwrap().unwrap();
+    let v = b.payload.unwrap().to_value();
+    assert_eq!((v["deviceId"].as_str(), v["percentage"].as_u64()), (Some(info.id.as_str()), Some(64)));
+    let r = a.get(&format!("/battery/{}/state", info.id)).await;
+    assert_eq!(r.code(), ResultCode::Success);
+    let v = r.payload.unwrap().to_value();
+    assert_eq!(v["percentage"], 64);
+    assert_eq!(v["@type"], "type.googleapis.com/logi.protocol.wireless.Battery");
+    a.shutdown().await;
+}

@@ -42,6 +42,7 @@ pub(crate) mod script_runtime;
 mod agent;
 mod api;
 mod autostart;
+mod battery;
 mod camera_settings;
 mod bus;
 pub mod buttons;

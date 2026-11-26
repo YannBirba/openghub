@@ -53,6 +53,8 @@ pub(crate) struct Inner {
     pub blocked: Mutex<Vec<Blocked>>,
     /// The first device scan finished (`GET /devices/list` is complete).
     pub scan_done: std::sync::atomic::AtomicBool,
+    /// Wakes the battery poller (a device was attached).
+    pub(crate) battery_poke: tokio::sync::Notify,
     /// This agent, for background tasks started from `&self` methods.
     me: std::sync::OnceLock<std::sync::Weak<Inner>>,
     /// Onboard slot list per device (read once: ~1.5 s of HID reads).
@@ -184,9 +186,11 @@ impl Agent {
             onboard_reading: Mutex::new(std::collections::HashSet::new()),
             me: std::sync::OnceLock::new(),
             scan_done: std::sync::atomic::AtomicBool::new(false),
+            battery_poke: tokio::sync::Notify::new(),
         });
         let _ = inner.me.set(Arc::downgrade(&inner));
         tokio::spawn(flusher(db, dirty_rx, inner.shutdown.subscribe()));
+        tokio::spawn(crate::battery::poll_task(inner.clone(), inner.shutdown.subscribe()));
         tokio::spawn(crate::buttons::event_task(
             inner.clone(),
             spy_rx,
@@ -771,6 +775,7 @@ impl Inner {
             .insert(opened)
             .map_err(|e| ApiError::runtime(e.to_string()))?;
         tracing::info!(id = %info.id, name = %info.display_name, "device attached");
+        self.battery_poke.notify_one();
         let sig = info.device_signature.clone();
         let want_onboard = self
             .db
@@ -1044,6 +1049,22 @@ impl AgentHandle {
             let _ = tx.send(());
         });
         let _ = rx.await;
+    }
+
+    /// Attaches an emulated device (tests: wireless variants…).
+    pub async fn attach_simulated_device(&self, dev: ogh_hid::sim::SimDevice) -> Result<DeviceInfo, ApiError> {
+        let inner = self.inner.clone();
+        let (tx, rx) = oneshot::channel();
+        self.rt.spawn(async move {
+            let opened = tokio::task::spawn_blocking(move || Opened::simulated_device(dev)).await;
+            let r = match opened {
+                Ok(Ok(o)) => inner.attach(o).await,
+                Ok(Err(e)) => Err(ApiError::runtime(e.to_string())),
+                Err(e) => Err(ApiError::runtime(e.to_string())),
+            };
+            let _ = tx.send(r);
+        });
+        rx.await.map_err(|_| ApiError::runtime("agent stopped"))?
     }
 
     /// Attaches a new simulated G502 HERO; returns its `Device.Info`.

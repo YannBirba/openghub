@@ -14,6 +14,7 @@
 use crate::error::{Error, Result};
 use crate::hidpp::{Channel, Report};
 
+pub mod battery;
 pub mod button_spy;
 pub mod color_led;
 pub mod device_name;
@@ -35,6 +36,8 @@ pub mod ids {
     pub const RESET: u16 = 0x0020;
     pub const DFU_CONTROL_SIGNED: u16 = 0x00C2;
     pub const BATTERY_STATUS: u16 = 0x1000;
+    pub const BATTERY_VOLTAGE: u16 = 0x1001;
+    pub const UNIFIED_BATTERY: u16 = 0x1004;
     pub const LED_SW_CONTROL: u16 = 0x1300;
     pub const REPROG_CONTROLS_V4: u16 = 0x1B04;
     pub const ENABLE_HIDDEN_FEATURES: u16 = 0x1E00;

@@ -120,67 +120,6 @@ impl Recorder {
     }
 }
 
-#[cfg(test)]
-mod recorder_tests {
-    use super::{draft_dirty, MacroDef, Recorder, Step};
-
-    /// F-MAC-15: only a change that would be lost asks for confirmation.
-    #[test]
-    fn cancel_asks_only_when_something_would_be_lost() {
-        let empty = MacroDef::new("m".into(), "app".into());
-        assert!(!draft_dirty(None, &empty), "untouched new macro");
-        let mut blank_name = MacroDef::new("m".into(), "app".into());
-        blank_name.name = "   ".into();
-        assert!(!draft_dirty(None, &blank_name));
-        let mut named = MacroDef::new("m".into(), "app".into());
-        named.name = "Knife".into();
-        assert!(draft_dirty(None, &named), "new macro with a name");
-        let mut stepped = MacroDef::new("m".into(), "app".into());
-        stepped.steps.push((crate::macros::Lane::Press, Step::Delay(50)));
-        assert!(draft_dirty(None, &stepped), "new macro with a step");
-        let saved = named.clone();
-        assert!(!draft_dirty(Some(&saved), &named), "edited back to its saved form");
-        named.name = "Knife 2".into();
-        assert!(draft_dirty(Some(&saved), &named), "renamed");
-    }
-    use std::time::{Duration, Instant};
-
-    /// F-MAC-03: real delays between transitions, auto-repeat ignored.
-    #[test]
-    fn recording_keeps_real_delays_and_ignores_repeats() {
-        let t0 = Instant::now();
-        let mut r = Recorder::default();
-        assert_eq!(r.transition("A", true, t0, false), [Step::KeyDown("A".into())]);
-        assert!(r.transition("A", true, t0 + Duration::from_millis(30), false).is_empty(), "auto-repeat");
-        assert_eq!(
-            r.transition("A", false, t0 + Duration::from_millis(120), false),
-            [Step::Delay(120), Step::KeyUp("A".into())]
-        );
-        assert!(r.transition("B", false, t0 + Duration::from_millis(130), false).is_empty(), "never pressed");
-    }
-
-    /// With the macro's default delay, no delay steps are recorded.
-    #[test]
-    fn default_delay_records_no_delays() {
-        let t0 = Instant::now();
-        let mut r = Recorder::default();
-        r.transition("Left Ctrl", true, t0, true);
-        let steps = r.transition("C", true, t0 + Duration::from_millis(80), true);
-        assert_eq!(steps, [Step::KeyDown("C".into())]);
-    }
-
-    /// Stopping releases what is still held, so the macro stays balanced.
-    #[test]
-    fn stopping_releases_held_keys() {
-        let t0 = Instant::now();
-        let mut r = Recorder::default();
-        r.transition("Left Shift", true, t0, true);
-        r.transition("A", true, t0, true);
-        r.transition("A", false, t0, true);
-        assert_eq!(r.finish(), [Step::KeyUp("Left Shift".into())]);
-        assert!(r.finish().is_empty());
-    }
-}
 
 /// Emojis offered by the text step (G HUB: an emoji picker).
 const EMOJIS: &[&str] = &[
@@ -1465,4 +1404,66 @@ fn stepper(
             false,
             move |_, w, cx| on_change(&step, w, cx),
         ).size(px(26.)))
+}
+
+#[cfg(test)]
+mod recorder_tests {
+    use super::{draft_dirty, MacroDef, Recorder, Step};
+
+    /// F-MAC-15: only a change that would be lost asks for confirmation.
+    #[test]
+    fn cancel_asks_only_when_something_would_be_lost() {
+        let empty = MacroDef::new("m".into(), "app".into());
+        assert!(!draft_dirty(None, &empty), "untouched new macro");
+        let mut blank_name = MacroDef::new("m".into(), "app".into());
+        blank_name.name = "   ".into();
+        assert!(!draft_dirty(None, &blank_name));
+        let mut named = MacroDef::new("m".into(), "app".into());
+        named.name = "Knife".into();
+        assert!(draft_dirty(None, &named), "new macro with a name");
+        let mut stepped = MacroDef::new("m".into(), "app".into());
+        stepped.steps.push((crate::macros::Lane::Press, Step::Delay(50)));
+        assert!(draft_dirty(None, &stepped), "new macro with a step");
+        let saved = named.clone();
+        assert!(!draft_dirty(Some(&saved), &named), "edited back to its saved form");
+        named.name = "Knife 2".into();
+        assert!(draft_dirty(Some(&saved), &named), "renamed");
+    }
+    use std::time::{Duration, Instant};
+
+    /// F-MAC-03: real delays between transitions, auto-repeat ignored.
+    #[test]
+    fn recording_keeps_real_delays_and_ignores_repeats() {
+        let t0 = Instant::now();
+        let mut r = Recorder::default();
+        assert_eq!(r.transition("A", true, t0, false), [Step::KeyDown("A".into())]);
+        assert!(r.transition("A", true, t0 + Duration::from_millis(30), false).is_empty(), "auto-repeat");
+        assert_eq!(
+            r.transition("A", false, t0 + Duration::from_millis(120), false),
+            [Step::Delay(120), Step::KeyUp("A".into())]
+        );
+        assert!(r.transition("B", false, t0 + Duration::from_millis(130), false).is_empty(), "never pressed");
+    }
+
+    /// With the macro's default delay, no delay steps are recorded.
+    #[test]
+    fn default_delay_records_no_delays() {
+        let t0 = Instant::now();
+        let mut r = Recorder::default();
+        r.transition("Left Ctrl", true, t0, true);
+        let steps = r.transition("C", true, t0 + Duration::from_millis(80), true);
+        assert_eq!(steps, [Step::KeyDown("C".into())]);
+    }
+
+    /// Stopping releases what is still held, so the macro stays balanced.
+    #[test]
+    fn stopping_releases_held_keys() {
+        let t0 = Instant::now();
+        let mut r = Recorder::default();
+        r.transition("Left Shift", true, t0, true);
+        r.transition("A", true, t0, true);
+        r.transition("A", false, t0, true);
+        assert_eq!(r.finish(), [Step::KeyUp("Left Shift".into())]);
+        assert!(r.finish().is_empty());
+    }
 }

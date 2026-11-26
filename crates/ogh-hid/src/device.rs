@@ -138,7 +138,12 @@ impl Device {
 
     /// Opens a fresh simulated G502 HERO and returns a handle on its state.
     pub fn open_simulated() -> Result<(Self, SimHandle)> {
-        let t = SimTransport::g502_hero();
+        Self::open_simulated_device(sim::SimDevice::g502_hero())
+    }
+
+    /// Opens an emulated device (e.g. a wireless variant).
+    pub fn open_simulated_device(dev: sim::SimDevice) -> Result<(Self, SimHandle)> {
+        let t = SimTransport::new(dev);
         let h = t.handle();
         Ok((
             Self::from_transport(Box::new(t), &sim::sim_device_info())?,
@@ -309,6 +314,19 @@ impl Device {
         self.led
             .as_ref()
             .ok_or(Error::FeatureNotSupported(ids::COLOR_LED_EFFECTS))
+    }
+
+    /// The battery feature of the device, newest first (0x1004, 0x1000,
+    /// 0x1001); `None` for wired-only devices.
+    pub fn battery_feature(&self) -> Option<u16> {
+        [ids::UNIFIED_BATTERY, ids::BATTERY_STATUS, ids::BATTERY_VOLTAGE].into_iter().find(|f| self.has_feature(*f))
+    }
+
+    /// Battery reading (`None` without a battery feature).
+    pub fn battery(&mut self) -> Result<Option<crate::features::battery::Battery>> {
+        let Some(f) = self.battery_feature() else { return Ok(None) };
+        let i = self.require(f)?;
+        crate::features::battery::read(&mut self.ch, f, i).map(Some)
     }
 
     /// Whether the DPI-level LEDs stay lit (0x1300 NV config `AlwaysOn`)

@@ -602,3 +602,19 @@ fn dpi_leds_always_on_uses_the_nv_config() {
     dev.set_dpi_leds_always_on(false).unwrap();
     assert_eq!(dev.dpi_leds_always_on().unwrap(), Some(false));
 }
+
+
+/// F-BAT-01: a wireless device's battery (0x1004) is read in percent with
+/// its charging state; a wired G502 has none.
+#[test]
+fn battery_of_a_wireless_variant() {
+    use ogh_hid::features::battery::{Battery, Charge};
+    use ogh_hid::sim::SimDevice;
+    let (mut wired, _s) = ogh_hid::Device::open_simulated().unwrap();
+    assert_eq!(wired.battery_feature(), None);
+    assert_eq!(wired.battery().unwrap(), None);
+    let (mut dev, sim) = ogh_hid::Device::open_simulated_device(SimDevice::g502_hero().with_unified_battery(64, 0)).unwrap();
+    assert_eq!(dev.battery().unwrap(), Some(Battery { percent: Some(64), critical: false, charge: Charge::Discharging }));
+    sim.lock().battery = Some((4, 1));
+    assert_eq!(dev.battery().unwrap(), Some(Battery { percent: Some(4), critical: true, charge: Charge::Charging }));
+}

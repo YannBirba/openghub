@@ -471,7 +471,7 @@ mod tests {
         let l = script_list(&json!({"scripts": [{"scriptId": "a", "name": "Rapid"}, {"name": "no id"}]}));
         assert_eq!(l, [("a".to_string(), "Rapid".to_string())]);
         assert_eq!(console_message(&json!({"text": "x\n"})), ("x\n".to_string(), false));
-        assert_eq!(console_message(&json!({"clear": true})).1, true);
+        assert!(console_message(&json!({"clear": true})).1);
         let mut lines = Vec::new();
         push_console(&mut lines, "one\ntwo\n");
         assert_eq!(lines.len(), 2);

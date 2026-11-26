@@ -148,6 +148,13 @@ pub fn device_info(id: &str, path: &str, p: &Probe) -> DeviceInfo {
         &unit,
     );
     info.onboard_mode = p.onboard_mode;
+    // F-BAT-01: wireless devices report their battery (0x1000/1/4).
+    use ogh_hid::features::ids;
+    info.capabilities.has_battery_status |= p
+        .identity
+        .features
+        .iter()
+        .any(|f| matches!(f.id, ids::UNIFIED_BATTERY | ids::BATTERY_STATUS | ids::BATTERY_VOLTAGE));
     let s = |v: &str| serde_json::Value::String(v.to_owned());
     // Members of the observed `Device.Info` not modelled by `DeviceInfo`.
     info.extra.insert("path".into(), s(path));

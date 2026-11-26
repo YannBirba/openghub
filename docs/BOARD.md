@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `33aa63e build(linux): binaires portables glibc 2.28+ (cargo-zigbuild) et paquet RPM (cargo`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `23c4c24 build(windows): installeur OpenGHUB-setup.exe (crate ogh-setup : un seul fichier, `.
 
 ## Vue d'ensemble
 
@@ -114,7 +114,7 @@ xychart-beta
 - `F-LGT-19` Éclairage en mémoire intégrée (P1) — test de l'éclairage relu, réglage de fréquence 50–100 %
 - `F-ONB-06` Restaurer les valeurs par défaut (P1) — restauration d'un seul slot (`/restore_default_profile`)
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
-- `F-BAT-01` Niveau et état de batterie (P1) — lecture réelle de la batterie (HID++ 0x1000/0x1004), `/battery/<id>/state` ; seulement en démo
+- `F-BAT-01` Niveau et état de batterie (P1) — appareils derrière un récepteur LIGHTSPEED / Unifying (index HID++ 1–6), notifications de batterie de l'appareil, vérification sur une vraie souris sans fil (aucune ici)
 - `F-BAT-03` Notifications de batterie faible (P1) — le bandeau ignore l'interrupteur, pas de notification système, pas de batterie réelle
 - `F-PAI-08` Type de connexion affiché (P0) — voir la preuve dans le fichier d'état
 - `F-LUA-01` Gestionnaire de scripts (P1) — champ description dans l'UI, limite du nom à 100 caractères (l'agent coupe à 64), limite de 1000 pour la description
@@ -137,6 +137,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `23c4c24` 2026-11-26 — build(windows): installeur OpenGHUB-setup.exe (crate ogh-setup : un seul fichier, par utilisateur sans admin, 
 - `33aa63e` 2026-11-26 — build(linux): binaires portables glibc 2.28+ (cargo-zigbuild) et paquet RPM (cargo-generate-rpm : /usr, règle 
 - `2d778a9` 2026-11-26 — feat(linux): appli au premier plan sous KDE Plasma via un script KWin (fenêtres Wayland natives comprises, pid
 - `927e371` 2026-11-26 — fix(stabilité): réglages enregistrés à la fin de session Windows (fenêtre WM_ENDSESSION, écriture synchrone) e
@@ -146,6 +147,5 @@ xychart-beta
 - `c5e1ef3` 2026-11-26 — feat(F-DPI-08/09): DPI toujours allumé sur les LED DPI (HID++ 0x1300 setNvConfig, fonctions confirmées dans lg
 - `55a6e2c` 2026-11-26 — fix(linux): journal de l'UI dans ~/.local/state/OpenGHUB (XDG) au lieu de /tmp ; doc : paquet release vérifié 
 - `db97ff5` 2026-11-26 — feat(F-MAC-18): étape molette (crans 1–999, champ de 3 chiffres comme G HUB), enregistrée en composants mouse.
-- `6c64569` 2026-11-26 — feat(F-MAC-17): macro embarquable décidée par l'agent comme G HUB (séquences simples de touches, clics et déla
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

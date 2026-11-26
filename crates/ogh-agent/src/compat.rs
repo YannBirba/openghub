@@ -40,6 +40,8 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/lighting/viewer/state", "GP"),
     ("/mouse/%(id)s/dpi_shift", "GU"),
     ("/mouse/%(id)s/dpi_always_on", "GS"),
+    ("/battery/%(id)s/state", "G"),
+    ("/battery/state/changed", "U"),
     ("/gshift", "GSU"),
     ("/notifications/config", "GSU"),
     ("/notifications/devices/config", "GS"),
@@ -247,6 +249,12 @@ impl Inner {
                 require_feature(&dev, ids::ADJUSTABLE_DPI)?;
                 empty(t("mouse", "Dpi.Shift.State"))
             }
+            "/battery/%(id)s/state" => {
+                let dev = self.devices.get(device_id(p)?)?;
+                let b = crate::battery::read(&dev).await?.ok_or_else(ApiError::no_such_path)?;
+                message(t("wireless", "Battery"), crate::battery::payload(&dev.info.id, &b))
+            }
+            "/battery/state/changed" => Ok(None),
             "/mouse/%(id)s/dpi_always_on" => {
                 let dev = self.devices.get(device_id(p)?)?;
                 // F-DPI-08/09: the DPI LEDs' NV config (0x1300) when the
