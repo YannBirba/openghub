@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `61dc4dd docs: tableau de bord de l'avancement (docs/BOARD.md généré par scripts/board.py :`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `aa5ac44 feat(F-ASG-13): banque M par appareil et route /input/<id>/mstate (NO_SUCH_PATH po`.
 
 ## Vue d'ensemble
 
@@ -105,6 +105,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `aa5ac44` 2026-11-26 — feat(F-ASG-13): banque M par appareil et route /input/<id>/mstate (NO_SUCH_PATH pour une seule banque, comme G
 - `61dc4dd` 2026-11-26 — docs: tableau de bord de l'avancement (docs/BOARD.md généré par scripts/board.py : % par priorité et par domai
 - `f15f4aa` 2026-11-26 — feat(F-ASG-11): cartes « lancer l'application » (forme G HUB macro.app, lancement multiplateforme, création de
 - `6a204c2` 2026-11-25 — feat(F-ASG-10): raccourcis d'édition et verrouillage selon la plateforme (Ctrl sous Windows/Linux, ⌘ sous macO
@@ -114,6 +115,5 @@ xychart-beta
 - `5738dc0` 2026-11-25 — feat(F-PRO-16): exécution des scripts Lua 5.4 du profil actif (API G-series, événements souris et profil, cons
 - `00b5510` 2026-11-25 — feat(F-PRO-16): bibliothèque de scripts Lua et script du profil (routes /scripts, /script/*, /profile/script_i
 - `15bd7ac` 2026-11-25 — test(F-PRO-15): cycle de profils par bouton (CYCLE_GHUB_PROFILE et PROFILE_CYCLE proposés, passage au suivant 
-- `792f538` 2026-11-25 — feat(F-PRO-14): cadenas « mêmes réglages dans tous les profils » des panneaux PPP et éclairage ; l'agent repre
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
