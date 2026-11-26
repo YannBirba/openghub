@@ -1,0 +1,292 @@
+//! Foreground application on KDE Plasma (Wayland and X11): a KWin script
+//! reports each activated window's process id over D-Bus.
+//!
+//! Wayland has no portable protocol to read the focused window, and KWin
+//! offers none of the wlroots ones, but KWin runs scripts with access to
+//! `workspace.windowActivated` (Plasma 6; `clientActivated` on Plasma 5)
+//! and `callDBus`. The watcher:
+//!
+//! 1. serves `org.openghub.Focus.Activated(i pid)` at [`PATH`] under the
+//!    bus name [`BUS_NAME`] on the session bus;
+//! 2. writes [`SCRIPT`] to `$XDG_RUNTIME_DIR` and loads it through
+//!    `org.kde.KWin /Scripting` (`loadScript`, then `start`);
+//! 3. maps each pid to its executable (`/proc/<pid>/exe`) and reports
+//!    changes; on stop the script is unloaded.
+//!
+//! Native Wayland and XWayland windows are both covered (KWin knows the
+//! pid of each). Without KWin the setup fails and the caller falls back.
+
+use std::path::PathBuf;
+use std::sync::mpsc;
+
+use crate::foreground::{ForegroundCallback, ForegroundMonitor, ForegroundProcess};
+
+/// Bus name owned by the watcher.
+pub(crate) const BUS_NAME: &str = "org.openghub.Focus";
+/// Object path of the interface.
+pub(crate) const PATH: &str = "/Focus";
+/// KWin plugin name of the script.
+const PLUGIN: &str = "openghub-focus";
+
+/// The KWin script (Plasma 6 and 5 APIs).
+pub(crate) const SCRIPT: &str = r#"function ogh_report(w) {
+    callDBus("org.openghub.Focus", "/Focus", "org.openghub.Focus", "Activated", w ? w.pid : 0);
+}
+if (workspace.windowActivated) {
+    workspace.windowActivated.connect(ogh_report);
+    ogh_report(workspace.activeWindow);
+} else {
+    workspace.clientActivated.connect(ogh_report);
+    ogh_report(workspace.activeClient);
+}
+"#;
+
+/// The executable of `pid` (`None` for 0, a vanished or foreign process).
+pub(crate) fn process_of(pid: i32) -> Option<ForegroundProcess> {
+    let pid = u32::try_from(pid).ok().filter(|p| *p != 0)?;
+    let exe: PathBuf = std::fs::read_link(format!("/proc/{pid}/exe")).ok()?;
+    Some(ForegroundProcess { pid, exe_path: exe })
+}
+
+/// D-Bus side: forwards each reported pid.
+pub(crate) struct Focus {
+    pub(crate) tx: tokio::sync::mpsc::UnboundedSender<i32>,
+}
+
+#[zbus::interface(name = "org.openghub.Focus")]
+impl Focus {
+    /// Called by the KWin script on every window activation (0: none).
+    fn activated(&self, pid: i32) {
+        let _ = self.tx.send(pid);
+    }
+}
+
+/// Owns [`BUS_NAME`] and serves [`Focus`]; the pids arrive on the returned
+/// receiver.
+pub(crate) async fn serve() -> zbus::Result<(zbus::Connection, tokio::sync::mpsc::UnboundedReceiver<i32>)> {
+    let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+    let conn = zbus::connection::Builder::session()?.name(BUS_NAME)?.serve_at(PATH, Focus { tx })?.build().await?;
+    Ok((conn, rx))
+}
+
+async fn kwin_call<B>(conn: &zbus::Connection, method: &str, body: &B) -> zbus::Result<zbus::Message>
+where
+    B: serde::Serialize + zbus::zvariant::DynamicType,
+{
+    conn.call_method(Some("org.kde.KWin"), "/Scripting", Some("org.kde.kwin.Scripting"), method, body).await
+}
+
+/// Loads and starts the script (replacing a copy left by a previous run).
+async fn load_script(conn: &zbus::Connection) -> Result<PathBuf, String> {
+    let dir = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let path = dir.join(format!("{PLUGIN}.js"));
+    std::fs::write(&path, SCRIPT).map_err(|e| format!("cannot write the KWin script: {e}"))?;
+    let _ = kwin_call(conn, "unloadScript", &(PLUGIN,)).await;
+    let file = path.to_string_lossy().into_owned();
+    let id: i32 = kwin_call(conn, "loadScript", &(file.as_str(), PLUGIN))
+        .await
+        .map_err(|e| format!("KWin scripting unavailable: {e}"))?
+        .body()
+        .deserialize()
+        .map_err(|e| e.to_string())?;
+    if id < 0 {
+        return Err("KWin refused the script".into());
+    }
+    kwin_call(conn, "start", &()).await.map_err(|e| format!("KWin did not start the script: {e}"))?;
+    Ok(path)
+}
+
+type Ready = Result<(), (String, ForegroundCallback)>;
+
+/// Starts the watcher. Without a session bus or KWin the callback is
+/// handed back so the caller can fall back.
+pub(crate) fn watch(callback: ForegroundCallback) -> Result<ForegroundMonitor, (String, ForegroundCallback)> {
+    let (ready_tx, ready_rx) = mpsc::channel::<Ready>();
+    let (stop_tx, mut stop_rx) = tokio::sync::oneshot::channel::<()>();
+    let thread = std::thread::Builder::new()
+        .name("ogh-foreground".into())
+        .stack_size(256 * 1024)
+        .spawn(move || {
+            let mut callback = callback;
+            let rt = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
+                Ok(rt) => rt,
+                Err(e) => {
+                    let _ = ready_tx.send(Err((e.to_string(), callback)));
+                    return;
+                }
+            };
+            rt.block_on(async move {
+                let setup = async {
+                    let (conn, rx) = serve().await.map_err(|e| e.to_string())?;
+                    let script = load_script(&conn).await?;
+                    Ok::<_, String>((conn, rx, script))
+                };
+                let (conn, mut rx, script) = match setup.await {
+                    Ok(s) => s,
+                    Err(e) => {
+                        let _ = ready_tx.send(Err((e, callback)));
+                        return;
+                    }
+                };
+                let _ = ready_tx.send(Ok(()));
+                let mut last: Option<ForegroundProcess> = None;
+                let mut first = true;
+                loop {
+                    tokio::select! {
+                        pid = rx.recv() => {
+                            let Some(pid) = pid else { break };
+                            let now = process_of(pid);
+                            if first || now != last {
+                                first = false;
+                                last.clone_from(&now);
+                                callback(now);
+                            }
+                        }
+                        _ = &mut stop_rx => break,
+                    }
+                }
+                let _ = kwin_call(&conn, "unloadScript", &(PLUGIN,)).await;
+                let _ = std::fs::remove_file(script);
+            });
+        });
+    let thread = match thread {
+        Ok(t) => t,
+        Err(e) => return Err((e.to_string(), Box::new(|_| {}))),
+    };
+    match ready_rx.recv() {
+        Ok(Ok(())) => {
+            let mut stop_tx = Some(stop_tx);
+            let stop = Box::new(move || {
+                if let Some(tx) = stop_tx.take() {
+                    let _ = tx.send(());
+                }
+            });
+            Ok(ForegroundMonitor::thread(stop, thread))
+        }
+        Ok(Err(back)) => {
+            let _ = thread.join();
+            Err(back)
+        }
+        Err(_) => Err(("foreground thread died".into(), Box::new(|_| {}))),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The bus-name tests run one at a time (same well-known name).
+    static BUS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    #[test]
+    fn script_reports_to_the_watcher() {
+        assert!(SCRIPT.contains(r#"callDBus("org.openghub.Focus", "/Focus", "org.openghub.Focus", "Activated""#));
+        assert!(SCRIPT.contains("workspace.windowActivated") && SCRIPT.contains("workspace.clientActivated"));
+        assert_eq!(BUS_NAME, "org.openghub.Focus");
+    }
+
+    #[test]
+    fn pids_map_to_executables() {
+        let me = process_of(i32::try_from(std::process::id()).unwrap()).expect("own process");
+        assert_eq!(me.exe_path, std::env::current_exe().unwrap());
+        assert_eq!(process_of(0), None);
+        assert_eq!(process_of(-1), None);
+    }
+
+    /// The D-Bus side answers like the KWin script calls it (needs a
+    /// session bus; skipped without one).
+    #[test]
+    fn activated_calls_reach_the_watcher() {
+        if std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_none() {
+            return;
+        }
+        let _one = BUS.lock().unwrap_or_else(|e| e.into_inner());
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        rt.block_on(async {
+            let (_server, mut rx) = serve().await.expect("bus name");
+            let client = zbus::Connection::session().await.unwrap();
+            client.call_method(Some(BUS_NAME), PATH, Some("org.openghub.Focus"), "Activated", &(4242i32,)).await.unwrap();
+            assert_eq!(rx.recv().await, Some(4242));
+        });
+    }
+
+    /// Without KWin the watcher hands the callback back (fallback).
+    #[test]
+    fn without_kwin_the_caller_falls_back() {
+        if std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_none() {
+            return;
+        }
+        let _one = BUS.lock().unwrap_or_else(|e| e.into_inner());
+        match watch(Box::new(|_| {})) {
+            Err((why, _cb)) => assert!(why.contains("KWin") || why.contains("org.kde"), "{why}"),
+            Ok(_) => panic!("no KWin here"),
+        }
+    }
+
+    /// Stand-in for KWin's `/Scripting`: `start` runs the loaded script,
+    /// i.e. calls `Activated` with the test's own pid.
+    struct FakeKwin {
+        loaded: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+    }
+
+    #[zbus::interface(name = "org.kde.kwin.Scripting")]
+    impl FakeKwin {
+        #[zbus(name = "loadScript")]
+        fn load_script(&self, path: String, plugin: String) -> i32 {
+            let script = std::fs::read_to_string(&path).unwrap_or_default();
+            assert!(script.contains("callDBus"), "the script file is written before loading");
+            self.loaded.lock().unwrap().push(plugin);
+            0
+        }
+        #[zbus(name = "unloadScript")]
+        fn unload_script(&self, plugin: String) -> bool {
+            self.loaded.lock().unwrap().retain(|p| *p != plugin);
+            true
+        }
+        #[zbus(name = "start")]
+        async fn start(&self, #[zbus(connection)] conn: &zbus::Connection) {
+            let pid = i32::try_from(std::process::id()).unwrap();
+            let conn = conn.clone();
+            // As KWin does: the script calls back asynchronously.
+            tokio::spawn(async move {
+                let _ = conn.call_method(Some(BUS_NAME), PATH, Some("org.openghub.Focus"), "Activated", &(pid,)).await;
+            });
+        }
+    }
+
+    /// End to end with a fake KWin: the script is loaded, the activated
+    /// window's executable reaches the callback, the script is unloaded on
+    /// stop.
+    #[test]
+    fn kwin_reports_the_active_window() {
+        if std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_none() {
+            return;
+        }
+        let _one = BUS.lock().unwrap_or_else(|e| e.into_inner());
+        let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
+        let loaded = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let _kwin = rt
+            .block_on(
+                zbus::connection::Builder::session()
+                    .unwrap()
+                    .name("org.kde.KWin")
+                    .unwrap()
+                    .serve_at("/Scripting", FakeKwin { loaded: loaded.clone() })
+                    .unwrap()
+                    .build(),
+            )
+            .expect("fake KWin");
+        let (tx, rx) = mpsc::channel();
+        let monitor = watch(Box::new(move |p| {
+            let _ = tx.send(p);
+        }))
+        .map_err(|(e, _)| e)
+        .expect("watcher");
+        let got = rx.recv_timeout(std::time::Duration::from_secs(5)).expect("a report");
+        assert_eq!(got.map(|p| p.exe_path), Some(std::env::current_exe().unwrap()));
+        assert_eq!(*loaded.lock().unwrap(), [PLUGIN]);
+        drop(monitor);
+        assert!(loaded.lock().unwrap().is_empty(), "unloaded on stop");
+    }
+
+}

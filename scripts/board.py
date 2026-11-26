@@ -28,7 +28,7 @@ PLATFORMS = [
     ("Souris HID++ (G502)", "✅ vraie souris", "🟡 code prêt, jamais sur vrai Linux", "⬜"),
     ("Injection touches / souris", "✅", "🟡 uinput, jamais sur vrai Linux", "🟡 écrite, jamais compilée"),
     ("Webcam (StreamCam)", "✅ vraie caméra", "🟡 V4L2, jamais sur vraie caméra", "⬜"),
-    ("Jeu au premier plan", "✅", "🟡 X11 seulement", "⬜"),
+    ("Jeu au premier plan", "✅", "🟡 KDE (KWin) + X11 ; GNOME/Sway Wayland non", "⬜"),
     ("Son (couper sortie / micro)", "✅ vrai micro", "🟡 pactl/wpctl, jamais lancé", "⬜"),
     ("Scripts Lua", "✅", "✅ (tests)", "⬜"),
 ]

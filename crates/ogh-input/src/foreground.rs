@@ -266,9 +266,10 @@ impl std::fmt::Debug for ForegroundMonitor {
 ///
 /// * Windows: `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)` on a dedicated
 ///   message-loop thread (no polling);
-/// * Linux: X11 `_NET_ACTIVE_WINDOW` property notifications when `DISPLAY`
-///   is set (XWayland included); without X11 there is no portable way to
-///   know the focused application and the watch reports nothing;
+/// * Linux: on KDE Plasma a KWin script reporting each activated window
+///   over D-Bus (native Wayland windows included); otherwise X11
+///   `_NET_ACTIVE_WINDOW` property notifications when `DISPLAY` is set
+///   (XWayland included); else nothing is reported;
 /// * macOS: `NSWorkspace.frontmostApplication` polled every second
 ///   ([`FALLBACK_POLL_INTERVAL`]).
 pub fn watch_foreground<F>(on_change: F) -> std::io::Result<ForegroundMonitor>
@@ -283,6 +284,17 @@ where
     }
     #[cfg(target_os = "linux")]
     {
+        // KDE Plasma: KWin reports every window (native Wayland too).
+        #[cfg(feature = "tray")]
+        if std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.split(':').any(|p| p.eq_ignore_ascii_case("KDE"))) {
+            match crate::kwin::watch(on_change) {
+                Ok(m) => return Ok(m),
+                Err((e, cb)) => {
+                    tracing::warn!("KWin foreground watching unavailable: {e}");
+                    on_change = cb;
+                }
+            }
+        }
         if std::env::var_os("DISPLAY").is_some() {
             match crate::linux::watch_x11(on_change) {
                 Ok(m) => return Ok(m),

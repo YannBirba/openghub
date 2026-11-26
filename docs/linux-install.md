@@ -47,9 +47,14 @@ cards), exposure priority, focus.
 
 ## Foreground application (automatic profiles)
 
-Detected through X11 (`_NET_ACTIVE_WINDOW`), which also covers XWayland
-windows. Native Wayland windows are not reported (no portable protocol):
-the active profile then stays on the default one.
+* KDE Plasma (Wayland or X11): the agent loads a small KWin script
+  (`$XDG_RUNTIME_DIR/openghub-focus.js`, plugin `openghub-focus`) that
+  reports each activated window's process id over D-Bus
+  (`org.openghub.Focus`); native Wayland and XWayland windows are both
+  seen. The script is unloaded when the agent stops.
+* Other desktops: X11 `_NET_ACTIVE_WINDOW` (X11 sessions, XWayland
+  windows). Native Wayland windows of GNOME, Sway… are not reported yet:
+  the default profile then stays active.
 
 ## Uninstall
 
@@ -71,6 +76,7 @@ UI 60 MB (llvmpipe). Logs: `~/.local/share/OpenGHUB/ogh-agent.log`,
 with a Logitech device (udev rule, hidraw, uinput) or webcam (V4L2: built
 and unit-tested, ioctl numbers checked, not run against a camera).
 
-On KDE Plasma (Wayland) the foreground application is seen for XWayland
-windows only (most games, Proton included); native Wayland windows leave
-the default profile active.
+On KDE Plasma the foreground application comes from KWin (native Wayland
+windows included); checked against a stand-in KWin on the D-Bus session
+bus (`kwin::tests::kwin_reports_the_active_window`), not yet on a real
+Plasma session.

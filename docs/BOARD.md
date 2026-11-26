@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `2a9887c feat(F-DPI-10): OSD « PPP défini sur … » au changement de DPI par bouton (bulle du`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `927e371 fix(stabilité): réglages enregistrés à la fin de session Windows (fenêtre WM_ENDSE`.
 
 ## Vue d'ensemble
 
@@ -68,7 +68,7 @@ xychart-beta
 | Souris HID++ (G502) | ✅ vraie souris | 🟡 code prêt, jamais sur vrai Linux | ⬜ |
 | Injection touches / souris | ✅ | 🟡 uinput, jamais sur vrai Linux | 🟡 écrite, jamais compilée |
 | Webcam (StreamCam) | ✅ vraie caméra | 🟡 V4L2, jamais sur vraie caméra | ⬜ |
-| Jeu au premier plan | ✅ | 🟡 X11 seulement | ⬜ |
+| Jeu au premier plan | ✅ | 🟡 KDE (KWin) + X11 ; GNOME/Sway Wayland non | ⬜ |
 | Son (couper sortie / micro) | ✅ vrai micro | 🟡 pactl/wpctl, jamais lancé | ⬜ |
 | Scripts Lua | ✅ | ✅ (tests) | ⬜ |
 
@@ -137,6 +137,9 @@ xychart-beta
 
 ## Derniers commits
 
+- `927e371` 2026-11-26 — fix(stabilité): réglages enregistrés à la fin de session Windows (fenêtre WM_ENDSESSION, écriture synchrone) e
+- `17fceb4` 2026-11-26 — docs: relevés de l'éclairage logiciel de G HUB (effets, blocs de paramètres) pour F-LGT-06
+- `7b4dd2e` 2026-11-26 — feat(F-LGT-05): palette perso de l'UI lue et écrite dans l'agent (/lighting/palette/custom), conservée après r
 - `2a9887c` 2026-11-26 — feat(F-DPI-10): OSD « PPP défini sur … » au changement de DPI par bouton (bulle du tray sous Windows, notifica
 - `c5e1ef3` 2026-11-26 — feat(F-DPI-08/09): DPI toujours allumé sur les LED DPI (HID++ 0x1300 setNvConfig, fonctions confirmées dans lg
 - `55a6e2c` 2026-11-26 — fix(linux): journal de l'UI dans ~/.local/state/OpenGHUB (XDG) au lieu de /tmp ; doc : paquet release vérifié 
@@ -144,8 +147,5 @@ xychart-beta
 - `6c64569` 2026-11-26 — feat(F-MAC-17): macro embarquable décidée par l'agent comme G HUB (séquences simples de touches, clics et déla
 - `298e5f2` 2026-11-26 — feat(F-MAC-06/07/08): étapes texte et emojis, lancement et système enregistrées au format G HUB (textBlock, ap
 - `23ff347` 2026-11-26 — docs: audit des 174 fonctions « à faire » (2 testées, 36 partielles, 10 hors périmètre, avec ce qui manque) ; 
-- `35096d9` 2026-11-26 — docs: état réel des scripts Lua (F-LUA-01 à 04 partiels, faits sous F-PRO-16)
-- `32be412` 2026-11-26 — feat(F-ASG-16): les 60 préréglages d'assignation de G HUB vérifiés par plateforme (boutons 4/5 nommés comme G 
-- `6730649` 2026-11-26 — feat(F-ASG-15): emplacements molette limités aux touches, touches multimédia et actions souris non PPP (règle 
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

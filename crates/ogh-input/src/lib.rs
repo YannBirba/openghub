@@ -35,6 +35,8 @@ mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 pub mod player;
+#[cfg(all(target_os = "linux", feature = "tray"))]
+mod kwin;
 pub mod session;
 pub mod synth;
 #[cfg(feature = "tray")]

@@ -250,21 +250,6 @@ fn arm_test_panic() {
     });
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn crash_restarts_are_limited_per_window() {
-        assert_eq!(crashes_to_pass_on(None, 1000), Some(vec![1000]));
-        assert_eq!(crashes_to_pass_on(Some("900,950"), 1000), Some(vec![900, 950, 1000]));
-        // Three recent crashes: no fourth restart.
-        assert_eq!(crashes_to_pass_on(Some("900,950,990"), 1000), None);
-        // Old crashes no longer count.
-        assert_eq!(crashes_to_pass_on(Some("1,2,3"), 1000), Some(vec![1000]));
-        assert_eq!(crashes_to_pass_on(Some("garbage"), 1000), Some(vec![1000]));
-    }
-}
 
 fn main() -> ExitCode {
     let level = std::env::var("OGH_LOG")
@@ -364,5 +349,21 @@ mod macos {
             }
             _ => ExitCode::FAILURE,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn crash_restarts_are_limited_per_window() {
+        assert_eq!(crashes_to_pass_on(None, 1000), Some(vec![1000]));
+        assert_eq!(crashes_to_pass_on(Some("900,950"), 1000), Some(vec![900, 950, 1000]));
+        // Three recent crashes: no fourth restart.
+        assert_eq!(crashes_to_pass_on(Some("900,950,990"), 1000), None);
+        // Old crashes no longer count.
+        assert_eq!(crashes_to_pass_on(Some("1,2,3"), 1000), Some(vec![1000]));
+        assert_eq!(crashes_to_pass_on(Some("garbage"), 1000), Some(vec![1000]));
     }
 }
