@@ -50,6 +50,8 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/receivers/state/changed", "U"),
     ("/receivers/compatible_devices", "G"),
     ("/receivers/pair", "SRUP"),
+    ("/logging/ghub_backend/status", "G"),
+    ("/logging/ghub_backend/trigger", "SP"),
     ("/resources/localized_packages", "GP"),
     ("/applications/all", "GP"),
     ("/integration_manager/settings/led_sdk_enabled", "GSU"),
@@ -114,7 +116,69 @@ struct ModelPayload {
     device_model: String,
 }
 
+/// `SET /logging/ghub_backend/trigger` payload.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct LoggingTrigger {
+    action: String,
+}
+
 impl Inner {
+    /// F-SET-07: `ENABLE` / `DISABLE` detailed logging, `SAVE` the logs in
+    /// a zip on the desktop (answered with its path).
+    async fn logging_trigger(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        let LoggingTrigger { action } = payload(req)?;
+        let mut archive = String::new();
+        match action.as_str() {
+            "ENABLE" => {
+                crate::logs::set_verbose(true);
+                tracing::info!("detailed logging on ({})", env!("CARGO_PKG_VERSION"));
+            }
+            "DISABLE" => {
+                tracing::info!("detailed logging off");
+                crate::logs::set_verbose(false);
+            }
+            "SAVE" => {
+                use crate::logs::Entry;
+                let mut summary = format!(
+                    "Open G HUB {}\nOS: {} {}\n\nDevices:\n",
+                    env!("CARGO_PKG_VERSION"),
+                    std::env::consts::OS,
+                    std::env::consts::ARCH
+                );
+                for d in self.device_infos() {
+                    summary.push_str(&format!(
+                        "- {} {} pid {:04X} {:?} {:?}\n",
+                        d.device_model, d.display_name, d.pid, d.state, d.connection_type
+                    ));
+                }
+                for r in crate::db::lock(&self.receivers).iter() {
+                    summary.push_str(&format!("- receiver {:04X} {}\n", r.hid.pid, r.hid.path));
+                }
+                let mut entries = vec![("system.txt".to_owned(), Entry::Bytes(summary.into_bytes()))];
+                if let Some(p) = crate::logs::agent_log_path() {
+                    entries.push(("ogh-agent.log".into(), Entry::File(p)));
+                }
+                entries.push(("ogh-ui.log".into(), Entry::File(crate::logs::ui_log_path())));
+                let dir = self.logs_dir.clone().unwrap_or_else(crate::logs::default_archive_dir);
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |d| d.as_secs());
+                let path = tokio::task::spawn_blocking(move || crate::logs::archive(&dir, entries, now))
+                    .await
+                    .map_err(|e| ApiError::runtime(e.to_string()))?
+                    .map_err(|e| ApiError::runtime(format!("log archive: {e}")))?;
+                tracing::info!(path = %path.display(), "logs archived");
+                archive = path.to_string_lossy().into_owned();
+            }
+            other => return Err(ApiError::invalid_arg(format!("unknown logging action '{other}'"))),
+        }
+        message(
+            t("logging", "Trigger"),
+            json!({ "action": action, "agentLogsArchivePath": archive, "agentLogsPaths": [] }),
+        )
+    }
+
     /// Answers a compatibility route.
     pub(crate) async fn compat(
         &self,
@@ -298,6 +362,12 @@ impl Inner {
             ),
             "/receivers/list" => message(t("devices", "Receiver.Info.List"), self.receivers_list()),
             "/receivers/state/changed" => Ok(None),
+            // F-SET-07: detailed logging and log archive.
+            "/logging/ghub_backend/status" => message(
+                t("logging", "Status"),
+                json!({ "enabledByUser": crate::logs::verbose(), "enabledByCfg": false }),
+            ),
+            "/logging/ghub_backend/trigger" => self.logging_trigger(req).await,
             "/receivers/pair" => match (&req.verb, self.self_arc()) {
                 (Verb::Set | Verb::Remove, Some(me)) => me.receiver_pair(req).await,
                 _ => Ok(None),

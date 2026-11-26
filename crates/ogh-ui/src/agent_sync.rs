@@ -86,6 +86,8 @@ pub struct Snapshot {
     pub blockers: HashMap<String, String>,
     /// Wireless receivers (F-PAI-01/02).
     pub receivers: Vec<ReceiverEntry>,
+    /// Detailed logging on in the agent (F-SET-07).
+    pub verbose_logging: bool,
 }
 
 /// One receiver of `GET /receivers/list`.
@@ -493,7 +495,10 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         receiver_infos: Vec<ReceiverEntry>,
     }
     let receivers = payload::<Receivers>(&client.get("/receivers/list")).unwrap_or_default().receiver_infos;
+    let verbose_logging = payload::<Value>(&client.get("/logging/ghub_backend/status"))
+        .is_some_and(|v| v["enabledByUser"] == true);
     Ok(Snapshot {
+        verbose_logging,
         receivers,
         blockers,
         known,
@@ -899,6 +904,12 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     // Webcam setting cards (duplicated into new presets).
     app.known_devices = snap.known.clone();
     app.receivers = snap.receivers.clone();
+    use crate::app::LoggingState;
+    match (&app.logging, snap.verbose_logging) {
+        (LoggingState::Disabled | LoggingState::Finished(_), true) => app.logging = LoggingState::Enabled,
+        (LoggingState::Enabled, false) => app.logging = LoggingState::Disabled,
+        _ => {}
+    }
     app.persistent_features = snap.persistent_features.clone();
     app.cam_cards = snap
         .cards

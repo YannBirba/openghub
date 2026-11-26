@@ -60,6 +60,7 @@ mod macro_validate;
 mod onboard_save;
 pub mod keys;
 mod locale;
+pub mod logs;
 #[cfg(feature = "tray")]
 pub mod tray;
 pub mod types;

@@ -105,7 +105,13 @@ impl AgentClient {
         // `OGH_DEMO_RECEIVER=1`: also a LIGHTSPEED receiver (F-PAI-01).
         let receiver = std::env::var("OGH_DEMO_RECEIVER").is_ok_and(|v| v != "0");
         Self::in_process(
-            AgentConfig { simulate_blocked: blocked, simulate_receiver: receiver, ..AgentConfig::simulated() },
+            AgentConfig {
+                simulate_blocked: blocked,
+                simulate_receiver: receiver,
+                // Demo log archives stay out of the desktop.
+                logs_dir: Some(std::env::temp_dir().join("OpenGHUB-demo")),
+                ..AgentConfig::simulated()
+            },
             LinkKind::Demo,
         )
     }

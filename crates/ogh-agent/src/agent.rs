@@ -49,6 +49,8 @@ pub(crate) struct Inner {
     pub scripts_host: crate::script_runtime::ScriptHost,
     /// Where game scans look (F-PRO-04); `None`: the platform's places.
     pub scan_roots: Option<crate::app_scan::ScanRoots>,
+    /// F-SET-07: log archive folder (`None`: the desktop).
+    pub logs_dir: Option<std::path::PathBuf>,
     /// Logitech devices seen but not usable (F-HOM-14), listed `BLOCKED`.
     pub blocked: Mutex<Vec<Blocked>>,
     /// The first device scan finished (`GET /devices/list` is complete).
@@ -261,6 +263,7 @@ impl Agent {
             cameras: Mutex::new(Vec::new()),
             blocked: Mutex::new(Vec::new()),
             scan_roots: config.scan_roots.clone(),
+            logs_dir: config.logs_dir.clone(),
             onboard_cache: Mutex::new(std::collections::HashMap::new()),
             onboard_reading: Mutex::new(std::collections::HashSet::new()),
             me: std::sync::OnceLock::new(),

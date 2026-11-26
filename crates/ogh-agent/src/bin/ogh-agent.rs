@@ -138,15 +138,21 @@ fn log_file() -> Option<std::fs::File> {
 /// logged too.
 fn init_logging(level: LevelFilter) {
     use std::io::IsTerminal;
+    use tracing_subscriber::prelude::*;
     let file = (!std::io::stderr().is_terminal()).then(log_file).flatten();
+    // F-SET-07: the level can be raised to debug while the agent runs.
+    let (filter, handle) = tracing_subscriber::reload::Layer::new(level);
+    let registry = tracing_subscriber::registry().with(filter);
     match file {
-        Some(f) => tracing_subscriber::fmt()
-            .with_max_level(level)
-            .with_ansi(false)
-            .with_writer(std::sync::Mutex::new(f))
+        Some(f) => registry
+            .with(tracing_subscriber::fmt::layer().with_ansi(false).with_writer(std::sync::Mutex::new(f)))
             .init(),
-        None => tracing_subscriber::fmt().with_max_level(level).init(),
+        None => registry.with(tracing_subscriber::fmt::layer()).init(),
     }
+    ogh_agent::logs::set_level_control(move |verbose| {
+        let to = if verbose { level.max(LevelFilter::DEBUG) } else { level };
+        let _ = handle.modify(|f| *f = to);
+    });
     tracing::info!("--- ogh-agent {} started", env!("CARGO_PKG_VERSION"));
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {

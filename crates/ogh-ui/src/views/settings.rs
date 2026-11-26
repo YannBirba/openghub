@@ -390,7 +390,105 @@ impl OpenGHubApp {
             .child(self.settings_notifications(cx))
             .child(card().child(section(t("SETTINGS_LANGUAGE_HEADER")).child(languages)))
             .child(self.settings_config(cx))
+            .child(self.settings_logging(cx))
             .child(card().child(section(t("NEW_NAVIGATON_HOME")).child(segmented("home-layout", layout_segments))))
+    }
+
+    /// F-SET-07: detailed logging, then the logs archived on the desktop
+    /// (G HUB's texts and steps).
+    fn settings_logging(&mut self, cx: &mut Context<Self>) -> Div {
+        use crate::app::LoggingState;
+        let state = self.logging.clone();
+        let (text, action): (SharedString, Option<SharedString>) = match &state {
+            LoggingState::Disabled => (
+                t("APPLICATION_SETTINGS_GENERAL_LOGGING_DESCRIPTION_DISABLED"),
+                Some(t("APPLICATION_SETTINGS_GENERAL_LOGGING_ACTION_START")),
+            ),
+            LoggingState::Enabled => (
+                t("APPLICATION_SETTINGS_GENERAL_LOGGING_DESCRIPTION_ENABLED"),
+                Some(t("APPLICATION_SETTINGS_GENERAL_LOGGING_ACTION_STOP")),
+            ),
+            LoggingState::Archiving => (t("APPLICATION_SETTINGS_GENERAL_LOGGING_DESCRIPTION_ARCHIVING"), None),
+            LoggingState::Finished(path) => (
+                SharedString::from(format!("{} {path}", t("APPLICATION_SETTINGS_GENERAL_LOGGING_DESCRIPTION_FINISHED"))),
+                Some(t("APPLICATION_SETTINGS_GENERAL_LOGGING_ACTION_START")),
+            ),
+        };
+        card()
+            .child(caption(t("APPLICATION_SETTINGS_GENERAL_LOGGING_TITLE")))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(space::LG)
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(px(0.))
+                            .text_size(text_size::SMALL)
+                            .text_color(color::text_secondary())
+                            .child(text),
+                    )
+                    .when_some(action, |d, label| {
+                        d.child(
+                            button(
+                                "logging-action",
+                                label,
+                                ButtonKind::Ghost,
+                                cx.listener(move |this, _, _, cx| this.logging_action(cx)),
+                            )
+                            .flex_none(),
+                        )
+                    }),
+            )
+    }
+
+    /// F-SET-07: start detailed logging, or stop it and archive the logs.
+    fn logging_action(&mut self, cx: &mut Context<Self>) {
+        use crate::app::LoggingState;
+        let Some(client) = self.agent.clone() else { return };
+        let actions: &'static [&'static str] = match self.logging {
+            LoggingState::Disabled | LoggingState::Finished(_) => {
+                self.logging = LoggingState::Enabled;
+                &["ENABLE"]
+            }
+            LoggingState::Enabled => {
+                self.logging = LoggingState::Archiving;
+                &["DISABLE", "SAVE"]
+            }
+            LoggingState::Archiving => return,
+        };
+        tracing::info!(?actions, "logging");
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let last = cx
+                .background_spawn(async move {
+                    let mut last = None;
+                    for a in actions {
+                        let body = serde_json::json!({ "action": a, "agentLogsArchivePath": "", "agentLogsPaths": [] });
+                        last = Some(client.request(ogh_protocol::Verb::Set, "/logging/ghub_backend/trigger", Some(body)));
+                    }
+                    last
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                let Some(resp) = last else { return };
+                let code = resp.code();
+                if !code.is_success() {
+                    this.logging = LoggingState::Disabled;
+                    this.push_toast(t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", code.as_str())]), crate::app::NoticeKind::Warning, cx);
+                } else if this.logging == LoggingState::Archiving {
+                    let path = resp
+                        .payload
+                        .map(|p| p.to_value())
+                        .and_then(|v| v["agentLogsArchivePath"].as_str().map(str::to_owned))
+                        .unwrap_or_default();
+                    this.logging = LoggingState::Finished(path);
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// F-SET-03: the persistent profile, chosen among all profiles, or none.

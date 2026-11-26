@@ -94,6 +94,9 @@ pub struct AgentConfig {
     /// Where `SET /applications/scan` looks for games (F-PRO-04); `None`:
     /// the launchers' usual places on this system.
     pub scan_roots: Option<crate::app_scan::ScanRoots>,
+    /// Where `SAVE` of `/logging/ghub_backend/trigger` writes the log
+    /// archive (F-SET-07); `None`: the desktop.
+    pub logs_dir: Option<std::path::PathBuf>,
 }
 
 impl Default for AgentConfig {
@@ -114,6 +117,7 @@ impl Default for AgentConfig {
             remap_buttons: true,
             input: InputBackend::Platform,
             scan_roots: None,
+            logs_dir: None,
         }
     }
 }
@@ -136,6 +140,7 @@ impl AgentConfig {
             input: InputBackend::Disabled,
             // Tests and previews do not read the machine's game libraries.
             scan_roots: Some(crate::app_scan::ScanRoots::default()),
+            logs_dir: None,
         }
     }
 

@@ -273,6 +273,16 @@ pub struct Toast {
     pub visible: bool,
 }
 
+/// F-SET-07: G HUB's logging states.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LoggingState {
+    Disabled,
+    Enabled,
+    Archiving,
+    /// Archive written at this path.
+    Finished(String),
+}
+
 /// What a confirmation dialog does when accepted.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ConfirmAction {
@@ -482,6 +492,8 @@ pub struct OpenGHubApp {
     pub known_devices: Vec<crate::agent_sync::KnownEntry>,
     /// Wireless receivers (F-PAI-01).
     pub receivers: Vec<crate::agent_sync::ReceiverEntry>,
+    /// F-SET-07: detailed logging.
+    pub logging: LoggingState,
     /// Webcam setting cards from the agent (F-CAM-02 duplication).
     pub cam_cards: Vec<ogh_model::Card>,
     /// Webcam preset groups by device (F-CAM-02).
@@ -555,6 +567,7 @@ impl OpenGHubApp {
             cam_cards: Vec::new(),
             known_devices: Vec::new(),
             receivers: Vec::new(),
+            logging: LoggingState::Disabled,
             saved_menus: HashMap::new(),
             profile_seen: false,
             persistent_features: Default::default(),
