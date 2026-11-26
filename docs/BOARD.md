@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `3f92816 feat(F-LGT-14): éclairage éteint après 5 min d'inactivité et restauré à l'identiqu`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `5626e2d feat(F-CAM-10): aperçu vidéo en direct dans le panneau caméra (Media Foundation, V`.
 
 ## Vue d'ensemble
 
@@ -144,6 +144,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `5626e2d` 2026-11-26 — feat(F-CAM-10): aperçu vidéo en direct dans le panneau caméra (Media Foundation, V4L2), capture seulement pann
 - `3f92816` 2026-11-26 — feat(F-LGT-14): éclairage éteint après 5 min d'inactivité et restauré à l'identique à la reprise (Windows GetL
 - `75fee70` 2026-11-26 — feat(F-ONG-06): bulles d'aide au premier usage (seenCoachMarks), revoir le didacticiel
 - `0c945e5` 2026-11-26 — docs(F-SET-14, F-SET-06): statuts (feature flags déjà servis comme G HUB ; support partiel)
@@ -153,6 +154,5 @@ xychart-beta
 - `7ed8309` 2026-11-26 — fix(F-CAM-07): fréquence secteur adressée au nœud processing unit comme G HUB ; écriture sans effet sur la Str
 - `11d7407` 2026-11-26 — feat(F-TRY-02, F-CAM-09): appareils dans le menu du tray (connexion, batterie, plus de paramètres) ; curseur d
 - `1d2b041` 2026-11-26 — feat(F-CAM-07, F-CAM-09): anti-scintillement 50/60 Hz (UVC power line frequency, /uvc/<id>/deep/settings, gard
-- `04920b1` 2026-11-26 — feat(F-LUA-01/02/03, F-BAT-03): scripts Lua renommer, décrire (limites G HUB 100 / 1000), dupliquer, importer 
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
