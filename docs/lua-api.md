@@ -41,13 +41,15 @@ end
 | `MoveMouseWheel(clics)` | molette verticale |
 | `EnablePrimaryMouseButtonEvents(bool)` | événements du clic gauche |
 | `GetMKeyState()`, `SetMKeyState(n)` | banque mémoire (toujours 1 sur une souris) |
+| `IsModifierPressed(nom)` | `lalt`, `ralt`, `alt`, `lshift`, `rshift`, `shift`, `lctrl`, `rctrl`, `ctrl` (Windows ; ailleurs `false`) |
+| `IsKeyLockOn(nom)` | `capslock`, `numlock`, `scrolllock` (Windows ; Linux par les voyants du clavier) |
+| `GetMousePosition()` | position du pointeur, 0–65535 sur chaque axe (Windows ; ailleurs 0, 0) |
 
 ## Présentes mais pas prises en charge
 
 Ces fonctions existent pour que les scripts G HUB se chargent, mais elles
 écrivent seulement « … is not supported by Open G HUB » dans la console :
-`IsModifierPressed`, `IsKeyLockOn`, `MoveMouseTo`, `MoveMouseToVirtual`,
-`GetMousePosition`, `PlayMacro`, `PressMacro`, `ReleaseMacro`, `AbortMacro`,
+`MoveMouseTo`, `MoveMouseToVirtual`, `PlayMacro`, `PressMacro`, `ReleaseMacro`, `AbortMacro`,
 `SetBacklightColor`, `SetMouseDPITable`, `SetMouseDPITableIndex`,
 `SetMouseSpeed`, `GetMouseSpeed`, `IncrementMouseSpeed`,
 `DecrementMouseSpeed`.

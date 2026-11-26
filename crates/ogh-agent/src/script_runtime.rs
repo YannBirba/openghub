@@ -297,11 +297,8 @@ fn mouse_button(n: i64) -> Option<MouseButton> {
 
 /// G HUB functions not provided here: they log once per call.
 const UNSUPPORTED: &[&str] = &[
-    "IsModifierPressed",
-    "IsKeyLockOn",
     "MoveMouseTo",
     "MoveMouseToVirtual",
-    "GetMousePosition",
     "PlayMacro",
     "PressMacro",
     "ReleaseMacro",
@@ -479,6 +476,44 @@ fn new_state(
         "MoveMouseWheel",
         lua.create_function(move |_, clicks: i32| send(InputEvent::Wheel { axis: WheelAxis::Vertical, clicks }))?,
     )?;
+    // F-LUA-04: keyboard and pointer state (ogh_input::input_state);
+    // unknown on this system: false / (0, 0), logged once per call.
+    {
+        let out = out.clone();
+        g.set(
+            "IsModifierPressed",
+            lua.create_function(move |_, name: String| {
+                Ok(ogh_input::input_state::modifier_pressed(&name).unwrap_or_else(|| {
+                    log(&out, &format!("IsModifierPressed(\"{name}\") is not available here\n"));
+                    false
+                }))
+            })?,
+        )?;
+    }
+    {
+        let out = out.clone();
+        g.set(
+            "IsKeyLockOn",
+            lua.create_function(move |_, name: String| {
+                Ok(ogh_input::input_state::lock_on(&name).unwrap_or_else(|| {
+                    log(&out, &format!("IsKeyLockOn(\"{name}\") is not available here\n"));
+                    false
+                }))
+            })?,
+        )?;
+    }
+    {
+        let out = out.clone();
+        g.set(
+            "GetMousePosition",
+            lua.create_function(move |_, ()| {
+                Ok(ogh_input::input_state::cursor_position().unwrap_or_else(|| {
+                    log(&out, "GetMousePosition is not available here\n");
+                    (0, 0)
+                }))
+            })?,
+        )?;
+    }
     g.set("GetMKeyState", lua.create_function(|_, _: MultiValue| Ok(1))?)?;
     g.set("SetMKeyState", lua.create_function(|_, _: MultiValue| Ok(()))?)?;
     for name in UNSUPPORTED {
@@ -508,6 +543,28 @@ function GetDate(fmt, t) return os.date(fmt, t) end
 #[cfg(test)]
 mod tests {
     use super::key_usage;
+
+    /// F-LUA-04: state functions answer with Lua types (false / 0 where the
+    /// system does not tell).
+    #[test]
+    fn state_functions() {
+        use std::sync::atomic::AtomicBool;
+        use std::sync::{Arc, Mutex};
+        let shared = Arc::new(Mutex::new(super::Shared {
+            synth: Box::new(ogh_input::RecordingSynth::default()),
+            primary_events: false,
+            pressed: Default::default(),
+        }));
+        let (out, _rx) = tokio::sync::broadcast::channel(16);
+        let lua = super::new_state("", "t", Arc::new(AtomicBool::new(false)), shared, out).unwrap();
+        let (m, l, x, y): (bool, bool, i32, i32) = lua
+            .load("local x, y = GetMousePosition() return IsModifierPressed('hyper'), IsKeyLockOn('capslock'), x, y")
+            .eval()
+            .unwrap();
+        assert!(!m, "unknown modifier");
+        let _ = l;
+        assert!((0..=65535).contains(&x) && (0..=65535).contains(&y));
+    }
 
     #[test]
     fn g_series_key_names() {
