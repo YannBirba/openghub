@@ -29,7 +29,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use ogh_model::macros::{ComponentKind, Keystroke, MouseMacro, Sequence, SequenceBlock};
+use ogh_model::macros::{AppLaunch, ComponentKind, Keystroke, MouseMacro, Sequence, SequenceBlock};
 use ogh_model::{Macro, MacroKind, MouseAction};
 
 use crate::keymap::ConsumerKey;
@@ -148,10 +148,15 @@ struct Active {
     thread: Option<JoinHandle<()>>,
 }
 
+/// Starts the application of a macro's launch step (given by the agent,
+/// which knows how to start programs on each platform).
+pub type Launcher = Arc<dyn Fn(&AppLaunch) -> std::result::Result<(), String> + Send + Sync>;
+
 /// Executes macros on an [`InputSynth`]. Cheap to share behind an `Arc`.
 pub struct MacroPlayer {
     synth: SharedSynth,
     timing: PlaybackTiming,
+    launcher: Option<Launcher>,
     active: Arc<Mutex<HashMap<String, Active>>>,
     generation: AtomicU64,
 }
@@ -176,9 +181,17 @@ impl MacroPlayer {
         Self {
             synth: Arc::new(Mutex::new(Box::new(synth))),
             timing,
+            launcher: None,
             active: Arc::new(Mutex::new(HashMap::new())),
             generation: AtomicU64::new(0),
         }
+    }
+
+    /// Lets launch steps start their application.
+    #[must_use]
+    pub fn with_launcher(mut self, launcher: Launcher) -> Self {
+        self.launcher = Some(launcher);
+        self
     }
 
     /// `true` while something is playing (or held) for `trigger`.
@@ -335,7 +348,7 @@ impl MacroPlayer {
             MacroKind::Sequence(seq) => {
                 drop(synth);
                 let signal = Signal::default();
-                let mut runner = Runner::new(&self.synth, &signal, self.timing, seq);
+                let mut runner = Runner::new(&self.synth, &signal, self.timing, seq, self.launcher.as_ref());
                 let result = if seq.use_toggle_actions {
                     runner.block(&seq.toggle_sequence, |_| false).map(|_| ())
                 } else if seq.use_repeat_actions {
@@ -414,13 +427,14 @@ impl MacroPlayer {
     ) -> Result<JoinHandle<()>> {
         let synth = self.synth.clone();
         let active = self.active.clone();
+        let launcher = self.launcher.clone();
         let timing = self.timing;
         let signal = signal.clone();
         let trigger_owned = trigger.to_owned();
         std::thread::Builder::new()
             .name(format!("ogh-macro-{trigger}"))
             .spawn(move || {
-                let mut runner = Runner::new(&synth, &signal, timing, &seq);
+                let mut runner = Runner::new(&synth, &signal, timing, &seq, launcher.as_ref());
                 let result = match mode {
                     Mode::Simple | Mode::Held => runner.run_simple(),
                     Mode::Repeat => runner.run_repeat(),
@@ -542,6 +556,7 @@ struct Runner<'a> {
     signal: &'a Signal,
     timing: PlaybackTiming,
     seq: &'a Sequence,
+    launcher: Option<&'a Launcher>,
     /// Presses not yet released.
     held: Vec<InputEvent>,
 }
@@ -552,12 +567,14 @@ impl<'a> Runner<'a> {
         signal: &'a Signal,
         timing: PlaybackTiming,
         seq: &'a Sequence,
+        launcher: Option<&'a Launcher>,
     ) -> Self {
         Self {
             synth,
             signal,
             timing,
             seq,
+            launcher,
             held: Vec::new(),
         }
     }
@@ -581,7 +598,11 @@ impl<'a> Runner<'a> {
             .filter(|c| {
                 matches!(
                     c.kind(),
-                    ComponentKind::Keyboard(_) | ComponentKind::Mouse(_)
+                    ComponentKind::Keyboard(_)
+                        | ComponentKind::Mouse(_)
+                        | ComponentKind::Text(_)
+                        | ComponentKind::Keystroke(_)
+                        | ComponentKind::Media(_)
                 )
             })
             .count();
@@ -597,7 +618,10 @@ impl<'a> Runner<'a> {
     fn send(&mut self, e: InputEvent) -> Result<()> {
         lock(self.synth).send(e)?;
         match e {
-            InputEvent::Key { down: true, .. } | InputEvent::MouseButton { down: true, .. } => {
+            InputEvent::Key { down: true, .. }
+            | InputEvent::MouseButton { down: true, .. }
+            | InputEvent::Consumer { down: true, .. }
+            | InputEvent::Char { down: true, .. } => {
                 if !self.held.contains(&e) {
                     self.held.push(e);
                 }
@@ -609,6 +633,12 @@ impl<'a> Runner<'a> {
                 button,
                 down: false,
             } => self.held.retain(|h| *h != InputEvent::button(button, true)),
+            InputEvent::Consumer { key, down: false } => {
+                self.held.retain(|h| *h != InputEvent::Consumer { key, down: true });
+            }
+            InputEvent::Char { ch, down: false } => {
+                self.held.retain(|h| *h != InputEvent::Char { ch, down: true });
+            }
             _ => {}
         }
         Ok(())
@@ -674,12 +704,64 @@ impl<'a> Runner<'a> {
                     let mut synth = lock(self.synth);
                     mouse_step(&mut **synth, m, self.timing.click_hold)?;
                 }
+                ComponentKind::Text(text) => {
+                    if !self.pace(standard, &mut first_input, should_stop) {
+                        return Ok(false);
+                    }
+                    for ch in text.chars() {
+                        if should_stop(&self.signal.get()) {
+                            return Ok(false);
+                        }
+                        self.send(InputEvent::Char { ch, down: true })?;
+                        self.send(InputEvent::Char { ch, down: false })?;
+                    }
+                }
+                ComponentKind::Keystroke(k) => {
+                    if !self.pace(standard, &mut first_input, should_stop) {
+                        return Ok(false);
+                    }
+                    let (downs, ups) = keystroke_events(k);
+                    for e in downs.into_iter().chain(ups) {
+                        self.send(e)?;
+                    }
+                }
+                ComponentKind::Media(media) => {
+                    if !self.pace(standard, &mut first_input, should_stop) {
+                        return Ok(false);
+                    }
+                    let key = ConsumerKey::from_media_usage(&media.usage).ok_or_else(|| {
+                        InputError::Unsupported(format!("media usage {}", media.usage))
+                    })?;
+                    self.send(InputEvent::Consumer { key, down: true })?;
+                    self.send(InputEvent::Consumer { key, down: false })?;
+                }
+                ComponentKind::Launch(app) => match self.launcher {
+                    Some(launch) => {
+                        if let Err(e) = launch(app) {
+                            tracing::warn!(path = %app.executable_path, "launch step failed: {e}");
+                        }
+                    }
+                    None => tracing::debug!("launch step skipped: no launcher"),
+                },
                 ComponentKind::Unknown => {
                     tracing::debug!(name = %comp.name, "unknown sequence step skipped");
                 }
             }
         }
         Ok(true)
+    }
+
+    /// The standard delay before an input step (not before the first one).
+    /// `false` when interrupted.
+    fn pace(
+        &self,
+        standard: Option<Duration>,
+        first_input: &mut bool,
+        should_stop: impl Fn(&SignalState) -> bool,
+    ) -> bool {
+        let wait = standard.filter(|_| !*first_input);
+        *first_input = false;
+        wait.is_none_or(|d| self.signal.sleep_unless(d, should_stop))
     }
 
     fn run_simple(&mut self) -> Result<()> {

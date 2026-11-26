@@ -86,6 +86,13 @@ pub enum InputEvent {
         /// Signed number of notches.
         clicks: i32,
     },
+    /// A character typed whatever the keyboard layout (macro text steps).
+    Char {
+        /// Character.
+        ch: char,
+        /// Pressed (`true`) or released.
+        down: bool,
+    },
     /// Relative pointer motion in mickeys (Lua `MoveMouseRelative`).
     MouseMove {
         /// Right is positive.
@@ -112,6 +119,7 @@ impl InputEvent {
         match *self {
             Self::Key { usage, down: true } => Some(Self::Key { usage, down: false }),
             Self::Consumer { key, down: true } => Some(Self::Consumer { key, down: false }),
+            Self::Char { ch, down: true } => Some(Self::Char { ch, down: false }),
             Self::MouseButton { button, down: true } => Some(Self::MouseButton {
                 button,
                 down: false,

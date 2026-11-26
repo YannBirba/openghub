@@ -54,6 +54,7 @@ extern "C" {
         ...
     ) -> CGEventRef;
     fn CGEventSetIntegerValueField(event: CGEventRef, field: u32, value: i64);
+    fn CGEventKeyboardSetUnicodeString(event: CGEventRef, length: usize, string: *const u16);
     fn CGEventPost(tap: u32, event: CGEventRef);
 }
 
@@ -160,6 +161,19 @@ impl InputSynth for CgEventSynth {
                             MOUSE_BUTTON_NUMBER_FIELD,
                             i64::from(number),
                         );
+                    }
+                    Self::post(e)
+                }
+            }
+            InputEvent::Char { ch, down } => {
+                let mut units = [0u16; 2];
+                let units = ch.encode_utf16(&mut units);
+                // SAFETY: plain CoreGraphics calls on an event we own; the
+                // string outlives the call.
+                unsafe {
+                    let e = CGEventCreateKeyboardEvent(self.src(), 0, down);
+                    if !e.is_null() {
+                        CGEventKeyboardSetUnicodeString(e, units.len(), units.as_ptr());
                     }
                     Self::post(e)
                 }

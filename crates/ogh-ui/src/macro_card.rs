@@ -8,23 +8,22 @@
 //! * sequence → press / held / release lanes, played once in order.
 //!
 //! A mouse click is one `MOUSE` component, so a down step is a click and an
-//! up step adds nothing. Media, text and launch steps are not sequence
-//! components, so they are refused rather than saved wrongly.
+//! up step adds nothing. Text, media and launch steps take G HUB's forms
+//! (renderer: `textBlock: {text}`, the preset macro `{type: MEDIA, name,
+//! media}`, `{name, app}`).
 
 use ogh_model::macros::{
-    DelayEvent, KeyboardEvent, MacroType, MouseAction, MouseMacro, Sequence, SequenceBlock, SequenceComponent,
+    AppLaunch, Keystroke, DelayEvent, KeyboardEvent, MediaMacro, TextBlock, MacroType, MouseAction, MouseMacro, Sequence, SequenceBlock, SequenceComponent,
 };
 use ogh_model::{Card, Macro};
 
 use crate::i18n::{t_args};
-use crate::macros::{Lane, MacroDef, MouseBtn, RepeatMode, Step};
+use crate::macros::{Lane, MacroDef, MediaKey, MouseBtn, RepeatMode, Step};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CardError {
     /// Key name with no HID usage.
     UnknownKey(String),
-    /// Step kind a G HUB sequence cannot hold.
-    Unsupported(&'static str),
 }
 
 /// HID keyboard usage of a key name of the macro editor
@@ -41,6 +40,11 @@ fn mouse_button(b: MouseBtn) -> u32 {
         MouseBtn::Back => 4,
         MouseBtn::Forward => 5,
     }
+}
+
+/// Name of a launch step: the program's file name.
+fn launch_name(path: &str) -> String {
+    path.rsplit(['/', '\\']).next().unwrap_or(path).to_owned()
 }
 
 fn block(def: &MacroDef, lane: Lane) -> Result<SequenceBlock, CardError> {
@@ -69,9 +73,37 @@ fn block(def: &MacroDef, lane: Lane) -> Result<SequenceBlock, CardError> {
                 delay: Some(DelayEvent { duration_ms: *ms }),
                 ..Default::default()
             }),
-            Step::Media(_) => return Err(CardError::Unsupported("media")),
-            Step::Text(_) => return Err(CardError::Unsupported("text")),
-            Step::Launch(_) => return Err(CardError::Unsupported("launch")),
+            Step::Media(m) => {
+                let (name, usage) = m.preset();
+                components.push(SequenceComponent {
+                    media: Some(MediaMacro { usage: usage.to_owned() }),
+                    component_type: MacroType::Media,
+                    name: name.to_owned(),
+                    ..Default::default()
+                });
+            }
+            Step::Shortcut(key) => {
+                let &(name, code, mods) = crate::cards::system_shortcuts()
+                    .iter()
+                    .find(|s| s.0 == *key)
+                    .ok_or_else(|| CardError::UnknownKey((*key).to_owned()))?;
+                components.push(SequenceComponent {
+                    keystroke: Some(Keystroke { code, modifiers: mods.to_vec(), ..Default::default() }),
+                    component_type: MacroType::Keystroke,
+                    name: name.trim_start_matches("ASSIGNMENT_NAME_").to_owned(),
+                    ..Default::default()
+                });
+            }
+            Step::Text(text) => components.push(SequenceComponent {
+                text_block: Some(TextBlock { text: text.clone() }),
+                ..Default::default()
+            }),
+            Step::Launch(path) => components.push(SequenceComponent {
+                app: Some(AppLaunch { executable_path: path.clone(), argument_list: Vec::new() }),
+                component_type: MacroType::LaunchApplication,
+                name: launch_name(path),
+                ..Default::default()
+            }),
         }
     }
     Ok(SequenceBlock { components, interruptible: false })
@@ -150,6 +182,17 @@ fn steps_of(block: &SequenceBlock, lane: Lane, out: &mut Vec<(Lane, Step)>) -> O
             out.push((lane, Step::MouseUp(b)));
         } else if let Some(d) = &c.delay {
             out.push((lane, Step::Delay(d.duration_ms)));
+        } else if let Some(k) = &c.keystroke {
+            // A shortcut of this platform's list (matched by keys: G HUB
+            // names the lock screen differently).
+            let s = crate::cards::system_shortcuts().iter().find(|s| s.1 == k.code && s.2 == k.modifiers.as_slice())?;
+            out.push((lane, Step::Shortcut(s.0)));
+        } else if let Some(t) = &c.text_block {
+            out.push((lane, Step::Text(t.text.clone())));
+        } else if let Some(m) = &c.media {
+            out.push((lane, Step::Media(MediaKey::from_usage(&m.usage)?)));
+        } else if let Some(a) = c.app.as_ref().filter(|a| a.argument_list.is_empty()) {
+            out.push((lane, Step::Launch(a.executable_path.clone())));
         } else {
             return None;
         }
@@ -194,7 +237,6 @@ pub fn def_from_card(card: &Card) -> Option<MacroDef> {
 pub fn message(err: &CardError) -> String {
     match err {
         CardError::UnknownKey(k) => t_args("OGH_MACRO_UNKNOWN_KEY", &[("KEY", k.as_str())]).to_string(),
-        CardError::Unsupported(step) => t_args("OGH_MACRO_UNSUPPORTED_STEP", &[("STEP", *step)]).to_string(),
     }
 }
 
@@ -276,11 +318,40 @@ mod tests {
     }
 
     #[test]
-    fn unknown_keys_and_media_steps_are_refused() {
+    fn unknown_keys_are_refused() {
         let bad_key = def(RepeatMode::NoRepeat, vec![(Lane::Press, Step::KeyDown("hyperkey".into()))]);
         assert_eq!(card(&bad_key), Err(CardError::UnknownKey("hyperkey".into())));
-        let media = def(RepeatMode::NoRepeat, vec![(Lane::Press, Step::Media(MediaKey::Mute))]);
-        assert_eq!(card(&media), Err(CardError::Unsupported("media")));
+    }
+
+    /// F-MAC-06/07/08: text, media and launch steps are saved in G HUB's
+    /// component forms and come back editable.
+    #[test]
+    fn text_media_and_launch_steps_are_saved() {
+        let d = def(
+            RepeatMode::NoRepeat,
+            vec![
+                (Lane::Press, Step::Text("gg wp 🙂".into())),
+                (Lane::Press, Step::Media(MediaKey::Mute)),
+                (Lane::Press, Step::Launch("C:\\Games\\obs64.exe".into())),
+                (Lane::Press, Step::Shortcut(crate::cards::system_shortcuts()[0].0)),
+            ],
+        );
+        let c = card(&d).unwrap();
+        let v = serde_json::to_value(&c).unwrap();
+        let comps = &v["macro"]["sequence"]["simpleSequence"]["components"];
+        assert_eq!(comps[0]["textBlock"]["text"], "gg wp 🙂");
+        assert_eq!((&comps[1]["type"], &comps[1]["name"], &comps[1]["media"]["usage"]), (&"MEDIA".into(), &"VOLUME_MUTE".into(), &"MUTE".into()));
+        assert_eq!(comps[2]["app"]["executablePath"], "C:\\Games\\obs64.exe");
+        assert_eq!(comps[2]["name"], "obs64.exe");
+        let copy = &comps[3];
+        assert_eq!(copy["type"], "KEYSTROKE");
+        assert_eq!(copy["keystroke"]["code"], 0x06);
+        assert!(copy["name"].as_str().unwrap().ends_with("_COPY"));
+        let back = def_from_card(&c).expect("editable");
+        assert_eq!(back.steps, d.steps);
+        for m in MediaKey::ALL {
+            assert_eq!(MediaKey::from_usage(m.preset().1), Some(m));
+        }
     }
 
     /// Macros saved here or imported from G HUB come back editable, the

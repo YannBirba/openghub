@@ -8,7 +8,7 @@ use windows_sys::Win32::System::Threading::{
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY,
-    GetKeyboardLayout, KEYEVENTF_KEYUP, MapVirtualKeyExW, MAPVK_VSC_TO_VK_EX, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
+    GetKeyboardLayout, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MapVirtualKeyExW, MAPVK_VSC_TO_VK_EX, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
     MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP,
     MOUSEEVENTF_MOVE, MOUSEEVENTF_WHEEL, MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, MOUSEINPUT,
 };
@@ -67,6 +67,23 @@ impl SendInputSynth {
         }
     }
 
+    /// One UTF-16 unit typed as itself (`KEYEVENTF_UNICODE`): the
+    /// character comes out whatever the layout.
+    fn unicode_input(unit: u16, down: bool) -> INPUT {
+        INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT {
+                    wVk: 0,
+                    wScan: unit,
+                    dwFlags: KEYEVENTF_UNICODE | if down { 0 } else { KEYEVENTF_KEYUP },
+                    time: 0,
+                    dwExtraInfo: INJECTED_TAG,
+                },
+            },
+        }
+    }
+
     fn mouse_input(flags: u32, data: u32) -> INPUT {
         INPUT {
             r#type: INPUT_MOUSE,
@@ -114,6 +131,9 @@ impl SendInputSynth {
                 let amount = clicks.saturating_mul(WHEEL_DELTA as i32);
                 Self::mouse_input(flags, amount as u32)
             }
+            InputEvent::Char { .. } => {
+                return Err(InputError::Unsupported("characters are sent by `send`".into()))
+            }
             InputEvent::MouseMove { dx, dy } => {
                 let mut input = Self::mouse_input(MOUSEEVENTF_MOVE, 0);
                 // Union fields are written in place (no read).
@@ -127,12 +147,20 @@ impl SendInputSynth {
 
 impl InputSynth for SendInputSynth {
     fn send(&mut self, event: InputEvent) -> Result<()> {
-        let input = Self::to_input(event)?;
+        // A character outside the BMP is a surrogate pair: two inputs.
+        let mut units = [0u16; 2];
+        let inputs: Vec<INPUT> = match event {
+            InputEvent::Char { ch, down } => {
+                ch.encode_utf16(&mut units).iter().map(|&u| Self::unicode_input(u, down)).collect()
+            }
+            other => vec![Self::to_input(other)?],
+        };
+        let count = u32::try_from(inputs.len()).unwrap_or(0);
         let size = i32::try_from(std::mem::size_of::<INPUT>())
             .map_err(|_| InputError::Os("INPUT size overflow".into()))?;
-        // SAFETY: `input` is a fully initialised INPUT living for the call.
-        let sent = unsafe { SendInput(1, &input, size) };
-        if sent == 1 {
+        // SAFETY: `inputs` holds `count` fully initialised INPUTs living for the call.
+        let sent = unsafe { SendInput(count, inputs.as_ptr(), size) };
+        if sent == count {
             Ok(())
         } else {
             Err(InputError::Os(format!(

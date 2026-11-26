@@ -57,7 +57,7 @@ fn tab(category: BuiltinCategory, name: &str) -> Option<CardCategory> {
 const SHIFT: u32 = 0xE1;
 
 /// Shortcut presets (F-ASG-10): `(name key, key usage, modifiers)`.
-type Shortcut = (&'static str, u32, &'static [u32]);
+pub type Shortcut = (&'static str, u32, &'static [u32]);
 
 /// G HUB's Editing and OS presets for Windows (also used on Linux:
 /// Ctrl shortcuts, Super+L locks GNOME and KDE).
@@ -83,6 +83,11 @@ const ACTIONS_MAC: &[Shortcut] = &[
 /// Presets of the platform the UI runs on.
 fn actions(mac: bool) -> &'static [Shortcut] {
     if mac { ACTIONS_MAC } else { ACTIONS_PC }
+}
+
+/// Editing and OS shortcuts of this platform (macro system steps).
+pub fn system_shortcuts() -> &'static [Shortcut] {
+    actions(cfg!(target_os = "macos"))
 }
 
 /// Every card offered in the assignment panel.

@@ -180,6 +180,12 @@ mod recorder_tests {
     }
 }
 
+/// Emojis offered by the text step (G HUB: an emoji picker).
+const EMOJIS: &[&str] = &[
+    "😀", "😂", "🤣", "😊", "😍", "😎", "🤔", "😅", "😭", "😡", "🥳", "😴", "👍", "👎", "👏", "🙏", "💪", "👋",
+    "🔥", "💯", "❤️", "💀", "🎉", "✨", "⚡", "🎮", "🏆", "🎯", "⏱️", "✅", "❌", "⚠️", "🚀", "💣", "🛡️", "🗡️",
+];
+
 fn step_icon(step: &Step) -> IconName {
     match step {
         Step::KeyDown(_) | Step::KeyUp(_) => IconName::Keyboard,
@@ -188,6 +194,7 @@ fn step_icon(step: &Step) -> IconName {
         Step::Text(_) => IconName::Type,
         Step::Media(_) => IconName::Music,
         Step::Launch(_) => IconName::Rocket,
+        Step::Shortcut(_) => IconName::Command,
     }
 }
 
@@ -203,6 +210,7 @@ fn row_label(steps: &[&Step]) -> SharedString {
         [Step::Delay(ms)] => format!("{} · {}", t("MACRO_EDITOR_DELAY"), macros::format_delay(*ms)).into(),
         [Step::Text(s)] => format!("“{s}”").into(),
         [Step::Media(m)] => t(m.label_key()),
+        [Step::Shortcut(k)] => t(k),
         [Step::Launch(p)] => t_args("MACRO_EDITOR_LAUNCH_APPLICATION_NAME", &[("APP_NAME", p)]),
         _ => SharedString::default(),
     }
@@ -211,6 +219,12 @@ fn row_label(steps: &[&Step]) -> SharedString {
 fn next_mouse(b: MouseBtn) -> MouseBtn {
     let i = MouseBtn::ALL.iter().position(|x| *x == b).unwrap_or(0);
     MouseBtn::ALL[(i + 1) % MouseBtn::ALL.len()]
+}
+
+fn next_shortcut(key: &'static str) -> &'static str {
+    let all = crate::cards::system_shortcuts();
+    let i = all.iter().position(|s| s.0 == key).unwrap_or(0);
+    all[(i + 1) % all.len()].0
 }
 
 fn next_media(m: MediaKey) -> MediaKey {
@@ -519,6 +533,19 @@ impl OpenGHubApp {
             ed.composer = None;
             ed.composer_error = None;
         });
+    }
+
+    /// Appends `emoji` to the text being composed (within the length limit).
+    fn insert_emoji(&mut self, emoji: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(inputs) = &self.macro_inputs else { return };
+        inputs.composer.update(cx, |s, cx| {
+            let text = format!("{}{emoji}", s.value());
+            if text.chars().count() <= TEXT_MAX {
+                s.set_value(text, window, cx);
+            }
+            s.focus(window, cx);
+        });
+        cx.notify();
     }
 
     fn open_composer(&mut self, kind: Composer, window: &mut Window, cx: &mut Context<Self>) {
@@ -1008,6 +1035,9 @@ impl OpenGHubApp {
             .child(chip("add-media", IconName::Music, t("DEVICE_ASSIGNMENTS_TAB_LABEL_SYSTEM_SUBMENU_MEDIA").to_uppercase().into(), Box::new(|this, _, cx| {
                 this.edit_draft(cx, |ed| Self::push_step(ed, Step::Media(MediaKey::PlayPause)))
             }), cx))
+            .child(chip("add-system", IconName::Command, t("MACRO_EDITOR_SYSTEM"), Box::new(|this, _, cx| {
+                this.edit_draft(cx, |ed| Self::push_step(ed, Step::Shortcut(crate::cards::system_shortcuts()[0].0)))
+            }), cx))
             .child(chip("add-launch", IconName::Rocket, t("MACRO_EDITOR_LAUNCH_APPLICATION"), Box::new(|this, w, cx| this.open_composer(Composer::Launch, w, cx)), cx));
 
         let composer_el = composer.zip(composer_input).map(|(kind, input)| {
@@ -1031,6 +1061,27 @@ impl OpenGHubApp {
                     composer_error,
                     (kind == Composer::Text).then_some((composer_len, TEXT_MAX)),
                 ))
+                .when(kind == Composer::Text, |d| {
+                    // Emoji picker: click one to add it to the text.
+                    d.child(
+                        div().id("emoji-picker").flex().flex_wrap().gap(px(2.)).children(EMOJIS.iter().enumerate().map(|(i, e)| {
+                            let e: &'static str = e;
+                            div()
+                                .id(ElementId::NamedInteger("emoji".into(), i as u64))
+                                .size(px(30.))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .rounded(radius::SM)
+                                .cursor_pointer()
+                                .focus_ring()
+                                .text_size(px(17.))
+                                .hover(|s| s.bg(color::surface_2()))
+                                .on_click(cx.listener(move |this, _, window, cx| this.insert_emoji(e, window, cx)))
+                                .child(e)
+                        })),
+                    )
+                })
                 .when(kind == Composer::Keystroke, |d| {
                     // Live key search: click a key to add it.
                     let hits = crate::keys::search(&composer_value);
@@ -1112,7 +1163,7 @@ impl OpenGHubApp {
             };
             let is_delay = matches!(refs[0], Step::Delay(_));
             let delay_value = if let Step::Delay(ms) = refs[0] { *ms } else { 0 };
-            let cyclable = matches!(refs[0], Step::MouseDown(_) | Step::MouseUp(_) | Step::Media(_));
+            let cyclable = matches!(refs[0], Step::MouseDown(_) | Step::MouseUp(_) | Step::Media(_) | Step::Shortcut(_));
             let indices = row.steps.clone();
             let del = indices.clone();
             let cyc = indices.clone();
@@ -1186,6 +1237,7 @@ impl OpenGHubApp {
                                                         Step::MouseDown(b) => Step::MouseDown(next_mouse(*b)),
                                                         Step::MouseUp(b) => Step::MouseUp(next_mouse(*b)),
                                                         Step::Media(m) => Step::Media(next_media(*m)),
+                                                        Step::Shortcut(k) => Step::Shortcut(next_shortcut(k)),
                                                         other => other.clone(),
                                                     };
                                                     *s = next;

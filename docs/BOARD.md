@@ -1,22 +1,22 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `35096d9 docs: état réel des scripts Lua (F-LUA-01 à 04 partiels, faits sous F-PRO-16)`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `23ff347 docs: audit des 174 fonctions « à faire » (2 testées, 36 partielles, 10 hors périm`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 40 %** `████████████░░░░░░░░░░░░░░░░░░`  
-268 fonctions : 79 testées, 49 partielles, 11 hors périmètre, 129 à faire.
+**Catalogue G HUB complet : 41 %** `████████████░░░░░░░░░░░░░░░░░░`  
+268 fonctions : 81 testées, 47 partielles, 11 hors périmètre, 129 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 39 % | `████████░░░░░░░░░░░░` | 14 | 41 | 1 | 34 |
+| **P1** | courant / utile au plus grand nombre | 40 % | `████████░░░░░░░░░░░░` | 16 | 39 | 1 | 34 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 79
-    "Partiel" : 49
+    "Testé" : 81
+    "Partiel" : 47
     "Hors périmètre" : 11
     "À faire" : 129
 ```
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 39, 3]
+    bar [99, 40, 3]
 ```
 
 ## Par domaine
@@ -37,7 +37,7 @@ xychart-beta
 | Page appareil (structure commune) | 10 | 83 % | `████████████░░░` |
 | Profils et applications | 20 | 65 % | `██████████░░░░░` |
 | Assignations | 24 | 54 % | `████████░░░░░░░` |
-| Macros | 18 | 67 % | `██████████░░░░░` |
+| Macros | 18 | 72 % | `███████████░░░░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 50 % | `████████░░░░░░░` |
 | LIGHTSYNC (éclairage) | 24 | 29 % | `████░░░░░░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 50 % | `████████░░░░░░░` |
@@ -103,9 +103,7 @@ xychart-beta
 - `F-ASG-08` Actions éclairage (P1) — LIGHTSYNC on/off des lampes Litra (DEVICE_ASSIGNMENT_NAME_ILLUMINATION_*, pas d'appareil)
 - `F-ASG-13` États M (banques M1…Mn) (P1) — touches M1–M3 d'un clavier (HID++ 0x4100/0x4110, pas de clavier pour tester), GetMKeyState/SetMKeyState Lua reliés
 - `F-ASG-16` Presets d'assignation (P1) — 14 préréglages casque (gain micro, sidetone, basses, aigus, égaliseur, surround, sortie/entrée audio) sans casque à piloter ; G_SHIFT_DEFAULT et luminosité logicielle volontairement masqués
-- `F-MAC-06` Étape texte et emojis (P1) — sélecteur d'emojis ; l'étape est refusée à l'enregistrement (`macro_card.rs`), donc jamais exécutée
-- `F-MAC-07` Étape lancer une application (P1) — l'étape est refusée à l'enregistrement (`macro_card.rs`) ; la carte d'assignation existe (F-ASG-11), pas l'étape de macro
-- `F-MAC-08` Étape système (P1) — refusée à l'enregistrement (`macro_card.rs`), pas d'étapes édition / OS
+- `F-MAC-08` Étape système (P1) — catégories souris, audio, éclairage, appareil et Open G HUB du sélecteur système de G HUB
 - `F-MAC-18` Saisie numérique bornée (P1) — saisie numérique, limite à 3 chiffres, bornes `numberEntry`, test
 - `F-DPI-09` DPI toujours allumé (P1) — effet sur l'appareil, UI
 - `F-DPI-11` Taux de rapport sans fil (P2) — `/wireless/<id>/report_rate`, application à l'appareil, UI, avertissement 2 kHz
@@ -141,6 +139,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `23ff347` 2026-11-26 — docs: audit des 174 fonctions « à faire » (2 testées, 36 partielles, 10 hors périmètre, avec ce qui manque) ; 
 - `35096d9` 2026-11-26 — docs: état réel des scripts Lua (F-LUA-01 à 04 partiels, faits sous F-PRO-16)
 - `32be412` 2026-11-26 — feat(F-ASG-16): les 60 préréglages d'assignation de G HUB vérifiés par plateforme (boutons 4/5 nommés comme G 
 - `6730649` 2026-11-26 — feat(F-ASG-15): emplacements molette limités aux touches, touches multimédia et actions souris non PPP (règle 
@@ -150,6 +149,5 @@ xychart-beta
 - `f15f4aa` 2026-11-26 — feat(F-ASG-11): cartes « lancer l'application » (forme G HUB macro.app, lancement multiplateforme, création de
 - `6a204c2` 2026-11-25 — feat(F-ASG-10): raccourcis d'édition et verrouillage selon la plateforme (Ctrl sous Windows/Linux, ⌘ sous macO
 - `f43d61a` 2026-11-25 — feat(F-ASG-08): carte « cycle de luminosité » (100/66/33/0 % de l'éclairage de l'appareil, par appareil pour l
-- `35dfaa9` 2026-11-25 — feat(F-ASG-07): cartes « couper la sortie / l'entrée audio » (Windows IAudioEndpointVolume, Linux pactl/wpctl)
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

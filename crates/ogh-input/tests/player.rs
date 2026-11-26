@@ -381,3 +381,69 @@ fn stop_all_aborts_everything() {
     assert_eq!(count(&events, down(KEY_C)), count(&events, up(KEY_C)));
     assert!(!p.is_active("hold") && !p.is_active("seq"));
 }
+
+/// Text, shortcut, media and launch steps of G HUB's macro editor
+/// (`textBlock`, `keystroke`, `media`, `app` components).
+#[test]
+fn text_system_and_launch_steps() {
+    use std::sync::{Arc, Mutex};
+
+    use ogh_model::macros::{AppLaunch, Keystroke, TextBlock};
+
+    let rec = RecordingSynth::new();
+    let launched = Arc::new(Mutex::new(Vec::<String>::new()));
+    let log = launched.clone();
+    let p = MacroPlayer::new(rec.clone()).with_launcher(Arc::new(move |app: &AppLaunch| {
+        log.lock().unwrap().push(app.executable_path.clone());
+        Ok(())
+    }));
+    let comps = vec![
+        SequenceComponent { text_block: Some(TextBlock { text: "aé😀".into() }), ..Default::default() },
+        SequenceComponent {
+            keystroke: Some(Keystroke { code: u32::from(KEY_C), modifiers: vec![u32::from(LCTRL)], ..Default::default() }),
+            component_type: MacroType::Keystroke,
+            name: "SYSTEM_WINDOWS_COPY".into(),
+            ..Default::default()
+        },
+        SequenceComponent {
+            media: Some(MediaMacro { usage: "PLAY_PAUSE".into() }),
+            component_type: MacroType::Media,
+            ..Default::default()
+        },
+        SequenceComponent {
+            app: Some(AppLaunch { executable_path: "/usr/bin/true".into(), argument_list: vec![] }),
+            ..Default::default()
+        },
+    ];
+    let seq = Sequence { simple_sequence: block(comps, false), use_simple_actions: true, ..Default::default() };
+    p.play_once(&Macro::sequence(seq)).unwrap();
+    let ch = |ch, down| InputEvent::Char { ch, down };
+    assert_eq!(
+        rec.events(),
+        vec![
+            ch('a', true),
+            ch('a', false),
+            ch('é', true),
+            ch('é', false),
+            ch('😀', true),
+            ch('😀', false),
+            down(LCTRL),
+            down(KEY_C),
+            up(KEY_C),
+            up(LCTRL),
+            InputEvent::Consumer { key: ConsumerKey::PlayPause, down: true },
+            InputEvent::Consumer { key: ConsumerKey::PlayPause, down: false },
+        ]
+    );
+    assert_eq!(*launched.lock().unwrap(), ["/usr/bin/true"]);
+    // The stored form is G HUB's.
+    let json = serde_json::to_value(&Macro::sequence(Sequence {
+        simple_sequence: block(
+            vec![SequenceComponent { text_block: Some(TextBlock { text: "gg".into() }), ..Default::default() }],
+            false,
+        ),
+        ..Default::default()
+    }))
+    .unwrap();
+    assert_eq!(json["sequence"]["simpleSequence"]["components"][0]["textBlock"]["text"], "gg");
+}

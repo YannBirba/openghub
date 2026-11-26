@@ -101,6 +101,22 @@ pub enum MediaKey {
 impl MediaKey {
     pub const ALL: [MediaKey; 5] = [Self::PlayPause, Self::Next, Self::Previous, Self::Stop, Self::Mute];
 
+    /// G HUB preset name and `media.usage` of the key.
+    pub fn preset(self) -> (&'static str, &'static str) {
+        match self {
+            Self::PlayPause => ("MEDIA_PLAY_PAUSE", "PLAY_PAUSE"),
+            Self::Next => ("NEXT_TRACK", "NEXT_TRACK"),
+            Self::Previous => ("PREVIOUS_TRACK", "PREVIOUS_TRACK"),
+            Self::Stop => ("MEDIA_STOP", "STOP"),
+            Self::Mute => ("VOLUME_MUTE", "MUTE"),
+        }
+    }
+
+    /// The key of a `media.usage`.
+    pub fn from_usage(usage: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|m| m.preset().1 == usage)
+    }
+
     pub fn label_key(self) -> &'static str {
         match self {
             Self::PlayPause => "ASSIGNMENT_NAME_MEDIA_PLAY_PAUSE",
@@ -123,6 +139,9 @@ pub enum Step {
     Text(String),
     Media(MediaKey),
     Launch(String),
+    /// Editing / OS shortcut of [`crate::cards::system_shortcuts`] (its
+    /// name key).
+    Shortcut(&'static str),
 }
 
 /// A macro (draft or saved). Steps carry their lane.

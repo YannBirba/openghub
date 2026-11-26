@@ -245,7 +245,7 @@ impl Buttons {
                         InputBackend::Recording(r) => Box::new(r),
                         InputBackend::Disabled => Box::new(NullSynth),
                     };
-                    let player = MacroPlayer::new(synth);
+                    let player = MacroPlayer::new(synth).with_launcher(std::sync::Arc::new(crate::launch::start));
                     while let Ok(job) = rx.recv() {
                         let r = match job {
                             InputJob::Press(t, m, received) => {

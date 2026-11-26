@@ -52,7 +52,7 @@ pub use keymap::{ConsumerKey, WinKey};
 pub use linux::UinputSynth;
 #[cfg(target_os = "macos")]
 pub use macos::{CgEventSynth, MacForegroundWatcher};
-pub use player::{MacroPlayer, PlaybackTiming, DEFAULT_DELAY_MS};
+pub use player::{Launcher, MacroPlayer, PlaybackTiming, DEFAULT_DELAY_MS};
 pub use synth::{
     platform_synth, InputEvent, InputSynth, MouseButton, NullSynth, RecordedEvent, RecordingSynth,
     WheelAxis,

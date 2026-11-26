@@ -170,6 +170,14 @@ pub struct AppLaunch {
     pub argument_list: Vec<String>,
 }
 
+/// `textBlock` sequence component.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct TextBlock {
+    /// Text typed character by character.
+    pub text: String,
+}
+
 /// `keyboard` sequence component.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -197,8 +205,9 @@ pub struct DelayEvent {
     pub duration_ms: u32,
 }
 
-/// One step of a sequence. Exactly one of `keyboard`, `delay`, `mouse_macro`
-/// is expected; see [`SequenceComponent::kind`].
+/// One step of a sequence. Exactly one of `keyboard`, `delay`, `mouse_macro`,
+/// `text_block`, `keystroke`, `media`, `app` is expected; see
+/// [`SequenceComponent::kind`].
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SequenceComponent {
@@ -211,6 +220,19 @@ pub struct SequenceComponent {
     /// Mouse event.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mouse_macro: Option<MouseMacro>,
+    /// Text typed as is (G HUB renderer: `textBlock: {text}`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text_block: Option<TextBlock>,
+    /// System step: a shortcut (G HUB renderer: the preset macro itself,
+    /// `{type, name, keystroke}`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keystroke: Option<Keystroke>,
+    /// System step: a media key (`{type: MEDIA, name, media}`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub media: Option<MediaMacro>,
+    /// Application to start (`{name, app}`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppLaunch>,
     /// `MOUSE` for mouse components, `INVALID` otherwise.
     #[serde(rename = "type")]
     pub component_type: MacroType,
@@ -230,6 +252,14 @@ pub enum ComponentKind<'a> {
     Delay(&'a DelayEvent),
     /// Mouse event.
     Mouse(&'a MouseMacro),
+    /// Text to type.
+    Text(&'a str),
+    /// Shortcut (system step).
+    Keystroke(&'a Keystroke),
+    /// Media key (system step).
+    Media(&'a MediaMacro),
+    /// Application to start.
+    Launch(&'a AppLaunch),
     /// Not recognised.
     Unknown,
 }
@@ -243,6 +273,14 @@ impl SequenceComponent {
             ComponentKind::Delay(d)
         } else if let Some(m) = &self.mouse_macro {
             ComponentKind::Mouse(m)
+        } else if let Some(t) = &self.text_block {
+            ComponentKind::Text(&t.text)
+        } else if let Some(k) = &self.keystroke {
+            ComponentKind::Keystroke(k)
+        } else if let Some(m) = &self.media {
+            ComponentKind::Media(m)
+        } else if let Some(a) = &self.app {
+            ComponentKind::Launch(a)
         } else {
             ComponentKind::Unknown
         }

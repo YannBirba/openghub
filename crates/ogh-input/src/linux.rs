@@ -1,5 +1,6 @@
 //! Linux backends: uinput injection and X11 foreground watching.
 
+use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io;
 use std::os::fd::{AsRawFd, OwnedFd};
@@ -73,6 +74,180 @@ fn ioctl_int(fd: &OwnedFd, req: u64, arg: libc::c_int) -> io::Result<()> {
 #[derive(Debug)]
 pub struct UinputSynth {
     fd: OwnedFd,
+    /// Character → key of the active layout, read on first use.
+    layout: Option<HashMap<char, (u16, Level)>>,
+}
+
+/// Modifiers giving a character on its key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Level {
+    Base,
+    Shift,
+    AltGr,
+    ShiftAltGr,
+}
+
+const KEY_LEFTSHIFT: u16 = 42;
+const KEY_RIGHTALT: u16 = 100;
+
+impl Level {
+    fn modifiers(self) -> &'static [u16] {
+        match self {
+            Self::Base => &[],
+            Self::Shift => &[KEY_LEFTSHIFT],
+            Self::AltGr => &[KEY_RIGHTALT],
+            Self::ShiftAltGr => &[KEY_LEFTSHIFT, KEY_RIGHTALT],
+        }
+    }
+}
+
+/// `(layout, variant)` of the session, from the desktop's settings
+/// (GNOME, KDE), then the system's (systemd-localed, Debian). `None`:
+/// libxkbcommon's own defaults (`XKB_DEFAULT_*`, else US).
+fn session_layout() -> Option<(String, String)> {
+    let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+    if let Ok(out) = std::process::Command::new("gsettings")
+        .args(["get", "org.gnome.desktop.input-sources", "sources"])
+        .stderr(std::process::Stdio::null())
+        .output()
+    {
+        if let Some(l) = gnome_layout(&String::from_utf8_lossy(&out.stdout)) {
+            return Some(l);
+        }
+    }
+    let read = |p: &std::path::Path| std::fs::read_to_string(p).ok();
+    if let Some(l) = home.and_then(|h| read(&h.join(".config/kxkbrc"))).and_then(|t| kde_layout(&t)) {
+        return Some(l);
+    }
+    for p in ["/etc/X11/xorg.conf.d/00-keyboard.conf", "/etc/default/keyboard"] {
+        if let Some(l) = read(std::path::Path::new(p)).and_then(|t| system_layout(&t)) {
+            return Some(l);
+        }
+    }
+    None
+}
+
+/// First xkb source of `gsettings get org.gnome.desktop.input-sources
+/// sources`: `[('xkb', 'fr+oss'), ('ibus', 'mozc')]`.
+fn gnome_layout(text: &str) -> Option<(String, String)> {
+    let rest = &text[text.find("('xkb', '")? + 9..];
+    let id = &rest[..rest.find('\'')?];
+    let (layout, variant) = id.split_once('+').unwrap_or((id, ""));
+    (!layout.is_empty()).then(|| (layout.to_owned(), variant.to_owned()))
+}
+
+/// `LayoutList=` / `VariantList=` of KDE's `kxkbrc` (first entry).
+fn kde_layout(text: &str) -> Option<(String, String)> {
+    let first = |key: &str| {
+        text.lines()
+            .find_map(|l| l.trim().strip_prefix(key))
+            .and_then(|v| v.split(',').next())
+            .map(|v| v.trim().to_owned())
+            .unwrap_or_default()
+    };
+    let layout = first("LayoutList=");
+    (!layout.is_empty()).then(|| (layout, first("VariantList=")))
+}
+
+/// `Option "XkbLayout" "fr"` (localed) or `XKBLAYOUT="fr"` (Debian).
+fn system_layout(text: &str) -> Option<(String, String)> {
+    let value = |keys: [&str; 2]| {
+        text.lines()
+            .find_map(|l| {
+                let l = l.trim();
+                keys.iter().find_map(|k| l.find(k).map(|i| &l[i + k.len()..]))
+            })
+            .map(|v| v.trim_matches(|c: char| c == '"' || c == '=' || c.is_whitespace()).to_owned())
+            .map(|v| v.split(',').next().unwrap_or_default().to_owned())
+            .unwrap_or_default()
+    };
+    let layout = value(["\"XkbLayout\"", "XKBLAYOUT"]);
+    (!layout.is_empty()).then(|| (layout, value(["\"XkbVariant\"", "XKBVARIANT"])))
+}
+
+/// Character table of the session's layout, compiled by libxkbcommon
+/// (loaded at run time: every Wayland desktop has it). Levels 1–4 of the
+/// first group are base, Shift, AltGr, Shift+AltGr.
+fn xkb_layout() -> Option<HashMap<char, (u16, Level)>> {
+    use std::ffi::CString;
+    use xkbcommon_dl::{xkb_context_flags, xkb_keymap_compile_flags, xkb_rule_names};
+    let xkb = xkbcommon_dl::xkbcommon_option()?;
+    let (layout, variant) = session_layout().unwrap_or_default();
+    let layout = CString::new(layout).ok()?;
+    let variant = CString::new(variant).ok()?;
+    let names = xkb_rule_names {
+        rules: std::ptr::null(),
+        model: std::ptr::null(),
+        layout: if layout.as_bytes().is_empty() { std::ptr::null() } else { layout.as_ptr() },
+        variant: if variant.as_bytes().is_empty() { std::ptr::null() } else { variant.as_ptr() },
+        options: std::ptr::null(),
+    };
+    let mut out = HashMap::new();
+    // SAFETY: libxkbcommon calls on objects created here and released
+    // before returning; `names` and its strings outlive the compile call;
+    // the keysym array returned by get_syms_by_level is read immediately.
+    unsafe {
+        let ctx = (xkb.xkb_context_new)(xkb_context_flags::XKB_CONTEXT_NO_FLAGS);
+        if ctx.is_null() {
+            return None;
+        }
+        let map = (xkb.xkb_keymap_new_from_names)(ctx, &names, xkb_keymap_compile_flags::XKB_KEYMAP_COMPILE_NO_FLAGS);
+        if !map.is_null() {
+            let (min, max) = ((xkb.xkb_keymap_min_keycode)(map), (xkb.xkb_keymap_max_keycode)(map));
+            for key in min..=max {
+                let Some(code) = key.checked_sub(8).and_then(|c| u16::try_from(c).ok()) else { continue };
+                let levels = (xkb.xkb_keymap_num_levels_for_key)(map, key, 0).min(4);
+                for level in 0..levels {
+                    let mut syms: *const u32 = std::ptr::null();
+                    let n = (xkb.xkb_keymap_key_get_syms_by_level)(map, key, 0, level, &mut syms);
+                    if n != 1 || syms.is_null() {
+                        continue;
+                    }
+                    let Some(ch) = char::from_u32((xkb.xkb_keysym_to_utf32)(*syms)).filter(|c| *c != '\0') else {
+                        continue;
+                    };
+                    let level = [Level::Base, Level::Shift, Level::AltGr, Level::ShiftAltGr][level as usize];
+                    out.entry(ch).or_insert((code, level));
+                }
+            }
+            (xkb.xkb_keymap_unref)(map);
+        }
+        (xkb.xkb_context_unref)(ctx);
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+/// US QWERTY table, used without libxkbcommon.
+fn us_layout() -> HashMap<char, (u16, Level)> {
+    const SHIFTED: &str = "!@#$%^&*()";
+    let mut out = HashMap::new();
+    let mut put = |ch: char, usage: u16, level: Level| {
+        if let Some(code) = linux_key(usage) {
+            out.insert(ch, (code, level));
+        }
+    };
+    for (i, c) in ('a'..='z').enumerate() {
+        let usage = 0x04 + i as u16;
+        put(c, usage, Level::Base);
+        put(c.to_ascii_uppercase(), usage, Level::Shift);
+    }
+    for (i, c) in "1234567890".chars().enumerate() {
+        put(c, 0x1E + i as u16, Level::Base);
+    }
+    for (i, c) in SHIFTED.chars().enumerate() {
+        put(c, 0x1E + i as u16, Level::Shift);
+    }
+    for (base, shifted, usage) in [
+        ('\n', '\n', 0x28), ('\t', '\t', 0x2B), (' ', ' ', 0x2C), ('-', '_', 0x2D), ('=', '+', 0x2E),
+        ('[', '{', 0x2F), (']', '}', 0x30), ('\\', '|', 0x31), (';', ':', 0x33), ('\'', '"', 0x34),
+        ('`', '~', 0x35), (',', '<', 0x36), ('.', '>', 0x37), ('/', '?', 0x38),
+    ] {
+        put(base, usage, Level::Base);
+        if shifted != base {
+            put(shifted, usage, Level::Shift);
+        }
+    }
+    out
 }
 
 impl UinputSynth {
@@ -87,15 +262,7 @@ impl UinputSynth {
             ioctl_int(&fd, UI_SET_EVBIT, libc::c_int::from(ev))?;
         }
         let mut keys: Vec<u16> = (0u16..=0xE7).filter_map(linux_key).collect();
-        keys.extend(
-            [
-                ConsumerKey::PlayPause,
-                ConsumerKey::Stop,
-                ConsumerKey::NextTrack,
-                ConsumerKey::PreviousTrack,
-            ]
-            .map(ConsumerKey::linux_key),
-        );
+        keys.extend(ConsumerKey::ALL.map(ConsumerKey::linux_key));
         keys.extend([BTN_LEFT, BTN_RIGHT, BTN_MIDDLE, BTN_SIDE, BTN_EXTRA]);
         keys.sort_unstable();
         keys.dedup();
@@ -125,7 +292,7 @@ impl UinputSynth {
         if unsafe { libc::ioctl(fd.as_raw_fd(), UI_DEV_CREATE as _) } < 0 {
             return Err(io::Error::last_os_error());
         }
-        Ok(Self { fd })
+        Ok(Self { fd, layout: None })
     }
 
     fn emit(&self, kind: u16, code: u16, value: i32) -> Result<()> {
@@ -193,6 +360,23 @@ impl InputSynth for UinputSynth {
                     WheelAxis::Horizontal => REL_HWHEEL,
                 };
                 self.emit(EV_REL, code, clicks)?;
+            }
+            InputEvent::Char { ch, down } => {
+                let layout = self.layout.get_or_insert_with(|| xkb_layout().unwrap_or_else(us_layout));
+                let Some(&(code, level)) = layout.get(&ch) else {
+                    return Err(InputError::Unsupported(format!("no key types {ch:?} on this layout")));
+                };
+                if down {
+                    for &m in level.modifiers() {
+                        self.emit(EV_KEY, m, 1)?;
+                    }
+                    self.emit(EV_KEY, code, 1)?;
+                } else {
+                    self.emit(EV_KEY, code, 0)?;
+                    for &m in level.modifiers().iter().rev() {
+                        self.emit(EV_KEY, m, 0)?;
+                    }
+                }
             }
             InputEvent::MouseMove { dx, dy } => {
                 self.emit(EV_REL, REL_X, dx)?;
@@ -360,3 +544,26 @@ mod x11 {
 }
 
 pub(crate) use x11::watch as watch_x11;
+
+#[cfg(test)]
+mod layout_tests {
+    use super::{gnome_layout, kde_layout, system_layout, us_layout, Level};
+
+    #[test]
+    fn session_layouts_and_us_fallback() {
+        let pair = |a: &str, b: &str| Some((a.to_owned(), b.to_owned()));
+        assert_eq!(gnome_layout("[('xkb', 'fr+oss'), ('xkb', 'us')]\n"), pair("fr", "oss"));
+        assert_eq!(gnome_layout("[('ibus', 'mozc'), ('xkb', 'de')]"), pair("de", ""));
+        assert_eq!(gnome_layout("@a(ss) []"), None);
+        assert_eq!(kde_layout("[Layout]\nLayoutList=be,us\nVariantList=oss,\n"), pair("be", "oss"));
+        assert_eq!(kde_layout("[Layout]\nUse=false\n"), None);
+        let localed = "Section \"InputClass\"\n  Option \"XkbLayout\" \"fr\"\n  Option \"XkbVariant\" \"azerty\"\nEndSection\n";
+        assert_eq!(system_layout(localed), pair("fr", "azerty"));
+        assert_eq!(system_layout("XKBMODEL=\"pc105\"\nXKBLAYOUT=\"ch\"\nXKBVARIANT=\"fr\"\n"), pair("ch", "fr"));
+        let us = us_layout();
+        assert_eq!(us[&'a'], (30, Level::Base));
+        assert_eq!(us[&'A'], (30, Level::Shift));
+        assert_eq!(us[&'!'], (2, Level::Shift));
+        assert_eq!(us[&' '].1, Level::Base);
+    }
+}
