@@ -63,7 +63,7 @@ def catalogue():
 def statuses():
     """{id: (état, preuve)} des fichiers d'état."""
     out = {}
-    for name in ("p0-status.md", "p1-status.md"):
+    for name in ("p0-status.md", "p1-status.md", "p2-status.md"):
         for line in read(name).splitlines():
             m = re.match(r"\| (F-[A-Z]+-\d+) \|[^|]*\| ([^|]+) \| (.*) \|\s*$", line)
             if not m:
