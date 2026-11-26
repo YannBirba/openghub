@@ -15,8 +15,8 @@ use windows_sys::Win32::Graphics::Gdi::{
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Shell::{
-    Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY,
-    NOTIFYICONDATAW,
+    Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_NOSOUND, NIM_ADD, NIM_DELETE,
+    NIM_MODIFY, NOTIFYICONDATAW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreateIconIndirect, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyIcon,
@@ -37,6 +37,11 @@ const WM_TRAY: u32 = WM_APP + 1;
 const WM_TRAY_REFRESH: u32 = WM_APP + 2;
 /// Posted on drop.
 const WM_TRAY_QUIT: u32 = WM_APP + 3;
+/// Posted by [`WinTray::notify`]; the text waits in [`PENDING`].
+const WM_TRAY_NOTIFY: u32 = WM_APP + 4;
+
+/// Notification waiting for the tray thread: `(title, text)`.
+static PENDING: std::sync::Mutex<Option<(String, String)>> = std::sync::Mutex::new(None);
 const ICON_ID: u32 = 1;
 
 fn wide(s: &str) -> Vec<u16> {
@@ -82,6 +87,14 @@ impl WinTray {
         // SAFETY: posting to a window owned by another thread is allowed;
         // a stale handle only makes the call fail.
         unsafe { PostMessageW(self.hwnd as HWND, WM_TRAY_REFRESH, 0, 0) };
+    }
+
+    /// Balloon of the icon (Windows 10/11 show it as a notification,
+    /// without sound); a newer one replaces a pending one.
+    pub(super) fn notify(&self, title: &str, text: &str) {
+        *PENDING.lock().unwrap_or_else(|e| e.into_inner()) = Some((title.to_owned(), text.to_owned()));
+        // SAFETY: see `refresh`.
+        unsafe { PostMessageW(self.hwnd as HWND, WM_TRAY_NOTIFY, 0, 0) };
     }
 }
 
@@ -353,6 +366,21 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
         WM_TRAY_REFRESH => {
             let nid = notify_data(hwnd, icon, &model.tooltip());
             Shell_NotifyIconW(NIM_MODIFY, &nid);
+            0
+        }
+        WM_TRAY_NOTIFY => {
+            if let Some((title, text)) = PENDING.lock().unwrap_or_else(|e| e.into_inner()).take() {
+                let mut nid = notify_data(hwnd, icon, &model.tooltip());
+                nid.uFlags |= NIF_INFO;
+                nid.dwInfoFlags = NIIF_NOSOUND;
+                for (d, s) in nid.szInfo.iter_mut().zip(text.encode_utf16().take(255)) {
+                    *d = s;
+                }
+                for (d, s) in nid.szInfoTitle.iter_mut().zip(title.encode_utf16().take(63)) {
+                    *d = s;
+                }
+                Shell_NotifyIconW(NIM_MODIFY, &nid);
+            }
             0
         }
         WM_TRAY_QUIT => {

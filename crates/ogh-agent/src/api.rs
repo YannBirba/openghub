@@ -115,6 +115,8 @@ enum Route {
     ScriptDuplicate,
     ScriptContent,
     ScriptOutput,
+    /// F-DPI-10 announcements (subscribe only).
+    OsdDpi,
     ProfileScript,
     ApplicationsScan,
     OnboardRestoreDefaults,
@@ -217,6 +219,7 @@ const ROUTES: &[(&str, Spec)] = &[
     ("/script/duplicate", spec(Route::ScriptDuplicate, "SP")),
     ("/script/editor/content", spec(Route::ScriptContent, "GSP")),
     ("/script/editor/output", spec(Route::ScriptOutput, "U")),
+    ("/osd/dpi", spec(Route::OsdDpi, "U")),
     ("/profile/script_id", spec(Route::ProfileScript, "SP")),
     // "SCAN NOW" (G HUB renderer: RESCAN_FOR_APPLICATIONS).
     ("/applications/scan", spec(Route::ApplicationsScan, "S")),
@@ -676,7 +679,7 @@ impl Inner {
             | Route::ScriptDuplicate
             | Route::ScriptContent
             | Route::ProfileScript => self.script_route(s.route.script_op(), req),
-            Route::ScriptOutput => Ok(None),
+            Route::ScriptOutput | Route::OsdDpi => Ok(None),
             Route::OnboardRestoreDefaults => self.onboard_restore_defaults(req, p).await,
             Route::MacrosValidate => self.macros_validate(req),
             Route::LightingState => self.lighting_state(req, p).await,
@@ -886,7 +889,6 @@ impl Inner {
                                     pf.assignments.push(ogh_model::Assignment {
                                         slot_id: slot.clone(),
                                         card_id: card.to_owned(),
-                                        ..Default::default()
                                     });
                                 }
                             }
@@ -1366,7 +1368,6 @@ impl Inner {
                     None => pf.assignments.push(ogh_model::Assignment {
                         slot_id: slot_id.clone(),
                         card_id: card_id.clone(),
-                        ..Default::default()
                     }),
                 }
                 c.set_setting(keys::PERSISTENT_FEATURES, &pf)?;
@@ -1666,7 +1667,7 @@ impl Inner {
             })
             .collect();
         let view = OnboardSlotsView {
-            active_profile: format!("PROFILE_{}", self.onboard_slot(&dev, profiles.active)),
+            active_profile: format!("PROFILE_{}", self.onboard_slot(dev, profiles.active)),
             storage_used_percent: profiles.storage_used_percent,
             slots,
         };

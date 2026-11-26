@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `55a6e2c fix(linux): journal de l'UI dans ~/.local/state/OpenGHUB (XDG) au lieu de /tmp ; d`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `c5e1ef3 feat(F-DPI-08/09): DPI toujours allumé sur les LED DPI (HID++ 0x1300 setNvConfig, `.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 42 %** `█████████████░░░░░░░░░░░░░░░░░`  
-268 fonctions : 85 testées, 45 partielles, 12 hors périmètre, 126 à faire.
+268 fonctions : 85 testées, 46 partielles, 12 hors périmètre, 125 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 44 % | `█████████░░░░░░░░░░░` | 20 | 37 | 2 | 31 |
+| **P1** | courant / utile au plus grand nombre | 44 % | `█████████░░░░░░░░░░░` | 20 | 38 | 2 | 30 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 85
-    "Partiel" : 45
+    "Partiel" : 46
     "Hors périmètre" : 12
-    "À faire" : 126
+    "À faire" : 125
 ```
 
 ```mermaid
@@ -38,7 +38,7 @@ xychart-beta
 | Profils et applications | 20 | 65 % | `██████████░░░░░` |
 | Assignations | 24 | 54 % | `████████░░░░░░░` |
 | Macros | 18 | 85 % | `█████████████░░` |
-| Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 59 % | `█████████░░░░░░` |
+| Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 62 % | `█████████░░░░░░` |
 | LIGHTSYNC (éclairage) | 24 | 29 % | `████░░░░░░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 50 % | `████████░░░░░░░` |
 | Audio (casques, haut-parleurs, écouteurs) | 13 | 0 % | `░░░░░░░░░░░░░░░` |
@@ -76,7 +76,6 @@ xychart-beta
 
 ## Prochaines fonctions (ordre du catalogue)
 
-- [ ] `F-DPI-10` OSD de changement de DPI (P1)
 - [ ] `F-LGT-06` Effets logiciels (P1)
 - [ ] `F-LGT-16` Effets de démarrage et d'arrêt (P1)
 - [ ] `F-LGT-17` Économie d'énergie / extinction des LED (P1)
@@ -86,6 +85,7 @@ xychart-beta
 - [ ] `F-ONB-10` Dialogue d'explication (P1)
 - [ ] `F-ONB-11` Effet trop volumineux (P1)
 - [ ] `F-CAM-07` Anti-scintillement et stabilisation (P1)
+- [ ] `F-CAM-08` Champ de vision (P1)
 
 ## Partielles : ce qui reste
 
@@ -104,6 +104,7 @@ xychart-beta
 - `F-ASG-13` États M (banques M1…Mn) (P1) — touches M1–M3 d'un clavier (HID++ 0x4100/0x4110, pas de clavier pour tester), GetMKeyState/SetMKeyState Lua reliés
 - `F-ASG-16` Presets d'assignation (P1) — 14 préréglages casque (gain micro, sidetone, basses, aigus, égaliseur, surround, sortie/entrée audio) sans casque à piloter ; G_SHIFT_DEFAULT et luminosité logicielle volontairement masqués
 - `F-MAC-08` Étape système (P1) — catégories souris, audio, éclairage, appareil et Open G HUB du sélecteur système de G HUB
+- `F-DPI-10` OSD de changement de DPI (P1) — affichage non encore observé sur une vraie session (appuyer sur DPI+), macOS
 - `F-DPI-11` Taux de rapport sans fil (P2) — `/wireless/<id>/report_rate`, application à l'appareil, UI, avertissement 2 kHz
 - `F-DPI-13` Angle snapping (P2) — l'interrupteur ne part pas à l'agent, pas de route `/mouse/<id>/angle_snapping`, pas de test
 - `F-LGT-05` Palettes (P1) — la palette perso de l'UI n'est ni lue ni écrite sur `/lighting/palette/custom` (perdue à la relance)
@@ -137,6 +138,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `c5e1ef3` 2026-11-26 — feat(F-DPI-08/09): DPI toujours allumé sur les LED DPI (HID++ 0x1300 setNvConfig, fonctions confirmées dans lg
 - `55a6e2c` 2026-11-26 — fix(linux): journal de l'UI dans ~/.local/state/OpenGHUB (XDG) au lieu de /tmp ; doc : paquet release vérifié 
 - `db97ff5` 2026-11-26 — feat(F-MAC-18): étape molette (crans 1–999, champ de 3 chiffres comme G HUB), enregistrée en composants mouse.
 - `6c64569` 2026-11-26 — feat(F-MAC-17): macro embarquable décidée par l'agent comme G HUB (séquences simples de touches, clics et déla
@@ -146,6 +148,5 @@ xychart-beta
 - `32be412` 2026-11-26 — feat(F-ASG-16): les 60 préréglages d'assignation de G HUB vérifiés par plateforme (boutons 4/5 nommés comme G 
 - `6730649` 2026-11-26 — feat(F-ASG-15): emplacements molette limités aux touches, touches multimédia et actions souris non PPP (règle 
 - `641b5b9` 2026-11-26 — docs: tableau de bord visuel docs/board.html (anneaux, barres par priorité et domaine, plateformes, prochaines
-- `aa5ac44` 2026-11-26 — feat(F-ASG-13): banque M par appareil et route /input/<id>/mstate (NO_SUCH_PATH pour une seule banque, comme G
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

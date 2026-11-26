@@ -208,10 +208,9 @@ fn steps_of(block: &SequenceBlock, lane: Lane, out: &mut Vec<(Lane, Step)>) -> O
             out.push((lane, Step::Text(t.text.clone())));
         } else if let Some(m) = &c.media {
             out.push((lane, Step::Media(MediaKey::from_usage(&m.usage)?)));
-        } else if let Some(a) = c.app.as_ref().filter(|a| a.argument_list.is_empty()) {
-            out.push((lane, Step::Launch(a.executable_path.clone())));
         } else {
-            return None;
+            let a = c.app.as_ref().filter(|a| a.argument_list.is_empty())?;
+            out.push((lane, Step::Launch(a.executable_path.clone())));
         }
     }
     Some(())

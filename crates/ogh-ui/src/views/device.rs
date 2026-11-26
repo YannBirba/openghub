@@ -437,6 +437,9 @@ impl OpenGHubApp {
         }
     }
 
+    // The stage needs the layout measured by its caller (rail, inset) and
+    // the redraw sequence; a struct for them would only be built here.
+    #[allow(clippy::too_many_arguments)]
     fn render_stage(
         &mut self,
         device: &Device,

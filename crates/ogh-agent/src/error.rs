@@ -15,7 +15,7 @@ pub struct ApiError {
     /// `INVALID_MESSAGE_RECEIVED` on the WebSocket.
     pub(crate) invalid_message: bool,
     /// Payload sent with the error (G HUB echoes some requests).
-    pub(crate) payload: Option<AnyPayload>,
+    pub(crate) payload: Option<Box<AnyPayload>>,
 }
 
 impl ApiError {
@@ -40,7 +40,7 @@ impl ApiError {
 
     /// Attaches a payload to the error response.
     pub fn with_payload(mut self, payload: AnyPayload) -> Self {
-        self.payload = Some(payload);
+        self.payload = Some(Box::new(payload));
         self
     }
 
@@ -93,7 +93,7 @@ impl ApiError {
             Response::no_such_path(req)
         } else {
             let mut r = Response::error(req, self.code, self.what);
-            r.payload = self.payload;
+            r.payload = self.payload.map(|p| *p);
             r
         }
     }

@@ -304,6 +304,9 @@ async fn dpi_buttons_drive_the_sensor() {
     // Default card: levels 1200/2400/3200/6400, default 2400, shift 1200.
     // Nothing is assigned, so the attach leaves the sensor as it was
     // (non-destructive start); the DPI buttons still use the default table.
+    // F-DPI-10: DPI changes by button are announced on `/osd/dpi`, not
+    // the held DPI shift.
+    let mut osd = a.subscribe("/osd/dpi").unwrap();
     let sim = a.sim_handle(DEV).unwrap();
     sim.press_button(5); // G6 DPI shift
     until("shift", || dpi(&a) == 1200).await;
@@ -312,6 +315,8 @@ async fn dpi_buttons_drive_the_sensor() {
     sim.press_button(7); // G8 DPI up
     sim.release_button(7);
     until("up", || dpi(&a) == 3200).await;
+    let b = tokio::time::timeout(Duration::from_secs(3), osd.recv()).await.unwrap().unwrap();
+    assert_eq!(b.payload.unwrap().to_value()["value"], 3200, "first announce is DPI up, not the shift");
     for _ in 0..3 {
         sim.press_button(7);
         sim.release_button(7);

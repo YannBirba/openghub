@@ -472,11 +472,8 @@ pub fn read_all(ch: &mut Channel, idx: u8) -> Result<OnboardProfiles> {
             total += d.len() as u64;
         }
     }
-    let storage_used_percent = if total == 0 {
-        0
-    } else {
-        u8::try_from((used * 100 + total / 2) / total).unwrap_or(100)
-    };
+    let storage_used_percent =
+        (used * 100 + total / 2).checked_div(total).map_or(0, |p| u8::try_from(p).unwrap_or(100));
     Ok(OnboardProfiles {
         description: desc,
         mode,

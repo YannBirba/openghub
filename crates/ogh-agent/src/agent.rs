@@ -577,7 +577,6 @@ impl Inner {
                     pf.assignments.push(ogh_model::Assignment {
                         slot_id: slot.clone(),
                         card_id: card.id.clone(),
-                        ..Default::default()
                     });
                     c.set_setting(keys::PERSISTENT_FEATURES, &pf)?;
                     card

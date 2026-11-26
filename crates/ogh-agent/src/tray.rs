@@ -127,6 +127,16 @@ impl Model {
         locale::table(&code)
     }
 
+    /// The "notifications" setting (on unless switched off).
+    fn notifications_enabled(&self) -> bool {
+        self.inner.db.read(|c| c.setting::<bool>("notifications_enabled")).unwrap_or(true)
+    }
+
+    /// G HUB's `OSD_DPI_CHANGED` in the shared language.
+    fn osd_dpi_text(&self, dpi: u64) -> String {
+        osd_dpi_text(&self.table(), dpi)
+    }
+
     /// `(application label, [(profile id, label)], active id)`.
     fn profiles(&self, t: &Table) -> (String, Vec<(String, String)>, String) {
         let active = self.inner.active_profile();
@@ -315,28 +325,61 @@ fn model(inner: Arc<Inner>, rt: tokio::runtime::Handle) -> Arc<Model> {
 pub(crate) fn start(inner: Arc<Inner>) -> Tray {
     let m = model(inner.clone(), tokio::runtime::Handle::current());
     let handle = match tray::spawn(m.clone()) {
-        Ok(h) => Arc::new(h),
+        Ok(h) => Some(Arc::new(h)),
         Err(e) => {
             tracing::info!("no tray icon: {e}");
-            return Tray { handle: None };
+            None
         }
     };
-    let weak = Arc::downgrade(&handle);
-    let _ = m.handle.set(weak.clone());
+    let weak = handle.as_ref().map(Arc::downgrade);
+    if let Some(w) = &weak {
+        let _ = m.handle.set(w.clone());
+    }
+    // Linux shows OSD notifications over D-Bus, tray icon or not.
+    if handle.is_none() && !cfg!(target_os = "linux") {
+        return Tray { handle: None };
+    }
     let mut bus = inner.bus.receiver();
     let mut stop = inner.shutdown_signal();
     tokio::spawn(async move {
+        #[cfg(target_os = "linux")]
+        let notifier = match tray::Notifier::connect().await {
+            Ok(n) => Some(n),
+            Err(e) => {
+                tracing::info!("no desktop notifications: {e}");
+                None
+            }
+        };
         loop {
             tokio::select! {
                 b = bus.recv() => {
-                    let refresh = match &b {
-                        Ok(b) => b.path == keys::PATH_PROFILE_ACTIVE
-                            || b.path == keys::PATH_PROFILES_UPDATE,
-                        Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => true,
+                    let b = match b {
+                        Ok(b) => Some(b),
+                        Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => None,
                         Err(_) => break,
                     };
-                    if refresh {
-                        match weak.upgrade() {
+                    // F-DPI-10: G HUB's "DPI set to …" on-screen message.
+                    if let Some(b) = b.as_ref().filter(|b| b.path == keys::PATH_OSD_DPI) {
+                        let dpi = b.payload.as_ref().and_then(|p| p.to_value()["value"].as_u64());
+                        if let Some(text) = dpi.filter(|_| m.notifications_enabled()).map(|v| m.osd_dpi_text(v)) {
+                            #[cfg(target_os = "linux")]
+                            if let Some(n) = &notifier {
+                                if let Err(e) = n.show("Open G HUB", &text).await {
+                                    tracing::debug!("notification not shown: {e}");
+                                }
+                            }
+                            #[cfg(not(target_os = "linux"))]
+                            if let Some(h) = weak.as_ref().and_then(std::sync::Weak::upgrade) {
+                                h.notify("Open G HUB", &text);
+                            }
+                        }
+                        continue;
+                    }
+                    let refresh = b.as_ref().is_none_or(|b| {
+                        b.path == keys::PATH_PROFILE_ACTIVE || b.path == keys::PATH_PROFILES_UPDATE
+                    });
+                    if let (true, Some(w)) = (refresh, &weak) {
+                        match w.upgrade() {
                             Some(h) => h.refresh(),
                             None => break,
                         }
@@ -346,9 +389,12 @@ pub(crate) fn start(inner: Arc<Inner>) -> Tray {
             }
         }
     });
-    Tray {
-        handle: Some(handle),
-    }
+    Tray { handle }
+}
+
+/// `OSD_DPI_CHANGED` with its `{DPI}`.
+fn osd_dpi_text(t: &Table, dpi: u64) -> String {
+    tr(t, "OSD_DPI_CHANGED", "Device DPI set to {DPI}").replace("{DPI}", &dpi.to_string())
 }
 
 /// macOS: shows the status item and runs the AppKit loop on the calling
@@ -361,7 +407,13 @@ pub fn run_macos_main_loop(agent: &crate::AgentHandle) -> Result<(), ogh_input::
 
 #[cfg(test)]
 mod tests {
-    use super::{label, profile_items, Table, TrayItem, ID_PROFILE_BASE};
+    use super::{label, osd_dpi_text, profile_items, Table, TrayItem, ID_PROFILE_BASE};
+
+    #[test]
+    fn dpi_osd_text() {
+        assert_eq!(osd_dpi_text(&crate::locale::table("fr-FR"), 1600), "PPP du dispositif défini sur 1600");
+        assert!(osd_dpi_text(&Table::default(), 800).contains("800"));
+    }
 
     /// Ids run on across submenus and map back to the recorded profiles.
     #[test]

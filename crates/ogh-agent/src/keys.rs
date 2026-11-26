@@ -35,6 +35,9 @@ pub fn onboard_active(signature: &str) -> String {
 
 /// `/profile/active`.
 pub const PATH_PROFILE_ACTIVE: &str = "/profile/active";
+/// Agent-internal broadcast: a DPI button changed the DPI (`mouse.Dpi`),
+/// shown as G HUB's `OSD_DPI_CHANGED` notification (F-DPI-10).
+pub const PATH_OSD_DPI: &str = "/osd/dpi";
 /// `/profile/persistent`.
 pub const PATH_PROFILE_PERSISTENT: &str = "/profile/persistent";
 /// `/profiles/update`.

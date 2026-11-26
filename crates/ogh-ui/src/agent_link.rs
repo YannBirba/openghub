@@ -217,13 +217,13 @@ impl AgentClient {
     }
 }
 
-/// Starts the `ogh-agent` executable detached from this process, so it
-/// outlives the window.
-
 /// How long a freshly started agent may take to open its API: it scans
 /// HID devices and webcams first (~3 s measured on Windows). The splash
 /// stays up meanwhile, instead of a "connection lost" state.
 const AGENT_START_WAIT: Duration = Duration::from_secs(8);
+
+/// Starts the `ogh-agent` executable detached from this process, so it
+/// outlives the window.
 fn spawn_agent(port: u16) -> Result<(), String> {
     let exe = format!("ogh-agent{}", std::env::consts::EXE_SUFFIX);
     let beside = std::env::current_exe()

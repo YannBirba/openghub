@@ -150,7 +150,7 @@ pub fn epic_manifest(json: &str) -> Option<Found> {
     }
     let i: Item = serde_json::from_str(json.trim_start_matches('\u{feff}')).ok()?;
     let game = i.app_categories.as_ref().is_none_or(|c| c.iter().any(|c| c == "games"));
-    (game && !i.install_location.is_empty()).then(|| Found {
+    (game && !i.install_location.is_empty()).then_some(Found {
         launcher: LauncherId::Epic(i.app_name),
         name: i.display_name,
         folder: i.install_location,
@@ -270,7 +270,7 @@ pub fn scan(roots: &ScanRoots) -> Vec<Found> {
     if roots.gog_registry {
         found.extend(gog_games());
     }
-    found.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    found.sort_by_key(|a| a.name.to_lowercase());
     found.dedup_by(|a, b| a.launcher == b.launcher);
     found
 }

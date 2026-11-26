@@ -412,7 +412,7 @@ fn decode(path: &Path, max_px: u32) -> Option<Arc<RenderImage>> {
     };
     let mut rgba = img.into_rgba8();
     // GPUI textures are BGRA.
-    for px in rgba.chunks_exact_mut(4) {
+    for px in rgba.as_chunks_mut::<4>().0 {
         px.swap(0, 2);
     }
     let frame = image::Frame::new(rgba);

@@ -909,7 +909,15 @@ impl Inner {
             }
         };
         if let Some(v) = target {
-            self.write_dpi(dev, v).await;
+            if let Some(applied) = self.write_dpi(dev, v).await {
+                // A held DPI shift is not announced (it lasts a press).
+                if !matches!(action, MouseAction::DpiShift) {
+                    let out = DpiPayload { value: u32::from(applied), default_dpi: 0 };
+                    if let Ok(p) = AnyPayload::pack(&urls::mouse_dpi(), &out) {
+                        self.bus.publish(Broadcast::new(crate::keys::PATH_OSD_DPI, Some(p)));
+                    }
+                }
+            }
         }
     }
 
@@ -922,7 +930,8 @@ impl Inner {
         }
     }
 
-    async fn write_dpi(&self, dev: &Connected, value: u16) {
+    /// Writes the DPI; the value applied, if any.
+    async fn write_dpi(&self, dev: &Connected, value: u16) -> Option<u16> {
         match dev.worker.call(move |d| d.set_dpi(value)).await {
             Ok(Ok(v)) => {
                 let out = DpiPayload {
@@ -935,9 +944,16 @@ impl Inner {
                         Some(p),
                     ));
                 }
+                Some(v)
             }
-            Ok(Err(e)) => tracing::warn!(id = %dev.info.id, "DPI {value} not applied: {e}"),
-            Err(e) => tracing::warn!(id = %dev.info.id, "{e}"),
+            Ok(Err(e)) => {
+                tracing::warn!(id = %dev.info.id, "DPI {value} not applied: {e}");
+                None
+            }
+            Err(e) => {
+                tracing::warn!(id = %dev.info.id, "{e}");
+                None
+            }
         }
     }
 

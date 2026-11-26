@@ -152,3 +152,54 @@ impl Drop for LinuxTray {
         }
     }
 }
+
+
+/// Desktop notifications (`org.freedesktop.Notifications`, shown by KDE,
+/// GNOME and the other desktops), used for the agent's OSD messages. A
+/// new message replaces the previous one instead of piling up.
+pub struct Notifier {
+    conn: zbus::Connection,
+    last: std::sync::atomic::AtomicU32,
+}
+
+impl std::fmt::Debug for Notifier {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Notifier")
+    }
+}
+
+impl Notifier {
+    /// Connects to the session bus.
+    pub async fn connect() -> Result<Self> {
+        if !session_bus_available() {
+            return Err(InputError::Unsupported("no D-Bus session bus".into()));
+        }
+        let conn = zbus::Connection::session().await.map_err(|e| InputError::Os(e.to_string()))?;
+        Ok(Self { conn, last: std::sync::atomic::AtomicU32::new(0) })
+    }
+
+    /// Shows `body` under `summary` for about two seconds, transient (kept
+    /// out of the notification history).
+    pub async fn show(&self, summary: &str, body: &str) -> Result<()> {
+        use std::sync::atomic::Ordering;
+        use zbus::zvariant::Value;
+        let hints: std::collections::HashMap<&str, Value<'_>> =
+            [("transient", Value::Bool(true)), ("urgency", Value::U8(0))].into_iter().collect();
+        let replaces = self.last.load(Ordering::Relaxed);
+        let actions: Vec<&str> = Vec::new();
+        let reply = self
+            .conn
+            .call_method(
+                Some("org.freedesktop.Notifications"),
+                "/org/freedesktop/Notifications",
+                Some("org.freedesktop.Notifications"),
+                "Notify",
+                &("Open G HUB", replaces, "open-g-hub", summary, body, actions, hints, 2000i32),
+            )
+            .await
+            .map_err(|e| InputError::Os(e.to_string()))?;
+        let id: u32 = reply.body().deserialize().map_err(|e| InputError::Os(e.to_string()))?;
+        self.last.store(id, Ordering::Relaxed);
+        Ok(())
+    }
+}

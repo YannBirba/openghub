@@ -73,6 +73,9 @@ pub trait TrayModel: Send + Sync + 'static {
     fn primary_click(&self) {}
 }
 
+#[cfg(target_os = "linux")]
+pub use linux::Notifier;
+
 /// A shown tray icon; dropping it removes the icon.
 pub struct TrayHandle {
     #[cfg(windows)]
@@ -92,6 +95,14 @@ impl TrayHandle {
     pub fn refresh(&self) {
         #[cfg(any(windows, target_os = "linux"))]
         self.inner.refresh();
+    }
+
+    /// Short notification attached to the icon (Windows balloon). Linux
+    /// uses `Notifier`, which needs no tray icon.
+    #[allow(unused_variables)]
+    pub fn notify(&self, title: &str, text: &str) {
+        #[cfg(windows)]
+        self.inner.notify(title, text);
     }
 }
 

@@ -1007,7 +1007,7 @@ impl OpenGHubApp {
                 let Some(mut rx) = rx else { return };
                 if rx.recv().await.is_some() {
                     tracing::info!("agent quit from the tray: closing");
-                    let _ = cx.update(|cx| cx.quit());
+                    cx.update(|cx| cx.quit());
                 }
             })
             .detach();
