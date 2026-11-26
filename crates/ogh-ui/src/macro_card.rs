@@ -13,12 +13,12 @@
 //! media}`, `{name, app}`).
 
 use ogh_model::macros::{
-    AppLaunch, Keystroke, DelayEvent, KeyboardEvent, MediaMacro, TextBlock, MacroType, MouseAction, MouseMacro, Sequence, SequenceBlock, SequenceComponent,
+    AppLaunch, Keystroke, MouseEvent, WheelEvent, DelayEvent, KeyboardEvent, MediaMacro, TextBlock, MacroType, MouseAction, MouseMacro, Sequence, SequenceBlock, SequenceComponent,
 };
 use ogh_model::{Card, Macro};
 
 use crate::i18n::{t_args};
-use crate::macros::{Lane, MacroDef, MediaKey, MouseBtn, RepeatMode, Step};
+use crate::macros::{Lane, MacroDef, MediaKey, MouseBtn, RepeatMode, Step, WheelDir};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CardError {
@@ -93,6 +93,15 @@ fn block(def: &MacroDef, lane: Lane) -> Result<SequenceBlock, CardError> {
                     name: name.trim_start_matches("ASSIGNMENT_NAME_").to_owned(),
                     ..Default::default()
                 });
+            }
+            Step::Wheel(dir, ticks) => {
+                // G HUB's editor writes one `mouse.wheel` component per notch.
+                let (is_positive, hid_usage) = dir.wheel();
+                let notch = SequenceComponent {
+                    mouse: Some(MouseEvent { wheel: Some(WheelEvent { is_positive, hid_usage }), button: None }),
+                    ..Default::default()
+                };
+                components.extend(std::iter::repeat_n(notch, usize::from(*ticks)));
             }
             Step::Text(text) => components.push(SequenceComponent {
                 text_block: Some(TextBlock { text: text.clone() }),
@@ -188,6 +197,13 @@ fn steps_of(block: &SequenceBlock, lane: Lane, out: &mut Vec<(Lane, Step)>) -> O
             // names the lock screen differently).
             let s = crate::cards::system_shortcuts().iter().find(|s| s.1 == k.code && s.2 == k.modifiers.as_slice())?;
             out.push((lane, Step::Shortcut(s.0)));
+        } else if let Some(w) = c.mouse.as_ref().and_then(|m| m.wheel) {
+            let dir = WheelDir::from_wheel(w.is_positive, w.hid_usage)?;
+            // Adjacent notches of one direction are one scroll step.
+            match out.last_mut() {
+                Some((l, Step::Wheel(d, n))) if *l == lane && *d == dir && *n < crate::macros::WHEEL_TICKS_MAX => *n += 1,
+                _ => out.push((lane, Step::Wheel(dir, 1))),
+            }
         } else if let Some(t) = &c.text_block {
             out.push((lane, Step::Text(t.text.clone())));
         } else if let Some(m) = &c.media {
@@ -336,6 +352,8 @@ mod tests {
                 (Lane::Press, Step::Media(MediaKey::Mute)),
                 (Lane::Press, Step::Launch("C:\\Games\\obs64.exe".into())),
                 (Lane::Press, Step::Shortcut(crate::cards::system_shortcuts()[0].0)),
+                (Lane::Press, Step::Wheel(WheelDir::Down, 3)),
+                (Lane::Press, Step::Wheel(WheelDir::Right, 1)),
             ],
         );
         let c = card(&d).unwrap();
@@ -350,6 +368,12 @@ mod tests {
         assert_eq!(copy["type"], "KEYSTROKE");
         assert_eq!(copy["keystroke"]["code"], 0x06);
         assert!(copy["name"].as_str().unwrap().ends_with("_COPY"));
+        // Three notches down, one right, in G HUB's editor form.
+        for i in 4..7 {
+            assert_eq!(comps[i]["mouse"]["wheel"], serde_json::json!({"isPositive": false, "hidUsage": 6}));
+        }
+        assert_eq!(comps[7]["mouse"]["wheel"], serde_json::json!({"isPositive": true, "hidUsage": 7}));
+        assert_eq!(comps.as_array().unwrap().len(), 8);
         let back = def_from_card(&c).expect("editable");
         assert_eq!(back.steps, d.steps);
         for m in MediaKey::ALL {

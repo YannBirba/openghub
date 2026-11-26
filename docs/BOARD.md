@@ -1,22 +1,22 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `298e5f2 feat(F-MAC-06/07/08): étapes texte et emojis, lancement et système enregistrées au`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `6c64569 feat(F-MAC-17): macro embarquable décidée par l'agent comme G HUB (séquences simpl`.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 41 %** `████████████░░░░░░░░░░░░░░░░░░`  
-268 fonctions : 82 testées, 47 partielles, 12 hors périmètre, 127 à faire.
+268 fonctions : 83 testées, 46 partielles, 12 hors périmètre, 127 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 41 % | `████████░░░░░░░░░░░░` | 17 | 39 | 2 | 32 |
+| **P1** | courant / utile au plus grand nombre | 42 % | `████████░░░░░░░░░░░░` | 18 | 38 | 2 | 32 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 82
-    "Partiel" : 47
+    "Testé" : 83
+    "Partiel" : 46
     "Hors périmètre" : 12
     "À faire" : 127
 ```
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 41, 3]
+    bar [99, 42, 3]
 ```
 
 ## Par domaine
@@ -37,7 +37,7 @@ xychart-beta
 | Page appareil (structure commune) | 10 | 83 % | `████████████░░░` |
 | Profils et applications | 20 | 65 % | `██████████░░░░░` |
 | Assignations | 24 | 54 % | `████████░░░░░░░` |
-| Macros | 18 | 82 % | `████████████░░░` |
+| Macros | 18 | 85 % | `█████████████░░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 50 % | `████████░░░░░░░` |
 | LIGHTSYNC (éclairage) | 24 | 29 % | `████░░░░░░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 50 % | `████████░░░░░░░` |
@@ -104,7 +104,6 @@ xychart-beta
 - `F-ASG-13` États M (banques M1…Mn) (P1) — touches M1–M3 d'un clavier (HID++ 0x4100/0x4110, pas de clavier pour tester), GetMKeyState/SetMKeyState Lua reliés
 - `F-ASG-16` Presets d'assignation (P1) — 14 préréglages casque (gain micro, sidetone, basses, aigus, égaliseur, surround, sortie/entrée audio) sans casque à piloter ; G_SHIFT_DEFAULT et luminosité logicielle volontairement masqués
 - `F-MAC-08` Étape système (P1) — catégories souris, audio, éclairage, appareil et Open G HUB du sélecteur système de G HUB
-- `F-MAC-18` Saisie numérique bornée (P1) — saisie numérique, limite à 3 chiffres, bornes `numberEntry`, test
 - `F-DPI-09` DPI toujours allumé (P1) — effet sur l'appareil, UI
 - `F-DPI-11` Taux de rapport sans fil (P2) — `/wireless/<id>/report_rate`, application à l'appareil, UI, avertissement 2 kHz
 - `F-DPI-13` Angle snapping (P2) — l'interrupteur ne part pas à l'agent, pas de route `/mouse/<id>/angle_snapping`, pas de test
@@ -139,6 +138,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `6c64569` 2026-11-26 — feat(F-MAC-17): macro embarquable décidée par l'agent comme G HUB (séquences simples de touches, clics et déla
 - `298e5f2` 2026-11-26 — feat(F-MAC-06/07/08): étapes texte et emojis, lancement et système enregistrées au format G HUB (textBlock, ap
 - `23ff347` 2026-11-26 — docs: audit des 174 fonctions « à faire » (2 testées, 36 partielles, 10 hors périmètre, avec ce qui manque) ; 
 - `35096d9` 2026-11-26 — docs: état réel des scripts Lua (F-LUA-01 à 04 partiels, faits sous F-PRO-16)
@@ -148,6 +148,5 @@ xychart-beta
 - `aa5ac44` 2026-11-26 — feat(F-ASG-13): banque M par appareil et route /input/<id>/mstate (NO_SUCH_PATH pour une seule banque, comme G
 - `61dc4dd` 2026-11-26 — docs: tableau de bord de l'avancement (docs/BOARD.md généré par scripts/board.py : % par priorité et par domai
 - `f15f4aa` 2026-11-26 — feat(F-ASG-11): cartes « lancer l'application » (forme G HUB macro.app, lancement multiplateforme, création de
-- `6a204c2` 2026-11-25 — feat(F-ASG-10): raccourcis d'édition et verrouillage selon la plateforme (Ctrl sous Windows/Linux, ⌘ sous macO
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

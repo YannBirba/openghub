@@ -15,6 +15,55 @@ pub const MAX_DELAY_MS: u32 = 3_600_000;
 /// Text-entry action limit (`maxChars:150`).
 pub const TEXT_MAX: usize = 150;
 pub const MACRO_NAME_MAX: usize = 64;
+/// Wheel notches of one scroll step: G HUB's field takes 3 digits.
+pub const WHEEL_TICKS_MAX: u16 = 999;
+
+/// The scroll-step field as typed: digits only, 3 at most (G HUB's
+/// `maxLength: 3`).
+pub fn ticks_field(raw: &str) -> String {
+    raw.chars().filter(char::is_ascii_digit).take(3).collect()
+}
+
+/// Notches of a scroll-step field, `1..=WHEEL_TICKS_MAX`.
+pub fn parse_ticks(field: &str) -> Option<u16> {
+    field.trim().parse::<u16>().ok().filter(|n| (1..=WHEEL_TICKS_MAX).contains(n))
+}
+
+/// Wheel direction of a scroll step.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WheelDir {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+impl WheelDir {
+    pub const ALL: [WheelDir; 4] = [Self::Up, Self::Down, Self::Left, Self::Right];
+
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::Up => "ASSIGNMENT_NAME_WHEEL_UP",
+            Self::Down => "ASSIGNMENT_NAME_WHEEL_DOWN",
+            Self::Left => "ASSIGNMENT_NAME_WHEEL_LEFT",
+            Self::Right => "ASSIGNMENT_NAME_WHEEL_RIGHT",
+        }
+    }
+
+    /// G HUB's `{isPositive, hidUsage}` (6 vertical, 7 horizontal).
+    pub fn wheel(self) -> (bool, u32) {
+        match self {
+            Self::Up => (true, 6),
+            Self::Down => (false, 6),
+            Self::Right => (true, 7),
+            Self::Left => (false, 7),
+        }
+    }
+
+    pub fn from_wheel(positive: bool, usage: u32) -> Option<Self> {
+        Self::ALL.into_iter().find(|d| d.wheel() == (positive, usage))
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RepeatMode {
@@ -138,6 +187,8 @@ pub enum Step {
     Delay(u32),
     Text(String),
     Media(MediaKey),
+    /// Scroll step: direction and notches (1–999).
+    Wheel(WheelDir, u16),
     Launch(String),
     /// Editing / OS shortcut of [`crate::cards::system_shortcuts`] (its
     /// name key).
@@ -398,6 +449,20 @@ mod tests {
         let issues = validate(&m, []);
         assert!(issues.contains(&Issue::KeyDownNoUp { step: 0 }));
         assert!(issues.contains(&Issue::KeyUpBeforeDown { step: 1 }));
+    }
+
+    #[test]
+    fn scroll_step_field_takes_three_digits() {
+        assert_eq!(ticks_field("12a34"), "123");
+        assert_eq!(ticks_field(" 7 "), "7");
+        assert_eq!(parse_ticks("999"), Some(999));
+        assert_eq!(parse_ticks("0"), None);
+        assert_eq!(parse_ticks(""), None);
+        assert_eq!(parse_ticks(&ticks_field("1000")), Some(100), "a fourth digit is never typed");
+        for d in WheelDir::ALL {
+            let (p, u) = d.wheel();
+            assert_eq!(WheelDir::from_wheel(p, u), Some(d));
+        }
     }
 
     #[test]

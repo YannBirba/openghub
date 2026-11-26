@@ -170,6 +170,47 @@ pub struct AppLaunch {
     pub argument_list: Vec<String>,
 }
 
+/// `mouse` sequence component of G HUB's macro editor: one button
+/// transition or one wheel notch (recorded macros use `mouseMacro`).
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MouseEvent {
+    /// Button down / up.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub button: Option<ButtonEvent>,
+    /// Wheel notch.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wheel: Option<WheelEvent>,
+}
+
+/// Button transition (`hidUsage`: 1 left, 2 right, 3 middle, 4, 5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ButtonEvent {
+    /// Pressed (`true`) or released.
+    pub is_down: bool,
+    /// Button number.
+    pub hid_usage: u32,
+}
+
+/// Wheel notch: `hidUsage` 6 = vertical (positive up), 7 = horizontal
+/// (positive right), as G HUB's renderer reads them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct WheelEvent {
+    /// Up or right.
+    pub is_positive: bool,
+    /// [`Self::VERTICAL`] or [`Self::HORIZONTAL`].
+    pub hid_usage: u32,
+}
+
+impl WheelEvent {
+    /// `hidUsage` of the vertical wheel.
+    pub const VERTICAL: u32 = 6;
+    /// `hidUsage` of the horizontal wheel.
+    pub const HORIZONTAL: u32 = 7;
+}
+
 /// `textBlock` sequence component.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -220,6 +261,9 @@ pub struct SequenceComponent {
     /// Mouse event.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mouse_macro: Option<MouseMacro>,
+    /// Editor mouse event (button transition or wheel notch).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mouse: Option<MouseEvent>,
     /// Text typed as is (G HUB renderer: `textBlock: {text}`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text_block: Option<TextBlock>,
@@ -252,6 +296,10 @@ pub enum ComponentKind<'a> {
     Delay(&'a DelayEvent),
     /// Mouse event.
     Mouse(&'a MouseMacro),
+    /// Mouse button down or up (editor form).
+    Button(&'a ButtonEvent),
+    /// One wheel notch (editor form).
+    Wheel(&'a WheelEvent),
     /// Text to type.
     Text(&'a str),
     /// Shortcut (system step).
@@ -279,7 +327,7 @@ impl Sequence {
             && !self.use_toggle_actions
             && lanes_empty
             && self.simple_sequence.components.iter().all(|c| match c.kind() {
-                ComponentKind::Keyboard(_) | ComponentKind::Delay(_) => true,
+                ComponentKind::Keyboard(_) | ComponentKind::Delay(_) | ComponentKind::Button(_) => true,
                 ComponentKind::Mouse(m) => m.action == MouseAction::Button,
                 _ => false,
             })
@@ -295,6 +343,10 @@ impl SequenceComponent {
             ComponentKind::Delay(d)
         } else if let Some(m) = &self.mouse_macro {
             ComponentKind::Mouse(m)
+        } else if let Some(b) = self.mouse.as_ref().and_then(|m| m.button.as_ref()) {
+            ComponentKind::Button(b)
+        } else if let Some(w) = self.mouse.as_ref().and_then(|m| m.wheel.as_ref()) {
+            ComponentKind::Wheel(w)
         } else if let Some(t) = &self.text_block {
             ComponentKind::Text(&t.text)
         } else if let Some(k) = &self.keystroke {

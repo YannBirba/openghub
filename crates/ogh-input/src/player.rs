@@ -600,6 +600,8 @@ impl<'a> Runner<'a> {
                     c.kind(),
                     ComponentKind::Keyboard(_)
                         | ComponentKind::Mouse(_)
+                        | ComponentKind::Button(_)
+                        | ComponentKind::Wheel(_)
                         | ComponentKind::Text(_)
                         | ComponentKind::Keystroke(_)
                         | ComponentKind::Media(_)
@@ -703,6 +705,26 @@ impl<'a> Runner<'a> {
                     first_input = false;
                     let mut synth = lock(self.synth);
                     mouse_step(&mut **synth, m, self.timing.click_hold)?;
+                }
+                ComponentKind::Button(b) => {
+                    if !self.pace(standard, &mut first_input, should_stop) {
+                        return Ok(false);
+                    }
+                    let button = MouseButton::from_number(b.hid_usage)
+                        .ok_or_else(|| InputError::Unsupported(format!("mouse button {}", b.hid_usage)))?;
+                    self.send(InputEvent::button(button, b.is_down))?;
+                }
+                ComponentKind::Wheel(w) => {
+                    if !self.pace(standard, &mut first_input, should_stop) {
+                        return Ok(false);
+                    }
+                    let axis = if w.hid_usage == ogh_model::macros::WheelEvent::HORIZONTAL {
+                        WheelAxis::Horizontal
+                    } else {
+                        WheelAxis::Vertical
+                    };
+                    let clicks = if w.is_positive { 1 } else { -1 };
+                    lock(self.synth).send(InputEvent::Wheel { axis, clicks })?;
                 }
                 ComponentKind::Text(text) => {
                     if !self.pace(standard, &mut first_input, should_stop) {

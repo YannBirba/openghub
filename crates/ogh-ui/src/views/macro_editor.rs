@@ -15,7 +15,7 @@ use gpui_kit::*;
 use crate::app::{Confirm, ConfirmAction, NoticeKind, OpenGHubApp};
 use crate::i18n::{t, t_args};
 use crate::macro_card;
-use crate::macros::{self, Issue, Lane, MacroDef, MediaKey, MouseBtn, RepeatMode, Step, TEXT_MAX};
+use crate::macros::{self, Issue, Lane, MacroDef, MediaKey, MouseBtn, RepeatMode, Step, WheelDir, TEXT_MAX};
 use crate::theme::{color, glow, layout, motion, radius, space, text_size};
 use crate::widgets::{ButtonKind, Segment, button, caption, icon, icon_button, pill, segmented, text_field};
 use crate::widgets::FocusRing;
@@ -29,6 +29,8 @@ pub enum Composer {
     Keystroke,
     Text,
     Launch,
+    /// Scroll step: notches typed (3 digits).
+    Wheel,
 }
 
 pub struct MacroInputs {
@@ -195,6 +197,7 @@ fn step_icon(step: &Step) -> IconName {
         Step::Media(_) => IconName::Music,
         Step::Launch(_) => IconName::Rocket,
         Step::Shortcut(_) => IconName::Command,
+        Step::Wheel(..) => IconName::MousePointer2,
     }
 }
 
@@ -211,6 +214,7 @@ fn row_label(steps: &[&Step]) -> SharedString {
         [Step::Text(s)] => format!("“{s}”").into(),
         [Step::Media(m)] => t(m.label_key()),
         [Step::Shortcut(k)] => t(k),
+        [Step::Wheel(d, n)] => format!("{} × {n}", t(d.label_key())).into(),
         [Step::Launch(p)] => t_args("MACRO_EDITOR_LAUNCH_APPLICATION_NAME", &[("APP_NAME", p)]),
         _ => SharedString::default(),
     }
@@ -225,6 +229,11 @@ fn next_shortcut(key: &'static str) -> &'static str {
     let all = crate::cards::system_shortcuts();
     let i = all.iter().position(|s| s.0 == key).unwrap_or(0);
     all[(i + 1) % all.len()].0
+}
+
+fn next_wheel(d: WheelDir) -> WheelDir {
+    let i = WheelDir::ALL.iter().position(|x| *x == d).unwrap_or(0);
+    WheelDir::ALL[(i + 1) % WheelDir::ALL.len()]
 }
 
 fn next_media(m: MediaKey) -> MediaKey {
@@ -253,8 +262,19 @@ impl OpenGHubApp {
         self.subscriptions.push(cx.subscribe_in(&composer, window, |this, _, ev: &InputEvent, window, cx| match ev {
             InputEvent::PressEnter { .. } => this.submit_composer(window, cx),
             InputEvent::Change => {
+                let wheel = this.macro_editor.as_ref().is_some_and(|ed| ed.composer == Some(Composer::Wheel));
                 if let Some(ed) = this.macro_editor.as_mut() {
                     ed.composer_error = None;
+                }
+                // The scroll-step field keeps 3 digits, like G HUB's.
+                if wheel {
+                    if let Some(inputs) = &this.macro_inputs {
+                        let raw = inputs.composer.read(cx).value().to_string();
+                        let clean = macros::ticks_field(&raw);
+                        if clean != raw {
+                            inputs.composer.update(cx, |s, cx| s.set_value(clean, window, cx));
+                        }
+                    }
                 }
                 cx.notify();
             }
@@ -557,6 +577,7 @@ impl OpenGHubApp {
             Composer::Keystroke => t("OGH_KEY_PLACEHOLDER"),
             Composer::Text => t("MACRO_EDITOR_TEXT_PLACEHOLDER"),
             Composer::Launch => t("OGH_APP_PATH_PLACEHOLDER"),
+            Composer::Wheel => t("OGH_WHEEL_TICKS"),
         };
         if let Some(inputs) = &self.macro_inputs {
             inputs.composer.update(cx, |s, cx| {
@@ -595,6 +616,10 @@ impl OpenGHubApp {
             Composer::Text => Ok(vec![Step::Text(value.clone())]),
             Composer::Launch if !crate::validate::is_absolute_path(trimmed) => Err(t("OGH_PATH_NOT_ABSOLUTE")),
             Composer::Launch => Ok(vec![Step::Launch(trimmed.to_string())]),
+            Composer::Wheel => match macros::parse_ticks(trimmed) {
+                Some(n) => Ok(vec![Step::Wheel(WheelDir::Up, n)]),
+                None => Err(t("OGH_WHEEL_TICKS")),
+            },
         };
         match result {
             Ok(steps) => {
@@ -1032,6 +1057,7 @@ impl OpenGHubApp {
                     Self::push_step(ed, Step::MouseUp(MouseBtn::Left));
                 })
             }), cx))
+            .child(chip("add-wheel", IconName::MousePointer2, t("OGH_STEP_WHEEL"), Box::new(|this, w, cx| this.open_composer(Composer::Wheel, w, cx)), cx))
             .child(chip("add-media", IconName::Music, t("DEVICE_ASSIGNMENTS_TAB_LABEL_SYSTEM_SUBMENU_MEDIA").to_uppercase().into(), Box::new(|this, _, cx| {
                 this.edit_draft(cx, |ed| Self::push_step(ed, Step::Media(MediaKey::PlayPause)))
             }), cx))
@@ -1045,6 +1071,7 @@ impl OpenGHubApp {
                 Composer::Keystroke => t("OGH_STEP_KEYSTROKE"),
                 Composer::Text => t("MACRO_EDITOR_ADD_NEW_TEXT"),
                 Composer::Launch => t("MACRO_EDITOR_LAUNCH_APPLICATION"),
+                Composer::Wheel => t("OGH_STEP_WHEEL"),
             };
             div()
                 .flex()
@@ -1163,7 +1190,8 @@ impl OpenGHubApp {
             };
             let is_delay = matches!(refs[0], Step::Delay(_));
             let delay_value = if let Step::Delay(ms) = refs[0] { *ms } else { 0 };
-            let cyclable = matches!(refs[0], Step::MouseDown(_) | Step::MouseUp(_) | Step::Media(_) | Step::Shortcut(_));
+            let wheel_ticks = if let Step::Wheel(_, n) = refs[0] { Some(*n) } else { None };
+            let cyclable = matches!(refs[0], Step::MouseDown(_) | Step::MouseUp(_) | Step::Media(_) | Step::Shortcut(_) | Step::Wheel(..));
             let indices = row.steps.clone();
             let del = indices.clone();
             let cyc = indices.clone();
@@ -1238,6 +1266,7 @@ impl OpenGHubApp {
                                                         Step::MouseUp(b) => Step::MouseUp(next_mouse(*b)),
                                                         Step::Media(m) => Step::Media(next_media(*m)),
                                                         Step::Shortcut(k) => Step::Shortcut(next_shortcut(k)),
+                                                        Step::Wheel(d, n) => Step::Wheel(next_wheel(*d), *n),
                                                         other => other.clone(),
                                                     };
                                                     *s = next;
@@ -1247,6 +1276,21 @@ impl OpenGHubApp {
                                     }))
                                     .child(label),
                             )
+                            .when_some(wheel_ticks, |d, n| {
+                                d.child(stepper(
+                                    ElementId::NamedInteger("wheel-ticks".into(), first as u64),
+                                    format!("× {n}"),
+                                    1,
+                                    cx.listener(move |this, delta: &i32, _, cx| {
+                                        let delta = *delta;
+                                        this.edit_draft(cx, |ed| {
+                                            if let Some((_, Step::Wheel(_, n))) = ed.draft.steps.get_mut(first) {
+                                                *n = (i32::from(*n) + delta).clamp(1, i32::from(macros::WHEEL_TICKS_MAX)) as u16;
+                                            }
+                                        })
+                                    }),
+                                ))
+                            })
                             .when(is_delay, |d| {
                                 d.child(delay_stepper(
                                     ElementId::NamedInteger("delay-step".into(), first as u64),
@@ -1378,6 +1422,17 @@ fn delay_stepper(
     value: u32,
     on_change: impl Fn(&i32, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
+    stepper(id, macros::format_delay(value), 10, on_change)
+}
+
+/// `− text +` control; `on_change` gets `-step` or `step`.
+fn stepper(
+    id: impl Into<ElementId>,
+    text: impl Into<SharedString>,
+    step: i32,
+    on_change: impl Fn(&i32, &mut Window, &mut App) + 'static,
+) -> impl IntoElement {
+    let text: SharedString = text.into();
     let on_change = std::rc::Rc::new(on_change);
     let minus = on_change.clone();
     let id: ElementId = id.into();
@@ -1394,7 +1449,7 @@ fn delay_stepper(
             ElementId::Name(format!("{id:?}-minus").into()),
             IconName::Minus,
             false,
-            move |_, w, cx| minus(&-10, w, cx),
+            move |_, w, cx| minus(&-step, w, cx),
         ).size(px(26.)))
         .child(
             div()
@@ -1402,12 +1457,12 @@ fn delay_stepper(
                 .text_center()
                 .text_size(text_size::SMALL)
                 .font_family(crate::fonts::mono_family())
-                .child(macros::format_delay(value)),
+                .child(text),
         )
         .child(icon_button(
             ElementId::Name(format!("{id:?}-plus").into()),
             IconName::Plus,
             false,
-            move |_, w, cx| on_change(&10, w, cx),
+            move |_, w, cx| on_change(&step, w, cx),
         ).size(px(26.)))
 }

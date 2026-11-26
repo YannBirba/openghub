@@ -447,3 +447,36 @@ fn text_system_and_launch_steps() {
     .unwrap();
     assert_eq!(json["sequence"]["simpleSequence"]["components"][0]["textBlock"]["text"], "gg");
 }
+
+/// G HUB editor mouse components: `mouse.button` transitions and one
+/// `mouse.wheel` component per notch (6 vertical, 7 horizontal).
+#[test]
+fn editor_mouse_buttons_and_wheel_notches() {
+    use ogh_model::macros::{ButtonEvent, MouseEvent, WheelEvent};
+
+    let (p, rec) = player();
+    let mouse = |button: Option<ButtonEvent>, wheel: Option<WheelEvent>| SequenceComponent {
+        mouse: Some(MouseEvent { button, wheel }),
+        ..Default::default()
+    };
+    let comps = vec![
+        mouse(Some(ButtonEvent { is_down: true, hid_usage: 2 }), None),
+        mouse(Some(ButtonEvent { is_down: false, hid_usage: 2 }), None),
+        mouse(None, Some(WheelEvent { is_positive: false, hid_usage: 6 })),
+        mouse(None, Some(WheelEvent { is_positive: false, hid_usage: 6 })),
+        mouse(None, Some(WheelEvent { is_positive: true, hid_usage: 7 })),
+    ];
+    let seq = Sequence { simple_sequence: block(comps, false), use_simple_actions: true, ..Default::default() };
+    p.play_once(&Macro::sequence(seq)).unwrap();
+    let wheel = |axis, clicks| InputEvent::Wheel { axis, clicks };
+    assert_eq!(
+        rec.events(),
+        vec![
+            InputEvent::button(MouseButton::Right, true),
+            InputEvent::button(MouseButton::Right, false),
+            wheel(WheelAxis::Vertical, -1),
+            wheel(WheelAxis::Vertical, -1),
+            wheel(WheelAxis::Horizontal, 1),
+        ]
+    );
+}
