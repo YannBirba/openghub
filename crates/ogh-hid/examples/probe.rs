@@ -63,6 +63,7 @@ fn main() {
                     path: p,
                     product: None,
                     serial: None,
+                    bluetooth: false,
                 })]
             }
             None => list.into_iter().filter(DeviceInfo::is_hidpp).collect(),
