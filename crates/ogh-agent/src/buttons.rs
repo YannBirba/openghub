@@ -370,6 +370,26 @@ impl Inner {
     /// Brings the device's button mapping and spy in line with the active
     /// profile (called after every profile application). `applied_dpi` is
     /// the DPI the profile just set, to position the DPI cursor.
+    /// Memory bank (M1…Mn) of a device; 1 for one-bank devices.
+    pub(crate) fn m_state(&self, id: &str) -> u32 {
+        lock(&self.buttons.devices).get(id).map_or(1, |s| s.m_state.max(1))
+    }
+
+    /// F-ASG-13: switches the device to bank `m` (1-based, within its
+    /// count): its buttons then run the `_m<m>` assignments; diversion is
+    /// recomputed for the bank.
+    pub(crate) async fn set_m_state(&self, dev: &Connected, m: u32) -> Result<(), String> {
+        let count = dev.info.mstate_count();
+        if !(1..=count).contains(&m) {
+            return Err(format!("memory bank {m} outside 1..={count}"));
+        }
+        if let Some(st) = lock(&self.buttons.devices).get_mut(&dev.info.id) {
+            st.m_state = m;
+        }
+        self.configure_buttons(dev, None).await;
+        Ok(())
+    }
+
     pub(crate) async fn configure_buttons(&self, dev: &Connected, applied_dpi: Option<u16>) {
         if !self.buttons.enabled
             || !dev

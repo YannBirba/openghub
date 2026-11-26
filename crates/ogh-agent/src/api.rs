@@ -105,6 +105,8 @@ enum Route {
     MouseInfo,
     MouseDpi,
     WebcamControls,
+    MState,
+    MStateChanged,
     Scripts,
     ScriptNew,
     ScriptDelete,
@@ -202,6 +204,10 @@ const ROUTES: &[(&str, Spec)] = &[
         spec(Route::PersistentFeatures, "GSRU"),
     ),
     ("/applications", spec(Route::Applications, "GU")),
+    // Memory banks M1…Mn (F-ASG-13): `{mState, count}`; one-bank devices
+    // answer NO_SUCH_PATH, like G HUB for the G502.
+    ("/input/%(id)s/mstate", spec(Route::MState, "GS")),
+    ("/input/mstate/changed", spec(Route::MStateChanged, "U")),
     // Lua scripts (F-PRO-16), shapes of the G HUB renderer.
     ("/scripts", spec(Route::Scripts, "GU")),
     ("/script/new", spec(Route::ScriptNew, "GS")),
@@ -660,6 +666,8 @@ impl Inner {
             Route::OnboardSlots => self.onboard_slots(p).await,
             Route::OnboardSlotsCached => self.onboard_slots_cached(p),
             Route::ApplicationsScan => self.scan_applications().await,
+            Route::MState => self.m_state_route(req, p).await,
+            Route::MStateChanged => Ok(None),
             Route::Scripts
             | Route::ScriptNew
             | Route::ScriptDelete
@@ -1019,6 +1027,32 @@ impl Inner {
             self.refresh_active().await;
         }
         pack(urls::applications(), &apps)
+    }
+
+    /// `/input/<id>/mstate` (F-ASG-13). HYPOTHESIS: the payload shape.
+    async fn m_state_route(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        #[derive(Serialize, Deserialize, Default)]
+        #[serde(rename_all = "camelCase", default)]
+        struct MState {
+            device_id: String,
+            m_state: u32,
+            count: u32,
+        }
+        let dev = self.devices.get(device_id(p)?)?;
+        let count = dev.info.mstate_count();
+        if count <= 1 {
+            return Err(ApiError::no_such_path());
+        }
+        if req.verb == Verb::Set {
+            let MState { m_state, .. } = payload(req)?;
+            self.set_m_state(&dev, m_state).await.map_err(ApiError::invalid_arg)?;
+        }
+        let out = MState { device_id: dev.info.id.clone(), m_state: self.m_state(&dev.info.id), count };
+        let url = TypeUrl::logi("input", "MState");
+        if req.verb == Verb::Set {
+            self.publish("/input/mstate/changed", url.clone(), &out);
+        }
+        pack(url, &out)
     }
 
     /// Connected devices and webcams, with the names the user gave them.

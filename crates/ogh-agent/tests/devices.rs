@@ -95,3 +95,16 @@ async fn blocked_devices_are_listed_with_their_blocker() {
     assert!(ok.get("blockers").is_none_or(|v| v.as_array().is_none_or(Vec::is_empty)));
     a.shutdown().await;
 }
+
+/// F-ASG-13: the memory-bank route exists for multi-bank devices only: the
+/// G502 (one bank) answers NO_SUCH_PATH, as with G HUB.
+#[tokio::test]
+async fn one_bank_devices_have_no_mstate() {
+    let a = agent().await;
+    let r = a.send(Verb::Get, "/input/dev00000000/mstate", &json!({})).await;
+    assert_eq!(r.code(), ResultCode::NoSuchPath);
+    let r = a.send(Verb::Set, "/input/dev00000000/mstate", &json!({"mState": 2})).await;
+    assert_eq!(r.code(), ResultCode::NoSuchPath);
+    assert!(a.subscribe("/input/mstate/changed").is_ok());
+    a.shutdown().await;
+}
