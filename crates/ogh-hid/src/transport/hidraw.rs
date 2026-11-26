@@ -73,7 +73,10 @@ pub fn interface_from_phys(phys: &str) -> Option<i32> {
 /// else any vendor HID++ collection, else the first one.
 fn pick_collection(c: &[TopLevelCollection]) -> Option<&TopLevelCollection> {
     c.iter()
-        .find(|c| c.usage_page == HIDPP_USAGE_PAGE && c.usage == HIDPP_USAGE_LONG)
+        .find(|c| {
+            (c.usage_page == HIDPP_USAGE_PAGE && c.usage == HIDPP_USAGE_LONG)
+                || (c.usage_page == super::HIDPP_BLE_USAGE_PAGE && c.usage == super::HIDPP_BLE_USAGE)
+        })
         .or_else(|| c.iter().find(|c| c.usage_page == HIDPP_USAGE_PAGE))
         .or_else(|| c.first())
 }
@@ -99,6 +102,8 @@ fn info_for(node: &str) -> Option<DeviceInfo> {
         path: format!("/dev/{node}"),
         product: ev.name,
         serial: ev.uniq,
+        // BUS_BLUETOOTH (linux/input.h).
+        bluetooth: ev.bus == 0x0005,
     })
 }
 
@@ -218,6 +223,34 @@ mod tests {
         assert_eq!(ev.uniq, None);
         assert_eq!(interface_from_phys(ev.phys.as_deref().unwrap()), Some(1));
         assert!(parse_uevent("HID_NAME=x").is_none());
+    }
+
+    /// A Bluetooth (BLE) Logitech mouse: HID++ on collection 0xFF43 /
+    /// 0x0202 with long reports only, on bus 0x0005.
+    #[test]
+    fn bluetooth_hidpp_collection() {
+        let ev = parse_uevent("HID_ID=0005:0000046D:0000B01A\nHID_NAME=G PRO X\n").unwrap();
+        assert_eq!(ev.bus, 0x0005);
+        let desc = [
+            0x05, 0x01, 0x09, 0x02, 0xA1, 0x01, 0x85, 0x02, 0xC0, // mouse
+            0x06, 0x43, 0xFF, 0x0A, 0x02, 0x02, 0xA1, 0x01, 0x85, 0x11, 0x95, 0x13, 0x75, 0x08, 0x09, 0x02, 0x81, 0x00, 0xC0,
+        ];
+        let cols = parse_top_level_collections(&desc);
+        let c = pick_collection(&cols).unwrap();
+        assert_eq!((c.usage_page, c.usage), (super::super::HIDPP_BLE_USAGE_PAGE, super::super::HIDPP_BLE_USAGE));
+        assert!(!c.report_ids.contains(&REPORT_ID_SHORT), "long reports only");
+        let info = DeviceInfo {
+            vid: ev.vid,
+            pid: ev.pid,
+            interface: -1,
+            usage_page: c.usage_page,
+            usage: c.usage,
+            path: "/dev/hidraw9".into(),
+            product: ev.name,
+            serial: None,
+            bluetooth: ev.bus == 0x0005,
+        };
+        assert!(info.is_hidpp() && info.bluetooth && !info.is_receiver());
     }
 
     #[test]

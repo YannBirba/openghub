@@ -265,6 +265,7 @@ impl Agent {
                 path: "sim:blocked".into(),
                 product: Some("G502 HERO".into()),
                 serial: None,
+                bluetooth: false,
             };
             let b = inner.blocked_entry(&hid, blocker);
             lock(&inner.blocked).push(b);

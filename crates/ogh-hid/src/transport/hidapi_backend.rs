@@ -41,6 +41,7 @@ pub fn enumerate() -> Result<Vec<DeviceInfo>> {
                 .serial_number()
                 .filter(|s| !s.is_empty())
                 .map(str::to_owned),
+            bluetooth: matches!(d.bus_type(), hidapi::BusType::Bluetooth),
         })
         .collect())
 }

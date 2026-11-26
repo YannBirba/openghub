@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `63b7891 feat(F-PAI-08): souris allumée ou réveillée après le récepteur attachée, détachée `.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `b51cc80 feat(F-PAI-02): /receivers/list et /receivers/state/changed au format G HUB (Recei`.
 
 ## Vue d'ensemble
 
@@ -116,7 +116,7 @@ xychart-beta
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
 - `F-BAT-01` Niveau et état de batterie (P1) — appareils derrière un récepteur LIGHTSPEED / Unifying (index HID++ 1–6), notifications de batterie de l'appareil, vérification sur une vraie souris sans fil (aucune ici)
 - `F-BAT-03` Notifications de batterie faible (P1) — le bandeau ignore l'interrupteur, pas de notification système, pas de batterie réelle
-- `F-PAI-08` Type de connexion affiché (P0) — Bluetooth, vérification sur un vrai récepteur (aucun ici)
+- `F-PAI-08` Type de connexion affiché (P0) — vérification sur un vrai récepteur et une vraie souris Bluetooth (aucun ici)
 - `F-LUA-01` Gestionnaire de scripts (P1) — champ description dans l'UI, limite du nom à 100 caractères (l'agent coupe à 64), limite de 1000 pour la description
 - `F-LUA-02` CRUD des scripts (P1) — renommer, décrire et dupliquer depuis l'UI
 - `F-LUA-03` Éditeur de code (P1) — import et export de fichier .lua, liens de documentation, coloration syntaxique
@@ -137,6 +137,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `b51cc80` 2026-11-26 — feat(F-PAI-02): /receivers/list et /receivers/state/changed au format G HUB (Receiver.Info : type LS1/LS2/LEGA
 - `63b7891` 2026-11-26 — feat(F-PAI-08): souris allumée ou réveillée après le récepteur attachée, détachée à la déconnexion (notificati
 - `90d4055` 2026-11-26 — feat(F-PAI-08/02): appareils derrière un récepteur LIGHTSPEED / Unifying / Bolt (index 1–6 sondés, une poignée
 - `0bd2561` 2026-11-26 — feat(F-BAT-01): niveau de batterie réel (HID++ 0x1004 / 0x1000 / 0x1001), route /battery/<id>/state au format 
@@ -146,6 +147,5 @@ xychart-beta
 - `927e371` 2026-11-26 — fix(stabilité): réglages enregistrés à la fin de session Windows (fenêtre WM_ENDSESSION, écriture synchrone) e
 - `17fceb4` 2026-11-26 — docs: relevés de l'éclairage logiciel de G HUB (effets, blocs de paramètres) pour F-LGT-06
 - `7b4dd2e` 2026-11-26 — feat(F-LGT-05): palette perso de l'UI lue et écrite dans l'agent (/lighting/palette/custom), conservée après r
-- `2a9887c` 2026-11-26 — feat(F-DPI-10): OSD « PPP défini sur … » au changement de DPI par bouton (bulle du tray sous Windows, notifica
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

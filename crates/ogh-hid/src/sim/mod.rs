@@ -52,6 +52,7 @@ pub fn sim_device_info() -> DeviceInfo {
         path: SIM_G502_PATH.to_string(),
         product: Some("G502 HERO Gaming Mouse (simulated)".to_string()),
         serial: None,
+        bluetooth: false,
     }
 }
 
@@ -106,6 +107,8 @@ pub struct SimDevice {
     pub battery: Option<(u8, u8)>,
     /// Product id in the firmware entries (the wireless id when paired).
     pub transport_pid: u16,
+    /// Reached over Bluetooth ([`SimDevice::over_bluetooth`]).
+    pub bluetooth: bool,
     pub onboard: OnboardDescription,
     pub onboard_mode: u8,
     pub current_profile: u16,
@@ -408,6 +411,7 @@ impl SimDevice {
             ],
             battery: None,
             transport_pid: G502_HERO_PID,
+            bluetooth: false,
             sw_leds: vec![([0, 2, 3, 0, 3, 7], 1, 4), ([1, 3, 3, 0, 3, 0], 1, 0)],
             dpi: 800,
             default_dpi: 1000,
@@ -690,6 +694,14 @@ impl SimDevice {
     pub fn paired(mut self, index: u8, wireless_pid: u16) -> Self {
         self.device_index = index;
         self.transport_pid = wireless_pid;
+        self
+    }
+
+    /// The device connected over Bluetooth, with its Bluetooth product id.
+    #[must_use]
+    pub fn over_bluetooth(mut self, pid: u16) -> Self {
+        self.bluetooth = true;
+        self.transport_pid = pid;
         self
     }
 
@@ -1353,6 +1365,7 @@ impl SimReceiver {
             interface: 2,
             product: Some("USB Receiver".into()),
             serial: None,
+            bluetooth: false,
         }
     }
 }

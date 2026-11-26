@@ -24,6 +24,10 @@ pub const HIDPP_USAGE_PAGE: u16 = 0xFF00;
 pub const HIDPP_USAGE_SHORT: u16 = 0x0001;
 /// Usage of the HID++ *long* report collection (report id 0x11).
 pub const HIDPP_USAGE_LONG: u16 = 0x0002;
+/// HID++ over Bluetooth Low Energy: usage page / usage of the collection
+/// (long reports only), as in Solaar and the kernel's hid-logitech-hidpp.
+pub const HIDPP_BLE_USAGE_PAGE: u16 = 0xFF43;
+pub const HIDPP_BLE_USAGE: u16 = 0x0202;
 
 /// A raw, synchronous HID report pipe.
 ///
@@ -90,6 +94,8 @@ pub struct DeviceInfo {
     pub path: String,
     pub product: Option<String>,
     pub serial: Option<String>,
+    /// Connected over Bluetooth.
+    pub bluetooth: bool,
 }
 
 /// USB product ids of Logitech wireless receivers: Unifying (C52B, C532),
@@ -110,8 +116,8 @@ impl DeviceInfo {
     /// Heuristic: a Logitech HID++ *long* collection we can open and talk to.
     pub fn is_hidpp(&self) -> bool {
         self.vid == LOGITECH_VID
-            && self.usage_page == HIDPP_USAGE_PAGE
-            && self.usage == HIDPP_USAGE_LONG
+            && ((self.usage_page == HIDPP_USAGE_PAGE && self.usage == HIDPP_USAGE_LONG)
+                || (self.usage_page == HIDPP_BLE_USAGE_PAGE && self.usage == HIDPP_BLE_USAGE))
     }
 }
 

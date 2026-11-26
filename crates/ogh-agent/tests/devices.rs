@@ -240,3 +240,16 @@ async fn receivers_are_listed_with_their_devices() {
     }
     a.shutdown().await;
 }
+
+/// A G mouse over Bluetooth is listed with the BLUETOOTH connection type
+/// and its Bluetooth product id, and its battery is read.
+#[tokio::test]
+async fn bluetooth_devices_are_listed() {
+    use ogh_hid::sim::SimDevice;
+    let a = Agent::start(AgentConfig { simulate_g502: false, ..AgentConfig::simulated() }).await.unwrap();
+    let info = a.attach_simulated_device(SimDevice::g502_hero().over_bluetooth(0xB01A).with_unified_battery(70, 0)).await.unwrap();
+    assert_eq!((info.display_connection_type.as_str(), info.pid), ("BLUETOOTH", 0xB01A));
+    let b = a.get(&format!("/battery/{}/state", info.id)).await.payload.unwrap().to_value();
+    assert_eq!(b["percentage"], 70);
+    a.shutdown().await;
+}

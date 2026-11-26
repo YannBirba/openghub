@@ -154,6 +154,10 @@ pub fn device_info(id: &str, path: &str, p: &Probe) -> DeviceInfo {
         info.connection_type = "LIGHTSPEED".into();
         info.display_connection_type = "LIGHTSPEED".into();
     }
+    if p.identity.bluetooth {
+        info.connection_type = "BLUETOOTH".into();
+        info.display_connection_type = "BLUETOOTH".into();
+    }
     // F-BAT-01: wireless devices report their battery (0x1000/1/4).
     use ogh_hid::features::ids;
     info.capabilities.has_battery_status |= p

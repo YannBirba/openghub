@@ -39,6 +39,8 @@ pub struct DeviceIdentity {
     pub model_id: Option<String>,
     pub firmware: Vec<FirmwareInfo>,
     pub features: Vec<FeatureEntry>,
+    /// Reached over Bluetooth.
+    pub bluetooth: bool,
 }
 
 /// DPI state of sensor 0.
@@ -131,6 +133,7 @@ impl Device {
                     path: path.to_string(),
                     product: None,
                     serial: None,
+                    bluetooth: false,
                 })
         };
         Self::open(&info)
@@ -143,10 +146,17 @@ impl Device {
 
     /// Opens an emulated device (e.g. a wireless variant).
     pub fn open_simulated_device(dev: sim::SimDevice) -> Result<(Self, SimHandle)> {
+        let mut info = sim::sim_device_info();
+        if dev.bluetooth {
+            info.bluetooth = true;
+            info.pid = dev.transport_pid;
+            info.usage_page = transport::HIDPP_BLE_USAGE_PAGE;
+            info.usage = transport::HIDPP_BLE_USAGE;
+        }
         let t = SimTransport::new(dev);
         let h = t.handle();
         Ok((
-            Self::from_transport(Box::new(t), &sim::sim_device_info())?,
+            Self::from_transport(Box::new(t), &info)?,
             h,
         ))
     }
@@ -254,6 +264,7 @@ impl Device {
             model_id,
             firmware,
             features,
+            bluetooth: info.bluetooth,
         };
         Ok(Self {
             ch,
