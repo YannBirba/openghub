@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `b51cc80 feat(F-PAI-02): /receivers/list et /receivers/state/changed au format G HUB (Recei`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `b8dcf8b fix(ogh-hid): exemple probe compilé avec le champ bluetooth`.
 
 ## Vue d'ensemble
 
@@ -68,7 +68,7 @@ xychart-beta
 | Souris HID++ (G502) | ✅ vraie souris | 🟡 code prêt, jamais sur vrai Linux | ⬜ |
 | Injection touches / souris | ✅ | 🟡 uinput, jamais sur vrai Linux | 🟡 écrite, jamais compilée |
 | Webcam (StreamCam) | ✅ vraie caméra | 🟡 V4L2, jamais sur vraie caméra | ⬜ |
-| Jeu au premier plan | ✅ | 🟡 KDE (KWin) + X11 ; GNOME/Sway Wayland non | ⬜ |
+| Jeu au premier plan | ✅ | 🟡 KDE, GNOME (extension), Sway/i3, Hyprland, X11 — non vérifié sur vraie machine | ⬜ |
 | Son (couper sortie / micro) | ✅ vrai micro | 🟡 pactl/wpctl, jamais lancé | ⬜ |
 | Scripts Lua | ✅ | ✅ (tests) | ⬜ |
 
@@ -137,6 +137,8 @@ xychart-beta
 
 ## Derniers commits
 
+- `b8dcf8b` 2026-11-26 — fix(ogh-hid): exemple probe compilé avec le champ bluetooth
+- `5523ff5` 2026-11-26 — feat(F-PAI-08): souris G en Bluetooth reconnues (collection HID++ BLE 0xFF43/0x0202, bus Bluetooth sous Linux 
 - `b51cc80` 2026-11-26 — feat(F-PAI-02): /receivers/list et /receivers/state/changed au format G HUB (Receiver.Info : type LS1/LS2/LEGA
 - `63b7891` 2026-11-26 — feat(F-PAI-08): souris allumée ou réveillée après le récepteur attachée, détachée à la déconnexion (notificati
 - `90d4055` 2026-11-26 — feat(F-PAI-08/02): appareils derrière un récepteur LIGHTSPEED / Unifying / Bolt (index 1–6 sondés, une poignée
@@ -145,7 +147,5 @@ xychart-beta
 - `33aa63e` 2026-11-26 — build(linux): binaires portables glibc 2.28+ (cargo-zigbuild) et paquet RPM (cargo-generate-rpm : /usr, règle 
 - `2d778a9` 2026-11-26 — feat(linux): appli au premier plan sous KDE Plasma via un script KWin (fenêtres Wayland natives comprises, pid
 - `927e371` 2026-11-26 — fix(stabilité): réglages enregistrés à la fin de session Windows (fenêtre WM_ENDSESSION, écriture synchrone) e
-- `17fceb4` 2026-11-26 — docs: relevés de l'éclairage logiciel de G HUB (effets, blocs de paramètres) pour F-LGT-06
-- `7b4dd2e` 2026-11-26 — feat(F-LGT-05): palette perso de l'UI lue et écrite dans l'agent (/lighting/palette/custom), conservée après r
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

@@ -36,8 +36,12 @@ mod linux;
 mod macos;
 pub mod player;
 #[cfg(all(target_os = "linux", feature = "tray"))]
+mod gnome;
+#[cfg(all(target_os = "linux", feature = "tray"))]
 mod kwin;
 pub mod session;
+#[cfg(target_os = "linux")]
+mod wm_ipc;
 pub mod synth;
 #[cfg(feature = "tray")]
 pub mod tray;

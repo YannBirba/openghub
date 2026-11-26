@@ -26,6 +26,7 @@ serde = { version = "1", optional = true }
 # Desktop notifications (OSD); the zbus ksni already uses.
 zbus = { version = "5", default-features = false, features = ["tokio"], optional = true }
 xkbcommon-dl = { version = "0.4", default-features = false }
+serde_json.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"

@@ -52,9 +52,16 @@ cards), exposure priority, focus.
   reports each activated window's process id over D-Bus
   (`org.openghub.Focus`); native Wayland and XWayland windows are both
   seen. The script is unloaded when the agent stops.
+* GNOME (Wayland or X11): the agent installs a small Shell extension
+  (`~/.local/share/gnome-shell/extensions/openghub-focus@openghub`) and
+  adds it to `org.gnome.shell enabled-extensions`; it reports the focused
+  window's process over the same D-Bus service. GNOME loads it at the next
+  login: until then, X11 / XWayland windows are followed.
+* Sway / i3 (`$SWAYSOCK`, `$I3SOCK`) and Hyprland: their IPC sockets
+  (window focus events with the process id).
 * Other desktops: X11 `_NET_ACTIVE_WINDOW` (X11 sessions, XWayland
-  windows). Native Wayland windows of GNOME, Sway… are not reported yet:
-  the default profile then stays active.
+  windows); native Wayland windows of other compositors are not reported
+  and the default profile then stays active.
 
 ## Uninstall
 

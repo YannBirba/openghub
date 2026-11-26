@@ -269,7 +269,8 @@ impl std::fmt::Debug for ForegroundMonitor {
 /// * Linux: on KDE Plasma a KWin script reporting each activated window
 ///   over D-Bus (native Wayland windows included); otherwise X11
 ///   `_NET_ACTIVE_WINDOW` property notifications when `DISPLAY` is set
-///   (XWayland included); else nothing is reported;
+///   (XWayland included); Sway / i3 / Hyprland through their IPC sockets;
+///   else nothing is reported;
 /// * macOS: `NSWorkspace.frontmostApplication` polled every second
 ///   ([`FALLBACK_POLL_INTERVAL`]).
 pub fn watch_foreground<F>(on_change: F) -> std::io::Result<ForegroundMonitor>
@@ -291,6 +292,27 @@ where
                 Ok(m) => return Ok(m),
                 Err((e, cb)) => {
                     tracing::warn!("KWin foreground watching unavailable: {e}");
+                    on_change = cb;
+                }
+            }
+        }
+        // GNOME: a Shell extension reports to the same D-Bus service.
+        #[cfg(feature = "tray")]
+        if std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.split(':').any(|p| p.eq_ignore_ascii_case("GNOME"))) {
+            match crate::gnome::watch(on_change) {
+                Ok(m) => return Ok(m),
+                Err((e, cb)) => {
+                    tracing::warn!("GNOME foreground watching unavailable: {e}");
+                    on_change = cb;
+                }
+            }
+        }
+        // Sway / i3 / Hyprland: their own IPC (native Wayland windows).
+        if ["SWAYSOCK", "I3SOCK", "HYPRLAND_INSTANCE_SIGNATURE"].iter().any(|k| std::env::var_os(k).is_some()) {
+            match crate::wm_ipc::watch(on_change) {
+                Ok(m) => return Ok(m),
+                Err((e, cb)) => {
+                    tracing::warn!("compositor foreground watching unavailable: {e}");
                     on_change = cb;
                 }
             }

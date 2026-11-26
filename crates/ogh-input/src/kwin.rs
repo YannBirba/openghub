@@ -98,9 +98,26 @@ async fn load_script(conn: &zbus::Connection) -> Result<PathBuf, String> {
 
 type Ready = Result<(), (String, ForegroundCallback)>;
 
+/// Who reports the activated windows to [`BUS_NAME`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Reporter {
+    /// The KWin script, loaded and unloaded by the watcher.
+    Kwin,
+    /// The GNOME Shell extension, installed beforehand (see `gnome.rs`).
+    GnomeExtension,
+}
+
 /// Starts the watcher. Without a session bus or KWin the callback is
 /// handed back so the caller can fall back.
 pub(crate) fn watch(callback: ForegroundCallback) -> Result<ForegroundMonitor, (String, ForegroundCallback)> {
+    watch_with(Reporter::Kwin, callback)
+}
+
+/// Serves [`BUS_NAME`] for `reporter`.
+pub(crate) fn watch_with(
+    reporter: Reporter,
+    callback: ForegroundCallback,
+) -> Result<ForegroundMonitor, (String, ForegroundCallback)> {
     let (ready_tx, ready_rx) = mpsc::channel::<Ready>();
     let (stop_tx, mut stop_rx) = tokio::sync::oneshot::channel::<()>();
     let thread = std::thread::Builder::new()
@@ -118,7 +135,10 @@ pub(crate) fn watch(callback: ForegroundCallback) -> Result<ForegroundMonitor, (
             rt.block_on(async move {
                 let setup = async {
                     let (conn, rx) = serve().await.map_err(|e| e.to_string())?;
-                    let script = load_script(&conn).await?;
+                    let script = match reporter {
+                        Reporter::Kwin => Some(load_script(&conn).await?),
+                        Reporter::GnomeExtension => None,
+                    };
                     Ok::<_, String>((conn, rx, script))
                 };
                 let (conn, mut rx, script) = match setup.await {
@@ -145,8 +165,10 @@ pub(crate) fn watch(callback: ForegroundCallback) -> Result<ForegroundMonitor, (
                         _ = &mut stop_rx => break,
                     }
                 }
-                let _ = kwin_call(&conn, "unloadScript", &(PLUGIN,)).await;
-                let _ = std::fs::remove_file(script);
+                if let Some(script) = script {
+                    let _ = kwin_call(&conn, "unloadScript", &(PLUGIN,)).await;
+                    let _ = std::fs::remove_file(script);
+                }
             });
         });
     let thread = match thread {
