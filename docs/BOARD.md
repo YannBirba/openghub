@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `880fcba feat(F-PAI-03): modèles appairables et compatibilité par récepteur (/devices/paira`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `eab1b0e feat(F-NOT-07): notifications système au format G HUB (/notifications messageKey +`.
 
 ## Vue d'ensemble
 
@@ -123,7 +123,7 @@ xychart-beta
 - `F-LUA-03` Éditeur de code (P1) — import et export de fichier .lua, liens de documentation, coloration syntaxique
 - `F-LUA-04` API Lua G-series (P1) — (journalisés « not supported ») : IsModifierPressed, IsKeyLockOn, MoveMouseTo(Virtual), GetMousePosition, Play/Press/Release/AbortMacro, SetBacklightColor, SetMouseDPITable(Index), Get/Set/Increment/DecrementMouseSpeed ; événements G_/M_ des claviers
 - `F-NOT-07` Notifications système (OS) (P1) — affichage pas encore observé sur une vraie session (DPI+ sur la G502, souris sans fil réelle)
-- `F-NOT-08` Réglages des notifications (P1) — notifications système réelles, préférences par appareil (`/notifications/devices/config` en erreur), test
+- `F-NOT-08` Réglages des notifications (P1) — préférences par appareil (`/notifications/devices/config` en erreur), interrupteur « verrouillage » sans notification émise
 - `F-SET-02` Démarrage avec la session (P1) — macOS, test de l'écriture
 - `F-SET-04` Langue (P1) — 13 langues proposées sur 20 fichiers, paquets de langue servis par l'agent
 - `F-SET-08` À propos (P1) — liens EULA / confidentialité, test du contenu
@@ -139,6 +139,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `eab1b0e` 2026-11-26 — feat(F-NOT-07): notifications système au format G HUB (/notifications messageKey + data) traduites par le tray
 - `880fcba` 2026-11-26 — feat(F-PAI-03): modèles appairables et compatibilité par récepteur (/devices/pairable, /receivers/compatible_d
 - `6a1694d` 2026-11-26 — feat(F-SET-10): erreurs d'écriture des réglages (changements gardés et réessayés, /settings/error, essayer de 
 - `79de3db` 2026-11-26 — feat(F-SET-07): journaux (routes G HUB /logging/ghub_backend/status et trigger) : journal debug à chaud, archi
@@ -148,6 +149,5 @@ xychart-beta
 - `318ccb3` 2026-11-26 — feat(F-TRY-05): veille et reprise du système (WM_POWERBROADCAST sous Windows, PrepareForSleep de logind sous L
 - `13b1dd1` 2026-11-26 — feat(linux): appli au premier plan sous GNOME (extension Shell installée et activée par l'agent), Sway / i3 (I
 - `b8dcf8b` 2026-11-26 — fix(ogh-hid): exemple probe compilé avec le champ bluetooth
-- `5523ff5` 2026-11-26 — feat(F-PAI-08): souris G en Bluetooth reconnues (collection HID++ BLE 0xFF43/0x0202, bus Bluetooth sous Linux 
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
