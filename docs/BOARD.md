@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `a38722e feat(F-ONB-10, F-NOT-06): dialogue d'explication de la mémoire intégrée (ne plus a`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `6f2c5ba feat(F-NOT-04, F-NOT-05): compte à rebours visible des bandeaux, bandeau de progre`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 48 %** `██████████████░░░░░░░░░░░░░░░░`  
-268 fonctions : 98 testées, 49 partielles, 12 hors périmètre, 109 à faire.
+**Catalogue G HUB complet : 48 %** `███████████████░░░░░░░░░░░░░░░`  
+268 fonctions : 99 testées, 50 partielles, 12 hors périmètre, 107 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 61 % | `████████████░░░░░░░░` | 33 | 41 | 2 | 14 |
+| **P1** | courant / utile au plus grand nombre | 62 % | `████████████░░░░░░░░` | 34 | 42 | 2 | 12 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 98
-    "Partiel" : 49
+    "Testé" : 99
+    "Partiel" : 50
     "Hors périmètre" : 12
-    "À faire" : 109
+    "À faire" : 107
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 61, 3]
+    bar [99, 62, 3]
 ```
 
 ## Par domaine
@@ -51,7 +51,7 @@ xychart-beta
 | Scripts Lua | 5 | 60 % | `█████████░░░░░░` |
 | Intégrations et applets | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Notifications | 9 | 67 % | `██████████░░░░░` |
-| Paramètres de l'application | 14 | 64 % | `██████████░░░░░` |
+| Paramètres de l'application | 14 | 75 % | `███████████░░░░` |
 | Onboarding, visites guidées et coach marks | 7 | 17 % | `███░░░░░░░░░░░░` |
 | Rapports de plantage et analytique | 6 | 50 % | `████████░░░░░░░` |
 | Liens profonds (deeplinks) | 2 | 25 % | `████░░░░░░░░░░░` |
@@ -128,6 +128,7 @@ xychart-beta
 - `F-NOT-08` Réglages des notifications (P1) — préférences par appareil (`/notifications/devices/config` en erreur), interrupteur « verrouillage » sans notification émise
 - `F-SET-02` Démarrage avec la session (P1) — macOS, test de l'écriture
 - `F-SET-04` Langue (P1) — 13 langues proposées sur 20 fichiers, paquets de langue servis par l'agent
+- `F-SET-06` Support (P1) — lien vers le manuel de l'appareil
 - `F-SET-08` À propos (P1) — liens EULA / confidentialité, test du contenu
 - `F-SET-09` Mon matériel (P1) — test du clic
 - `F-CRA-07` Journal du renderer (P1) — vraie rotation à 10 Mo, test de la limite
@@ -141,6 +142,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `6f2c5ba` 2026-11-26 — feat(F-NOT-04, F-NOT-05): compte à rebours visible des bandeaux, bandeau de progression pendant l'archivage de
 - `a38722e` 2026-11-26 — feat(F-ONB-10, F-NOT-06): dialogue d'explication de la mémoire intégrée (ne plus afficher : showOnBoardMemoryD
 - `479a054` 2026-11-26 — docs(F-LUA-03): référence de l'API Lua dans l'éditeur
 - `7ed8309` 2026-11-26 — fix(F-CAM-07): fréquence secteur adressée au nœud processing unit comme G HUB ; écriture sans effet sur la Str
@@ -150,6 +152,5 @@ xychart-beta
 - `7ed0677` 2026-11-26 — docs(F-NOT-08): état à jour après F-NOT-07
 - `eab1b0e` 2026-11-26 — feat(F-NOT-07): notifications système au format G HUB (/notifications messageKey + data) traduites par le tray
 - `880fcba` 2026-11-26 — feat(F-PAI-03): modèles appairables et compatibilité par récepteur (/devices/pairable, /receivers/compatible_d
-- `6a1694d` 2026-11-26 — feat(F-SET-10): erreurs d'écriture des réglages (changements gardés et réessayés, /settings/error, essayer de 
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
