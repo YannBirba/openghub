@@ -53,6 +53,8 @@ pub(crate) struct Inner {
     pub blocked: Mutex<Vec<Blocked>>,
     /// The first device scan finished (`GET /devices/list` is complete).
     pub scan_done: std::sync::atomic::AtomicBool,
+    /// Wireless receivers seen (F-PAI-02).
+    pub(crate) receivers: Mutex<Vec<crate::receivers::Receiver>>,
     /// Wakes the battery poller (a device was attached).
     pub(crate) battery_poke: tokio::sync::Notify,
     /// This agent, for background tasks started from `&self` methods.
@@ -130,6 +132,7 @@ fn watch_receiver(inner: Arc<Inner>, rx: ogh_hid::transport::DeviceInfo, open: A
                 inner.paired_connected(&rx, &open, c.index).await;
             } else if let Some(id) = inner.devices.id_of_path(&path) {
                 inner.detach(&id);
+                inner.receiver_changed(&rx.path);
             }
         }
     });
@@ -240,6 +243,7 @@ impl Agent {
             me: std::sync::OnceLock::new(),
             scan_done: std::sync::atomic::AtomicBool::new(false),
             battery_poke: tokio::sync::Notify::new(),
+            receivers: Mutex::new(Vec::new()),
         });
         let _ = inner.me.set(Arc::downgrade(&inner));
         tokio::spawn(flusher(db, dirty_rx, inner.shutdown.subscribe()));
@@ -763,6 +767,7 @@ impl Inner {
         }
         // Receivers: their paired devices, once per receiver.
         let (receivers, found): (Vec<_>, Vec<_>) = found.into_iter().partition(ogh_hid::transport::DeviceInfo::is_receiver);
+        self.receivers_gone(&receivers.iter().map(|r| r.path.as_str()).collect::<Vec<_>>());
         for rx in receivers {
             if current.iter().any(|p| crate::devices::receiver_of(p) == Some(rx.path.as_str())) {
                 continue;
@@ -822,6 +827,7 @@ impl Inner {
     {
         let open: Arc<OpenReceiver> = Arc::new(open);
         let path = rx.path.clone();
+        self.receiver_arrived(&rx);
         let (info, scan) = (rx.clone(), open.clone());
         let found = tokio::task::spawn_blocking(move || {
             ogh_hid::Device::open_all_paired(&info, || scan())
@@ -837,6 +843,7 @@ impl Inner {
                 tracing::warn!("cannot attach a device of {path}: {e}");
             }
         }
+        self.receiver_changed(&path);
         if let Some(me) = self.self_arc() {
             watch_receiver(me, rx, open);
         }
@@ -862,6 +869,7 @@ impl Inner {
                     if let Err(e) = self.attach(o).await {
                         tracing::warn!(%path, "cannot attach: {e}");
                     }
+                    self.receiver_changed(&rx.path);
                     return;
                 }
                 Ok(Err(e)) => tracing::debug!(%path, attempt, "not answering yet: {e}"),

@@ -207,3 +207,36 @@ async fn receiver_connections_attach_and_detach() {
     wait(vec![0x4079]).await;
     a.shutdown().await;
 }
+
+/// F-PAI-02: `/receivers/list` is empty without a receiver (as G HUB
+/// answers), then lists the receiver with its paired devices; a device
+/// connecting later re-announces it on `/receivers/state/changed`.
+#[tokio::test]
+async fn receivers_are_listed_with_their_devices() {
+    use ogh_hid::sim::{SimDevice, SimReceiver};
+    let a = Agent::start(AgentConfig { simulate_g502: false, ..AgentConfig::simulated() }).await.unwrap();
+    let empty = a.get("/receivers/list").await.payload.unwrap().to_value();
+    assert_eq!(empty.get("receiverInfos"), None);
+    let mut changed = a.subscribe("/receivers/state/changed").unwrap();
+    let rx = SimReceiver::new(vec![SimDevice::g502_hero().paired(1, 0x407F)]);
+    a.attach_simulated_receiver(rx.clone()).await;
+    let list = a.get("/receivers/list").await.payload.unwrap().to_value();
+    let r = &list["receiverInfos"][0];
+    assert_eq!((r["id"].as_str(), r["state"].as_str(), r["receiverType"].as_str()), (Some("rcv00000000"), Some("ACTIVE"), Some("LS1")));
+    let dev1 = r["pairedDevices"]["1"].as_str().unwrap().to_owned();
+    assert!(dev1.starts_with("dev"));
+    while !rx.notifications_enabled() {
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    rx.connect(SimDevice::g502_hero().paired(4, 0x4079));
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    loop {
+        let b = tokio::time::timeout_at(deadline.into(), changed.recv()).await.expect("announced").unwrap();
+        let v = b.payload.unwrap().to_value();
+        if v["pairedDevices"].get("4").is_some() {
+            assert_eq!(v["pairedDevices"]["1"], dev1.as_str());
+            break;
+        }
+    }
+    a.shutdown().await;
+}

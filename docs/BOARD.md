@@ -1,22 +1,22 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `90d4055 feat(F-PAI-08/02): appareils derrière un récepteur LIGHTSPEED / Unifying / Bolt (i`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `63b7891 feat(F-PAI-08): souris allumée ou réveillée après le récepteur attachée, détachée `.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 43 %** `█████████████░░░░░░░░░░░░░░░░░`  
-268 fonctions : 86 testées, 46 partielles, 12 hors périmètre, 124 à faire.
+268 fonctions : 87 testées, 45 partielles, 12 hors périmètre, 124 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 45 % | `█████████░░░░░░░░░░░` | 21 | 38 | 2 | 29 |
+| **P1** | courant / utile au plus grand nombre | 46 % | `█████████░░░░░░░░░░░` | 22 | 37 | 2 | 29 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 86
-    "Partiel" : 46
+    "Testé" : 87
+    "Partiel" : 45
     "Hors périmètre" : 12
     "À faire" : 124
 ```
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 45, 3]
+    bar [99, 46, 3]
 ```
 
 ## Par domaine
@@ -46,7 +46,7 @@ xychart-beta
 | Micros (Blue / Yeti) | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Volants, pédaliers et axes HID | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Batterie, veille et alimentation | 8 | 12 % | `██░░░░░░░░░░░░░` |
-| Appairage, LIGHTSPEED et récepteurs | 9 | 11 % | `██░░░░░░░░░░░░░` |
+| Appairage, LIGHTSPEED et récepteurs | 9 | 17 % | `███░░░░░░░░░░░░` |
 | Mises à jour logicielles et firmware (DFU) | 9 | 0 % | `░░░░░░░░░░░░░░░` |
 | Scripts Lua | 5 | 40 % | `██████░░░░░░░░░` |
 | Intégrations et applets | 7 | 0 % | `░░░░░░░░░░░░░░░` |
@@ -116,7 +116,6 @@ xychart-beta
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
 - `F-BAT-01` Niveau et état de batterie (P1) — appareils derrière un récepteur LIGHTSPEED / Unifying (index HID++ 1–6), notifications de batterie de l'appareil, vérification sur une vraie souris sans fil (aucune ici)
 - `F-BAT-03` Notifications de batterie faible (P1) — le bandeau ignore l'interrupteur, pas de notification système, pas de batterie réelle
-- `F-PAI-02` Liste des récepteurs (P1) — `/receivers/list` (liste des récepteurs eux-mêmes), infos d'appairage HID++ 1.0 (registre 0xB5), appareils endormis
 - `F-PAI-08` Type de connexion affiché (P0) — Bluetooth, vérification sur un vrai récepteur (aucun ici)
 - `F-LUA-01` Gestionnaire de scripts (P1) — champ description dans l'UI, limite du nom à 100 caractères (l'agent coupe à 64), limite de 1000 pour la description
 - `F-LUA-02` CRUD des scripts (P1) — renommer, décrire et dupliquer depuis l'UI
@@ -138,6 +137,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `63b7891` 2026-11-26 — feat(F-PAI-08): souris allumée ou réveillée après le récepteur attachée, détachée à la déconnexion (notificati
 - `90d4055` 2026-11-26 — feat(F-PAI-08/02): appareils derrière un récepteur LIGHTSPEED / Unifying / Bolt (index 1–6 sondés, une poignée
 - `0bd2561` 2026-11-26 — feat(F-BAT-01): niveau de batterie réel (HID++ 0x1004 / 0x1000 / 0x1001), route /battery/<id>/state au format 
 - `23c4c24` 2026-11-26 — build(windows): installeur OpenGHUB-setup.exe (crate ogh-setup : un seul fichier, par utilisateur sans admin, 
@@ -147,6 +147,5 @@ xychart-beta
 - `17fceb4` 2026-11-26 — docs: relevés de l'éclairage logiciel de G HUB (effets, blocs de paramètres) pour F-LGT-06
 - `7b4dd2e` 2026-11-26 — feat(F-LGT-05): palette perso de l'UI lue et écrite dans l'agent (/lighting/palette/custom), conservée après r
 - `2a9887c` 2026-11-26 — feat(F-DPI-10): OSD « PPP défini sur … » au changement de DPI par bouton (bulle du tray sous Windows, notifica
-- `c5e1ef3` 2026-11-26 — feat(F-DPI-08/09): DPI toujours allumé sur les LED DPI (HID++ 0x1300 setNvConfig, fonctions confirmées dans lg
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

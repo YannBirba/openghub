@@ -47,6 +47,7 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/notifications/devices/config", "GS"),
     ("/notifications/audio_prompt/languages", "GU"),
     ("/receivers/list", "G"),
+    ("/receivers/state/changed", "U"),
     ("/receivers/compatible_devices", "G"),
     ("/resources/localized_packages", "GP"),
     ("/applications/all", "GP"),
@@ -294,7 +295,8 @@ impl Inner {
                 t("notifications", "Audio.Languages"),
                 json!({"languageList": []}),
             ),
-            "/receivers/list" => empty(t("devices", "Receiver.Info.List")),
+            "/receivers/list" => message(t("devices", "Receiver.Info.List"), self.receivers_list()),
+            "/receivers/state/changed" => Ok(None),
             "/receivers/compatible_devices" => {
                 Err(ApiError::invalid_arg("Invalid Compatible Devices Request"))
             }

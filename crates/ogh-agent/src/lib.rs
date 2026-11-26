@@ -43,6 +43,7 @@ mod agent;
 mod api;
 mod autostart;
 mod battery;
+mod receivers;
 mod camera_settings;
 mod bus;
 pub mod buttons;
