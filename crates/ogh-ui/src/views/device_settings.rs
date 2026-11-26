@@ -17,7 +17,7 @@ use crate::widgets::FocusRing;
 use crate::theme::{color, radius, space, text_size};
 use crate::views::lighting::value_row;
 use crate::widgets::{
-    Segment, SliderId, TrackStyle, ghost_button, icon, section, segmented, segmented_spring, toggle_row, value_slider,
+    Segment, SliderId, TrackStyle, ghost_button, icon, section, segmented, toggle_row, value_slider,
 };
 
 impl OpenGHubApp {
@@ -286,19 +286,6 @@ impl OpenGHubApp {
             _ => {}
         }));
         self.onboard_rename = Some((device_id, slot, field));
-        cx.notify();
-    }
-
-    /// F-CAM-07: anti-flicker through `/uvc/<id>/deep/settings`.
-    fn set_anti_flicker(&mut self, device_id: &str, value: i32, hz: &str, _window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(c) = self.cam_controls.get_mut(device_id).and_then(|cs| cs.iter_mut().find(|c| c.name == "powerLineFrequency")) {
-            c.value = value;
-        }
-        let hz: u32 = hz.parse().unwrap_or(60);
-        self.agent_calls(
-            vec![(Verb::Set, format!("/uvc/{device_id}/deep/settings"), json!({ "antiFlicker": hz }))],
-            cx,
-        );
         cx.notify();
     }
 
@@ -660,32 +647,9 @@ impl OpenGHubApp {
         }
         for (i, c) in controls.iter().enumerate() {
             let Ok(n) = u8::try_from(i) else { break };
-            // F-CAM-07: anti-flicker, 50 or 60 Hz (G HUB's deep settings:
-            // kept by the agent and applied again at plug-in).
+            // F-CAM-07: the power line frequency is not offered: the
+            // StreamCam reads its writes back unchanged (see webcam.rs).
             if c.name == "powerLineFrequency" {
-                let segments = [(1, "50"), (2, "60")]
-                    .into_iter()
-                    .map(|(value, hz)| {
-                        let dev = device_id.to_owned();
-                        Segment {
-                            label: format!("{hz} {}", t("WEBCAM_ANTIFLICKER")).into(),
-                            selected: c.value == value,
-                            on_click: Box::new(cx.listener(move |this, _, window, cx| {
-                                this.set_anti_flicker(&dev, value, hz, window, cx);
-                            })),
-                        }
-                    })
-                    .collect();
-                body = body.child(
-                    section(t("WEBCAM_VIDEO_ANTI_FLICKER"))
-                        .child(
-                            div()
-                                .text_size(text_size::SMALL)
-                                .text_color(color::text_muted())
-                                .child(t("WEBCAM_ANTIFLICKER_TOOLTIP")),
-                        )
-                        .child(segmented_spring("cam-antiflicker", segments, window, cx)),
-                );
                 continue;
             }
             // On/off controls (exposure priority F-CAM-04, the StreamCam's

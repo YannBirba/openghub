@@ -66,7 +66,8 @@ mod notify;
 #[cfg(feature = "tray")]
 pub mod tray;
 pub mod types;
-mod webcam;
+#[doc(hidden)]
+pub mod webcam;
 mod ws;
 
 pub use agent::{Agent, AgentHandle};

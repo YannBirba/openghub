@@ -209,7 +209,8 @@ mod imp {
     use windows::Win32::Media::DirectShow::{IAMCameraControl, IAMVideoProcAmp, ICreateDevEnum};
     use windows::Win32::Media::KernelStreaming::{
         IKsControl, KSIDENTIFIER, KSIDENTIFIER_0, KSIDENTIFIER_0_0, KSPROPERTY_CAMERACONTROL_AUTO_EXPOSURE_PRIORITY,
-        KSPROPERTY_CAMERACONTROL_S, KSPROPERTY_TYPE_GET, KSPROPERTY_TYPE_SET, KSPROPERTY_VIDEOPROCAMP_POWERLINE_FREQUENCY,
+        IKsTopologyInfo, KSNODETYPE_VIDEO_PROCESSING, KSPROPERTY_CAMERACONTROL_S, KSPROPERTY_TYPE_GET, KSPROPERTY_TYPE_SET,
+        KSPROPERTY_TYPE_TOPOLOGY, KSPROPERTY_VIDEOPROCAMP_NODE_S, KSPROPERTY_VIDEOPROCAMP_POWERLINE_FREQUENCY, KSP_NODE,
         PROPSETID_VIDCAP_CAMERACONTROL, PROPSETID_VIDCAP_VIDEOPROCAMP,
     };
     use windows::Win32::System::Com::StructuredStorage::IPropertyBag;
@@ -367,8 +368,62 @@ mod imp {
         }
     }
 
-    /// Reads (`set: None`) or writes a kernel-streaming control.
+    /// Id of the filter's UVC processing unit node (`KSNODETYPE_VIDEO_PROCESSING`).
+    fn processing_node(ks: &IKsControl) -> Option<u32> {
+        let topo = ks.cast::<IKsTopologyInfo>().ok()?;
+        // SAFETY: plain calls on a live interface.
+        unsafe {
+            let n = topo.NumNodes().ok()?;
+            (0..n).find(|i| topo.get_NodeType(*i).is_ok_and(|t| t == KSNODETYPE_VIDEO_PROCESSING))
+        }
+    }
+
+    /// A processing unit control addressed to its node, as G HUB does
+    /// (`ProcessingUnitImpl`, "Unit=0x%x"; flags 0 as in its log). On the
+    /// StreamCam the power line frequency reads back unchanged after a
+    /// write, at filter or node level, streaming or not (uvc_probe).
+    fn ks_node_value(ks: &IKsControl, node: u32, id: u32, set: Option<i32>) -> Result<i32, String> {
+        let kind = if set.is_some() { KSPROPERTY_TYPE_SET } else { KSPROPERTY_TYPE_GET } | KSPROPERTY_TYPE_TOPOLOGY;
+        let prop = KSPROPERTY_VIDEOPROCAMP_NODE_S {
+            NodeProperty: KSP_NODE {
+                Property: KSIDENTIFIER {
+                    Anonymous: KSIDENTIFIER_0 {
+                        Anonymous: KSIDENTIFIER_0_0 { Set: PROPSETID_VIDCAP_VIDEOPROCAMP, Id: id, Flags: kind },
+                    },
+                },
+                NodeId: node,
+                Reserved: 0,
+            },
+            Value: set.unwrap_or(0),
+            Flags: 0,
+            Capabilities: 0,
+        };
+        let size = std::mem::size_of::<KSPROPERTY_VIDEOPROCAMP_NODE_S>() as u32;
+        let mut data = prop;
+        let mut returned = 0u32;
+        // SAFETY: the property and its data are both a live
+        // KSPROPERTY_VIDEOPROCAMP_NODE_S of the stated size.
+        unsafe {
+            ks.KsProperty(
+                &raw const prop.NodeProperty.Property,
+                size,
+                (&raw mut data).cast(),
+                size,
+                &mut returned,
+            )
+            .map_err(err)?;
+        }
+        Ok(data.Value)
+    }
+
+    /// Reads (`set: None`) or writes a kernel-streaming control; processing
+    /// unit controls go to the processing unit node when there is one.
     fn ks_value(ks: &IKsControl, property_set: GUID, id: u32, set: Option<i32>) -> Result<i32, String> {
+        if property_set == PROPSETID_VIDCAP_VIDEOPROCAMP {
+            if let Some(node) = processing_node(ks) {
+                return ks_node_value(ks, node, id, set);
+            }
+        }
         let prop = KSPROPERTY_CAMERACONTROL_S {
             Property: KSIDENTIFIER {
                 Anonymous: KSIDENTIFIER_0 {

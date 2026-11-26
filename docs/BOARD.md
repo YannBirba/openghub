@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `1d2b041 feat(F-CAM-07, F-CAM-09): anti-scintillement 50/60 Hz (UVC power line frequency, /`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `11d7407 feat(F-TRY-02, F-CAM-09): appareils dans le menu du tray (connexion, batterie, plu`.
 
 ## Vue d'ensemble
 
@@ -113,8 +113,8 @@ xychart-beta
 - `F-LGT-15` Luminosité globale de l'appareil (P1) — luminosité globale appliquée, préréglages 75/50/25/0, UI
 - `F-LGT-19` Éclairage en mémoire intégrée (P1) — test de l'éclairage relu, réglage de fréquence 50–100 %
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
-- `F-CAM-07` Anti-scintillement et stabilisation (P1) — stabilisation vidéo (unité d'extension Logitech inconnue : refusée `NOT_SUPPORTED`), essai sur la vraie StreamCam
-- `F-CAM-09` Micro de la webcam (P1) — mode mono / stéréo (unité d'extension Logitech inconnue), essai sur la vraie StreamCam
+- `F-CAM-07` Anti-scintillement et stabilisation (P1) — écriture effective (protocole exact de G HUB à étudier), stabilisation vidéo (unité d'extension Logitech inconnue)
+- `F-CAM-09` Micro de la webcam (P1) — mode mono / stéréo, activation du micro (`/uvc/<id>/microphone/enable`, redémarre la caméra)
 - `F-BAT-01` Niveau et état de batterie (P1) — appareils derrière un récepteur LIGHTSPEED / Unifying (index HID++ 1–6), notifications de batterie de l'appareil, vérification sur une vraie souris sans fil (aucune ici)
 - `F-BAT-03` Notifications de batterie faible (P1) — batterie réelle (aucune souris sans fil ici)
 - `F-PAI-01` Outil d'appairage (P1) — voir la preuve dans le fichier d'état
@@ -139,6 +139,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `11d7407` 2026-11-26 — feat(F-TRY-02, F-CAM-09): appareils dans le menu du tray (connexion, batterie, plus de paramètres) ; curseur d
 - `1d2b041` 2026-11-26 — feat(F-CAM-07, F-CAM-09): anti-scintillement 50/60 Hz (UVC power line frequency, /uvc/<id>/deep/settings, gard
 - `04920b1` 2026-11-26 — feat(F-LUA-01/02/03, F-BAT-03): scripts Lua renommer, décrire (limites G HUB 100 / 1000), dupliquer, importer 
 - `7ed0677` 2026-11-26 — docs(F-NOT-08): état à jour après F-NOT-07
@@ -148,6 +149,5 @@ xychart-beta
 - `79de3db` 2026-11-26 — feat(F-SET-07): journaux (routes G HUB /logging/ghub_backend/status et trigger) : journal debug à chaud, archi
 - `4b6701b` 2026-11-26 — feat(F-PAI-01/04): appairer et désappairer par le récepteur (SET / REMOVE /receivers/pair, registre HID++ 1.0 
 - `721ad0f` 2026-11-26 — feat(F-ONB-05/06/08): activer / désactiver, renommer et restaurer un emplacement de la mémoire intégrée (route
-- `1f334eb` 2026-11-26 — feat(F-DLK-03): une seule UI par utilisateur (mutex de session sous Windows, socket Unix privée sous Linux/mac
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

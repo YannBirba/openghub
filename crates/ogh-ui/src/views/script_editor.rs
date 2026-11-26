@@ -16,6 +16,9 @@ use crate::i18n::{t, t_args};
 use crate::theme::{color, layout, motion, radius, space, text_size};
 use crate::widgets::{button, icon, icon_button, ButtonKind, FocusRing};
 
+/// F-LUA-03: the scripting API reference shown in the editor.
+const API_DOC: &str = include_str!("../../../../docs/lua-api.md");
+
 /// Console lines kept.
 const CONSOLE_LINES: usize = 200;
 /// G HUB's limits of a script's name and description (characters).
@@ -74,6 +77,8 @@ pub struct ScriptEditorUi {
     /// Name and description fields of the selected script.
     pub name_field: Entity<InputState>,
     pub description_field: Entity<InputState>,
+    /// The API reference is shown instead of the source.
+    pub api_help: bool,
 }
 
 /// Library listing of `GET /scripts`.
@@ -154,6 +159,7 @@ impl OpenGHubApp {
             descriptions: std::collections::HashMap::new(),
             name_field,
             description_field,
+            api_help: false,
         });
         self.script_open = true;
         self.watch_script_console(cx);
@@ -447,6 +453,7 @@ impl OpenGHubApp {
         let source = ed.source.clone();
         let console = ed.console.clone();
         let (name_field, description_field) = (ed.name_field.clone(), ed.description_field.clone());
+        let api_help = ed.api_help;
         // G HUB's "%1 - Script" (Qt placeholder, not `{NAME}`).
         let title: SharedString =
             t("BACKEND_SCRIPTING_LUA_EDITOR_PERCENT_1_SCRIPT").replace("%1", &ed.profile_name).into();
@@ -548,6 +555,17 @@ impl OpenGHubApp {
                 ))
                 .child(div().flex_1())
                 .child(button(
+                    "script-api",
+                    t("SCRIPTING_LUA_EDITOR_SCRIPTING_API"),
+                    if api_help { ButtonKind::Primary } else { ButtonKind::Ghost },
+                    cx.listener(|this, _, _, cx| {
+                        if let Some(ed) = this.script_editor.as_mut() {
+                            ed.api_help = !ed.api_help;
+                        }
+                        cx.notify();
+                    }),
+                ))
+                .child(button(
                     "script-delete",
                     t("BACKEND_SCRIPTING_LUA_EDITOR_DELETE"),
                     ButtonKind::Danger,
@@ -625,6 +643,18 @@ impl OpenGHubApp {
                 )
             })
             .child(match selected {
+                Some(_) if api_help => div()
+                    .id("script-api-doc")
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .px(space::XL)
+                    .py(space::LG)
+                    .font_family(crate::fonts::mono_family())
+                    .text_size(text_size::SMALL)
+                    .text_color(color::text_secondary())
+                    .children(API_DOC.lines().map(|l| div().min_h(px(14.)).child(SharedString::from(l))))
+                    .into_any_element(),
                 Some(_) => div()
                     .flex_1()
                     .min_h_0()
