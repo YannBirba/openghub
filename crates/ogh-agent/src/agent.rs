@@ -1159,6 +1159,15 @@ impl AgentHandle {
         let _ = rx.await;
     }
 
+    /// Writes every pending setting now, from any thread (the session is
+    /// ending: the process may be killed right after).
+    pub fn save_now(&self) {
+        match self.inner.db.flush_now() {
+            Ok(n) => tracing::info!(written = n, "settings saved"),
+            Err(e) => tracing::warn!("settings not saved: {e}"),
+        }
+    }
+
     /// Stops background tasks and the WebSocket server, after flushing the
     /// settings. Idempotent.
     pub async fn shutdown(&self) {

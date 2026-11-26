@@ -437,7 +437,7 @@ fn text_system_and_launch_steps() {
     );
     assert_eq!(*launched.lock().unwrap(), ["/usr/bin/true"]);
     // The stored form is G HUB's.
-    let json = serde_json::to_value(&Macro::sequence(Sequence {
+    let json = serde_json::to_value(Macro::sequence(Sequence {
         simple_sequence: block(
             vec![SequenceComponent { text_block: Some(TextBlock { text: "gg".into() }), ..Default::default() }],
             false,

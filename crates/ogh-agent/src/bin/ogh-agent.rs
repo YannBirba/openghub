@@ -78,12 +78,34 @@ fn runtime() -> std::io::Result<tokio::runtime::Runtime> {
         .build()
 }
 
-/// Waits for Ctrl-C or the tray's *Quit agent*.
+/// Waits for Ctrl-C, SIGTERM / SIGHUP (log out, `systemctl`, `kill`) or the
+/// tray's *Quit agent*. Windows ends a session without a signal: the
+/// settings are then saved by [`ogh_input::session::on_session_end`].
 async fn wait_for_stop(agent: &AgentHandle) {
+    #[cfg(unix)]
+    let unix_stop = async {
+        use tokio::signal::unix::{signal, SignalKind};
+        match (signal(SignalKind::terminate()), signal(SignalKind::hangup())) {
+            (Ok(mut term), Ok(mut hup)) => {
+                tokio::select! {
+                    _ = term.recv() => tracing::info!("SIGTERM"),
+                    _ = hup.recv() => tracing::info!("SIGHUP"),
+                }
+            }
+            _ => std::future::pending::<()>().await,
+        }
+    };
+    #[cfg(not(unix))]
+    let unix_stop = std::future::pending::<()>();
+    let saver = agent.clone();
+    if let Err(e) = ogh_input::session::on_session_end(move || saver.save_now()) {
+        tracing::warn!("session end not watched: {e}");
+    }
     tokio::select! {
         r = tokio::signal::ctrl_c() => if let Err(e) = r {
             eprintln!("cannot wait for Ctrl-C: {e}");
         },
+        () = unix_stop => {},
         () = agent.quit_requested() => tracing::info!("quit requested from the tray"),
     }
 }
