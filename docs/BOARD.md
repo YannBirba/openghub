@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `23ff347 docs: audit des 174 fonctions « à faire » (2 testées, 36 partielles, 10 hors périm`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `298e5f2 feat(F-MAC-06/07/08): étapes texte et emojis, lancement et système enregistrées au`.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 41 %** `████████████░░░░░░░░░░░░░░░░░░`  
-268 fonctions : 81 testées, 47 partielles, 11 hors périmètre, 129 à faire.
+268 fonctions : 82 testées, 47 partielles, 12 hors périmètre, 127 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 40 % | `████████░░░░░░░░░░░░` | 16 | 39 | 1 | 34 |
+| **P1** | courant / utile au plus grand nombre | 41 % | `████████░░░░░░░░░░░░` | 17 | 39 | 2 | 32 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 81
+    "Testé" : 82
     "Partiel" : 47
-    "Hors périmètre" : 11
-    "À faire" : 129
+    "Hors périmètre" : 12
+    "À faire" : 127
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 40, 3]
+    bar [99, 41, 3]
 ```
 
 ## Par domaine
@@ -37,7 +37,7 @@ xychart-beta
 | Page appareil (structure commune) | 10 | 83 % | `████████████░░░` |
 | Profils et applications | 20 | 65 % | `██████████░░░░░` |
 | Assignations | 24 | 54 % | `████████░░░░░░░` |
-| Macros | 18 | 72 % | `███████████░░░░` |
+| Macros | 18 | 82 % | `████████████░░░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 50 % | `████████░░░░░░░` |
 | LIGHTSYNC (éclairage) | 24 | 29 % | `████░░░░░░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 50 % | `████████░░░░░░░` |
@@ -76,8 +76,6 @@ xychart-beta
 
 ## Prochaines fonctions (ordre du catalogue)
 
-- [ ] `F-MAC-11` Mode avancé / simple (P1)
-- [ ] `F-MAC-17` Macro embarquable (P1)
 - [ ] `F-DPI-08` Indicateur DPI lumineux (P1)
 - [ ] `F-DPI-10` OSD de changement de DPI (P1)
 - [ ] `F-LGT-06` Effets logiciels (P1)
@@ -86,6 +84,8 @@ xychart-beta
 - [ ] `F-LGT-22` Effets personnalisés sauvegardés (P1)
 - [ ] `F-ONB-05` Activer / désactiver un slot (P1)
 - [ ] `F-ONB-08` Renommer un profil intégré (P1)
+- [ ] `F-ONB-10` Dialogue d'explication (P1)
+- [ ] `F-ONB-11` Effet trop volumineux (P1)
 
 ## Partielles : ce qui reste
 
@@ -139,6 +139,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `298e5f2` 2026-11-26 — feat(F-MAC-06/07/08): étapes texte et emojis, lancement et système enregistrées au format G HUB (textBlock, ap
 - `23ff347` 2026-11-26 — docs: audit des 174 fonctions « à faire » (2 testées, 36 partielles, 10 hors périmètre, avec ce qui manque) ; 
 - `35096d9` 2026-11-26 — docs: état réel des scripts Lua (F-LUA-01 à 04 partiels, faits sous F-PRO-16)
 - `32be412` 2026-11-26 — feat(F-ASG-16): les 60 préréglages d'assignation de G HUB vérifiés par plateforme (boutons 4/5 nommés comme G 
@@ -148,6 +149,5 @@ xychart-beta
 - `61dc4dd` 2026-11-26 — docs: tableau de bord de l'avancement (docs/BOARD.md généré par scripts/board.py : % par priorité et par domai
 - `f15f4aa` 2026-11-26 — feat(F-ASG-11): cartes « lancer l'application » (forme G HUB macro.app, lancement multiplateforme, création de
 - `6a204c2` 2026-11-25 — feat(F-ASG-10): raccourcis d'édition et verrouillage selon la plateforme (Ctrl sous Windows/Linux, ⌘ sous macO
-- `f43d61a` 2026-11-25 — feat(F-ASG-08): carte « cycle de luminosité » (100/66/33/0 % de l'éclairage de l'appareil, par appareil pour l
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

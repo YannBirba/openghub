@@ -1249,6 +1249,12 @@ impl Inner {
                 card.attribute
             )));
         }
+        // F-MAC-17: the agent decides what the onboard memory can hold.
+        if let Some(m) = card.macro_.as_mut() {
+            if let Some(seq) = &m.sequence {
+                m.onboardable = seq.onboardable();
+            }
+        }
         if let Some(ms) = card.mouse_settings.as_mut() {
             LOOSE_DPI.validate_table(&ms.dpi_table)?;
             // F-DPI-01: levels are stored in ascending order, without repeats.

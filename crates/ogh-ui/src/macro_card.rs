@@ -138,12 +138,13 @@ pub fn card(def: &MacroDef) -> Result<Card, CardError> {
         }
     }
     let name = def.name.trim().to_string();
+    let onboardable = seq.onboardable();
     let m = Macro {
         macro_type: MacroType::Sequence,
         id: def.id.clone(),
         name: name.clone(),
         action_name: name.clone(),
-        onboardable: true,
+        onboardable,
         sequence: Some(seq),
         ..Default::default()
     };
@@ -280,6 +281,7 @@ mod tests {
         );
         let c = card(&d).unwrap();
         let m = c.macro_.unwrap();
+        assert!(m.onboardable, "keys and delays played once fit the onboard memory");
         let s = m.sequence.unwrap();
         assert!(s.use_simple_actions && !s.use_repeat_actions);
         let comps = &s.simple_sequence.components;
@@ -340,6 +342,7 @@ mod tests {
         let v = serde_json::to_value(&c).unwrap();
         let comps = &v["macro"]["sequence"]["simpleSequence"]["components"];
         assert_eq!(comps[0]["textBlock"]["text"], "gg wp 🙂");
+        assert_eq!(v["macro"]["onboardable"], false, "text cannot be played from the onboard memory");
         assert_eq!((&comps[1]["type"], &comps[1]["name"], &comps[1]["media"]["usage"]), (&"MEDIA".into(), &"VOLUME_MUTE".into(), &"MUTE".into()));
         assert_eq!(comps[2]["app"]["executablePath"], "C:\\Games\\obs64.exe");
         assert_eq!(comps[2]["name"], "obs64.exe");

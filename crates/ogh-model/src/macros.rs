@@ -264,6 +264,28 @@ pub enum ComponentKind<'a> {
     Unknown,
 }
 
+impl Sequence {
+    /// F-MAC-17: can the macro go to the onboard memory? As G HUB marks
+    /// them (its settings: `onboardable: true` on played-once sequences
+    /// of keys, clicks and delays, absent on a repeat-while-held one).
+    /// HYPOTHESIS for the cases not observed: toggle and press / held /
+    /// release sequences, and text, media, shortcut or launch steps,
+    /// which onboard memory cannot play, are not onboardable.
+    pub fn onboardable(&self) -> bool {
+        let lanes_empty = [&self.press_sequence, &self.held_sequence, &self.release_sequence, &self.toggle_sequence]
+            .iter()
+            .all(|b| b.components.is_empty());
+        !self.use_repeat_actions
+            && !self.use_toggle_actions
+            && lanes_empty
+            && self.simple_sequence.components.iter().all(|c| match c.kind() {
+                ComponentKind::Keyboard(_) | ComponentKind::Delay(_) => true,
+                ComponentKind::Mouse(m) => m.action == MouseAction::Button,
+                _ => false,
+            })
+    }
+}
+
 impl SequenceComponent {
     /// Which kind of step this is.
     pub fn kind(&self) -> ComponentKind<'_> {

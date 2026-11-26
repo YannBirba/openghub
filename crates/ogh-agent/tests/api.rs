@@ -1008,3 +1008,26 @@ async fn scroll_slots_refuse_dpi_and_macros() {
     let r = a.send(Verb::Set, "/assignment", &json!({"slotId": "g502hero_g4_m1", "cardId": DPI_UP})).await;
     assert_eq!(r.code(), ResultCode::Success);
 }
+
+/// F-MAC-17: the agent marks a macro onboardable like G HUB: a played-once
+/// sequence of keys, clicks and delays is, a repeat-while-held one or one
+/// with a text step is not (whatever the client sent).
+#[tokio::test]
+async fn macros_are_marked_onboardable_by_the_agent() {
+    let a = agent().await;
+    let key = |usage: &str, down: bool| json!({"keyboard": {"hidUsage": usage, "isDown": down}});
+    let card = |id: &str, seq: Value| {
+        json!({"id": id, "name": id, "attribute": "MACRO_PLAYBACK",
+               "macro": {"type": "SEQUENCE", "name": id, "onboardable": true, "sequence": seq}})
+    };
+    let simple = set(&a, "/card", card("m-simple", json!({"useSimpleActions": true, "simpleSequence": {"components": [
+        key("4", true), {"delay": {"durationMs": 20}}, key("4", false),
+        {"mouseMacro": {"action": "BUTTON", "hidUsage": 1}, "type": "MOUSE"}]}}))).await;
+    assert_eq!(simple["macro"]["onboardable"], true);
+    let repeat = set(&a, "/card", card("m-repeat", json!({"useRepeatActions": true, "heldSequence": {"components": [
+        key("4", true), key("4", false)]}}))).await;
+    assert_ne!(repeat["macro"]["onboardable"], true);
+    let text = set(&a, "/card", card("m-text", json!({"useSimpleActions": true, "simpleSequence": {"components": [
+        {"textBlock": {"text": "gg"}}]}}))).await;
+    assert_ne!(text["macro"]["onboardable"], true);
+}
