@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `6730649 feat(F-ASG-15): emplacements molette limités aux touches, touches multimédia et ac`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `32be412 feat(F-ASG-16): les 60 préréglages d'assignation de G HUB vérifiés par plateforme `.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 31 %** `█████████░░░░░░░░░░░░░░░░░░░░░`  
-268 fonctions : 77 testées, 12 partielles, 1 hors périmètre, 178 à faire.
+**Catalogue G HUB complet : 32 %** `██████████░░░░░░░░░░░░░░░░░░░░`  
+268 fonctions : 77 testées, 16 partielles, 1 hors périmètre, 174 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 19 % | `████░░░░░░░░░░░░░░░░` | 12 | 10 | 1 | 67 |
+| **P1** | courant / utile au plus grand nombre | 21 % | `████░░░░░░░░░░░░░░░░` | 12 | 14 | 1 | 63 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 0 % | `░░░░░░░░░░░░░░░░░░░░` | 0 | 0 | 0 | 111 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 77
-    "Partiel" : 12
+    "Partiel" : 16
     "Hors périmètre" : 1
-    "À faire" : 178
+    "À faire" : 174
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 19, 0]
+    bar [99, 21, 0]
 ```
 
 ## Par domaine
@@ -48,7 +48,7 @@ xychart-beta
 | Batterie, veille et alimentation | 8 | 0 % | `░░░░░░░░░░░░░░░` |
 | Appairage, LIGHTSPEED et récepteurs | 9 | 6 % | `█░░░░░░░░░░░░░░` |
 | Mises à jour logicielles et firmware (DFU) | 9 | 0 % | `░░░░░░░░░░░░░░░` |
-| Scripts Lua | 5 | 0 % | `░░░░░░░░░░░░░░░` |
+| Scripts Lua | 5 | 40 % | `██████░░░░░░░░░` |
 | Intégrations et applets | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Notifications | 9 | 33 % | `█████░░░░░░░░░░` |
 | Paramètres de l'application | 14 | 29 % | `████░░░░░░░░░░░` |
@@ -101,9 +101,14 @@ xychart-beta
 - `F-ASG-16` Presets d'assignation (P1) — 14 préréglages casque (gain micro, sidetone, basses, aigus, égaliseur, surround, sortie/entrée audio) sans casque à piloter ; G_SHIFT_DEFAULT et luminosité logicielle volontairement masqués
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
 - `F-PAI-08` Type de connexion affiché (P0) — voir la preuve dans le fichier d'état
+- `F-LUA-01` Gestionnaire de scripts (P1) — champ description dans l'UI, limite du nom à 100 caractères (l'agent coupe à 64), limite de 1000 pour la description
+- `F-LUA-02` CRUD des scripts (P1) — renommer, décrire et dupliquer depuis l'UI
+- `F-LUA-03` Éditeur de code (P1) — import et export de fichier .lua, liens de documentation, coloration syntaxique
+- `F-LUA-04` API Lua G-series (P1) — (journalisés « not supported ») : IsModifierPressed, IsKeyLockOn, MoveMouseTo(Virtual), GetMousePosition, Play/Press/Release/AbortMacro, SetBacklightColor, SetMouseDPITable(Index), Get/Set/Increment/DecrementMouseSpeed ; événements G_/M_ des claviers
 
 ## Derniers commits
 
+- `32be412` 2026-11-26 — feat(F-ASG-16): les 60 préréglages d'assignation de G HUB vérifiés par plateforme (boutons 4/5 nommés comme G 
 - `6730649` 2026-11-26 — feat(F-ASG-15): emplacements molette limités aux touches, touches multimédia et actions souris non PPP (règle 
 - `641b5b9` 2026-11-26 — docs: tableau de bord visuel docs/board.html (anneaux, barres par priorité et domaine, plateformes, prochaines
 - `aa5ac44` 2026-11-26 — feat(F-ASG-13): banque M par appareil et route /input/<id>/mstate (NO_SUCH_PATH pour une seule banque, comme G
@@ -113,6 +118,5 @@ xychart-beta
 - `f43d61a` 2026-11-25 — feat(F-ASG-08): carte « cycle de luminosité » (100/66/33/0 % de l'éclairage de l'appareil, par appareil pour l
 - `35dfaa9` 2026-11-25 — feat(F-ASG-07): cartes « couper la sortie / l'entrée audio » (Windows IAudioEndpointVolume, Linux pactl/wpctl)
 - `370fe9e` 2026-11-25 — feat(F-PRO-16): éditeur de scripts Lua (liste, création, éditeur de code, enregistrer et exécuter, lien au pro
-- `5738dc0` 2026-11-25 — feat(F-PRO-16): exécution des scripts Lua 5.4 du profil actif (API G-series, événements souris et profil, cons
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
