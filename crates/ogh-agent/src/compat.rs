@@ -51,6 +51,7 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/receivers/compatible_devices", "G"),
     ("/receivers/pair", "SRUP"),
     ("/logging/ghub_backend/status", "G"),
+    ("/settings/error", "GSU"),
     ("/logging/ghub_backend/trigger", "SP"),
     ("/resources/localized_packages", "GP"),
     ("/applications/all", "GP"),
@@ -362,6 +363,19 @@ impl Inner {
             ),
             "/receivers/list" => message(t("devices", "Receiver.Info.List"), self.receivers_list()),
             "/receivers/state/changed" => Ok(None),
+            // F-SET-10: GET the current write error (`code` empty if none);
+            // SET retries the write now ("try to fix").
+            "/settings/error" => {
+                if req.verb == Verb::Set {
+                    let db = self.db.clone();
+                    let r = tokio::task::spawn_blocking(move || db.flush_now()).await;
+                    if let Ok(Err(e)) = r {
+                        tracing::warn!("settings still not written: {e}");
+                    }
+                }
+                let code = self.db.write_error().unwrap_or_default();
+                Ok(crate::agent::settings_error_payload(code))
+            }
             // F-SET-07: detailed logging and log archive.
             "/logging/ghub_backend/status" => message(
                 t("logging", "Status"),

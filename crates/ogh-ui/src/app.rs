@@ -293,6 +293,10 @@ pub enum ConfirmAction {
     DeleteScript(String),
     /// Factory reset of a device's onboard memory (F-DEV-06).
     FactoryReset(String),
+    /// Writes the settings again (F-SET-10 "try to fix").
+    RetrySettingsWrite,
+    /// The "loaded from a backup" notice was read (F-SET-10).
+    AckSettingsBackup,
     /// Unpairs `device` from `receiver` (F-PAI-04).
     Unpair { receiver: String, device: String },
     /// Factory profile back in one onboard slot `(device id, slot)` (F-ONB-06).
@@ -878,6 +882,38 @@ impl OpenGHubApp {
         cx.notify();
     }
 
+    /// F-SET-10: the agent cannot write the settings (`code` from
+    /// `/settings/error`): blocking dialog, "try to fix" or "dismiss".
+    pub fn settings_write_failed(&mut self, code: &str, cx: &mut Context<Self>) {
+        let message = match code {
+            "PERMISSIONS" => t("OGH_SETTINGS_WRITE_PERMISSIONS"),
+            "DISK_FULL" => t("OGH_SETTINGS_WRITE_DISK_FULL"),
+            _ => t("OGH_SETTINGS_WRITE_GENERIC"),
+        };
+        tracing::warn!(code, "the agent cannot write the settings");
+        self.confirm = Some(Confirm {
+            title: t("OGH_SETTINGS_WRITE_TITLE"),
+            message,
+            action: ConfirmAction::RetrySettingsWrite,
+            confirm_label: t("APPLICATION_SETTINGS_WRITE_ERROR_BUTTON_TRY_FIX"),
+            danger: true,
+            alternative: None,
+        });
+        cx.notify();
+    }
+
+    /// F-SET-10: the agent loaded its settings from the backup.
+    pub fn settings_from_backup_notice() -> Confirm {
+        Confirm {
+            title: t("OGH_SETTINGS_FROM_BACKUP_TITLE"),
+            message: t("APPLICATION_SETTINGS_READ_ERROR_FROM_BACKUP"),
+            action: ConfirmAction::AckSettingsBackup,
+            confirm_label: t("BUTTON_OK"),
+            danger: false,
+            alternative: None,
+        }
+    }
+
     /// [`Self::ask_confirm`] with the action's own button label.
     pub fn ask_confirm_as(
         &mut self,
@@ -954,6 +990,26 @@ impl OpenGHubApp {
                 }
             }
             ConfirmAction::DeleteScript(id) => self.delete_script(id, cx),
+            ConfirmAction::AckSettingsBackup => {
+                self.push_configuration("settingsLoadedFromBackup", serde_json::json!(false), cx);
+            }
+            ConfirmAction::RetrySettingsWrite => {
+                if let Some(client) = self.agent.clone() {
+                    cx.spawn(async move |this, cx| {
+                        let resp = cx
+                            .background_spawn(async move {
+                                client.request(ogh_protocol::Verb::Set, "/settings/error", Some(serde_json::json!({})))
+                            })
+                            .await;
+                        let code = resp.payload.map(|p| p.to_value()).and_then(|v| v["code"].as_str().map(str::to_owned));
+                        let _ = this.update(cx, |this, cx| match code.as_deref() {
+                            Some("") => this.push_toast(t("OGH_SETTINGS_WRITE_OK"), NoticeKind::Success, cx),
+                            _ => this.push_toast(t("OGH_SETTINGS_WRITE_STILL_FAILING"), NoticeKind::Warning, cx),
+                        });
+                    })
+                    .detach();
+                }
+            }
             ConfirmAction::Unpair { receiver, device } => {
                 self.agent_calls(
                     vec![(

@@ -10,7 +10,7 @@ use ogh_input::{ForegroundMonitor, ForegroundProcess};
 use ogh_model::profile::DEFAULT_PROFILE_NAME;
 use ogh_model::resolution::application_for_executable;
 use ogh_model::{Application, DeviceInfo, DESKTOP_APPLICATION_NAME};
-use ogh_protocol::{AnyPayload, Request, Response, Verb};
+use ogh_protocol::{AnyPayload, Broadcast, Request, Response, TypeUrl, Verb};
 use ogh_store::Store;
 use serde_json::Value;
 use tokio::net::TcpListener;
@@ -273,7 +273,7 @@ impl Agent {
             scan_hardware: config.scan_hardware,
         });
         let _ = inner.me.set(Arc::downgrade(&inner));
-        tokio::spawn(flusher(db, dirty_rx, inner.shutdown.subscribe()));
+        tokio::spawn(flusher(db, inner.bus.clone(), dirty_rx, inner.shutdown.subscribe()));
         tokio::spawn(crate::battery::poll_task(inner.clone(), inner.shutdown.subscribe()));
         tokio::spawn(crate::buttons::event_task(
             inner.clone(),
@@ -400,6 +400,77 @@ impl Agent {
     }
 }
 
+/// Backup of the settings database, refreshed at each sound start.
+fn backup_path(path: &std::path::Path) -> std::path::PathBuf {
+    path.with_extension("db.bak")
+}
+
+/// Opens the settings database (F-SET-10). A sound database is backed up
+/// (`settings.db.bak`); a damaged one is moved aside
+/// (`settings.db.corrupt-<unix time>`) and replaced by the backup (or a
+/// new database), and the UI is told (`settingsLoadedFromBackup`). Other
+/// failures (permissions, newer schema) stop the start as before: the
+/// file is never touched then.
+fn open_file_store(path: &std::path::Path) -> Result<Store, AgentError> {
+    let sound = Store::open(path).and_then(|s| {
+        if s.quick_check()? {
+            Ok(s)
+        } else {
+            Err(ogh_store::StoreError::Sqlite(rusqlite_corrupt()))
+        }
+    });
+    let s = match sound {
+        Ok(s) => {
+            s.enable_wal()?;
+            if let Err(e) = s.backup_to(&backup_path(path)) {
+                tracing::warn!("settings backup not written: {e}");
+            }
+            return Ok(s);
+        }
+        Err(e) if e.is_corrupt() => e,
+        Err(e) => return Err(e.into()),
+    };
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let aside = path.with_extension(format!("db.corrupt-{stamp}"));
+    tracing::error!("settings database damaged ({s}): moved to {}", aside.display());
+    std::fs::rename(path, &aside)?;
+    for ext in ["db-wal", "db-shm"] {
+        let side = path.with_extension(ext);
+        if side.exists() {
+            let _ = std::fs::rename(&side, aside.with_extension(format!("{ext}-{stamp}")));
+        }
+    }
+    let backup = backup_path(path);
+    let restored = backup.is_file() && std::fs::copy(&backup, path).is_ok();
+    let store = match Store::open(path).and_then(|s| s.quick_check().map(|ok| (s, ok))) {
+        Ok((s, true)) => s,
+        _ => {
+            tracing::error!("settings backup unusable: starting with new settings");
+            let _ = std::fs::remove_file(path);
+            Store::open(path)?
+        }
+    };
+    tracing::warn!(restored, "settings loaded from the backup");
+    store.enable_wal()?;
+    let mut extra = match store.get_setting(crate::keys::CONFIGURATION_EXTRA)? {
+        Some(serde_json::Value::Object(m)) => m,
+        _ => serde_json::Map::new(),
+    };
+    extra.insert("settingsLoadedFromBackup".into(), serde_json::Value::Bool(true));
+    store.set_setting(crate::keys::CONFIGURATION_EXTRA, &serde_json::Value::Object(extra))?;
+    Ok(store)
+}
+
+/// The SQLite error of a damaged database (a failed `quick_check`).
+fn rusqlite_corrupt() -> ogh_store::rusqlite::Error {
+    ogh_store::rusqlite::Error::SqliteFailure(
+        ogh_store::rusqlite::ffi::Error::new(ogh_store::rusqlite::ffi::SQLITE_CORRUPT),
+        Some("quick_check failed".into()),
+    )
+}
+
 fn open_store(config: &AgentConfig) -> Result<Store, AgentError> {
     let mut store = match &config.store {
         StoreLocation::Memory => Store::open_in_memory()?,
@@ -407,9 +478,7 @@ fn open_store(config: &AgentConfig) -> Result<Store, AgentError> {
             if let Some(dir) = path.parent() {
                 std::fs::create_dir_all(dir)?;
             }
-            let s = Store::open(path)?;
-            s.enable_wal()?;
-            s
+            open_file_store(path)?
         }
     };
     let empty = store.list_applications()?.is_empty();
@@ -474,16 +543,38 @@ pub(crate) fn first_run(db: &Db) {
     });
 }
 
+/// Retry delay of a failed settings write.
+const WRITE_RETRY: Duration = Duration::from_secs(15);
+
+/// `/settings/error` broadcast (G HUB: `{code}`, `PERMISSIONS` or other).
+pub(crate) const SETTINGS_ERROR: &str = "/settings/error";
+
+pub(crate) fn settings_error_payload(code: &str) -> Option<AnyPayload> {
+    AnyPayload::pack(&TypeUrl::logi("settings", "Error"), &serde_json::json!({ "code": code })).ok()
+}
+
 /// Writes changes [`WRITE_DEBOUNCE`] after the last one (and at shutdown).
+/// A failed write is retried every [`WRITE_RETRY`]; the first failure of a
+/// series is broadcast on [`SETTINGS_ERROR`] (F-SET-10).
 async fn flusher(
     db: Arc<Db>,
+    bus: crate::bus::Bus,
     mut dirty: mpsc::UnboundedReceiver<()>,
     mut stop: watch::Receiver<bool>,
 ) {
+    let mut failing = false;
     loop {
-        tokio::select! {
-            m = dirty.recv() => if m.is_none() { break },
-            _ = stop.changed() => break,
+        if failing {
+            tokio::select! {
+                () = tokio::time::sleep(WRITE_RETRY) => {},
+                m = dirty.recv() => if m.is_none() { break },
+                _ = stop.changed() => break,
+            }
+        } else {
+            tokio::select! {
+                m = dirty.recv() => if m.is_none() { break },
+                _ = stop.changed() => break,
+            }
         }
         // Debounce: wait until no change for WRITE_DEBOUNCE.
         loop {
@@ -494,6 +585,17 @@ async fn flusher(
             }
         }
         db.flush().await;
+        match (db.write_error(), failing) {
+            (Some(code), false) => {
+                failing = true;
+                bus.publish(Broadcast::new(SETTINGS_ERROR, settings_error_payload(code)));
+            }
+            (None, true) => {
+                failing = false;
+                tracing::info!("settings written again");
+            }
+            _ => {}
+        }
         if *stop.borrow() {
             break;
         }
@@ -1359,6 +1461,15 @@ impl AgentHandle {
             let _ = tx.send(r);
         });
         rx.await.map_err(|_| ApiError::runtime("agent stopped"))?
+    }
+
+    /// Test hook (F-SET-10): writes to the settings database fail
+    /// (`true`, as on a read-only file) or work again.
+    #[doc(hidden)]
+    pub fn simulate_read_only_settings(&self, on: bool) {
+        if let Err(e) = self.inner.db.with_store(|s| s.set_query_only(on)) {
+            tracing::warn!("query_only not set: {e}");
+        }
     }
 
     /// Writes pending settings changes now.

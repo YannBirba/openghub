@@ -792,6 +792,7 @@ pub fn profile_body(p: &crate::mock::Profile) -> Value {
 pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     // The saved language wins over the OS one, once: later snapshots must
     // not undo a choice still on its way to the agent.
+    let mut from_backup = false;
     if !app.language_synced {
         app.language_synced = true;
         // Saved preferences (the toggles used to be lost at restart).
@@ -802,6 +803,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             cfg.low_battery_notifications_enabled = c.low_battery_notifications_enabled;
             cfg.lock_notifications_enabled = c.lock_notifications_enabled;
             app.saved_menus = crate::app::saved_menus_of(&c.extra);
+            from_backup = c.extra.get("settingsLoadedFromBackup").and_then(Value::as_bool) == Some(true);
             app.legends = crate::app::model_flags_of(&c.extra, crate::app::SHOW_LEGENDS);
             // F-HOM-04, unless a test start route chose the layout.
             if !std::env::var("OGH_START").is_ok_and(|r| r == "grid" || r == "list") {
@@ -843,6 +845,9 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             d.onboard_storage = known.onboard_storage;
             d.onboard_slots = known.onboard_slots.clone();
         }
+    }
+    if from_backup && app.confirm.is_none() {
+        app.confirm = Some(OpenGHubApp::settings_from_backup_notice());
     }
     if app.agent.as_ref().is_some_and(|a| a.kind == LinkKind::Demo) {
         for t in &templates {
@@ -1074,6 +1079,22 @@ impl OpenGHubApp {
                 let Some(mut rx) = rx else { return };
                 while rx.recv().await.is_some() {
                     if this.update(cx, |this, cx| this.refresh_from_agent(cx)).is_err() {
+                        break;
+                    }
+                }
+            })
+            .detach();
+        }
+        // F-SET-10: the agent cannot write the settings.
+        {
+            let client = client.clone();
+            cx.spawn(async move |this, cx| {
+                let rx = cx.background_spawn(async move { client.subscribe("/settings/error") }).await;
+                let Some(mut rx) = rx else { return };
+                while let Some(b) = rx.recv().await {
+                    let code = b.payload.map(|p| p.to_value()).and_then(|v| v["code"].as_str().map(str::to_owned));
+                    let Some(code) = code.filter(|c| !c.is_empty()) else { continue };
+                    if this.update(cx, |this, cx| this.settings_write_failed(&code, cx)).is_err() {
                         break;
                     }
                 }

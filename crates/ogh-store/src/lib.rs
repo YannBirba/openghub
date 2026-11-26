@@ -23,6 +23,7 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
 
+pub use rusqlite;
 pub use error::{Result, StoreError};
 pub use ghub::{read_ghub_document, write_ghub_settings_db, ImportReport};
 
@@ -61,6 +62,30 @@ impl Store {
             .query_row("PRAGMA journal_mode = WAL", [], |r| r.get(0))?;
         self.conn.execute_batch("PRAGMA synchronous = NORMAL;")?;
         Ok(mode)
+    }
+
+    /// Refuses (`true`) or allows writes (`PRAGMA query_only`): writes then
+    /// fail as on a read-only file (tests of write failures).
+    pub fn set_query_only(&self, on: bool) -> Result<()> {
+        self.conn.execute_batch(if on { "PRAGMA query_only = 1;" } else { "PRAGMA query_only = 0;" })?;
+        Ok(())
+    }
+
+    /// `PRAGMA quick_check` finds no damage.
+    pub fn quick_check(&self) -> Result<bool> {
+        let r: String = self.conn.query_row("PRAGMA quick_check", [], |r| r.get(0))?;
+        Ok(r == "ok")
+    }
+
+    /// Writes a consistent copy of the database to `path` (`VACUUM INTO`
+    /// a temporary file, then renamed over `path`).
+    pub fn backup_to(&self, path: &Path) -> Result<()> {
+        let tmp = path.with_extension("bak-tmp");
+        let _ = std::fs::remove_file(&tmp);
+        let target = tmp.to_string_lossy().into_owned();
+        self.conn.execute("VACUUM INTO ?1", [target])?;
+        std::fs::rename(&tmp, path)?;
+        Ok(())
     }
 
     /// Schema version of the open database.

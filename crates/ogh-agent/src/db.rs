@@ -189,6 +189,19 @@ pub(crate) struct Db {
     cache: Mutex<Cache>,
     store: Arc<Mutex<Store>>,
     dirty: mpsc::UnboundedSender<()>,
+    /// Code of the last failed write (F-SET-10), `None` once one succeeds.
+    error: Mutex<Option<&'static str>>,
+}
+
+/// G HUB's `/settings/error` code of a failed write.
+fn error_code(e: &ogh_store::StoreError) -> &'static str {
+    if e.is_permission() {
+        "PERMISSIONS"
+    } else if e.is_disk_full() {
+        "DISK_FULL"
+    } else {
+        "GENERIC"
+    }
 }
 
 impl Db {
@@ -208,6 +221,7 @@ impl Db {
                 cache: Mutex::new(cache),
                 store: Arc::new(Mutex::new(store)),
                 dirty: tx,
+                error: Mutex::new(None),
             },
             rx,
         ))
@@ -262,6 +276,38 @@ impl Db {
         if batch.is_empty() {
             return Ok(0);
         }
+        let r = self.write_batch(&batch);
+        match &r {
+            Ok(_) => *lock(&self.error) = None,
+            Err(e) => {
+                // Kept for the next attempt: the changes live on in memory.
+                self.requeue(&batch);
+                *lock(&self.error) = Some(error_code(e));
+            }
+        }
+        r
+    }
+
+    /// Runs `f` on the store (tests).
+    pub fn with_store<R>(&self, f: impl FnOnce(&Store) -> R) -> R {
+        f(&lock(&self.store))
+    }
+
+    /// Code of the last failed write, if the settings are not saved.
+    pub fn write_error(&self) -> Option<&'static str> {
+        *lock(&self.error)
+    }
+
+    /// Marks the keys of `b` pending again.
+    fn requeue(&self, b: &Batch) {
+        let mut c = lock(&self.cache);
+        c.pending.extend(b.apps.iter().map(|(id, _)| Key::App(id.clone())));
+        c.pending.extend(b.profiles.iter().map(|(id, _)| Key::Profile(id.clone())));
+        c.pending.extend(b.cards.iter().map(|(id, _)| Key::Card(id.clone())));
+        c.pending.extend(b.settings.iter().map(|(k, _)| Key::Setting(k.clone())));
+    }
+
+    fn write_batch(&self, batch: &Batch) -> Result<usize, ogh_store::StoreError> {
         let mut store = lock(&self.store);
         let mut n = 0;
         // Upserts parents first, deletions children first.
