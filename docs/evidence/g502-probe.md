@@ -55,3 +55,16 @@ Commande : `probe.exe` (crates/ogh-hid/examples/probe.rs, build x86_64-pc-window
 - Mémoire : 16 secteurs x 256 octets (le simulateur supposait 255), format de profil 2, 5 profils + 5 ROM, 11 boutons.
 - Table des features réelle : 19 entrées (dont 0x1300, 0x8110, 0x00C2 et features cachées).
 - Concordance exacte avec l'API G HUB live : mode Host (onboardMode false), slot 1 = 1000 Hz, DPI [800,0,0,0,0], LED fixe #00FFFF, touche modificateur 1 + 0x3E.
+
+## 0x1300 LedSwControl (lecture seule, 2026-11-26)
+
+```
+  led sw    : count [02], swControl [00]
+    led 0: info [00, 02, 03, 00, 03, 07] state [00, 01] nv [00, 04]
+    led 1: info [01, 03, 03, 00, 03, 00] state [01, 01] nv [01, 00]
+```
+
+Fonctions (getLedCount 0, getLedInfo 1, getSwControl 2, getLedState 4,
+getNvConfig 6) confirmées dans lghub_agent.exe. LED 0 = LED DPI : modes NV
+acceptés 0x07 (AlwaysOff 1, AlwaysOn 2, OnThenOff 4), valeur 0x04 avec
+« DPI toujours allumé » désactivé dans G HUB.

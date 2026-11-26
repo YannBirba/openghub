@@ -124,6 +124,8 @@ pub struct Capabilities {
     pub webcam: bool,
     pub angle_snapping: bool,
     pub sleep_timer: bool,
+    /// DPI level LEDs (G HUB `dpiLighting`): "DPI always on" switch.
+    pub dpi_lighting: bool,
 }
 
 /// One on-board profile slot.
@@ -158,6 +160,8 @@ pub struct Device {
     /// Share of the on-board memory in use, percent.
     pub onboard_storage: u8,
     pub angle_snapping: bool,
+    /// DPI level LEDs stay lit (`/mouse/<id>/dpi_always_on`).
+    pub dpi_always_on: bool,
     pub sleep_minutes: u32,
     pub simulated: bool,
     /// `thumbnail` from the agent (`pipeline://…`), if any.
@@ -614,6 +618,7 @@ impl MockStore {
                     webcam: false,
                     angle_snapping: true,
                     sleep_timer: false,
+                    dpi_lighting: true,
                 },
                 hotspots: mouse_hotspots(),
                 onboard_mode: false,
@@ -621,6 +626,7 @@ impl MockStore {
                 onboard_slots: vec![],
                 onboard_storage: 0,
                 angle_snapping: false,
+                dpi_always_on: false,
                 sleep_minutes: 0,
                 simulated: false,
                 thumbnail: None,
@@ -649,6 +655,7 @@ impl MockStore {
                 onboard_slots: vec![],
                 onboard_storage: 0,
                 angle_snapping: false,
+                dpi_always_on: false,
                 sleep_minutes: 0,
                 simulated: false,
                 thumbnail: None,
@@ -676,6 +683,7 @@ impl MockStore {
                     assignments: true,
                     mstates: 3,
                     sleep_timer: true,
+                    dpi_lighting: false,
                     ..Capabilities::default()
                 },
                 hotspots: keyboard_hotspots(),
@@ -684,6 +692,7 @@ impl MockStore {
                 onboard_slots: vec![],
                 onboard_storage: 0,
                 angle_snapping: false,
+                dpi_always_on: false,
                 sleep_minutes: 5,
                 simulated: true,
                 thumbnail: None,
@@ -709,6 +718,7 @@ impl MockStore {
                         size: (0.82, 0.25),
                     }],
                     sleep_timer: true,
+                    dpi_lighting: false,
                     ..Capabilities::default()
                 },
                 hotspots: vec![],
@@ -717,6 +727,7 @@ impl MockStore {
                 onboard_slots: vec![],
                 onboard_storage: 0,
                 angle_snapping: false,
+                dpi_always_on: false,
                 sleep_minutes: 30,
                 simulated: true,
                 thumbnail: None,

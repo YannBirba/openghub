@@ -590,3 +590,15 @@ fn serde_snapshot_is_serializable() {
     let back: onboard::OnboardProfiles = serde_json::from_str(&json).unwrap();
     assert_eq!(back, all);
 }
+
+/// F-DPI-08/09: the DPI LEDs (0x1300 LED 0, NV caps 0x07, as on the real
+/// G502 HERO) light on a change only by default and can stay lit.
+#[test]
+fn dpi_leds_always_on_uses_the_nv_config() {
+    let (mut dev, _sim) = ogh_hid::Device::open_simulated().unwrap();
+    assert_eq!(dev.dpi_leds_always_on().unwrap(), Some(false));
+    dev.set_dpi_leds_always_on(true).unwrap();
+    assert_eq!(dev.dpi_leds_always_on().unwrap(), Some(true));
+    dev.set_dpi_leds_always_on(false).unwrap();
+    assert_eq!(dev.dpi_leds_always_on().unwrap(), Some(false));
+}

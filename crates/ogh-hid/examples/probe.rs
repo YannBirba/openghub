@@ -195,6 +195,17 @@ fn probe(t: &DeviceInfo) -> ogh_hid::Result<()> {
             Err(e) => println!("  leds      : error {e}"),
         }
     }
+    if let Some(li) = dev.feature_index(ids::LED_SW_CONTROL) {
+        match ogh_hid::features::led_sw::probe(dev.channel(), li) {
+            Ok(p) => {
+                println!("  led sw    : count {:02X?}, swControl {:02X?}", p.count, p.sw_control);
+                for (i, (info, state, nv)) in p.leds.iter().enumerate() {
+                    println!("    led {i}: info {info:02X?} state {state:02X?} nv {nv:02X?}");
+                }
+            }
+            Err(e) => println!("  led sw    : error {e}"),
+        }
+    }
     if dev.has_feature(ids::RGB_EFFECTS) {
         println!("  note      : device exposes 0x8071 RgbEffects (not driven by this crate yet)");
     }

@@ -97,6 +97,10 @@ pub struct SimDevice {
     /// Whether `getZoneEffect` (0x8070 fn 14) answers.
     pub zone_effect_readable: bool,
     pub zones: Vec<SimZone>,
+    /// 0x1300 LEDs: `(getLedInfo reply, state mode, NV config)`, as read
+    /// on the real G502 HERO (LED 0: the DPI LEDs, NV caps 0x07, NV 0x04
+    /// OnThenOff; LED 1: no NV config).
+    pub sw_leds: Vec<([u8; 6], u8, u8)>,
     pub onboard: OnboardDescription,
     pub onboard_mode: u8,
     pub current_profile: u16,
@@ -397,6 +401,7 @@ impl SimDevice {
                 (0x1806, HE, 5),
                 (0x18B1, HE, 0),
             ],
+            sw_leds: vec![([0, 2, 3, 0, 3, 7], 1, 4), ([1, 3, 3, 0, 3, 0], 1, 0)],
             dpi: 800,
             default_dpi: 1000,
             dpi_list: DpiList {
@@ -568,6 +573,7 @@ impl SimDevice {
             ids::ONBOARD_PROFILES => self.onboard_profiles(f, p),
             ids::REPROG_CONTROLS_V4 => self.reprog(f, p),
             ids::MOUSE_BUTTON_SPY => self.button_spy(f, p),
+            ids::LED_SW_CONTROL => self.led_sw(f, p),
             _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
         }
     }
@@ -661,6 +667,32 @@ impl SimDevice {
                 }
                 self.dpi = dpi;
                 Ok(vec![0, p[1], p[2]])
+            }
+            _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
+        }
+    }
+
+    /// 0x1300 LedSwControl (functions confirmed in lghub_agent.exe).
+    fn led_sw(&mut self, f: u8, p: &[u8]) -> HResult<Vec<u8>> {
+        if f == 0 {
+            return Ok(vec![u8::try_from(self.sw_leds.len()).unwrap_or(0)]);
+        }
+        if f == 2 {
+            return Ok(vec![0]);
+        }
+        let led = self.sw_leds.get_mut(usize::from(p[0])).ok_or(Hidpp20ErrorCode::InvalidArgument)?;
+        match f {
+            1 => Ok(led.0.to_vec()),
+            4 => Ok(vec![p[0], led.1]),
+            6 => Ok(vec![p[0], led.2]),
+            7 => {
+                let (info, _, nv) = led;
+                // Only one supported NV mode at a time.
+                if p[1].count_ones() != 1 || info[5] & p[1] == 0 {
+                    return Err(Hidpp20ErrorCode::InvalidArgument);
+                }
+                *nv = p[1];
+                Ok(vec![p[0], p[1]])
             }
             _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
         }

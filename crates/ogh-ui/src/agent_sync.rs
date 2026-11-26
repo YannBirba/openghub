@@ -72,6 +72,8 @@ pub struct Snapshot {
     pub cards: Vec<AgentCard>,
     /// Active onboard slot per device id, zero-based.
     pub onboard_active: HashMap<String, usize>,
+    /// "DPI always on" per device id (devices with DPI LEDs).
+    pub dpi_always_on: HashMap<String, bool>,
     /// Onboard memory overview per device id: (memory used %, slots).
     pub onboard_slots: HashMap<String, (u8, Vec<OnboardSlot>)>,
     /// Devices ever seen (`GET /devices/list/known`, F-HOM-10).
@@ -396,6 +398,12 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
     struct ActiveSlot {
         onboard_slot_id: String,
     }
+    let mut dpi_always_on = HashMap::new();
+    for d in devices.device_infos.iter().filter(|d| d.capabilities.dpi_lighting) {
+        if let Some(v) = payload::<Value>(&client.get(&format!("/mouse/{}/dpi_always_on", d.id))) {
+            dpi_always_on.insert(d.id.clone(), v["enabled"].as_bool().unwrap_or(false));
+        }
+    }
     let mut onboard_active = HashMap::new();
     for d in &devices.device_infos {
         let path = format!("/onboard_profiles/{}/active_profile", d.id);
@@ -469,6 +477,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         persistent,
         cards,
         onboard_active,
+        dpi_always_on,
         onboard_slots,
     })
 }
@@ -575,6 +584,7 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
             webcam: caps.webcam_support.is_some() || kind == DeviceType::Camera,
             angle_snapping: caps.angle_snapping,
             sleep_timer: false,
+            dpi_lighting: caps.dpi_lighting,
         },
         hotspots,
         onboard_mode: info.onboard_mode,
@@ -582,6 +592,7 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
         onboard_slots: vec![],
         onboard_storage: 0,
         angle_snapping: false,
+        dpi_always_on: false,
         sleep_minutes: 0,
         thumbnail: (!info.thumbnail.is_empty()).then(|| info.thumbnail.clone()),
         state: info.state.clone(),
@@ -755,6 +766,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         if let Some(slot) = snap.onboard_active.get(&d.id) {
             d.onboard_active = *slot;
         }
+        d.dpi_always_on = snap.dpi_always_on.get(&d.id).copied().unwrap_or(false);
         if let Some((storage, slots)) = snap.onboard_slots.get(&d.id) {
             d.onboard_storage = *storage;
             d.onboard_slots = slots.clone();

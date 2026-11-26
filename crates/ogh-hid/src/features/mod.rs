@@ -17,6 +17,7 @@ use crate::hidpp::{Channel, Report};
 pub mod button_spy;
 pub mod color_led;
 pub mod device_name;
+pub mod led_sw;
 pub mod dpi;
 pub mod feature_set;
 pub mod fw_version;

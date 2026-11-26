@@ -1031,3 +1031,20 @@ async fn macros_are_marked_onboardable_by_the_agent() {
         {"textBlock": {"text": "gg"}}]}}))).await;
     assert_ne!(text["macro"]["onboardable"], true);
 }
+
+/// F-DPI-08/09: "DPI always on" drives the G502's DPI LEDs (0x1300 NV
+/// config, simulated as read on the real mouse): off by default, as G HUB
+/// answers (`util.Enable` without `enabled`).
+#[tokio::test]
+async fn dpi_always_on_drives_the_dpi_leds() {
+    let a = agent().await;
+    let list = get(&a, "/devices/list").await;
+    let g502 = list["deviceInfos"].as_array().unwrap().iter().find(|d| d["id"] == DEV).unwrap();
+    assert_eq!(g502["capabilities"]["dpiLighting"], true, "the UI shows the switch from this");
+    let path = format!("/mouse/{DEV}/dpi_always_on");
+    assert_eq!(get(&a, &path).await.get("enabled"), None);
+    assert_eq!(set(&a, &path, json!({"enabled": true})).await["enabled"], true);
+    assert_eq!(get(&a, &path).await["enabled"], true);
+    assert_eq!(set(&a, &path, json!({"enabled": false})).await.get("enabled"), None);
+    assert_eq!(get(&a, &path).await.get("enabled"), None);
+}

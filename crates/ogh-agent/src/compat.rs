@@ -248,6 +248,12 @@ impl Inner {
                 empty(t("mouse", "Dpi.Shift.State"))
             }
             "/mouse/%(id)s/dpi_always_on" => {
+                let dev = self.devices.get(device_id(p)?)?;
+                // F-DPI-08/09: the DPI LEDs' NV config (0x1300) when the
+                // device has them; otherwise the value is only kept.
+                if crate::api::require_feature(&dev, ids::LED_SW_CONTROL).is_ok() {
+                    return self.dpi_always_on(req, &dev).await;
+                }
                 let key = self.device_key(p, "dpi_always_on", Some(ids::ADJUSTABLE_DPI))?;
                 self.stored(req, &key, t("util", "Enable"), json!({}))
             }
@@ -374,6 +380,40 @@ impl Inner {
 
     /// Settings key of a per-device document, after checking the device
     /// (and an optional HID++ feature) exists.
+    /// `GET|SET /mouse/<id>/dpi_always_on` on a device with DPI LEDs:
+    /// `util.Enable {enabled}` (proto3: `false` is omitted, as G HUB
+    /// answers). A `SET` writes the device and broadcasts the new state.
+    async fn dpi_always_on(&self, req: &Request, dev: &crate::devices::Connected) -> ApiResult<Option<AnyPayload>> {
+        let url = t("util", "Enable");
+        let want = match req.verb {
+            Verb::Set => Some(
+                req.payload
+                    .as_ref()
+                    .ok_or_else(ApiError::wrong_payload)?
+                    .to_value()
+                    .get("enabled")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+            ),
+            _ => None,
+        };
+        let on = dev
+            .worker
+            .call(move |h| -> ogh_hid::Result<Option<bool>> {
+                if let Some(on) = want {
+                    h.set_dpi_leds_always_on(on)?;
+                }
+                h.dpi_leds_always_on()
+            })
+            .await??
+            .ok_or_else(ApiError::no_such_path)?;
+        let body = if on { json!({"enabled": true}) } else { json!({}) };
+        if want.is_some() {
+            self.publish(&req.path, url.clone(), &body);
+        }
+        message(url, body)
+    }
+
     fn device_key(&self, p: &PathParams, name: &str, feature: Option<u16>) -> ApiResult<String> {
         let dev = self.devices.get(device_id(p)?)?;
         if let Some(f) = feature {

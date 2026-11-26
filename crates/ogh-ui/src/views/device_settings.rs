@@ -8,6 +8,8 @@ use crate::app::{DragTarget, OpenGHubApp};
 use crate::i18n::{t, t_args};
 use crate::mock::{Device, DeviceConfig, default_config};
 use crate::widgets::pill;
+use ogh_protocol::Verb;
+use serde_json::json;
 use crate::widgets::FocusRing;
 use crate::theme::{color, radius, space, text_size};
 use crate::views::lighting::value_row;
@@ -637,6 +639,27 @@ impl OpenGHubApp {
                     cx.notify();
                 }),
             ));
+        }
+
+        // F-DPI-08/09: G HUB's "DPI lighting" switch (`settings-dpi-always-on`).
+        if caps.dpi_lighting {
+            let id = device.id.clone();
+            body = body.child(
+                section(t("DEVICE_SETTINGS_DPI_LIGHTING")).child(toggle_row(
+                    "dpi-always-on",
+                    t("DEVICE_SETTINGS_DPI_LIGHTING_TOGGLE"),
+                    None,
+                    device.dpi_always_on,
+                    cx.listener(move |this, checked: &bool, _, cx| {
+                        if let Some(d) = this.store.device_mut(&id) {
+                            d.dpi_always_on = *checked;
+                        }
+                        let path = format!("/mouse/{id}/dpi_always_on");
+                        this.agent_call(Verb::Set, path, json!({ "enabled": *checked }), cx);
+                        cx.notify();
+                    }),
+                )),
+            );
         }
 
         if caps.sleep_timer {

@@ -311,6 +311,24 @@ impl Device {
             .ok_or(Error::FeatureNotSupported(ids::COLOR_LED_EFFECTS))
     }
 
+    /// Whether the DPI-level LEDs stay lit (0x1300 NV config `AlwaysOn`)
+    /// rather than lighting on a DPI change only. `None`: no such LEDs.
+    pub fn dpi_leds_always_on(&mut self) -> Result<Option<bool>> {
+        let i = self.require(ids::LED_SW_CONTROL)?;
+        let Some(led) = crate::features::led_sw::dpi_led(&mut self.ch, i)? else { return Ok(None) };
+        let mode = crate::features::led_sw::nv_config(&mut self.ch, i, led)?;
+        Ok(Some(mode == crate::features::led_sw::nv::ALWAYS_ON))
+    }
+
+    /// Keeps the DPI-level LEDs lit (`true`) or lights them on a DPI
+    /// change only, as G HUB's "DPI always on" does. Stored by the device.
+    pub fn set_dpi_leds_always_on(&mut self, on: bool) -> Result<()> {
+        use crate::features::led_sw::{self, nv};
+        let i = self.require(ids::LED_SW_CONTROL)?;
+        let led = led_sw::dpi_led(&mut self.ch, i)?.ok_or(Error::FeatureNotSupported(ids::LED_SW_CONTROL))?;
+        led_sw::set_nv_config(&mut self.ch, i, led, if on { nv::ALWAYS_ON } else { nv::ON_THEN_OFF })
+    }
+
     /// LED zones with capabilities and current effect (see [`EffectSource`]).
     pub fn lighting_zones(&mut self) -> Result<Vec<LightingZone>> {
         let i = self.require(ids::COLOR_LED_EFFECTS)?;
