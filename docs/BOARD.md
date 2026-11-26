@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `75fee70 feat(F-ONG-06): bulles d'aide au premier usage (seenCoachMarks), revoir le didacti`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `3f92816 feat(F-LGT-14): éclairage éteint après 5 min d'inactivité et restauré à l'identiqu`.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 49 %** `███████████████░░░░░░░░░░░░░░░`  
-268 fonctions : 99 testées, 51 partielles, 12 hors périmètre, 106 à faire.
+268 fonctions : 99 testées, 52 partielles, 12 hors périmètre, 105 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 63 % | `█████████████░░░░░░░` | 34 | 43 | 2 | 11 |
+| **P1** | courant / utile au plus grand nombre | 64 % | `█████████████░░░░░░░` | 34 | 44 | 2 | 10 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 99
-    "Partiel" : 51
+    "Partiel" : 52
     "Hors périmètre" : 12
-    "À faire" : 106
+    "À faire" : 105
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 63, 3]
+    bar [99, 64, 3]
 ```
 
 ## Par domaine
@@ -42,7 +42,7 @@ xychart-beta
 | LIGHTSYNC (éclairage) | 24 | 31 % | `█████░░░░░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 79 % | `████████████░░░` |
 | Audio (casques, haut-parleurs, écouteurs) | 13 | 0 % | `░░░░░░░░░░░░░░░` |
-| Webcam (StreamCam) | 18 | 44 % | `███████░░░░░░░░` |
+| Webcam (StreamCam) | 18 | 47 % | `███████░░░░░░░░` |
 | Micros (Blue / Yeti) | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Volants, pédaliers et axes HID | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Batterie, veille et alimentation | 8 | 12 % | `██░░░░░░░░░░░░░` |
@@ -82,10 +82,10 @@ xychart-beta
 - [ ] `F-LGT-22` Effets personnalisés sauvegardés (P1)
 - [ ] `F-ONB-11` Effet trop volumineux (P1)
 - [ ] `F-CAM-08` Champ de vision (P1)
-- [ ] `F-CAM-10` Aperçu vidéo en direct (P1)
 - [ ] `F-CAM-11` Orientation (portrait) (P1)
 - [ ] `F-CAM-12` Mode diffusion / show mode (P1)
 - [ ] `F-BAT-02` Minuterie de veille (P1)
+- [ ] `F-ONG-02` Onboarding du premier lancement (P1)
 
 ## Partielles : ce qui reste
 
@@ -115,6 +115,7 @@ xychart-beta
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
 - `F-CAM-07` Anti-scintillement et stabilisation (P1) — écriture effective (protocole exact de G HUB à étudier), stabilisation vidéo (unité d'extension Logitech inconnue)
 - `F-CAM-09` Micro de la webcam (P1) — mode mono / stéréo, activation du micro (`/uvc/<id>/microphone/enable`, redémarre la caméra)
+- `F-CAM-10` Aperçu vidéo en direct (P1) — capture Linux non essayée (pas de caméra Linux ici)
 - `F-BAT-01` Niveau et état de batterie (P1) — appareils derrière un récepteur LIGHTSPEED / Unifying (index HID++ 1–6), notifications de batterie de l'appareil, vérification sur une vraie souris sans fil (aucune ici)
 - `F-BAT-03` Notifications de batterie faible (P1) — batterie réelle (aucune souris sans fil ici)
 - `F-PAI-01` Outil d'appairage (P1) — voir la preuve dans le fichier d'état
@@ -143,6 +144,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `3f92816` 2026-11-26 — feat(F-LGT-14): éclairage éteint après 5 min d'inactivité et restauré à l'identique à la reprise (Windows GetL
 - `75fee70` 2026-11-26 — feat(F-ONG-06): bulles d'aide au premier usage (seenCoachMarks), revoir le didacticiel
 - `0c945e5` 2026-11-26 — docs(F-SET-14, F-SET-06): statuts (feature flags déjà servis comme G HUB ; support partiel)
 - `6f2c5ba` 2026-11-26 — feat(F-NOT-04, F-NOT-05): compte à rebours visible des bandeaux, bandeau de progression pendant l'archivage de
@@ -152,6 +154,5 @@ xychart-beta
 - `11d7407` 2026-11-26 — feat(F-TRY-02, F-CAM-09): appareils dans le menu du tray (connexion, batterie, plus de paramètres) ; curseur d
 - `1d2b041` 2026-11-26 — feat(F-CAM-07, F-CAM-09): anti-scintillement 50/60 Hz (UVC power line frequency, /uvc/<id>/deep/settings, gard
 - `04920b1` 2026-11-26 — feat(F-LUA-01/02/03, F-BAT-03): scripts Lua renommer, décrire (limites G HUB 100 / 1000), dupliquer, importer 
-- `7ed0677` 2026-11-26 — docs(F-NOT-08): état à jour après F-NOT-07
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

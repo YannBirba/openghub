@@ -49,6 +49,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_SCRIPT_FILE_ERROR", "File error: {ERROR}", "Erreur de fichier : {ERROR}"),
     ("OGH_LIGHTING_SLEEP", "Turn the lighting off when idle", "Éteindre l'éclairage en cas d'inactivité"),
     ("OGH_LIGHTING_SLEEP_DESCRIPTION", "After 5 minutes without keyboard or mouse input; it comes back at the next input.", "Après 5 minutes sans clavier ni souris ; il revient à la prochaine action."),
+    ("OGH_CAM_PREVIEW_STARTING", "Starting the video…", "Démarrage de la vidéo…"),
     ("OGH_PAIRING_COMPATIBLE", "Compatible:", "Compatibles :"),
     ("OGH_SETTINGS_WRITE_TITLE", "Settings not saved", "Paramètres non enregistrés"),
     ("OGH_SETTINGS_WRITE_PERMISSIONS", "Settings cannot be saved: the settings file is read-only or its folder cannot be written. Check its permissions, then try again. Changes are kept meanwhile.", "Impossible d'enregistrer les paramètres : le fichier des réglages est en lecture seule ou son dossier n'est pas accessible en écriture. Vérifie ses permissions, puis réessaie. Les modifications sont gardées en attendant."),

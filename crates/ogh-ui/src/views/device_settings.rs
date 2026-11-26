@@ -289,6 +289,58 @@ impl OpenGHubApp {
         cx.notify();
     }
 
+    /// F-CAM-10: live video of the camera, started when its panel shows
+    /// (the capture stops when the panel closes, see `render`).
+    fn camera_preview_view(&mut self, device_id: &str, cx: &mut Context<Self>) -> AnyElement {
+        if self.cam_preview.as_ref().is_none_or(|p| p.device_id != device_id) {
+            let name = self.store.device(device_id).map(|d| d.display_name.to_string()).unwrap_or_default();
+            self.cam_preview = Some(crate::camera_preview::Preview::start(device_id, &name));
+            // Repaints while frames come; ends with the preview.
+            cx.spawn(async move |this, cx| {
+                let mut seen = 0;
+                loop {
+                    cx.background_executor().timer(std::time::Duration::from_millis(1000 / crate::camera_preview::FPS)).await;
+                    let alive = this.update(cx, |this, cx| match this.cam_preview.as_ref() {
+                        Some(p) => {
+                            let (n, _) = p.latest();
+                            if n != seen {
+                                seen = n;
+                                cx.notify();
+                            }
+                            true
+                        }
+                        None => false,
+                    });
+                    if !matches!(alive, Ok(true)) {
+                        break;
+                    }
+                }
+            })
+            .detach();
+        }
+        let (frame, error) = self.cam_preview.as_ref().map_or((None, None), |p| (p.latest().1, p.error()));
+        div()
+            .flex()
+            .items_center()
+            .justify_center()
+            .w_full()
+            .h(px(200.))
+            .rounded(radius::LG)
+            .overflow_hidden()
+            .bg(color::bg())
+            .border_1()
+            .border_color(color::border())
+            .child(match frame {
+                Some(image) => img(image).size_full().object_fit(ObjectFit::Contain).into_any_element(),
+                None => div()
+                    .text_size(text_size::SMALL)
+                    .text_color(color::text_muted())
+                    .child(if error.is_some() { t("WEBCAM_ERROR_TITLE") } else { t("OGH_CAM_PREVIEW_STARTING") })
+                    .into_any_element(),
+            })
+            .into_any_element()
+    }
+
     /// F-CAM-02: opens the name field of the user's preset `card`.
     fn start_camera_rename(&mut self, card: String, window: &mut Window, cx: &mut Context<Self>) {
         use gpui_kit::component::input::{InputEvent, InputState};
@@ -532,7 +584,7 @@ impl OpenGHubApp {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let drag = self.drag;
-        let mut body = div().flex().flex_col().gap(space::LG);
+        let mut body = div().flex().flex_col().gap(space::LG).child(self.camera_preview_view(device_id, cx));
         // F-CAM-02: presets of each setting group; choosing one assigns its
         // card to the camera's slot and the agent applies it.
         let groups = self.cam_presets.get(device_id).cloned().unwrap_or_default();

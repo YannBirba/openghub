@@ -516,6 +516,8 @@ pub struct OpenGHubApp {
     pub seen_coach_marks: Vec<String>,
     /// F-LGT-14: lighting off after inactivity.
     pub lighting_sleep: bool,
+    /// F-CAM-10: live video of the camera panel being shown.
+    pub cam_preview: Option<crate::camera_preview::Preview>,
     /// Webcam setting cards from the agent (F-CAM-02 duplication).
     pub cam_cards: Vec<ogh_model::Card>,
     /// Webcam preset groups by device (F-CAM-02).
@@ -594,6 +596,7 @@ impl OpenGHubApp {
             onboard_dialog_hidden: false,
             seen_coach_marks: Vec::new(),
             lighting_sleep: false,
+            cam_preview: None,
             saved_menus: HashMap::new(),
             profile_seen: false,
             persistent_features: Default::default(),
@@ -1559,6 +1562,12 @@ impl Render for OpenGHubApp {
         let launch_overlay = self.render_launch_dialog(window, cx);
         let confirm = self.render_confirm(window, cx);
         let overlays = self.render_overlays(window, cx);
+        // F-CAM-10: the capture runs only while a camera panel shows.
+        let camera_open = matches!(&self.route, Route::Device(id)
+            if self.device_ui(id).and_then(|u| u.tool) == Some(Tool::Camera));
+        if !camera_open {
+            self.cam_preview = None;
+        }
         let toasts = self.render_toasts(window, cx);
         let coach = self.render_coach_mark(window, cx);
         let splash = self.startup.splash_shown().then(render_splash);
