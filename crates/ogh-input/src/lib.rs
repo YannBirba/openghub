@@ -29,6 +29,7 @@
 
 mod error;
 pub mod foreground;
+pub mod idle;
 pub mod keymap;
 #[cfg(target_os = "linux")]
 mod linux;

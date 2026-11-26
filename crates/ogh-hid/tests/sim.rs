@@ -684,3 +684,17 @@ fn onboard_slot_enable_rename_and_restore_one() {
     assert_ne!(restored.slots[2].profile.name.as_deref(), Some(&*"é".repeat(24)));
     assert_eq!(restored.slots[1].profile, renamed.slots[1].profile);
 }
+
+/// F-LGT-14: every zone goes off, then gets back exactly what it showed.
+#[test]
+fn lights_off_and_back() {
+    use ogh_hid::features::color_led::LedEffect;
+    let (mut dev, _sim) = Device::open_simulated().unwrap();
+    let before: Vec<_> = dev.lighting_zones().unwrap().into_iter().map(|z| (z.index, z.current)).collect();
+    assert!(!before.is_empty());
+    let saved = dev.lights_off().unwrap();
+    assert!(dev.lighting_zones().unwrap().iter().all(|z| z.current == Some(LedEffect::Off)));
+    dev.restore_lights(&saved).unwrap();
+    let after: Vec<_> = dev.lighting_zones().unwrap().into_iter().map(|z| (z.index, z.current)).collect();
+    assert_eq!(after, before);
+}

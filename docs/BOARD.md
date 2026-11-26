@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `0c945e5 docs(F-SET-14, F-SET-06): statuts (feature flags déjà servis comme G HUB ; support`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `75fee70 feat(F-ONG-06): bulles d'aide au premier usage (seenCoachMarks), revoir le didacti`.
 
 ## Vue d'ensemble
 
@@ -109,7 +109,7 @@ xychart-beta
 - `F-DPI-13` Angle snapping (P2) — l'interrupteur ne part pas à l'agent, pas de route `/mouse/<id>/angle_snapping`, pas de test
 - `F-LGT-12` Synchronisation LIGHTSYNC (P1) — l'interrupteur de l'UI reste local (n'écrit pas de carte de synchro), pas de test UI
 - `F-LGT-13` Aperçu sur le canvas (P1) — `/lighting/viewer/state` (erreur), décomposition, test
-- `F-LGT-14` Extinction après inactivité (P1) — détection d'inactivité, extinction, interrupteur UI
+- `F-LGT-14` Extinction après inactivité (P1) — essai sur la vraie G502 et sous Linux
 - `F-LGT-15` Luminosité globale de l'appareil (P1) — luminosité globale appliquée, préréglages 75/50/25/0, UI
 - `F-LGT-19` Éclairage en mémoire intégrée (P1) — test de l'éclairage relu, réglage de fréquence 50–100 %
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
@@ -143,6 +143,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `75fee70` 2026-11-26 — feat(F-ONG-06): bulles d'aide au premier usage (seenCoachMarks), revoir le didacticiel
 - `0c945e5` 2026-11-26 — docs(F-SET-14, F-SET-06): statuts (feature flags déjà servis comme G HUB ; support partiel)
 - `6f2c5ba` 2026-11-26 — feat(F-NOT-04, F-NOT-05): compte à rebours visible des bandeaux, bandeau de progression pendant l'archivage de
 - `a38722e` 2026-11-26 — feat(F-ONB-10, F-NOT-06): dialogue d'explication de la mémoire intégrée (ne plus afficher : showOnBoardMemoryD
@@ -152,6 +153,5 @@ xychart-beta
 - `1d2b041` 2026-11-26 — feat(F-CAM-07, F-CAM-09): anti-scintillement 50/60 Hz (UVC power line frequency, /uvc/<id>/deep/settings, gard
 - `04920b1` 2026-11-26 — feat(F-LUA-01/02/03, F-BAT-03): scripts Lua renommer, décrire (limites G HUB 100 / 1000), dupliquer, importer 
 - `7ed0677` 2026-11-26 — docs(F-NOT-08): état à jour après F-NOT-07
-- `eab1b0e` 2026-11-26 — feat(F-NOT-07): notifications système au format G HUB (/notifications messageKey + data) traduites par le tray
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

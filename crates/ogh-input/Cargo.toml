@@ -39,6 +39,7 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["std", 
 # Raw Win32 bindings from the windows-rs project (no C toolchain needed).
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
+    "Win32_System_SystemInformation",
     "Win32_System_Threading",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",

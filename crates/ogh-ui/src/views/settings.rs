@@ -400,6 +400,22 @@ impl OpenGHubApp {
                         Some(t("OGH_ANIMATIONS_DESCRIPTION")),
                         config.animations_enabled,
                         cx.listener(|this, checked: &bool, _, cx| this.set_animations(*checked, cx)),
+                    ))
+                    .child(toggle_row(
+                        "lighting-sleep",
+                        t("OGH_LIGHTING_SLEEP"),
+                        Some(t("OGH_LIGHTING_SLEEP_DESCRIPTION")),
+                        self.lighting_sleep,
+                        cx.listener(|this, checked: &bool, _, cx| {
+                            this.lighting_sleep = *checked;
+                            this.agent_call(
+                                ogh_protocol::Verb::Set,
+                                "/lighting/turn_off_for_inactivity",
+                                serde_json::json!({ "enabled": *checked }),
+                                cx,
+                            );
+                            cx.notify();
+                        }),
                     )),
             )
             .child(self.settings_persistent(cx))

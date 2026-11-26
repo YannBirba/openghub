@@ -90,6 +90,8 @@ pub struct Snapshot {
     pub receivers: Vec<ReceiverEntry>,
     /// Detailed logging on in the agent (F-SET-07).
     pub verbose_logging: bool,
+    /// F-LGT-14: lighting off after inactivity.
+    pub lighting_sleep: bool,
 }
 
 /// One receiver of `GET /receivers/list`.
@@ -526,7 +528,10 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
     }
     let verbose_logging = payload::<Value>(&client.get("/logging/ghub_backend/status"))
         .is_some_and(|v| v["enabledByUser"] == true);
+    let lighting_sleep = payload::<Value>(&client.get("/lighting/turn_off_for_inactivity"))
+        .is_some_and(|v| v["enabled"] == true);
     Ok(Snapshot {
+        lighting_sleep,
         verbose_logging,
         receivers,
         blockers,
@@ -942,6 +947,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     // Webcam setting cards (duplicated into new presets).
     app.known_devices = snap.known.clone();
     app.receivers = snap.receivers.clone();
+    app.lighting_sleep = snap.lighting_sleep;
     use crate::app::LoggingState;
     match (&app.logging, snap.verbose_logging) {
         (LoggingState::Disabled | LoggingState::Finished(_), true) => app.logging = LoggingState::Enabled,

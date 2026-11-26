@@ -514,6 +514,8 @@ pub struct OpenGHubApp {
     pub onboard_dialog_hidden: bool,
     /// F-ONG-06: coach marks already dismissed (`seenCoachMarks`).
     pub seen_coach_marks: Vec<String>,
+    /// F-LGT-14: lighting off after inactivity.
+    pub lighting_sleep: bool,
     /// Webcam setting cards from the agent (F-CAM-02 duplication).
     pub cam_cards: Vec<ogh_model::Card>,
     /// Webcam preset groups by device (F-CAM-02).
@@ -591,6 +593,7 @@ impl OpenGHubApp {
             logging: LoggingState::Disabled,
             onboard_dialog_hidden: false,
             seen_coach_marks: Vec::new(),
+            lighting_sleep: false,
             saved_menus: HashMap::new(),
             profile_seen: false,
             persistent_features: Default::default(),

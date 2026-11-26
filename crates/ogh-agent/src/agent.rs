@@ -283,6 +283,7 @@ impl Agent {
         let _ = inner.me.set(Arc::downgrade(&inner));
         tokio::spawn(flusher(db, inner.bus.clone(), dirty_rx, inner.shutdown.subscribe()));
         tokio::spawn(crate::battery::poll_task(inner.clone(), inner.shutdown.subscribe()));
+        tokio::spawn(crate::lighting_sleep::task(inner.clone(), inner.shutdown.subscribe()));
         tokio::spawn(crate::buttons::event_task(
             inner.clone(),
             spy_rx,

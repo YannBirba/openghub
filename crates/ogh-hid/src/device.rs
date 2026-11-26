@@ -74,6 +74,14 @@ pub enum EffectSource {
     OnboardProfile,
 }
 
+/// What an LED zone showed before [`Device::lights_off`] (F-LGT-14).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SavedZone {
+    pub zone: u8,
+    pub raw: Option<(u8, [u8; 10])>,
+    pub effect: Option<LedEffect>,
+}
+
 /// A LED zone with its capabilities and (when known) current effect.
 ///
 /// The current effect is read with `getZoneEffect` whenever the device
@@ -510,6 +518,31 @@ impl Device {
             })?;
         color_led::set_zone_effect(&mut self.ch, i, zone, eidx, &effect.params(), persist)?;
         self.led_cache.insert(zone, *effect);
+        Ok(())
+    }
+
+    /// Turns every LED zone off (not persisted) and returns what each zone
+    /// showed (raw when the device reads it back, else the last effect
+    /// written) for [`Self::restore_lights`] (F-LGT-14).
+    pub fn lights_off(&mut self) -> Result<Vec<SavedZone>> {
+        let zones = self.lighting_zones()?;
+        let mut saved = Vec::with_capacity(zones.len());
+        for z in &zones {
+            saved.push(SavedZone { zone: z.index, raw: z.current_raw, effect: z.current });
+            self.set_zone_effect(z.index, &LedEffect::Off, false)?;
+        }
+        Ok(saved)
+    }
+
+    /// Puts back the zone effects saved by [`Self::lights_off`].
+    pub fn restore_lights(&mut self, saved: &[SavedZone]) -> Result<()> {
+        for z in saved {
+            match (z.raw, z.effect) {
+                (Some((id, params)), _) => self.set_zone_effect_raw(z.zone, id, &params, false)?,
+                (None, Some(effect)) => self.set_zone_effect(z.zone, &effect, false)?,
+                (None, None) => {}
+            }
+        }
         Ok(())
     }
 
