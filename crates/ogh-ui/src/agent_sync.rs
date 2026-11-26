@@ -65,6 +65,8 @@ pub struct Snapshot {
     pub configuration: Option<ogh_model::Configuration>,
     /// UVC controls of each webcam (`GET /webcam/<id>/controls`).
     pub camera_controls: HashMap<String, Vec<WebcamControl>>,
+    /// F-CAM-09: microphone gain (0 – 1) of each webcam that has one.
+    pub camera_mic: HashMap<String, f32>,
     pub devices: Vec<DeviceInfo>,
     pub mouse: HashMap<String, MouseInfo>,
     pub applications: Vec<AgentApp>,
@@ -482,9 +484,15 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         controls: Vec<WebcamControl>,
     }
     let mut camera_controls = HashMap::new();
+    let mut camera_mic = HashMap::new();
     for d in devices.device_infos.iter().filter(|d| d.device_type == "CAMERA") {
         if let Some(c) = payload::<Controls>(&client.get(&format!("/webcam/{}/controls", d.id))) {
             camera_controls.insert(d.id.clone(), c.controls);
+        }
+        let body = json!({ "channel": "INPUT" });
+        let v = payload::<Value>(&client.request(Verb::Get, &format!("/audio/{}/volume", d.id), Some(body)));
+        if let Some(g) = v.and_then(|v| v["gain"].as_f64()) {
+            camera_mic.insert(d.id.clone(), g as f32);
         }
     }
     let configuration = payload::<ogh_model::Configuration>(&client.get("/configuration"));
@@ -530,6 +538,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         configuration,
         persistent_features,
         camera_controls,
+        camera_mic,
         devices: devices.device_infos,
         mouse,
         applications,
@@ -955,6 +964,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     store.devices = devices;
     if app.drag.is_none() {
         app.cam_controls = snap.camera_controls.clone();
+        app.cam_mic = snap.camera_mic.clone();
     }
     for (id, controls) in &snap.camera_controls {
         let Some(cam) = store.config_mut(id).and_then(|c| c.camera.as_mut()) else { continue };

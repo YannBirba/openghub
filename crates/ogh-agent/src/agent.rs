@@ -227,6 +227,11 @@ impl Agent {
     pub async fn start(config: AgentConfig) -> Result<AgentHandle, AgentError> {
         let store = open_store(&config)?;
         let (db, dirty_rx) = Db::load(store)?;
+        // The check and the load read every page: the settings now live in
+        // memory, the page cache is not needed.
+        if let Err(e) = db.with_store(ogh_store::Store::shrink_memory) {
+            tracing::debug!("page cache not released: {e}");
+        }
         let db = Arc::new(db);
         // Installs that imported G HUB silently on their first run (before
         // the import became a question) are not asked again.
@@ -700,7 +705,7 @@ impl Inner {
             };
             let writes: Vec<crate::webcam::SetControl> = inner.db.read(|c| {
                 let pf = crate::engine::persistent_features(c);
-                crate::camera_settings::ATTRIBUTES
+                let mut writes: Vec<crate::webcam::SetControl> = crate::camera_settings::ATTRIBUTES
                     .iter()
                     .filter_map(|(attr, _)| {
                         let slot = crate::camera_settings::slot(&signature, attr);
@@ -710,7 +715,17 @@ impl Inner {
                     .flat_map(|card| {
                         crate::camera_settings::plan(&crate::camera_settings::card_controls(&card), &controls)
                     })
-                    .collect()
+                    .collect();
+                // F-CAM-07: the anti-flicker choice.
+                let hz = c.setting::<u32>(&crate::compat::anti_flicker_key(&signature));
+                let value = hz.and_then(crate::webcam::power_line_value);
+                let current = controls.iter().find(|k| k.name == "powerLineFrequency").map(|k| k.value);
+                if let (Some(v), Some(now)) = (value, current) {
+                    if v != now {
+                        writes.push(crate::webcam::SetControl { name: "powerLineFrequency".into(), value: v, auto: None });
+                    }
+                }
+                writes
             });
             if writes.is_empty() {
                 inner.cache_camera_controls(&id, controls);

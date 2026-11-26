@@ -477,6 +477,8 @@ pub struct OpenGHubApp {
     pub start_route_pending: bool,
     /// UVC controls of the webcams (raw ranges for the sliders).
     pub cam_controls: HashMap<String, Vec<crate::agent_sync::WebcamControl>>,
+    /// F-CAM-09: webcam microphone gain (0 – 1) by device id.
+    pub cam_mic: HashMap<String, f32>,
     /// Webcam preset being renamed: `(card id, name field)` (F-CAM-02).
     pub cam_rename: Option<(String, Entity<gpui_kit::component::input::InputState>)>,
     /// F-ONB-08: name field of onboard slot `(device id, slot 1-based)`.
@@ -569,6 +571,7 @@ impl OpenGHubApp {
             start_route_pending: false,
             macro_apps: HashMap::new(),
             cam_controls: HashMap::new(),
+            cam_mic: HashMap::new(),
             onboard_saving: Default::default(),
             cam_presets: HashMap::new(),
             cam_cards: Vec::new(),
@@ -1198,6 +1201,17 @@ impl OpenGHubApp {
                 ui.dpi_selected = selected;
             }
         }
+        // F-CAM-09: the microphone gain, written on release.
+        if let (DragTarget::Slider(SliderId::CamMic), Some(device_id)) = (target, self.current_device_id()) {
+            if let Some(g) = self.cam_mic.get(&device_id).copied() {
+                self.agent_call(
+                    ogh_protocol::Verb::Set,
+                    &format!("/audio/{device_id}/volume"),
+                    serde_json::json!({ "channel": "INPUT", "gain": g }),
+                    cx,
+                );
+            }
+        }
         // Webcam sliders are written on release (one UVC write per drag).
         if let (DragTarget::Slider(SliderId::CamControl(n)), Some(device_id)) = (target, self.current_device_id()) {
             let control = self.cam_controls.get(&device_id).and_then(|cs| cs.get(usize::from(n))).cloned();
@@ -1289,6 +1303,11 @@ impl OpenGHubApp {
             }
             DragTarget::Slider(SliderId::DpiTrack) => {}
             DragTarget::Slider(SliderId::Speed | SliderId::Brightness | SliderId::Hue) => {}
+            DragTarget::Slider(SliderId::CamMic) => {
+                if let Some(g) = self.cam_mic.get_mut(&device_id) {
+                    *g = (f * 100.0).round() / 100.0;
+                }
+            }
             DragTarget::Slider(SliderId::CamControl(n)) => {
                 if let Some(c) = self.cam_controls.get_mut(&device_id).and_then(|cs| cs.get_mut(usize::from(n))) {
                     c.value = c.value_at(f);

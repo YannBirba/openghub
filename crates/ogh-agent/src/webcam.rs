@@ -149,7 +149,28 @@ const CONTROLS: &[(&str, bool, i32)] = &[
     ("focus", true, 6),
     // UVC CT_AE_PRIORITY: 0 constant frame rate, 1 exposure priority.
     ("exposurePriority", true, 19),
+    // F-CAM-07: UVC PU_POWER_LINE_FREQUENCY (anti-flicker): 0 off, 1 50 Hz,
+    // 2 60 Hz, 3 auto (same values for KS and V4L2).
+    ("powerLineFrequency", false, 13),
 ];
+
+/// G HUB's `antiFlicker` (Hz) of a power line frequency control value.
+pub fn anti_flicker_hz(value: i32) -> Option<u32> {
+    match value {
+        1 => Some(50),
+        2 => Some(60),
+        _ => None,
+    }
+}
+
+/// Power line frequency control value of G HUB's `antiFlicker` (Hz).
+pub fn power_line_value(hz: u32) -> Option<i32> {
+    match hz {
+        50 => Some(1),
+        60 => Some(2),
+        _ => None,
+    }
+}
 
 /// G HUB's exposure table (`webcam_support.exposure.exposure.valueMap` of
 /// every Logitech webcam in its device depot): `(card value = 1/s
@@ -188,7 +209,8 @@ mod imp {
     use windows::Win32::Media::DirectShow::{IAMCameraControl, IAMVideoProcAmp, ICreateDevEnum};
     use windows::Win32::Media::KernelStreaming::{
         IKsControl, KSIDENTIFIER, KSIDENTIFIER_0, KSIDENTIFIER_0_0, KSPROPERTY_CAMERACONTROL_AUTO_EXPOSURE_PRIORITY,
-        KSPROPERTY_CAMERACONTROL_S, KSPROPERTY_TYPE_GET, KSPROPERTY_TYPE_SET, PROPSETID_VIDCAP_CAMERACONTROL,
+        KSPROPERTY_CAMERACONTROL_S, KSPROPERTY_TYPE_GET, KSPROPERTY_TYPE_SET, KSPROPERTY_VIDEOPROCAMP_POWERLINE_FREQUENCY,
+        PROPSETID_VIDCAP_CAMERACONTROL, PROPSETID_VIDCAP_VIDEOPROCAMP,
     };
     use windows::Win32::System::Com::StructuredStorage::IPropertyBag;
     use windows::Win32::System::Com::{
@@ -329,15 +351,30 @@ mod imp {
         }
     }
 
-    /// UVC AE priority through the kernel-streaming property set:
-    /// `IAMCameraControl` only passes the DirectShow ids (0–6) through.
-    fn ks_priority(ks: &IKsControl, set: Option<i32>) -> Result<i32, String> {
+    /// Controls read through the kernel-streaming property sets (the
+    /// DirectShow interfaces only pass their own ids through): `(name,
+    /// property set, id, max)`. `KSPROPERTY_VIDEOPROCAMP_S` has the
+    /// layout of `KSPROPERTY_CAMERACONTROL_S`.
+    fn ks_control(name: &str) -> Option<(GUID, u32, i32)> {
+        match name {
+            "exposurePriority" => {
+                Some((PROPSETID_VIDCAP_CAMERACONTROL, KSPROPERTY_CAMERACONTROL_AUTO_EXPOSURE_PRIORITY.0 as u32, 1))
+            }
+            "powerLineFrequency" => {
+                Some((PROPSETID_VIDCAP_VIDEOPROCAMP, KSPROPERTY_VIDEOPROCAMP_POWERLINE_FREQUENCY.0 as u32, 2))
+            }
+            _ => None,
+        }
+    }
+
+    /// Reads (`set: None`) or writes a kernel-streaming control.
+    fn ks_value(ks: &IKsControl, property_set: GUID, id: u32, set: Option<i32>) -> Result<i32, String> {
         let prop = KSPROPERTY_CAMERACONTROL_S {
             Property: KSIDENTIFIER {
                 Anonymous: KSIDENTIFIER_0 {
                     Anonymous: KSIDENTIFIER_0_0 {
-                        Set: PROPSETID_VIDCAP_CAMERACONTROL,
-                        Id: KSPROPERTY_CAMERACONTROL_AUTO_EXPOSURE_PRIORITY.0 as u32,
+                        Set: property_set,
+                        Id: id,
                         Flags: if set.is_some() { KSPROPERTY_TYPE_SET } else { KSPROPERTY_TYPE_GET },
                     },
                 },
@@ -368,16 +405,16 @@ mod imp {
         let (amp, cam) = open(path)?;
         let mut out = Vec::new();
         for (name, camera, prop) in CONTROLS {
-            if *name == "exposurePriority" {
+            if let Some((property_set, id, max)) = ks_control(name) {
                 let ks = amp.as_ref().and_then(|a| a.cast::<IKsControl>().ok());
-                if let Some(value) = ks.and_then(|k| ks_priority(&k, None).ok()) {
+                if let Some(value) = ks.and_then(|k| ks_value(&k, property_set, id, None).ok()) {
                     out.push(Control {
                         name: (*name).into(),
                         min: 0,
-                        max: 1,
+                        max,
                         step: 1,
                         default: 0,
-                        value: value.clamp(0, 1),
+                        value: value.clamp(0, max),
                         auto_supported: false,
                         auto: false,
                     });
@@ -430,12 +467,12 @@ mod imp {
             .find(|(n, _, _)| *n == set.name)
             .ok_or_else(|| format!("unknown control '{}'", set.name))?;
         let (amp, cam) = open(path)?;
-        if set.name == "exposurePriority" {
+        if let Some((property_set, id, max)) = ks_control(&set.name) {
             let ks = amp
                 .as_ref()
                 .and_then(|a| a.cast::<IKsControl>().ok())
-                .ok_or_else(|| "control 'exposurePriority' not available".to_string())?;
-            return ks_priority(&ks, Some(set.value.clamp(0, 1))).map(|_| ());
+                .ok_or_else(|| format!("control '{}' not available", set.name))?;
+            return ks_value(&ks, property_set, id, Some(set.value.clamp(0, max))).map(|_| ());
         }
         let flags = if set.auto == Some(true) { FLAG_AUTO } else { FLAG_MANUAL };
         let value = if set.name == "exposure" { super::exposure_from_uvc(set.value) } else { set.value };
@@ -520,6 +557,7 @@ mod imp {
         ("exposure", 0x009a_0902, Some(EXPOSURE_AUTO)),
         ("focus", 0x009a_090a, Some(0x009a_090c)),
         ("exposurePriority", 0x009a_0903, None),
+        ("powerLineFrequency", 0x0098_0918, None),
     ];
     const EXPOSURE_AUTO: u32 = 0x009a_0901;
 
@@ -691,6 +729,12 @@ mod tests {
     #[test]
     fn v4l2_ioctls() {
         assert_eq!(imp::ioctl_numbers(), (0xC008_561B, 0xC008_561C, 0xC044_5624));
+    }
+
+    #[test]
+    fn anti_flicker_values() {
+        assert_eq!((anti_flicker_hz(1), anti_flicker_hz(2), anti_flicker_hz(0)), (Some(50), Some(60), None));
+        assert_eq!((power_line_value(50), power_line_value(60), power_line_value(55)), (Some(1), Some(2), None));
     }
 
     #[test]

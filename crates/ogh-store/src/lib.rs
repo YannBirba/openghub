@@ -71,6 +71,13 @@ impl Store {
         Ok(())
     }
 
+    /// Gives SQLite's page cache back (after reading the whole database:
+    /// integrity check, loading the settings in memory).
+    pub fn shrink_memory(&self) -> Result<()> {
+        self.conn.execute_batch("PRAGMA shrink_memory;")?;
+        Ok(())
+    }
+
     /// `PRAGMA quick_check` finds no damage.
     pub fn quick_check(&self) -> Result<bool> {
         let r: String = self.conn.query_row("PRAGMA quick_check", [], |r| r.get(0))?;

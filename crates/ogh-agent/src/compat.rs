@@ -53,6 +53,8 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/logging/ghub_backend/status", "G"),
     ("/settings/error", "GSU"),
     ("/notifications", "U"),
+    ("/uvc/%(id)s/deep/settings", "GSUP"),
+    ("/audio/%(id)s/volume", "GSUP"),
     ("/logging/ghub_backend/trigger", "SP"),
     ("/resources/localized_packages", "GP"),
     ("/applications/all", "GP"),
@@ -125,7 +127,93 @@ struct LoggingTrigger {
     action: String,
 }
 
+/// `SET /uvc/<id>/deep/settings` payload (G HUB's renderer).
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct DeepSettings {
+    anti_flicker: Option<u32>,
+    video_stabilization: Option<bool>,
+}
+
+/// `/audio/<id>/volume` payload (G HUB: `{channel, gain, muted}`).
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct VolumeRequest {
+    gain: Option<f32>,
+}
+
+/// Settings key of a webcam's anti-flicker choice (Hz).
+pub(crate) fn anti_flicker_key(signature: &str) -> String {
+    format!("ogh/webcam/{signature}/antiFlicker")
+}
+
 impl Inner {
+    /// F-CAM-07, G HUB's `Webcam.DeepSettings`: `antiFlicker` (50 / 60 Hz,
+    /// UVC power line frequency), kept per camera and applied again when
+    /// it is plugged in. `videoStabilization` goes through a Logitech
+    /// extension unit that is not known: refused.
+    async fn webcam_deep_settings(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        let id = device_id(p)?;
+        let cam = self.camera(id).ok_or_else(|| ApiError::not_found(format!("webcam '{id}' not found")))?;
+        let path = cam.info.path.clone();
+        if req.verb == Verb::Set {
+            let s: DeepSettings = payload(req)?;
+            if s.video_stabilization.is_some() && s.anti_flicker.is_none() {
+                return Err(ApiError::not_supported("video stabilization is not supported"));
+            }
+            if let Some(hz) = s.anti_flicker {
+                let value = crate::webcam::power_line_value(hz)
+                    .ok_or_else(|| ApiError::invalid_arg(format!("anti-flicker {hz} Hz")))?;
+                let set = crate::webcam::SetControl { name: "powerLineFrequency".into(), value, auto: None };
+                let write = path.clone();
+                tokio::task::spawn_blocking(move || crate::webcam::set_control(&write, &set))
+                    .await
+                    .map_err(|e| ApiError::runtime(e.to_string()))?
+                    .map_err(ApiError::runtime)?;
+                let signature = cam.device_info(&self.known_list()).device_signature;
+                self.db.write(|c| c.set_setting_value(&anti_flicker_key(&signature), json!(hz)));
+            }
+        }
+        let read = path.clone();
+        let controls = tokio::task::spawn_blocking(move || crate::webcam::read_controls(&read))
+            .await
+            .map_err(|e| ApiError::runtime(e.to_string()))?
+            .map_err(ApiError::runtime)?;
+        let hz = controls
+            .iter()
+            .find(|c| c.name == "powerLineFrequency")
+            .and_then(|c| crate::webcam::anti_flicker_hz(c.value))
+            .ok_or_else(ApiError::no_such_path)?;
+        let out = json!({ "antiFlicker": hz });
+        if req.verb == Verb::Set {
+            if let Ok(p) = AnyPayload::pack(&t("webcam", "Webcam.DeepSettings"), &out) {
+                self.bus.publish(Broadcast::new(format!("/uvc/{id}/deep/settings"), Some(p)));
+            }
+        }
+        message(t("webcam", "Webcam.DeepSettings"), out)
+    }
+
+    /// F-CAM-09: volume of a webcam's microphone (G HUB's
+    /// `/audio/<id>/volume`, channel `INPUT`, gain 0 – 1): the system's
+    /// capture device of that camera.
+    async fn webcam_mic_volume(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        let id = device_id(p)?;
+        let cam = self.camera(id).ok_or_else(|| ApiError::not_supported("volume of a device that is not a webcam"))?;
+        let name = cam.device_info(&self.known_list()).display_name;
+        let set = if req.verb == Verb::Set { payload::<VolumeRequest>(req)?.gain } else { None };
+        let v = tokio::task::spawn_blocking(move || crate::audio::input_volume(&name, set))
+            .await
+            .map_err(|e| ApiError::runtime(e.to_string()))?
+            .map_err(|e| ApiError::new(ogh_protocol::ResultCode::NoSuchPath, e))?;
+        let out = json!({ "channel": "INPUT", "gain": v.gain, "muted": v.muted });
+        if req.verb == Verb::Set {
+            if let Ok(p) = AnyPayload::pack(&t("audio", "Volume"), &out) {
+                self.bus.publish(Broadcast::new(format!("/audio/{id}/volume"), Some(p)));
+            }
+        }
+        message(t("audio", "Volume"), out)
+    }
+
     /// F-SET-07: `ENABLE` / `DISABLE` detailed logging, `SAVE` the logs in
     /// a zip on the desktop (answered with its path).
     async fn logging_trigger(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
@@ -365,6 +453,8 @@ impl Inner {
             ),
             "/receivers/list" => message(t("devices", "Receiver.Info.List"), self.receivers_list()),
             "/receivers/state/changed" => Ok(None),
+            "/uvc/%(id)s/deep/settings" => self.webcam_deep_settings(req, p).await,
+            "/audio/%(id)s/volume" => self.webcam_mic_volume(req, p).await,
             // F-NOT-07: broadcast only.
             "/notifications" => Ok(None),
             // F-SET-10: GET the current write error (`code` empty if none);

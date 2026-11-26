@@ -30,6 +30,8 @@ pub enum SliderId {
     CamSaturation,
     /// Webcam control `n` of the agent's list (`/webcam/<id>/controls`).
     CamControl(u8),
+    /// Volume of the webcam's microphone (F-CAM-09).
+    CamMic,
 }
 
 impl SliderId {
@@ -44,6 +46,7 @@ impl SliderId {
             Self::CamBrightness => 6,
             Self::CamContrast => 7,
             Self::CamSaturation => 8,
+            Self::CamMic => 9,
             Self::CamControl(n) => 100 + u64::from(n),
         }
     }

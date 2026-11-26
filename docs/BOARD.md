@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `7ed0677 docs(F-NOT-08): état à jour après F-NOT-07`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `04920b1 feat(F-LUA-01/02/03, F-BAT-03): scripts Lua renommer, décrire (limites G HUB 100 /`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 46 %** `██████████████░░░░░░░░░░░░░░░░`  
-268 fonctions : 96 testées, 45 partielles, 12 hors périmètre, 115 à faire.
+**Catalogue G HUB complet : 47 %** `██████████████░░░░░░░░░░░░░░░░`  
+268 fonctions : 96 testées, 47 partielles, 12 hors périmètre, 113 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 56 % | `███████████░░░░░░░░░` | 31 | 37 | 2 | 20 |
+| **P1** | courant / utile au plus grand nombre | 57 % | `███████████░░░░░░░░░` | 31 | 39 | 2 | 18 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 96
-    "Partiel" : 45
+    "Partiel" : 47
     "Hors périmètre" : 12
-    "À faire" : 115
+    "À faire" : 113
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 56, 3]
+    bar [99, 57, 3]
 ```
 
 ## Par domaine
@@ -42,7 +42,7 @@ xychart-beta
 | LIGHTSYNC (éclairage) | 24 | 31 % | `█████░░░░░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 71 % | `███████████░░░░` |
 | Audio (casques, haut-parleurs, écouteurs) | 13 | 0 % | `░░░░░░░░░░░░░░░` |
-| Webcam (StreamCam) | 18 | 39 % | `██████░░░░░░░░░` |
+| Webcam (StreamCam) | 18 | 44 % | `███████░░░░░░░░` |
 | Micros (Blue / Yeti) | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Volants, pédaliers et axes HID | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Batterie, veille et alimentation | 8 | 12 % | `██░░░░░░░░░░░░░` |
@@ -82,10 +82,10 @@ xychart-beta
 - [ ] `F-LGT-22` Effets personnalisés sauvegardés (P1)
 - [ ] `F-ONB-10` Dialogue d'explication (P1)
 - [ ] `F-ONB-11` Effet trop volumineux (P1)
-- [ ] `F-CAM-07` Anti-scintillement et stabilisation (P1)
 - [ ] `F-CAM-08` Champ de vision (P1)
-- [ ] `F-CAM-09` Micro de la webcam (P1)
 - [ ] `F-CAM-10` Aperçu vidéo en direct (P1)
+- [ ] `F-CAM-11` Orientation (portrait) (P1)
+- [ ] `F-CAM-12` Mode diffusion / show mode (P1)
 
 ## Partielles : ce qui reste
 
@@ -113,6 +113,8 @@ xychart-beta
 - `F-LGT-15` Luminosité globale de l'appareil (P1) — luminosité globale appliquée, préréglages 75/50/25/0, UI
 - `F-LGT-19` Éclairage en mémoire intégrée (P1) — test de l'éclairage relu, réglage de fréquence 50–100 %
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
+- `F-CAM-07` Anti-scintillement et stabilisation (P1) — stabilisation vidéo (unité d'extension Logitech inconnue : refusée `NOT_SUPPORTED`), essai sur la vraie StreamCam
+- `F-CAM-09` Micro de la webcam (P1) — mode mono / stéréo (unité d'extension Logitech inconnue), essai sur la vraie StreamCam
 - `F-BAT-01` Niveau et état de batterie (P1) — appareils derrière un récepteur LIGHTSPEED / Unifying (index HID++ 1–6), notifications de batterie de l'appareil, vérification sur une vraie souris sans fil (aucune ici)
 - `F-BAT-03` Notifications de batterie faible (P1) — batterie réelle (aucune souris sans fil ici)
 - `F-PAI-01` Outil d'appairage (P1) — voir la preuve dans le fichier d'état
@@ -137,6 +139,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `04920b1` 2026-11-26 — feat(F-LUA-01/02/03, F-BAT-03): scripts Lua renommer, décrire (limites G HUB 100 / 1000), dupliquer, importer 
 - `7ed0677` 2026-11-26 — docs(F-NOT-08): état à jour après F-NOT-07
 - `eab1b0e` 2026-11-26 — feat(F-NOT-07): notifications système au format G HUB (/notifications messageKey + data) traduites par le tray
 - `880fcba` 2026-11-26 — feat(F-PAI-03): modèles appairables et compatibilité par récepteur (/devices/pairable, /receivers/compatible_d
@@ -146,6 +149,5 @@ xychart-beta
 - `721ad0f` 2026-11-26 — feat(F-ONB-05/06/08): activer / désactiver, renommer et restaurer un emplacement de la mémoire intégrée (route
 - `1f334eb` 2026-11-26 — feat(F-DLK-03): une seule UI par utilisateur (mutex de session sous Windows, socket Unix privée sous Linux/mac
 - `318ccb3` 2026-11-26 — feat(F-TRY-05): veille et reprise du système (WM_POWERBROADCAST sous Windows, PrepareForSleep de logind sous L
-- `13b1dd1` 2026-11-26 — feat(linux): appli au premier plan sous GNOME (extension Shell installée et activée par l'agent), Sway / i3 (I
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
