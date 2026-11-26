@@ -832,6 +832,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             cfg.notifications_enabled = c.notifications_enabled;
             cfg.low_battery_notifications_enabled = c.low_battery_notifications_enabled;
             cfg.lock_notifications_enabled = c.lock_notifications_enabled;
+            app.seen_coach_marks.clone_from(&c.seen_coach_marks);
             app.saved_menus = crate::app::saved_menus_of(&c.extra);
             from_backup = c.extra.get("settingsLoadedFromBackup").and_then(Value::as_bool) == Some(true);
             app.onboard_dialog_hidden = c.extra.get("showOnBoardMemoryDialog").and_then(Value::as_bool) == Some(false);

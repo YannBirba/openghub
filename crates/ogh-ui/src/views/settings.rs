@@ -407,6 +407,17 @@ impl OpenGHubApp {
             .child(card().child(section(t("SETTINGS_LANGUAGE_HEADER")).child(languages)))
             .child(self.settings_config(cx))
             .child(self.settings_logging(cx))
+            // F-ONG-06: the coach marks show again.
+            .child(
+                card()
+                    .child(caption(t("APPLICATION_SETTINGS_RESET_COACH_MARKS_HEADER")))
+                    .child(div().child(button(
+                        "reset-coach-marks",
+                        t("APPLICATION_SETTINGS_RESET_COACH_MARKS_BUTTON_TEXT"),
+                        ButtonKind::Ghost,
+                        cx.listener(|this, _, _, cx| this.reset_coach_marks(cx)),
+                    ))),
+            )
             .child(card().child(section(t("NEW_NAVIGATON_HOME")).child(segmented("home-layout", layout_segments))))
     }
 

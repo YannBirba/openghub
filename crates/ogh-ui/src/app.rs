@@ -512,6 +512,8 @@ pub struct OpenGHubApp {
     pub logging: LoggingState,
     /// F-ONB-10: "don't show again" chosen for the onboard memory dialog.
     pub onboard_dialog_hidden: bool,
+    /// F-ONG-06: coach marks already dismissed (`seenCoachMarks`).
+    pub seen_coach_marks: Vec<String>,
     /// Webcam setting cards from the agent (F-CAM-02 duplication).
     pub cam_cards: Vec<ogh_model::Card>,
     /// Webcam preset groups by device (F-CAM-02).
@@ -588,6 +590,7 @@ impl OpenGHubApp {
             receivers: Vec::new(),
             logging: LoggingState::Disabled,
             onboard_dialog_hidden: false,
+            seen_coach_marks: Vec::new(),
             saved_menus: HashMap::new(),
             profile_seen: false,
             persistent_features: Default::default(),
@@ -1554,6 +1557,7 @@ impl Render for OpenGHubApp {
         let confirm = self.render_confirm(window, cx);
         let overlays = self.render_overlays(window, cx);
         let toasts = self.render_toasts(window, cx);
+        let coach = self.render_coach_mark(window, cx);
         let splash = self.startup.splash_shown().then(render_splash);
 
         window_border().shadow_size(px(0.)).child(
@@ -1606,6 +1610,7 @@ impl Render for OpenGHubApp {
                 .children(script_overlay)
                 .children(launch_overlay)
                 .children(overlays)
+                .children(coach)
                 .children(confirm)
                 .children(splash)
                 .child(toasts),

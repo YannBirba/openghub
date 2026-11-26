@@ -1,6 +1,7 @@
 //! Screens and panels, each implemented as an `impl OpenGHubApp` block.
 
 pub mod applications;
+pub mod coach;
 pub mod assignments;
 pub mod connection;
 pub mod device;
