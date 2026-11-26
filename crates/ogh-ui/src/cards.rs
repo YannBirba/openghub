@@ -21,6 +21,12 @@ pub fn keystroke_id(usage: u32, modifiers: &[u32]) -> Option<String> {
 /// Localisation key of a built-in action name (`PRIMARY_CLICK` →
 /// `ASSIGNMENT_NAME_PRIMARY_CLICK`, G HUB actions under `…_GHUB_…`).
 fn name_key(name: &str) -> String {
+    // G HUB's macOS presets call the side buttons "Mouse button 4 / 5".
+    let name = match name {
+        "BACK" if cfg!(target_os = "macos") => "MOUSE_BUTTON_4",
+        "FORWARD" if cfg!(target_os = "macos") => "MOUSE_BUTTON_5",
+        n => n,
+    };
     [format!("ASSIGNMENT_NAME_{name}"), format!("ASSIGNMENT_NAME_GHUB_{name}"), format!("ASSIGNMENT_NAME_LIGHTING_{name}")]
         .into_iter()
         .find(|k| crate::i18n::has(k))
@@ -233,6 +239,69 @@ mod tests {
         // The platform's set is what the Actions tab offers.
         let offered: Vec<_> = builtin_cards().into_iter().filter(|c| c.category == CardCategory::Actions).collect();
         assert_eq!(offered.len(), 6);
+    }
+
+
+    /// F-ASG-16: every preset of G HUB's `card_presets.json` (60, eight
+    /// categories) is offered on this platform, or left out on purpose.
+    #[test]
+    fn ghub_assignment_presets() {
+        let pc = !cfg!(target_os = "macos");
+        // (preset name, platform: "ANY" / "WIN" / "OSX")
+        const PRESETS: &[(&str, &str)] = &[
+            ("PRIMARY_CLICK", "ANY"), ("SECONDARY_CLICK", "ANY"), ("MIDDLE_CLICK", "ANY"),
+            ("BACK", "WIN"), ("MOUSE_BUTTON_4", "OSX"), ("FORWARD", "WIN"), ("MOUSE_BUTTON_5", "OSX"),
+            ("BUTTON_DOUBLE_CLICK", "ANY"), ("WHEEL_UP", "ANY"), ("WHEEL_DOWN", "ANY"), ("WHEEL_LEFT", "ANY"),
+            ("WHEEL_RIGHT", "ANY"), ("DPI_UP", "ANY"), ("DPI_DOWN", "ANY"), ("DPI_SHIFT", "ANY"),
+            ("DPI_GO_TO_SHIFT", "ANY"), ("DPI_DEFAULT", "ANY"), ("DPI_CYCLE", "ANY"),
+            ("G_SHIFT", "ANY"), ("G_SHIFT_DEFAULT", "ANY"), ("PROFILE_CYCLE", "ANY"), ("BATTERY_LIFE", "ANY"),
+            ("MEDIA_PLAY_PAUSE", "ANY"), ("MEDIA_STOP", "ANY"), ("PREVIOUS_TRACK", "ANY"), ("NEXT_TRACK", "ANY"),
+            ("VOLUME_UP", "ANY"), ("VOLUME_DOWN", "ANY"), ("VOLUME_MUTE", "ANY"),
+            ("MUTE_SPEAKERS", "ANY"), ("MUTE_MICROPHONE", "ANY"), ("MICROPHONE_GAIN_INCREASE", "ANY"),
+            ("MICROPHONE_GAIN_DECREASE", "ANY"), ("SIDETONE_INCREASE", "ANY"), ("SIDETONE_DECREASE", "ANY"),
+            ("BASS_INCREASE", "ANY"), ("BASS_DECREASE", "ANY"), ("TREBLE_INCREASE", "ANY"), ("TREBLE_DECREASE", "ANY"),
+            ("ADVANCED_EQUALIZER_TOGGLE", "WIN"), ("SURROUND_TOGGLE", "WIN"), ("EQUALIZER_CYCLE", "WIN"),
+            ("AUDIO_OUTPUT_CYCLE", "ANY"), ("AUDIO_INPUT_CYCLE", "ANY"), ("MAKE_DEFAULT_AUDIO_DEVICE", "ANY"),
+            ("SYSTEM_OSX_COPY", "OSX"), ("SYSTEM_WINDOWS_COPY", "WIN"), ("SYSTEM_OSX_CUT", "OSX"),
+            ("SYSTEM_WINDOWS_CUT", "WIN"), ("SYSTEM_OSX_PASTE", "OSX"), ("SYSTEM_WINDOWS_PASTE", "WIN"),
+            ("SYSTEM_OSX_UNDO", "OSX"), ("SYSTEM_WINDOWS_UNDO", "WIN"), ("SYSTEM_OSX_REDO", "OSX"),
+            ("SYSTEM_WINDOWS_REDO", "WIN"),
+            ("CYCLE_FIRMWARE_BRIGHTNESS", "ANY"), ("CYCLE_SOFTWARE_BRIGHTNESS", "ANY"),
+            ("LOCK_SCREEN_OSX", "OSX"), ("LOCK_SCREEN_WIN", "WIN"),
+            ("CYCLE_GHUB_PROFILE", "ANY"),
+        ];
+        // Left out on purpose, with why.
+        let hidden = |name: &str| -> Option<&'static str> {
+            Some(match name {
+                "G_SHIFT_DEFAULT" => "layer placeholder, not an action",
+                "CYCLE_SOFTWARE_BRIGHTNESS" => "same effect as the firmware card here",
+                "MICROPHONE_GAIN_INCREASE" | "MICROPHONE_GAIN_DECREASE" | "SIDETONE_INCREASE" | "SIDETONE_DECREASE"
+                | "BASS_INCREASE" | "BASS_DECREASE" | "TREBLE_INCREASE" | "TREBLE_DECREASE"
+                | "ADVANCED_EQUALIZER_TOGGLE" | "SURROUND_TOGGLE" | "EQUALIZER_CYCLE" | "AUDIO_OUTPUT_CYCLE"
+                | "AUDIO_INPUT_CYCLE" | "MAKE_DEFAULT_AUDIO_DEVICE" => "drives a Logitech headset",
+                _ => return None,
+            })
+        };
+        assert_eq!(PRESETS.len(), 60);
+        // Preset names → the name keys the panel shows.
+        let key_of = |name: &str| -> String {
+            match name {
+                "MEDIA_PLAY_PAUSE" | "MEDIA_STOP" | "VOLUME_MUTE" | "PREVIOUS_TRACK" | "NEXT_TRACK" | "VOLUME_UP"
+                | "VOLUME_DOWN" => format!("ASSIGNMENT_NAME_{}", name.trim_start_matches("MEDIA_")),
+                "LOCK_SCREEN_OSX" | "LOCK_SCREEN_WIN" => "ASSIGNMENT_NAME_SYSTEM_LOCK_SCREEN".into(),
+                n => format!("ASSIGNMENT_NAME_{n}"),
+            }
+        };
+        let names: Vec<String> = builtin_cards().into_iter().map(|c| c.name).collect();
+        for &(name, platform) in PRESETS {
+            let here = platform == "ANY" || (platform == "WIN") == pc;
+            if !here || hidden(name).is_some() {
+                continue;
+            }
+            let key = key_of(name);
+            let found = names.iter().any(|n| *n == key || n.ends_with(&format!("_{name}")));
+            assert!(found, "preset {name} ({key}) not offered");
+        }
     }
 
 }

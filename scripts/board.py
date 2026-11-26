@@ -41,6 +41,11 @@ def read(name):
         return f.read()
 
 
+# Domaines que Open G HUB ne reproduira jamais (services Logitech) :
+# retirés du tableau de bord et du calcul.
+DROPPED = {"Communauté et partage", "Compte Logitech"}
+
+
 def catalogue():
     """[(id, nom, domaine, priorité)] dans l'ordre du catalogue."""
     out, domain = [], ""
@@ -50,7 +55,7 @@ def catalogue():
             domain = h.group(1).strip()
             continue
         m = re.match(r"\| (F-[A-Z]+-\d+) \| ([^|]+) \|.*\| (P\d) \|\s*$", line)
-        if m:
+        if m and domain not in DROPPED:
             out.append((m.group(1), m.group(2).strip(), domain, m.group(3)))
     return out
 
