@@ -53,6 +53,8 @@ fn intern(s: &str) -> &'static str {
 pub struct Snapshot {
     /// Language saved by the agent (`GET /configuration`), empty if unset.
     pub language: String,
+    /// F-LGT-05: the user's palette (`GET /lighting/palette/custom`).
+    pub custom_palette: Vec<Hsl>,
     /// The agent finished its first device scan (the device list is final).
     pub scan_done: bool,
     /// A device's onboard slot list was still being read: refresh again.
@@ -460,11 +462,15 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
     let persistent_features =
         payload::<ogh_model::PersistentFeatures>(&client.get("/profiles/persistent_features")).unwrap_or_default();
     let language = configuration.as_ref().map(|c| c.language.clone()).unwrap_or_default();
+    let custom_palette = payload::<Value>(&client.get("/lighting/palette/custom"))
+        .map(|v| palette_of(&v))
+        .unwrap_or_default();
     Ok(Snapshot {
         blockers,
         known,
         scan_done,
         onboard_pending,
+        custom_palette,
         language,
         configuration,
         persistent_features,
@@ -636,6 +642,20 @@ fn hex_of(c: Hsl) -> String {
     format!("#{:02x}{:02x}{:02x}", to(rgb.r), to(rgb.g), to(rgb.b))
 }
 
+/// `lighting.Palette` body of the user's palette (G HUB: `{colors: [{hex}]}`).
+pub fn palette_payload(colors: &[Hsl]) -> Value {
+    json!({ "colors": colors.iter().map(|c| json!({ "hex": hex_of(*c) })).collect::<Vec<_>>() })
+}
+
+/// The colours of a `lighting.Palette` (`hex` entries; others skipped),
+/// at most [`crate::lighting::CUSTOM_MAX`].
+pub fn palette_of(v: &Value) -> Vec<Hsl> {
+    v["colors"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|c| hsl_of_hex(c["hex"].as_str()?)).take(crate::lighting::CUSTOM_MAX).collect())
+        .unwrap_or_default()
+}
+
 fn hsl_of_hex(hex: &str) -> Option<Hsl> {
     let [r, g, b] = ogh_model::color::parse_hex(hex)?;
     let c: Hsla = Rgba { r: r as f32 / 255.0, g: g as f32 / 255.0, b: b as f32 / 255.0, a: 1.0 }.into();
@@ -747,6 +767,8 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
                 cfg.home_layout = crate::mock::HomeLayout::parse(&c.home_layout);
             }
         }
+        // Like the preferences: read once, then the UI writes it.
+        app.store.custom_palette = snap.custom_palette.clone();
         if !snap.language.is_empty() {
             let code = crate::i18n::match_language(&snap.language);
             if code != app.store.configuration.language {
@@ -1270,6 +1292,26 @@ impl OpenGHubApp {
 
 #[cfg(test)]
 mod tests {
+
+    /// F-LGT-05: the user's palette goes to the agent as G HUB's
+    /// `{colors: [{hex}]}` and comes back as the same colours.
+    #[test]
+    fn custom_palette_round_trip() {
+        use super::{palette_of, palette_payload};
+        use crate::lighting::Hsl;
+        use serde_json::json;
+        let colors = [Hsl { h: 172.0, s: 0.85, l: 0.55 }, Hsl { h: 0.0, s: 1.0, l: 0.5 }];
+        let v = palette_payload(&colors);
+        assert_eq!(v["colors"][1]["hex"], "#ff0000");
+        let back = palette_of(&v);
+        assert_eq!(back.len(), 2);
+        for (a, b) in colors.iter().zip(&back) {
+            assert!((a.h - b.h).abs() < 1.0 && (a.s - b.s).abs() < 0.01 && (a.l - b.l).abs() < 0.01);
+        }
+        let many = json!({"colors": vec![json!({"hex": "#123456"}); 20]});
+        assert_eq!(palette_of(&many).len(), crate::lighting::CUSTOM_MAX);
+        assert!(palette_of(&json!({"colors": [{"rgba": {}}]})).is_empty());
+    }
     use super::{hex_of, hsl_of_hex, lighting_effects, map_device, zones_from_card};
 
     /// F-CAM-02: a camera's presets are the cards made for its model, by

@@ -5,6 +5,7 @@
 use gpui_kit::assets::IconName;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::prelude::*;
+use ogh_protocol::Verb;
 use gpui_kit::*;
 
 use crate::app::{DragTarget, LightTab, OpenGHubApp};
@@ -430,6 +431,9 @@ impl OpenGHubApp {
                         .hover(|s| s.border_color(color::accent()))
                         .on_click(cx.listener(move |this, _, _, cx| {
                             lighting::add_custom(&mut this.store.custom_palette, current_hsl);
+                            // F-LGT-05: kept by the agent (survives a restart).
+                            let body = crate::agent_sync::palette_payload(&this.store.custom_palette);
+                            this.agent_call(Verb::Set, "/lighting/palette/custom", body, cx);
                             cx.notify();
                         }))
                         .child(icon(IconName::Plus, px(14.), color::accent())),
