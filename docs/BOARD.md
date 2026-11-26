@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `13b1dd1 feat(linux): appli au premier plan sous GNOME (extension Shell installée et activé`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `318ccb3 feat(F-TRY-05): veille et reprise du système (WM_POWERBROADCAST sous Windows, Prep`.
 
 ## Vue d'ensemble
 
@@ -127,7 +127,7 @@ xychart-beta
 - `F-SET-08` À propos (P1) — liens EULA / confidentialité, test du contenu
 - `F-SET-09` Mon matériel (P1) — test du clic
 - `F-CRA-07` Journal du renderer (P1) — vraie rotation à 10 Mo, test de la limite
-- `F-DLK-03` Instance unique (P1) — verrou d'instance unique dans l'UI, transmission de lien, test
+- `F-DLK-03` Instance unique (P1) — transmission d'un lien (pas de schéma de liens, F-DLK-01/02 en P2)
 - `F-TRY-01` Application de zone de notification (P1) — démarrage de session sous macOS, test
 - `F-TRY-02` Menu du tray (P1) — connexions, audio, batterie, « plus »
 - `F-TRY-03` Fermer ou quitter (P1) — test côté UI
@@ -137,6 +137,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `318ccb3` 2026-11-26 — feat(F-TRY-05): veille et reprise du système (WM_POWERBROADCAST sous Windows, PrepareForSleep de logind sous L
 - `13b1dd1` 2026-11-26 — feat(linux): appli au premier plan sous GNOME (extension Shell installée et activée par l'agent), Sway / i3 (I
 - `b8dcf8b` 2026-11-26 — fix(ogh-hid): exemple probe compilé avec le champ bluetooth
 - `5523ff5` 2026-11-26 — feat(F-PAI-08): souris G en Bluetooth reconnues (collection HID++ BLE 0xFF43/0x0202, bus Bluetooth sous Linux 
@@ -146,6 +147,5 @@ xychart-beta
 - `0bd2561` 2026-11-26 — feat(F-BAT-01): niveau de batterie réel (HID++ 0x1004 / 0x1000 / 0x1001), route /battery/<id>/state au format 
 - `23c4c24` 2026-11-26 — build(windows): installeur OpenGHUB-setup.exe (crate ogh-setup : un seul fichier, par utilisateur sans admin, 
 - `33aa63e` 2026-11-26 — build(linux): binaires portables glibc 2.28+ (cargo-zigbuild) et paquet RPM (cargo-generate-rpm : /usr, règle 
-- `2d778a9` 2026-11-26 — feat(linux): appli au premier plan sous KDE Plasma via un script KWin (fenêtres Wayland natives comprises, pid
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

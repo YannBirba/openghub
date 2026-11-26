@@ -3,6 +3,7 @@
 // The log goes to %LOCALAPPDATA%\OpenGHUB\ogh-ui.log either way.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod single_instance;
 mod agent_link;
 mod agent_sync;
 mod app;
@@ -107,6 +108,12 @@ fn decorations() -> Option<WindowDecorations> {
 fn main() {
     let started = Instant::now();
     init_logging();
+    let title = std::env::var("OGH_WINDOW_TITLE").unwrap_or_else(|_| "Open G HUB".into());
+    // F-DLK-03: one UI per user; a second launch shows the first one.
+    let single_instance::Instance::First { wake: mut instance_wake } = single_instance::acquire(&title) else {
+        tracing::info!("Open G HUB already runs: its window was brought forward");
+        return;
+    };
     let ms = move || started.elapsed().as_millis() as u64;
     let app = application().with_assets(assets::AppAssets);
     tracing::info!(elapsed_ms = ms(), "platform created");
@@ -139,7 +146,6 @@ fn main() {
             ..TitleBar::window_options()
         };
         let opened = open_window(options, cx, |window, cx| {
-            let title = std::env::var("OGH_WINDOW_TITLE").unwrap_or_else(|_| "Open G HUB".into());
             window.set_window_title(&title);
             window.on_next_frame(move |_, _| {
                 tracing::info!(
@@ -150,6 +156,15 @@ fn main() {
             tracing::info!(elapsed_ms = ms(), "window created");
             cx.new(|cx| app::OpenGHubApp::new(window, cx))
         });
+        if let Ok((handle, _)) = &opened {
+            let handle = *handle;
+            cx.spawn(async move |cx| {
+                while instance_wake.recv().await.is_some() {
+                    let _ = handle.update(cx, |_, window, _| window.activate_window());
+                }
+            })
+            .detach();
+        }
         if let Err(err) = opened {
             let msg = format!("failed to open the main window: {err:#}");
             tracing::error!("{msg}");
