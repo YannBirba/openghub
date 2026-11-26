@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `479a054 docs(F-LUA-03): référence de l'API Lua dans l'éditeur`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `a38722e feat(F-ONB-10, F-NOT-06): dialogue d'explication de la mémoire intégrée (ne plus a`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 47 %** `██████████████░░░░░░░░░░░░░░░░`  
-268 fonctions : 97 testées, 48 partielles, 12 hors périmètre, 111 à faire.
+**Catalogue G HUB complet : 48 %** `██████████████░░░░░░░░░░░░░░░░`  
+268 fonctions : 98 testées, 49 partielles, 12 hors périmètre, 109 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 59 % | `████████████░░░░░░░░` | 32 | 40 | 2 | 16 |
+| **P1** | courant / utile au plus grand nombre | 61 % | `████████████░░░░░░░░` | 33 | 41 | 2 | 14 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 97
-    "Partiel" : 48
+    "Testé" : 98
+    "Partiel" : 49
     "Hors périmètre" : 12
-    "À faire" : 111
+    "À faire" : 109
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 59, 3]
+    bar [99, 61, 3]
 ```
 
 ## Par domaine
@@ -50,7 +50,7 @@ xychart-beta
 | Mises à jour logicielles et firmware (DFU) | 9 | 0 % | `░░░░░░░░░░░░░░░` |
 | Scripts Lua | 5 | 60 % | `█████████░░░░░░` |
 | Intégrations et applets | 7 | 0 % | `░░░░░░░░░░░░░░░` |
-| Notifications | 9 | 50 % | `████████░░░░░░░` |
+| Notifications | 9 | 67 % | `██████████░░░░░` |
 | Paramètres de l'application | 14 | 64 % | `██████████░░░░░` |
 | Onboarding, visites guidées et coach marks | 7 | 17 % | `███░░░░░░░░░░░░` |
 | Rapports de plantage et analytique | 6 | 50 % | `████████░░░░░░░` |
@@ -122,6 +122,7 @@ xychart-beta
 - `F-PAI-08` Type de connexion affiché (P0) — vérification sur un vrai récepteur et une vraie souris Bluetooth (aucun ici)
 - `F-LUA-03` Éditeur de code (P1) — coloration syntaxique
 - `F-LUA-04` API Lua G-series (P1) — (journalisés « not supported ») : IsModifierPressed, IsKeyLockOn, MoveMouseTo(Virtual), GetMousePosition, Play/Press/Release/AbortMacro, SetBacklightColor, SetMouseDPITable(Index), Get/Set/Increment/DecrementMouseSpeed ; événements G_/M_ des claviers
+- `F-NOT-05` Notification de progression (P1) — progression chiffrée (aucune opération ne donne d'avancement ; pas de DFU), bandeau pas encore vu à l'écran (l'archivage de démo est instantané)
 - `F-NOT-06` Masquage contextuel (P1) — onboarding et visite de l'appareil (pas d'onboarding dans Open G HUB), pas de test automatique
 - `F-NOT-07` Notifications système (OS) (P1) — affichage pas encore observé sur une vraie session (DPI+ sur la G502, souris sans fil réelle)
 - `F-NOT-08` Réglages des notifications (P1) — préférences par appareil (`/notifications/devices/config` en erreur), interrupteur « verrouillage » sans notification émise
@@ -140,6 +141,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `a38722e` 2026-11-26 — feat(F-ONB-10, F-NOT-06): dialogue d'explication de la mémoire intégrée (ne plus afficher : showOnBoardMemoryD
 - `479a054` 2026-11-26 — docs(F-LUA-03): référence de l'API Lua dans l'éditeur
 - `7ed8309` 2026-11-26 — fix(F-CAM-07): fréquence secteur adressée au nœud processing unit comme G HUB ; écriture sans effet sur la Str
 - `11d7407` 2026-11-26 — feat(F-TRY-02, F-CAM-09): appareils dans le menu du tray (connexion, batterie, plus de paramètres) ; curseur d
@@ -149,6 +151,5 @@ xychart-beta
 - `eab1b0e` 2026-11-26 — feat(F-NOT-07): notifications système au format G HUB (/notifications messageKey + data) traduites par le tray
 - `880fcba` 2026-11-26 — feat(F-PAI-03): modèles appairables et compatibilité par récepteur (/devices/pairable, /receivers/compatible_d
 - `6a1694d` 2026-11-26 — feat(F-SET-10): erreurs d'écriture des réglages (changements gardés et réessayés, /settings/error, essayer de 
-- `79de3db` 2026-11-26 — feat(F-SET-07): journaux (routes G HUB /logging/ghub_backend/status et trigger) : journal debug à chaud, archi
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

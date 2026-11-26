@@ -271,6 +271,9 @@ pub struct Toast {
     pub text: SharedString,
     pub kind: NoticeKind,
     pub visible: bool,
+    /// F-NOT-05: a long operation in progress: stays until
+    /// [`OpenGHubApp::finish_progress_toast`], with a moving bar.
+    pub progress: bool,
 }
 
 /// F-SET-07: G HUB's logging states.
@@ -1167,7 +1170,7 @@ impl OpenGHubApp {
         if self.startup.splash_shown() {
             return;
         }
-        self.toasts.push(Toast { id, text, kind, visible: true });
+        self.toasts.push(Toast { id, text, kind, visible: true, progress: false });
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(motion::TOAST_LIFETIME).await;
             let _ = this.update(cx, |this, cx| {
@@ -1178,6 +1181,24 @@ impl OpenGHubApp {
             });
         })
         .detach();
+    }
+
+    /// F-NOT-05: shows a toast for a long operation; returns its id for
+    /// [`Self::finish_progress_toast`].
+    pub fn push_progress_toast(&mut self, text: SharedString, cx: &mut Context<Self>) -> u64 {
+        self.next_toast += 1;
+        let id = self.next_toast;
+        self.toasts.push(Toast { id, text, kind: NoticeKind::Info, visible: true, progress: true });
+        cx.notify();
+        id
+    }
+
+    /// Closes the progress toast `id`.
+    pub fn finish_progress_toast(&mut self, id: u64, cx: &mut Context<Self>) {
+        if let Some(t) = self.toasts.iter_mut().find(|t| t.id == id) {
+            t.visible = false;
+        }
+        cx.notify();
     }
 
     // ── dragging ────────────────────────────────────────────────────────────

@@ -475,6 +475,9 @@ impl OpenGHubApp {
             LoggingState::Archiving => return,
         };
         tracing::info!(?actions, "logging");
+        // F-NOT-05: the archive takes a moment (several megabytes).
+        let progress = (self.logging == LoggingState::Archiving)
+            .then(|| self.push_progress_toast(t("APPLICATION_SETTINGS_GENERAL_LOGGING_DESCRIPTION_ARCHIVING"), cx));
         cx.notify();
         cx.spawn(async move |this, cx| {
             let last = cx
@@ -488,6 +491,9 @@ impl OpenGHubApp {
                 })
                 .await;
             let _ = this.update(cx, |this, cx| {
+                if let Some(id) = progress {
+                    this.finish_progress_toast(id, cx);
+                }
                 let Some(resp) = last else { return };
                 let code = resp.code();
                 if !code.is_success() {

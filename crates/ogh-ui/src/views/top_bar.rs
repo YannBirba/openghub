@@ -497,6 +497,7 @@ impl OpenGHubApp {
     pub fn render_toasts(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut gone = Vec::new();
         let mut items = Vec::new();
+        let countdown = crate::app::ambient_motion(window, cx);
         for toast in &self.toasts {
             let sample = Presence::new(ElementId::NamedInteger("toast".into(), toast.id), toast.visible)
                 .transition(Transition::new(motion::TOAST_SLIDE))
@@ -538,7 +539,40 @@ impl OpenGHubApp {
                             .text_size(text_size::SMALL)
                             .text_color(color::text())
                             .child(toast.text.clone()),
-                    ),
+                    )
+                    // F-NOT-05: a long operation: a bar sweeping across.
+                    .when(toast.progress && toast.visible, |d| {
+                        d.relative().overflow_hidden().child(
+                            div()
+                                .absolute()
+                                .bottom_0()
+                                .h(px(2.))
+                                .w(relative(0.3))
+                                .bg(color::accent())
+                                .with_animation(
+                                    ElementId::NamedInteger("toast-progress".into(), toast.id),
+                                    Animation::new(std::time::Duration::from_millis(1200)).repeat(),
+                                    |bar, delta| bar.left(relative(delta * 1.3 - 0.3)),
+                                ),
+                        )
+                    })
+                    // F-NOT-04: time left before the toast closes.
+                    .when(countdown && toast.visible && !toast.progress, |d| {
+                        d.relative().overflow_hidden().child(
+                            div()
+                                .absolute()
+                                .bottom_0()
+                                .left_0()
+                                .h(px(2.))
+                                .w_full()
+                                .bg(kind_tint(toast.kind).opacity(0.6))
+                                .with_animation(
+                                    ElementId::NamedInteger("toast-time".into(), toast.id),
+                                    Animation::new(motion::TOAST_LIFETIME),
+                                    |bar, delta| bar.w(relative(1.0 - delta)),
+                                ),
+                        )
+                    }),
             );
         }
         self.toasts.retain(|t| !gone.contains(&t.id));
