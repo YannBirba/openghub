@@ -25,8 +25,10 @@ use crate::error::{ApiError, ApiResult};
 const SCRIPTS: &str = "ogh/scripts";
 /// Broadcast path of the library.
 pub(crate) const PATH_SCRIPTS: &str = "/scripts";
-/// Longest script name (characters), like profile names.
-const NAME_MAX: usize = 64;
+/// Longest script name (characters): G HUB's script editor limit.
+pub(crate) const NAME_MAX: usize = 100;
+/// Longest script description (characters): G HUB's limit.
+pub(crate) const DESCRIPTION_MAX: usize = 1000;
 
 /// Template of a new script (G-series Lua API: one entry point).
 pub(crate) const NEW_SCRIPT: &str = concat!(
@@ -194,8 +196,14 @@ impl Inner {
                     s.clone()
                 }
                 Op::Description => {
+                    let description = r.description.unwrap_or_default();
+                    if description.chars().count() > DESCRIPTION_MAX {
+                        return Err(ApiError::invalid_arg(format!(
+                            "script description longer than {DESCRIPTION_MAX} characters"
+                        )));
+                    }
                     let s = lib.get_mut(&r.script_id)?;
-                    s.description = r.description.unwrap_or_default();
+                    s.description = description;
                     s.clone()
                 }
                 Op::Duplicate => {

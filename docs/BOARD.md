@@ -1,22 +1,22 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `eab1b0e feat(F-NOT-07): notifications système au format G HUB (/notifications messageKey +`.
+Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `7ed0677 docs(F-NOT-08): état à jour après F-NOT-07`.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 46 %** `██████████████░░░░░░░░░░░░░░░░`  
-268 fonctions : 94 testées, 47 partielles, 12 hors périmètre, 115 à faire.
+268 fonctions : 96 testées, 45 partielles, 12 hors périmètre, 115 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 55 % | `███████████░░░░░░░░░` | 29 | 39 | 2 | 20 |
+| **P1** | courant / utile au plus grand nombre | 56 % | `███████████░░░░░░░░░` | 31 | 37 | 2 | 20 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 94
-    "Partiel" : 47
+    "Testé" : 96
+    "Partiel" : 45
     "Hors périmètre" : 12
     "À faire" : 115
 ```
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 55, 3]
+    bar [99, 56, 3]
 ```
 
 ## Par domaine
@@ -48,7 +48,7 @@ xychart-beta
 | Batterie, veille et alimentation | 8 | 12 % | `██░░░░░░░░░░░░░` |
 | Appairage, LIGHTSPEED et récepteurs | 9 | 39 % | `██████░░░░░░░░░` |
 | Mises à jour logicielles et firmware (DFU) | 9 | 0 % | `░░░░░░░░░░░░░░░` |
-| Scripts Lua | 5 | 40 % | `██████░░░░░░░░░` |
+| Scripts Lua | 5 | 60 % | `█████████░░░░░░` |
 | Intégrations et applets | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Notifications | 9 | 44 % | `███████░░░░░░░░` |
 | Paramètres de l'application | 14 | 64 % | `██████████░░░░░` |
@@ -114,13 +114,11 @@ xychart-beta
 - `F-LGT-19` Éclairage en mémoire intégrée (P1) — test de l'éclairage relu, réglage de fréquence 50–100 %
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
 - `F-BAT-01` Niveau et état de batterie (P1) — appareils derrière un récepteur LIGHTSPEED / Unifying (index HID++ 1–6), notifications de batterie de l'appareil, vérification sur une vraie souris sans fil (aucune ici)
-- `F-BAT-03` Notifications de batterie faible (P1) — batterie réelle (aucune souris sans fil ici), le bandeau UI ignore encore l'interrupteur
+- `F-BAT-03` Notifications de batterie faible (P1) — batterie réelle (aucune souris sans fil ici)
 - `F-PAI-01` Outil d'appairage (P1) — voir la preuve dans le fichier d'état
 - `F-PAI-04` Appairer / désappairer (P1) — vérification sur un vrai récepteur LIGHTSPEED / Unifying (aucun ici ; disposition du registre 0xB2 d'après Solaar et la spécification Unifying)
 - `F-PAI-08` Type de connexion affiché (P0) — vérification sur un vrai récepteur et une vraie souris Bluetooth (aucun ici)
-- `F-LUA-01` Gestionnaire de scripts (P1) — champ description dans l'UI, limite du nom à 100 caractères (l'agent coupe à 64), limite de 1000 pour la description
-- `F-LUA-02` CRUD des scripts (P1) — renommer, décrire et dupliquer depuis l'UI
-- `F-LUA-03` Éditeur de code (P1) — import et export de fichier .lua, liens de documentation, coloration syntaxique
+- `F-LUA-03` Éditeur de code (P1) — liens de documentation, coloration syntaxique
 - `F-LUA-04` API Lua G-series (P1) — (journalisés « not supported ») : IsModifierPressed, IsKeyLockOn, MoveMouseTo(Virtual), GetMousePosition, Play/Press/Release/AbortMacro, SetBacklightColor, SetMouseDPITable(Index), Get/Set/Increment/DecrementMouseSpeed ; événements G_/M_ des claviers
 - `F-NOT-07` Notifications système (OS) (P1) — affichage pas encore observé sur une vraie session (DPI+ sur la G502, souris sans fil réelle)
 - `F-NOT-08` Réglages des notifications (P1) — préférences par appareil (`/notifications/devices/config` en erreur), interrupteur « verrouillage » sans notification émise
@@ -139,6 +137,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `7ed0677` 2026-11-26 — docs(F-NOT-08): état à jour après F-NOT-07
 - `eab1b0e` 2026-11-26 — feat(F-NOT-07): notifications système au format G HUB (/notifications messageKey + data) traduites par le tray
 - `880fcba` 2026-11-26 — feat(F-PAI-03): modèles appairables et compatibilité par récepteur (/devices/pairable, /receivers/compatible_d
 - `6a1694d` 2026-11-26 — feat(F-SET-10): erreurs d'écriture des réglages (changements gardés et réessayés, /settings/error, essayer de 
@@ -148,6 +147,5 @@ xychart-beta
 - `1f334eb` 2026-11-26 — feat(F-DLK-03): une seule UI par utilisateur (mutex de session sous Windows, socket Unix privée sous Linux/mac
 - `318ccb3` 2026-11-26 — feat(F-TRY-05): veille et reprise du système (WM_POWERBROADCAST sous Windows, PrepareForSleep de logind sous L
 - `13b1dd1` 2026-11-26 — feat(linux): appli au premier plan sous GNOME (extension Shell installée et activée par l'agent), Sway / i3 (I
-- `b8dcf8b` 2026-11-26 — fix(ogh-hid): exemple probe compilé avec le champ bluetooth
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

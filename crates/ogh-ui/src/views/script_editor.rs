@@ -5,19 +5,55 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::{Presence, Transition};
-use gpui_kit::component::input::{Editor, EditorState, InputEvent};
+use gpui_kit::component::input::{Editor, EditorState, Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use ogh_protocol::Verb;
 use serde_json::{json, Value};
 
 use crate::app::{NoticeKind, OpenGHubApp};
-use crate::i18n::t;
+use crate::i18n::{t, t_args};
 use crate::theme::{color, layout, motion, radius, space, text_size};
 use crate::widgets::{button, icon, icon_button, ButtonKind, FocusRing};
 
 /// Console lines kept.
 const CONSOLE_LINES: usize = 200;
+/// G HUB's limits of a script's name and description (characters).
+const NAME_MAX: usize = 100;
+const DESCRIPTION_MAX: usize = 1000;
+
+/// A script name as typed, checked like G HUB (error: its message key).
+fn checked_name(name: &str) -> Result<String, &'static str> {
+    let name = name.trim();
+    if name.is_empty() {
+        Err("SCRIPTING_LUA_EDITOR_ERROR_NAME_IS_EMPTY")
+    } else if name.chars().count() > NAME_MAX {
+        Err("SCRIPTING_LUA_EDITOR_ERROR_NAME_IS_TOO_LONG")
+    } else {
+        Ok(name.to_owned())
+    }
+}
+
+/// A description as typed (error: its message key).
+fn checked_description(text: &str) -> Result<String, &'static str> {
+    let text = text.trim();
+    if text.chars().count() > DESCRIPTION_MAX {
+        Err("SCRIPTING_LUA_EDITOR_ERROR_DESCRIPTION_IS_TOO_LONG")
+    } else {
+        Ok(text.to_owned())
+    }
+}
+
+/// File name of an exported script: its name with characters that are
+/// not allowed in file names replaced, `.lua` added.
+fn export_file_name(name: &str) -> String {
+    let base: String = name
+        .chars()
+        .map(|c| if c.is_control() || r#"<>:"/\|?*"#.contains(c) { '_' } else { c })
+        .collect();
+    let base = base.trim().trim_end_matches('.');
+    format!("{}.lua", if base.is_empty() { "script" } else { base })
+}
 
 /// Editor state.
 pub struct ScriptEditorUi {
@@ -33,6 +69,11 @@ pub struct ScriptEditorUi {
     /// Source changed since loaded or saved.
     pub dirty: bool,
     pub console: Vec<SharedString>,
+    /// F-LUA-01/02: description of each script.
+    pub descriptions: std::collections::HashMap<String, String>,
+    /// Name and description fields of the selected script.
+    pub name_field: Entity<InputState>,
+    pub description_field: Entity<InputState>,
 }
 
 /// Library listing of `GET /scripts`.
@@ -45,6 +86,16 @@ fn script_list(v: &Value) -> Vec<(String, String)> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// Descriptions of `GET /scripts`, by script id.
+fn script_descriptions(v: &Value) -> std::collections::HashMap<String, String> {
+    v["scripts"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|s| Some((s["scriptId"].as_str()?.to_owned(), s["description"].as_str().unwrap_or_default().to_owned())))
+        .collect()
 }
 
 /// Console text of a `/script/editor/output` broadcast: `(text, clear)`.
@@ -75,6 +126,22 @@ impl OpenGHubApp {
                 cx.notify();
             }
         }));
+        let name_field = cx.new(|cx| InputState::new(window, cx).placeholder(t("SCRIPTING_LUA_EDITOR_NAME_PLACEHOLDER")));
+        let description_field =
+            cx.new(|cx| InputState::new(window, cx).placeholder(t("SCRIPTING_LUA_EDITOR_DESCRIPTION_PLACEHOLDER")));
+        // Enter or leaving the field keeps the text.
+        self.subscriptions.push(cx.subscribe_in(&name_field, window, |this, state, ev: &InputEvent, _, cx| {
+            if matches!(ev, InputEvent::PressEnter { .. } | InputEvent::Blur) {
+                let text = state.read(cx).value().to_string();
+                this.commit_script_name(&text, cx);
+            }
+        }));
+        self.subscriptions.push(cx.subscribe_in(&description_field, window, |this, state, ev: &InputEvent, _, cx| {
+            if matches!(ev, InputEvent::PressEnter { .. } | InputEvent::Blur) {
+                let text = state.read(cx).value().to_string();
+                this.commit_script_description(&text, cx);
+            }
+        }));
         self.script_editor = Some(ScriptEditorUi {
             profile_id: profile_id.clone(),
             profile_name,
@@ -84,6 +151,9 @@ impl OpenGHubApp {
             source,
             dirty: false,
             console: Vec::new(),
+            descriptions: std::collections::HashMap::new(),
+            name_field,
+            description_field,
         });
         self.script_open = true;
         self.watch_script_console(cx);
@@ -93,7 +163,9 @@ impl OpenGHubApp {
                     (client.get("/scripts"), client.get("/profiles"))
                 })
                 .await;
-            let scripts = list.payload.map(|p| script_list(&p.to_value())).unwrap_or_default();
+            let list = list.payload.map(|p| p.to_value()).unwrap_or_default();
+            let scripts = script_list(&list);
+            let descriptions = script_descriptions(&list);
             let linked = profiles
                 .payload
                 .and_then(|p| {
@@ -108,6 +180,7 @@ impl OpenGHubApp {
                 let pick = Some(linked.clone()).filter(|l| !l.is_empty()).or_else(|| scripts.first().map(|s| s.0.clone()));
                 if let Some(ed) = this.script_editor.as_mut() {
                     ed.scripts = scripts;
+                    ed.descriptions = descriptions;
                     ed.linked = linked;
                 }
                 if let Some(id) = pick {
@@ -164,8 +237,12 @@ impl OpenGHubApp {
                 let Some(ed) = this.script_editor.as_mut() else { return };
                 match content {
                     Some(text) => {
+                        let name = ed.scripts.iter().find(|s| s.0 == id).map(|s| s.1.clone()).unwrap_or_default();
+                        let description = ed.descriptions.get(&id).cloned().unwrap_or_default();
                         ed.selected = Some(id);
                         ed.source.update(cx, |s, cx| s.set_value(text, window, cx));
+                        ed.name_field.update(cx, |s, cx| s.set_value(name, window, cx));
+                        ed.description_field.update(cx, |s, cx| s.set_value(description, window, cx));
                         ed.dirty = false;
                     }
                     None => this.push_toast(t("BACKEND_SCRIPTING_LUA_EDITOR_ERROR_READING_SCRIPT"), NoticeKind::Warning, cx),
@@ -190,6 +267,126 @@ impl OpenGHubApp {
                     ed.scripts.push((id.to_owned(), name.to_owned()));
                 }
                 this.select_script(id.to_owned(), window, cx);
+            });
+        })
+        .detach();
+    }
+
+    /// F-LUA-02: renames the selected script (G HUB's checks).
+    fn commit_script_name(&mut self, text: &str, cx: &mut Context<Self>) {
+        let Some(ed) = self.script_editor.as_mut() else { return };
+        let Some(id) = ed.selected.clone() else { return };
+        let current = ed.scripts.iter().find(|s| s.0 == id).map(|s| s.1.clone()).unwrap_or_default();
+        match checked_name(text) {
+            Ok(name) if name == current => {}
+            Ok(name) => {
+                if let Some(s) = ed.scripts.iter_mut().find(|s| s.0 == id) {
+                    s.1.clone_from(&name);
+                }
+                self.agent_call(Verb::Set, "/script/name", json!({ "scriptId": id, "name": name }), cx);
+            }
+            Err(key) => self.push_toast(t(key), NoticeKind::Warning, cx),
+        }
+        cx.notify();
+    }
+
+    /// F-LUA-01/02: describes the selected script.
+    fn commit_script_description(&mut self, text: &str, cx: &mut Context<Self>) {
+        let Some(ed) = self.script_editor.as_mut() else { return };
+        let Some(id) = ed.selected.clone() else { return };
+        match checked_description(text) {
+            Ok(d) if ed.descriptions.get(&id) == Some(&d) => {}
+            Ok(d) => {
+                ed.descriptions.insert(id.clone(), d.clone());
+                self.agent_call(Verb::Set, "/script/description", json!({ "scriptId": id, "description": d }), cx);
+            }
+            Err(key) => self.push_toast(t(key), NoticeKind::Warning, cx),
+        }
+    }
+
+    /// F-LUA-02: duplicates the selected script and opens the copy.
+    fn duplicate_script(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(client) = self.agent.clone() else { return };
+        let Some(id) = self.script_editor.as_ref().and_then(|e| e.selected.clone()) else { return };
+        cx.spawn_in(window, async move |this, cx| {
+            let body = json!({ "scriptId": id });
+            let resp = cx.background_spawn(async move { client.request(Verb::Set, "/script/duplicate", Some(body)) }).await;
+            let copy = resp.payload.map(|p| p.to_value());
+            let _ = this.update_in(cx, |this, window, cx| {
+                let Some(s) = copy else { return };
+                let (Some(id), Some(name)) = (s["scriptId"].as_str(), s["name"].as_str()) else { return };
+                if let Some(ed) = this.script_editor.as_mut() {
+                    ed.scripts.push((id.to_owned(), name.to_owned()));
+                    ed.descriptions.insert(id.to_owned(), s["description"].as_str().unwrap_or_default().to_owned());
+                }
+                this.select_script(id.to_owned(), window, cx);
+            });
+        })
+        .detach();
+    }
+
+    /// F-LUA-03: asks for a `.lua` file; its text replaces the selected
+    /// script's source (G HUB's warning first), unsaved until "Save".
+    fn import_script(&mut self, cx: &mut Context<Self>) {
+        let picked = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some(t("BACKEND_SCRIPTING_LUA_EDITOR_IMPORT_LUA_FILE")),
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(paths))) = picked.await else { return };
+            let Some(path) = paths.into_iter().next() else { return };
+            let _ = this.update(cx, |this, cx| {
+                this.confirm = Some(crate::app::Confirm {
+                    title: t("BACKEND_SCRIPTING_LUA_EDITOR_IMPORT_LUA_FILE"),
+                    message: t("BACKEND_SCRIPTING_LUA_EDITOR_WARNING_IMPORTING_WILL_REPLACE"),
+                    action: crate::app::ConfirmAction::ImportScript(path),
+                    confirm_label: t("SCRIPTING_LUA_EDITOR_IMPORT_ELLIPSIS"),
+                    danger: true,
+                    alternative: None,
+                });
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Reads `path` into the editor (after the import confirmation).
+    pub fn load_script_file(&mut self, path: std::path::PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+        cx.spawn_in(window, async move |this, cx| {
+            let read = cx.background_spawn(async move { std::fs::read(&path).map(|b| (path, b)) }).await;
+            let _ = this.update_in(cx, |this, window, cx| match read {
+                Ok((path, bytes)) => {
+                    let text = String::from_utf8_lossy(&bytes).into_owned();
+                    if let Some(ed) = this.script_editor.as_mut() {
+                        ed.source.update(cx, |s, cx| s.set_value(text, window, cx));
+                        ed.dirty = true;
+                    }
+                    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                    this.push_toast(t_args("OGH_SCRIPT_IMPORTED", &[("FILE", &name)]), NoticeKind::Success, cx);
+                }
+                Err(e) => this.push_toast(t_args("OGH_SCRIPT_FILE_ERROR", &[("ERROR", &e.to_string())]), NoticeKind::Warning, cx),
+            });
+        })
+        .detach();
+    }
+
+    /// F-LUA-03: writes the editor's source to a `.lua` file.
+    fn export_script(&mut self, cx: &mut Context<Self>) {
+        let Some(ed) = self.script_editor.as_ref() else { return };
+        let Some(id) = ed.selected.clone() else { return };
+        let name = ed.scripts.iter().find(|s| s.0 == id).map(|s| s.1.clone()).unwrap_or_default();
+        let content = ed.source.read(cx).value().to_string();
+        let dir = crate::config_sync::dirs_home();
+        let picked = cx.prompt_for_new_path(&dir, Some(&export_file_name(&name)));
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(path))) = picked.await else { return };
+            let shown = path.display().to_string();
+            let written = cx.background_spawn(async move { std::fs::write(&path, content) }).await;
+            let _ = this.update(cx, |this, cx| match written {
+                Ok(()) => this.push_toast(t_args("OGH_SCRIPT_EXPORTED", &[("PATH", &shown)]), NoticeKind::Success, cx),
+                Err(e) => this.push_toast(t_args("OGH_SCRIPT_FILE_ERROR", &[("ERROR", &e.to_string())]), NoticeKind::Warning, cx),
             });
         })
         .detach();
@@ -249,6 +446,7 @@ impl OpenGHubApp {
         let dirty = ed.dirty;
         let source = ed.source.clone();
         let console = ed.console.clone();
+        let (name_field, description_field) = (ed.name_field.clone(), ed.description_field.clone());
         // G HUB's "%1 - Script" (Qt placeholder, not `{NAME}`).
         let title: SharedString =
             t("BACKEND_SCRIPTING_LUA_EDITOR_PERCENT_1_SCRIPT").replace("%1", &ed.profile_name).into();
@@ -330,6 +528,24 @@ impl OpenGHubApp {
                         this.link_script((!is_linked).then(|| link.clone()), cx)
                     }),
                 ))
+                .child(button(
+                    "script-duplicate",
+                    t("APPLICATION_OVERLAY_PROFILE_DUPLICATE_BUTTON_TOOLTIP"),
+                    ButtonKind::Ghost,
+                    cx.listener(|this, _, window, cx| this.duplicate_script(window, cx)),
+                ))
+                .child(button(
+                    "script-import",
+                    t("SCRIPTING_LUA_EDITOR_IMPORT_ELLIPSIS"),
+                    ButtonKind::Ghost,
+                    cx.listener(|this, _, _, cx| this.import_script(cx)),
+                ))
+                .child(button(
+                    "script-export",
+                    t("SCRIPTING_LUA_EDITOR_EXPORT_ELLIPSIS"),
+                    ButtonKind::Ghost,
+                    cx.listener(|this, _, _, cx| this.export_script(cx)),
+                ))
                 .child(div().flex_1())
                 .child(button(
                     "script-delete",
@@ -395,6 +611,19 @@ impl OpenGHubApp {
             .flex()
             .flex_col()
             .child(toolbar)
+            .when(selected.is_some(), |d| {
+                d.child(
+                    div()
+                        .flex()
+                        .gap(space::SM)
+                        .px(space::LG)
+                        .py(space::SM)
+                        .border_b_1()
+                        .border_color(color::border())
+                        .child(div().w(px(260.)).flex_none().child(Input::new(&name_field)))
+                        .child(div().flex_1().min_w_0().child(Input::new(&description_field))),
+                )
+            })
             .child(match selected {
                 Some(_) => div()
                     .flex_1()
@@ -463,13 +692,24 @@ pub const OUTPUT_PATH: &str = "/script/editor/output";
 
 #[cfg(test)]
 mod tests {
-    use super::{console_message, push_console, script_list, CONSOLE_LINES};
+    use super::{checked_description, checked_name, console_message, export_file_name, push_console, script_descriptions, script_list, CONSOLE_LINES};
     use serde_json::json;
 
     #[test]
     fn listing_and_console() {
         let l = script_list(&json!({"scripts": [{"scriptId": "a", "name": "Rapid"}, {"name": "no id"}]}));
         assert_eq!(l, [("a".to_string(), "Rapid".to_string())]);
+        let d = script_descriptions(&json!({"scripts": [{"scriptId": "a", "name": "Rapid", "description": "G4"}, {"scriptId": "b"}]}));
+        assert_eq!((d["a"].as_str(), d["b"].as_str()), ("G4", ""));
+        // G HUB's checks and file names.
+        assert_eq!(checked_name("  Rapid  "), Ok("Rapid".into()));
+        assert_eq!(checked_name(" "), Err("SCRIPTING_LUA_EDITOR_ERROR_NAME_IS_EMPTY"));
+        assert!(checked_name(&"é".repeat(100)).is_ok());
+        assert_eq!(checked_name(&"x".repeat(101)), Err("SCRIPTING_LUA_EDITOR_ERROR_NAME_IS_TOO_LONG"));
+        assert!(checked_description(&"d".repeat(1000)).is_ok() && checked_description(&"d".repeat(1001)).is_err());
+        assert_eq!(export_file_name("Rapid fire"), "Rapid fire.lua");
+        assert_eq!(export_file_name("a/b:c?"), "a_b_c_.lua");
+        assert_eq!(export_file_name(" . "), "script.lua");
         assert_eq!(console_message(&json!({"text": "x\n"})), ("x\n".to_string(), false));
         assert!(console_message(&json!({"clear": true})).1);
         let mut lines = Vec::new();

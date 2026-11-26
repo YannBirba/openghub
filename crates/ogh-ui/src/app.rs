@@ -297,6 +297,8 @@ pub enum ConfirmAction {
     RetrySettingsWrite,
     /// The "loaded from a backup" notice was read (F-SET-10).
     AckSettingsBackup,
+    /// Replaces the script editor's source with a `.lua` file (F-LUA-03).
+    ImportScript(std::path::PathBuf),
     /// Unpairs `device` from `receiver` (F-PAI-04).
     Unpair { receiver: String, device: String },
     /// Factory profile back in one onboard slot `(device id, slot)` (F-ONB-06).
@@ -362,7 +364,8 @@ impl Startup {
 }
 
 /// "Device connected" notices (plus low-battery warnings) for `devices`.
-pub fn device_greetings<'a>(devices: impl Iterator<Item = &'a crate::mock::Device>) -> Vec<Notice> {
+/// `low_battery`: the "low battery notifications" setting (F-BAT-03).
+pub fn device_greetings<'a>(devices: impl Iterator<Item = &'a crate::mock::Device>, low_battery: bool) -> Vec<Notice> {
     let mut out = Vec::new();
     let mut low = Vec::new();
     for d in devices {
@@ -370,7 +373,7 @@ pub fn device_greetings<'a>(devices: impl Iterator<Item = &'a crate::mock::Devic
             text: t_args("OGH_DEVICE_CONNECTED", &[("DEVICE", &d.display_name)]),
             kind: NoticeKind::Info,
         });
-        if let Some(b) = d.battery.filter(|b| *b < 20) {
+        if let Some(b) = d.battery.filter(|b| low_battery && *b < 20) {
             low.push(Notice {
                 text: t_args(
                     "OGH_BATTERY_LEVEL",
@@ -600,7 +603,8 @@ impl OpenGHubApp {
             }
             app.start_agent(cx);
         }
-        let greetings = device_greetings(app.store.devices.iter());
+        let greetings =
+            device_greetings(app.store.devices.iter(), app.store.configuration.low_battery_notifications_enabled);
         for notice in greetings {
             app.push_notice(notice);
         }
@@ -645,6 +649,28 @@ impl OpenGHubApp {
                 }
                 _ => self.open_macro_editor(None, None, window, cx),
             },
+            // The editor needs the agent: opened once it is connected.
+            Some("script") => {
+                cx.spawn_in(window, async move |this, cx| {
+                    for _ in 0..50 {
+                        let opened = this
+                            .update_in(cx, |this, window, cx| {
+                                if this.agent.is_none() {
+                                    return false;
+                                }
+                                let id = this.store.active_profile.clone();
+                                this.open_script_editor(id, window, cx);
+                                true
+                            })
+                            .unwrap_or(true);
+                        if opened {
+                            break;
+                        }
+                        cx.background_executor().timer(std::time::Duration::from_millis(100)).await;
+                    }
+                })
+                .detach();
+            }
             Some("apps") => {
                 self.apps.open = true;
                 self.apps.seq = 1;
@@ -993,6 +1019,7 @@ impl OpenGHubApp {
             ConfirmAction::AckSettingsBackup => {
                 self.push_configuration("settingsLoadedFromBackup", serde_json::json!(false), cx);
             }
+            ConfirmAction::ImportScript(path) => self.load_script_file(path, window, cx),
             ConfirmAction::RetrySettingsWrite => {
                 if let Some(client) = self.agent.clone() {
                     cx.spawn(async move |this, cx| {
@@ -1549,10 +1576,15 @@ mod startup_tests {
     #[test]
     fn greetings_follow_the_given_devices() {
         let store = crate::mock::MockStore::new("en".into());
-        assert!(super::device_greetings(std::iter::empty()).is_empty());
-        let notices = super::device_greetings(store.devices.iter().take(1));
+        assert!(super::device_greetings(std::iter::empty(), true).is_empty());
+        let notices = super::device_greetings(store.devices.iter().take(1), true);
         assert_eq!(notices.len(), 1 + usize::from(store.devices[0].battery.is_some_and(|b| b < 20)));
         assert!(notices[0].text.contains(store.devices[0].display_name.as_str()));
+        // F-BAT-03: a low battery warns only with the setting on.
+        let mut low = store.devices[0].clone();
+        low.battery = Some(8);
+        assert_eq!(super::device_greetings(std::iter::once(&low), true).len(), 2);
+        assert_eq!(super::device_greetings(std::iter::once(&low), false).len(), 1);
     }
 }
 

@@ -880,7 +880,8 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         }
     }
     let known: HashSet<String> = app.store.devices.iter().map(|d| d.id.clone()).collect();
-    let greetings = crate::app::device_greetings(devices.iter().filter(|d| !known.contains(&d.id)));
+    let low_battery = app.store.configuration.low_battery_notifications_enabled;
+    let greetings = crate::app::device_greetings(devices.iter().filter(|d| !known.contains(&d.id)), low_battery);
     for notice in greetings {
         app.push_notice(notice);
     }

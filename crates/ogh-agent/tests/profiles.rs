@@ -193,6 +193,13 @@ async fn script_library_and_profile_script() {
 
     set(&a, "/script/name", json!({"scriptId": id, "name": "Rapid fire"})).await;
     set(&a, "/script/description", json!({"scriptId": id, "description": "G4 repeats"})).await;
+    // G HUB's limits: 100-character names, 1000-character descriptions.
+    set(&a, "/script/name", json!({"scriptId": id, "name": "n".repeat(100)})).await;
+    let long = a.send(Verb::Set, "/script/name", &json!({"scriptId": id, "name": "n".repeat(101)})).await;
+    assert_eq!(long.code(), ogh_protocol::ResultCode::InvalidArg);
+    let long = a.send(Verb::Set, "/script/description", &json!({"scriptId": id, "description": "d".repeat(1001)})).await;
+    assert_eq!(long.code(), ogh_protocol::ResultCode::InvalidArg);
+    set(&a, "/script/name", json!({"scriptId": id, "name": "Rapid fire"})).await;
     set(&a, "/script/editor/content", json!({"scriptId": id, "content": "function OnEvent() end"})).await;
     let r = a.send(Verb::Get, "/script/editor/content", &json!({"scriptId": id})).await;
     assert_eq!(r.payload.unwrap().to_value()["content"], "function OnEvent() end");
