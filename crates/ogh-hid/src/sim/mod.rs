@@ -104,6 +104,8 @@ pub struct SimDevice {
     /// 0x1004 battery `(state of charge %, charging status)` of a wireless
     /// variant ([`SimDevice::with_unified_battery`]); `None`: wired.
     pub battery: Option<(u8, u8)>,
+    /// Product id in the firmware entries (the wireless id when paired).
+    pub transport_pid: u16,
     pub onboard: OnboardDescription,
     pub onboard_mode: u8,
     pub current_profile: u16,
@@ -405,6 +407,7 @@ impl SimDevice {
                 (0x18B1, HE, 0),
             ],
             battery: None,
+            transport_pid: G502_HERO_PID,
             sw_leds: vec![([0, 2, 3, 0, 3, 7], 1, 4), ([1, 3, 3, 0, 3, 0], 1, 0)],
             dpi: 800,
             default_dpi: 1000,
@@ -617,11 +620,15 @@ impl SimDevice {
 
     fn fw(&mut self, f: u8, p: &[u8]) -> HResult<Vec<u8>> {
         match f {
-            0 => Ok(vec![2, 0, 0, 0, 0, 0x00, 0x01, 0xC0, 0x8B, 0, 0, 0, 0]),
+            0 => {
+                let [h, l] = self.transport_pid.to_be_bytes();
+                Ok(vec![2, 0, 0, 0, 0, 0x00, 0x01, h, l, 0, 0, 0, 0])
+            }
             1 => match p[0] {
-                0 => Ok(vec![
-                    0x00, b'U', b'1', b' ', 0x27, 0x03, 0x00, 0x10, 0x01, 0xC0, 0x8B,
-                ]),
+                0 => {
+                    let [h, l] = self.transport_pid.to_be_bytes();
+                    Ok(vec![0x00, b'U', b'1', b' ', 0x27, 0x03, 0x00, 0x10, 0x01, h, l])
+                }
                 1 => Ok(vec![
                     0x01, b'B', b'O', b'T', 0x81, 0x00, 0x00, 0x02, 0x00, 0xAA, 0xE6,
                 ]),
@@ -675,6 +682,15 @@ impl SimDevice {
             }
             _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
         }
+    }
+
+    /// The device paired at `index` of a receiver, with its wireless
+    /// product id (e.g. G502 LIGHTSPEED 0x407F).
+    #[must_use]
+    pub fn paired(mut self, index: u8, wireless_pid: u16) -> Self {
+        self.device_index = index;
+        self.transport_pid = wireless_pid;
+        self
     }
 
     /// Adds a 0x1004 UnifiedBattery (wireless variant): `percent`, charging
@@ -1234,6 +1250,95 @@ impl Transport for SimListener {
                 .wait_timeout(d, deadline - now)
                 .map(|(g, _)| g)
                 .unwrap_or_else(|e| e.into_inner().0);
+        }
+    }
+}
+
+
+/// Pseudo path of the simulated receiver (agent previews and tests).
+pub const SIM_RECEIVER_PATH: &str = "sim:receiver";
+
+/// A simulated wireless receiver: devices paired at indexes 1–6 answer
+/// their own requests; empty slots answer HID++ 1.0 `UnknownDevice` like
+/// a real receiver.
+#[derive(Clone)]
+pub struct SimReceiver {
+    slots: Arc<Vec<SimHandle>>,
+}
+
+impl std::fmt::Debug for SimReceiver {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SimReceiver").field("paired", &self.slots.len()).finish()
+    }
+}
+
+impl SimReceiver {
+    /// A receiver with `devices` (each made with [`SimDevice::paired`]).
+    pub fn new(devices: Vec<SimDevice>) -> Self {
+        Self { slots: Arc::new(devices.into_iter().map(SimHandle::new).collect()) }
+    }
+
+    /// The device paired at `index`.
+    pub fn device(&self, index: u8) -> Option<SimHandle> {
+        self.slots.iter().find(|h| h.lock().device_index == index).cloned()
+    }
+
+    /// A new handle on the receiver, as the OS gives one per open.
+    pub fn open(&self) -> SimReceiverTransport {
+        SimReceiverTransport { rx: self.clone(), inbox: VecDeque::new() }
+    }
+
+    /// [`DeviceInfo`] of the receiver (a LIGHTSPEED one).
+    pub fn info() -> DeviceInfo {
+        DeviceInfo {
+            vid: crate::transport::LOGITECH_VID,
+            pid: 0xC539,
+            usage_page: crate::transport::HIDPP_USAGE_PAGE,
+            usage: crate::transport::HIDPP_USAGE_LONG,
+            path: SIM_RECEIVER_PATH.into(),
+            interface: 2,
+            product: Some("USB Receiver".into()),
+            serial: None,
+        }
+    }
+}
+
+/// One handle on a [`SimReceiver`].
+pub struct SimReceiverTransport {
+    rx: SimReceiver,
+    inbox: VecDeque<Vec<u8>>,
+}
+
+impl Transport for SimReceiverTransport {
+    fn write(&mut self, report: &[u8]) -> Result<()> {
+        let idx = report.get(1).copied().unwrap_or(0);
+        match self.rx.device(idx) {
+            Some(h) => self.inbox.extend(h.lock().handle(report)),
+            // HID++ 1.0 error 0x08 ERR_UNKNOWN_DEVICE.
+            None => self.inbox.push_back(vec![
+                0x10,
+                idx,
+                0x8F,
+                report.get(2).copied().unwrap_or(0),
+                report.get(3).copied().unwrap_or(0),
+                0x08,
+                0x00,
+            ]),
+        }
+        Ok(())
+    }
+
+    fn read_timeout(&mut self, buf: &mut [u8], timeout: Duration) -> Result<usize> {
+        match self.inbox.pop_front() {
+            Some(r) => {
+                let n = r.len().min(buf.len());
+                buf[..n].copy_from_slice(&r[..n]);
+                Ok(n)
+            }
+            None => {
+                std::thread::sleep(timeout.min(Duration::from_millis(5)));
+                Ok(0)
+            }
         }
     }
 }

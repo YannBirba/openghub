@@ -133,3 +133,27 @@ async fn battery_of_wireless_devices() {
     assert_eq!(v["@type"], "type.googleapis.com/logi.protocol.wireless.Battery");
     a.shutdown().await;
 }
+
+/// F-PAI-08: devices behind a LIGHTSPEED receiver are listed one by one
+/// (wireless product id, own id), and their battery is read through it.
+#[tokio::test]
+async fn devices_behind_a_receiver_are_listed() {
+    use ogh_hid::sim::{SimDevice, SimReceiver};
+    let a = Agent::start(AgentConfig { simulate_g502: false, ..AgentConfig::simulated() }).await.unwrap();
+    let rx = SimReceiver::new(vec![
+        SimDevice::g502_hero().paired(1, 0x407F).with_unified_battery(42, 1),
+        SimDevice::g502_hero().paired(2, 0x4079),
+    ]);
+    a.attach_simulated_receiver(rx.clone()).await;
+    let list = a.get("/devices/list").await.payload.unwrap().to_value();
+    let infos = list["deviceInfos"].as_array().unwrap();
+    let pids: Vec<u64> = infos.iter().map(|d| d["pid"].as_u64().unwrap()).collect();
+    assert_eq!(pids, [0x407F, 0x4079]);
+    let ids: Vec<&str> = infos.iter().map(|d| d["id"].as_str().unwrap()).collect();
+    assert_ne!(ids[0], ids[1]);
+    assert!(infos.iter().all(|d| d["displayConnectionType"] == "LIGHTSPEED"), "shown as wireless");
+    let b = a.get(&format!("/battery/{}/state", ids[0])).await.payload.unwrap().to_value();
+    assert_eq!((b["percentage"].as_u64(), b["charging"].as_bool()), (Some(42), Some(true)));
+    assert_eq!(a.get(&format!("/battery/{}/state", ids[1])).await.code(), ResultCode::NoSuchPath);
+    a.shutdown().await;
+}

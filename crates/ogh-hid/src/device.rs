@@ -153,10 +153,46 @@ impl Device {
 
     /// Discovers protocol version and features over an already-open transport.
     pub fn from_transport(t: Box<dyn Transport + Send>, info: &DeviceInfo) -> Result<Self> {
-        let mut ch = Channel::new(t, DEVICE_INDEX_WIRED);
+        Self::from_transport_at(t, info, None)
+    }
+
+    /// Opens the device paired at `index` (1–6) of a receiver, on its own
+    /// handle (the OS gives every handle every report; replies are told
+    /// apart by device index). Its identity carries the wireless product
+    /// id, not the receiver's.
+    pub fn open_paired(info: &DeviceInfo, index: u8) -> Result<Self> {
+        let t = transport::open(&info.path)?;
+        Self::from_transport_at(t, info, Some(index))
+    }
+
+    /// The devices paired to receiver `info` that answer now, with their
+    /// index (sleeping or switched-off devices do not).
+    pub fn open_all_paired(info: &DeviceInfo, open: impl Fn() -> Result<Box<dyn Transport + Send>>) -> Vec<(u8, Self)> {
+        transport::RECEIVER_SLOTS
+            .filter_map(|i| {
+                let t = open().ok()?;
+                match Self::from_transport_at(t, info, Some(i)) {
+                    Ok(d) => Some((i, d)),
+                    Err(e) => {
+                        tracing::debug!(path = %info.path, index = i, "no device: {e}");
+                        None
+                    }
+                }
+            })
+            .collect()
+    }
+
+    /// [`Self::from_transport`] at a receiver `index`; `None`: a corded
+    /// device (index 0xFF, or 0x00 for some).
+    pub fn from_transport_at(t: Box<dyn Transport + Send>, info: &DeviceInfo, slot: Option<u8>) -> Result<Self> {
+        let mut ch = Channel::new(t, slot.unwrap_or(DEVICE_INDEX_WIRED));
+        if slot.is_some() {
+            // An empty slot answers at once; a sleeping device not at all.
+            ch.set_timeout(Duration::from_millis(400));
+        }
         let protocol = match ch.ping(0x5A) {
             Ok(v) => v,
-            Err(Error::Timeout) => {
+            Err(Error::Timeout) if slot.is_none() => {
                 // Some corded devices answer on index 0x00 instead of 0xFF.
                 ch.set_device_index(0x00);
                 let saved = ch.timeout();
@@ -195,10 +231,19 @@ impl Device {
             },
             None => (None, None, vec![]),
         };
+        // Behind a receiver: the device's own (wireless) product id, from
+        // its active firmware entry, and the normal wireless timeout.
+        let pid = match slot {
+            Some(_) => {
+                ch.set_timeout(crate::hidpp::channel::DEFAULT_TIMEOUT);
+                firmware.iter().find(|f| f.active && f.transport_pid != 0).map_or(info.pid, |f| f.transport_pid)
+            }
+            None => info.pid,
+        };
         let identity = DeviceIdentity {
             path: info.path.clone(),
             vid: info.vid,
-            pid: info.pid,
+            pid,
             device_index: ch.device_index(),
             protocol,
             name: name

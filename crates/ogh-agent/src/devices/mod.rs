@@ -60,6 +60,17 @@ pub fn probe(dev: &mut Device) -> Probe {
     }
 }
 
+/// Registry path of the device at `index` of the receiver at `receiver`.
+pub fn paired_path(receiver: &str, index: u8) -> String {
+    format!("{receiver}#{index}")
+}
+
+/// The receiver path of a [`paired_path`] (`None` for a corded device).
+pub fn receiver_of(path: &str) -> Option<&str> {
+    let (r, i) = path.rsplit_once('#')?;
+    i.parse::<u8>().ok().filter(|i| ogh_hid::transport::RECEIVER_SLOTS.contains(i)).map(|_| r)
+}
+
 /// An opened, probed device not yet registered.
 pub struct Opened {
     device: Device,
@@ -82,6 +93,13 @@ impl Opened {
             probe,
             path: path.to_owned(),
         })
+    }
+
+    /// A device found behind a receiver: registered under
+    /// `<receiver path>#<index>`.
+    pub fn paired(mut device: Device, receiver_path: &str, index: u8) -> Self {
+        let probe = probe(&mut device);
+        Self { device, sim: None, probe, path: paired_path(receiver_path, index) }
     }
 
     /// Opens a fresh simulated G502 HERO (blocking).
@@ -311,5 +329,20 @@ impl DeviceManager {
             .iter()
             .find(|e| e.info.id == id && e.connected)
             .and_then(|e| e.sim.clone())
+    }
+}
+
+#[cfg(test)]
+mod paired_tests {
+    use super::{paired_path, receiver_of};
+
+    #[test]
+    fn paired_paths() {
+        let p = paired_path(r"\\?\HID#VID_046D&PID_C539&MI_02#7&1&0000#{4d1e55b2}", 3);
+        assert_eq!(receiver_of(&p), Some(r"\\?\HID#VID_046D&PID_C539&MI_02#7&1&0000#{4d1e55b2}"));
+        assert_eq!(receiver_of("/dev/hidraw3#1"), Some("/dev/hidraw3"));
+        assert_eq!(receiver_of("/dev/hidraw3"), None);
+        assert_eq!(receiver_of("/dev/hidraw3#9"), None, "slots 1–6 only");
+        assert_eq!(receiver_of(r"\\?\HID#VID_046D&PID_C08B&MI_01&Col05#8&2e27e18a&0&0004#{4d1e55b2-f16f-11cf-88cb-001111000030}"), None);
     }
 }

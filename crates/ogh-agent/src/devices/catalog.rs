@@ -148,6 +148,12 @@ pub fn device_info(id: &str, path: &str, p: &Probe) -> DeviceInfo {
         &unit,
     );
     info.onboard_mode = p.onboard_mode;
+    // F-PAI-08: reached through a receiver (index 1–6). HYPOTHESIS:
+    // shown as LIGHTSPEED for every receiver (G gear pairs with those).
+    if (1..=6).contains(&p.identity.device_index) {
+        info.connection_type = "LIGHTSPEED".into();
+        info.display_connection_type = "LIGHTSPEED".into();
+    }
     // F-BAT-01: wireless devices report their battery (0x1000/1/4).
     use ogh_hid::features::ids;
     info.capabilities.has_battery_status |= p

@@ -698,13 +698,24 @@ impl Inner {
             info.state = "NOT_CONNECTED".into();
             self.publish_device(&info);
         }
-        for gone in current
-            .iter()
-            .filter(|p| !found.iter().any(|f| &f.path == *p))
-        {
+        // A device behind a receiver goes with its receiver.
+        let present = |p: &String| {
+            let base = crate::devices::receiver_of(p).unwrap_or(p);
+            found.iter().any(|f| f.path == base)
+        };
+        for gone in current.iter().filter(|p| !present(p)) {
             if let Some(id) = self.devices.id_of_path(gone) {
                 self.detach(&id);
             }
+        }
+        // Receivers: their paired devices, once per receiver.
+        let (receivers, found): (Vec<_>, Vec<_>) = found.into_iter().partition(ogh_hid::transport::DeviceInfo::is_receiver);
+        for rx in receivers {
+            if current.iter().any(|p| crate::devices::receiver_of(p) == Some(rx.path.as_str())) {
+                continue;
+            }
+            let path = rx.path.clone();
+            self.attach_paired(rx, move || ogh_hid::transport::open(&path)).await;
         }
         for info in found.into_iter().filter(|f| !current.contains(&f.path)) {
             let path = info.path.clone();
@@ -747,6 +758,29 @@ impl Inner {
                 ..Default::default()
             },
             blocker,
+        }
+    }
+
+    /// Probes the slots of receiver `rx` and attaches every device that
+    /// answers (F-PAI-08: LIGHTSPEED / Unifying / Bolt).
+    pub(crate) async fn attach_paired<F>(&self, rx: ogh_hid::transport::DeviceInfo, open: F)
+    where
+        F: Fn() -> ogh_hid::Result<Box<dyn ogh_hid::transport::Transport + Send>> + Send + 'static,
+    {
+        let path = rx.path.clone();
+        let found = tokio::task::spawn_blocking(move || {
+            ogh_hid::Device::open_all_paired(&rx, open)
+                .into_iter()
+                .map(|(i, d)| Opened::paired(d, &rx.path, i))
+                .collect::<Vec<_>>()
+        })
+        .await
+        .unwrap_or_default();
+        tracing::info!(%path, paired = found.len(), "receiver");
+        for opened in found {
+            if let Err(e) = self.attach(opened).await {
+                tracing::warn!("cannot attach a device of {path}: {e}");
+            }
         }
     }
 
@@ -1065,6 +1099,20 @@ impl AgentHandle {
             let _ = tx.send(r);
         });
         rx.await.map_err(|_| ApiError::runtime("agent stopped"))?
+    }
+
+    /// Attaches the devices paired to a simulated receiver (tests).
+    pub async fn attach_simulated_receiver(&self, rx: ogh_hid::sim::SimReceiver) {
+        let inner = self.inner.clone();
+        let (tx, done) = oneshot::channel();
+        self.rt.spawn(async move {
+            let info = ogh_hid::sim::SimReceiver::info();
+            inner
+                .attach_paired(info, move || Ok(Box::new(rx.open()) as Box<dyn ogh_hid::transport::Transport + Send>))
+                .await;
+            let _ = tx.send(());
+        });
+        let _ = done.await;
     }
 
     /// Attaches a new simulated G502 HERO; returns its `Device.Info`.

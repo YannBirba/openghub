@@ -618,3 +618,28 @@ fn battery_of_a_wireless_variant() {
     sim.lock().battery = Some((4, 1));
     assert_eq!(dev.battery().unwrap(), Some(Battery { percent: Some(4), critical: true, charge: Charge::Charging }));
 }
+
+/// F-PAI-02/08: the devices paired to a receiver are found at their index
+/// (empty slots answer UnknownDevice at once), each on its own handle,
+/// with its wireless product id; DPI and battery work through it.
+#[test]
+fn devices_behind_a_receiver() {
+    use ogh_hid::sim::{SimDevice, SimReceiver};
+    let rx = SimReceiver::new(vec![
+        SimDevice::g502_hero().paired(1, 0x407F).with_unified_battery(80, 0),
+        SimDevice::g502_hero().paired(3, 0x4079),
+    ]);
+    let started = Instant::now();
+    let found = ogh_hid::Device::open_all_paired(&SimReceiver::info(), || Ok(Box::new(rx.open())));
+    assert!(started.elapsed() < Duration::from_secs(2), "empty slots answer quickly: {:?}", started.elapsed());
+    let idx: Vec<u8> = found.iter().map(|(i, _)| *i).collect();
+    assert_eq!(idx, [1, 3]);
+    let (_, mut first) = found.into_iter().next().unwrap();
+    assert_eq!(first.info().pid, 0x407F, "wireless product id, not the receiver's");
+    assert_eq!(first.info().device_index, 1);
+    assert_eq!(first.battery().unwrap().and_then(|b| b.percent), Some(80));
+    first.set_dpi(1600).unwrap();
+    assert_eq!(rx.device(1).unwrap().lock().dpi, 1600);
+    assert_eq!(rx.device(3).unwrap().lock().dpi, 800, "the other device is untouched");
+    assert!(SimReceiver::info().is_receiver());
+}

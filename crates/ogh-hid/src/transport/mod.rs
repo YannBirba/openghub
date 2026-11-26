@@ -92,7 +92,21 @@ pub struct DeviceInfo {
     pub serial: Option<String>,
 }
 
+/// USB product ids of Logitech wireless receivers: Unifying (C52B, C532),
+/// Nano (C534), LIGHTSPEED (C539, C53A, C53D, C53F, C541, C545, C547,
+/// C54D), Bolt (C548). Their HID++ devices sit at device index 1–6.
+pub const RECEIVER_PIDS: &[u16] =
+    &[0xC52B, 0xC532, 0xC534, 0xC539, 0xC53A, 0xC53D, 0xC53F, 0xC541, 0xC545, 0xC547, 0xC548, 0xC54D];
+
+/// Device indexes behind a receiver.
+pub const RECEIVER_SLOTS: std::ops::RangeInclusive<u8> = 1..=6;
+
 impl DeviceInfo {
+    /// A wireless receiver (devices are reached through it, at index 1–6).
+    pub fn is_receiver(&self) -> bool {
+        self.vid == LOGITECH_VID && RECEIVER_PIDS.contains(&self.pid)
+    }
+
     /// Heuristic: a Logitech HID++ *long* collection we can open and talk to.
     pub fn is_hidpp(&self) -> bool {
         self.vid == LOGITECH_VID
