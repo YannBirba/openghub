@@ -838,3 +838,43 @@ fn onboard_lighting_read_back_from_memory() {
     assert_eq!(shown, [Some(red), Some(pulse)]);
     assert!(h.with(|d| d.onboard_mode == 1));
 }
+
+/// F-ASG-20: the simulated keyboard with each Fn inversion variant; the
+/// state written is read back, 0x40A3 addresses the current host.
+#[test]
+fn keyboard_fn_inversion_variants() {
+    use ogh_hid::sim::SimDevice;
+    for feature in [ids::FN_INVERSION, ids::NEW_FN_INVERSION, ids::MULTI_HOST_FN_INVERSION] {
+        let (mut dev, h) = Device::open_simulated_device(SimDevice::keyboard().with_fn_inversion(feature)).unwrap();
+        assert_eq!(dev.info().kind, Some(DeviceKind::Keyboard));
+        assert_eq!(dev.info().pid, sim::SIM_KEYBOARD_PID);
+        h.with(|d| d.host_index = 1);
+        let s = dev.fn_inversion().unwrap();
+        assert!(!s.inverted, "{feature:04X}");
+        assert_eq!(s.host, (feature == ids::MULTI_HOST_FN_INVERSION).then_some(1));
+        assert_eq!(s.default_inverted.is_some(), feature != ids::FN_INVERSION);
+        assert!(dev.set_fn_inversion(true).unwrap().inverted);
+        assert!(h.with(|d| d.fn_inverted), "{feature:04X}: written to the device");
+        assert!(!dev.set_fn_inversion(false).unwrap().inverted);
+    }
+    let (mut dev, _) = Device::open_simulated_device(SimDevice::keyboard()).unwrap();
+    assert!(matches!(dev.fn_inversion(), Err(Error::FeatureNotSupported(_))));
+}
+
+/// F-ASG-19: 0x4521 disables the keys it announces and refuses others
+/// before writing.
+#[test]
+fn keyboard_disable_keys() {
+    use ogh_hid::sim::SimDevice;
+    let (mut dev, h) = Device::open_simulated_device(SimDevice::keyboard().with_disable_keys(0x11)).unwrap();
+    assert_eq!(dev.disabled_keys().unwrap(), (0x11, 0));
+    assert_eq!(dev.set_disabled_keys(0x10).unwrap(), 0x10);
+    assert_eq!(h.with(|d| d.disabled_keys), 0x10);
+    let before = h.with(|d| d.request_count);
+    assert!(matches!(dev.set_disabled_keys(0x02), Err(Error::InvalidArgument(_))));
+    assert_eq!(h.with(|d| d.disabled_keys), 0x10, "nothing written");
+    assert_eq!(h.with(|d| d.request_count), before + 1, "only the capabilities were read");
+    assert_eq!(dev.set_disabled_keys(0).unwrap(), 0);
+    let (mut mouse, _) = open();
+    assert!(matches!(mouse.disabled_keys(), Err(Error::FeatureNotSupported(_))));
+}

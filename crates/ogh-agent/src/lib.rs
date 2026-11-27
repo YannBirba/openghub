@@ -79,6 +79,7 @@ pub mod types;
 #[doc(hidden)]
 pub mod webcam;
 mod webcam_routes;
+mod keyboard_routes;
 mod ws;
 
 pub use agent::{Agent, AgentHandle};

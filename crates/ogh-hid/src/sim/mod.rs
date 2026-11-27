@@ -41,6 +41,9 @@ use crate::transport::{DeviceInfo, Transport, HIDPP_USAGE_LONG, HIDPP_USAGE_PAGE
 pub const SIM_G502_PATH: &str = "sim:g502-hero";
 /// USB product id of the G502 HERO.
 pub const G502_HERO_PID: u16 = 0xC08B;
+/// Product id of [`SimDevice::keyboard`]. Not a real product: no known
+/// keyboard is described, the agent builds a generic description.
+pub const SIM_KEYBOARD_PID: u16 = 0xC3FF;
 
 /// Enumeration entry describing the simulated device.
 pub fn sim_device_info() -> DeviceInfo {
@@ -155,6 +158,18 @@ pub struct SimDevice {
     pub button_mapping: [u8; 16],
     /// Physical buttons currently held (bit *n* = button *n*).
     pub buttons: u16,
+    /// USB product id announced on enumeration (`None`: the G502 HERO's).
+    pub usb_pid: Option<u16>,
+    /// 0x40A0 / 0x40A2 / 0x40A3: special functions without Fn.
+    pub fn_inverted: bool,
+    /// 0x40A2 / 0x40A3: factory Fn inversion.
+    pub fn_inverted_default: bool,
+    /// 0x1815 / 0x40A3: host in use.
+    pub host_index: u8,
+    /// 0x4521: keys that can be disabled (bitmap).
+    pub disable_caps: u8,
+    /// 0x4521: keys disabled now (bitmap).
+    pub disabled_keys: u8,
     write: Option<WriteSession>,
     /// Input reports waiting to be read by the host.
     outbox: VecDeque<Vec<u8>>,
@@ -468,6 +483,12 @@ impl SimDevice {
             spy_active: false,
             button_mapping: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 0, 0, 0, 0],
             buttons: 0,
+            usb_pid: None,
+            fn_inverted: false,
+            fn_inverted_default: false,
+            host_index: 0,
+            disable_caps: 0,
+            disabled_keys: 0,
             write: None,
             outbox: VecDeque::new(),
             listeners: Vec::new(),
@@ -613,6 +634,9 @@ impl SimDevice {
             ids::MOUSE_BUTTON_SPY => self.button_spy(f, p),
             ids::LED_SW_CONTROL => self.led_sw(f, p),
             ids::UNIFIED_BATTERY => self.unified_battery(f),
+            ids::FN_INVERSION | ids::NEW_FN_INVERSION | ids::MULTI_HOST_FN_INVERSION => self.fn_inversion(id, f, p),
+            ids::HOSTS_INFO => self.hosts_info(f),
+            ids::KEYBOARD_DISABLE_KEYS => self.disable_keys(f, p),
             _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
         }
     }
@@ -840,6 +864,100 @@ impl SimDevice {
     pub fn with_receiver_rate_limit(mut self, mask: u8) -> Self {
         self.receiver_rate_mask = Some(mask);
         self
+    }
+
+    /// A keyboard without lighting, DPI or onboard memory (kind 0): the
+    /// base of the keyboard features below. Name and product id are
+    /// invented ([`SIM_KEYBOARD_PID`]).
+    #[must_use]
+    pub fn keyboard() -> Self {
+        let mut dev = Self::g502_hero();
+        dev.name = "Gaming Keyboard".to_string();
+        dev.kind = 0;
+        dev.usb_pid = Some(SIM_KEYBOARD_PID);
+        dev.transport_pid = SIM_KEYBOARD_PID;
+        dev.features = vec![
+            (ids::ROOT, 0, 1),
+            (ids::FEATURE_SET, 0, 1),
+            (ids::DEVICE_FW_VERSION, 0, 2),
+            (ids::DEVICE_NAME, 0, 0),
+        ];
+        dev.zones.clear();
+        dev.sw_leds.clear();
+        dev
+    }
+
+    /// Adds Fn inversion as `feature` (0x40A0, 0x40A2 or 0x40A3; the
+    /// latter with 0x1815 HostsInfo, current host 0), not inverted.
+    #[must_use]
+    pub fn with_fn_inversion(mut self, feature: u16) -> Self {
+        self.features.push((feature, 0, 0));
+        if feature == ids::MULTI_HOST_FN_INVERSION {
+            self.features.push((ids::HOSTS_INFO, 0, 1));
+        }
+        self
+    }
+
+    /// Adds 0x4521 KeyboardDisableKeys able to disable the keys of `caps`
+    /// (bitmap, see [`crate::features::disable_keys::KEYS`]), none disabled.
+    #[must_use]
+    pub fn with_disable_keys(mut self, caps: u8) -> Self {
+        self.features.push((ids::KEYBOARD_DISABLE_KEYS, 0, 0));
+        self.disable_caps = caps;
+        self
+    }
+
+    /// Announces a feature whose functions are not emulated (0x4522,
+    /// 0x4523, 0x80E0, 0x1B08…): calls to it are answered with an error.
+    #[must_use]
+    pub fn announcing(mut self, feature: u16) -> Self {
+        self.features.push((feature, 0, 0));
+        self
+    }
+
+    /// 0x40A0 / 0x40A2 / 0x40A3 (see [`crate::features::fn_inversion`]).
+    fn fn_inversion(&mut self, id: u16, f: u8, p: &[u8]) -> HResult<Vec<u8>> {
+        let multi = id == ids::MULTI_HOST_FN_INVERSION;
+        if multi && p[0] != self.host_index && p[0] != 0xFF {
+            return Err(Hidpp20ErrorCode::InvalidArgument);
+        }
+        let (state, default) = (u8::from(self.fn_inverted), u8::from(self.fn_inverted_default));
+        match f {
+            0 if multi => Ok(vec![self.host_index, state, default]),
+            0 if id == ids::NEW_FN_INVERSION => Ok(vec![state, default]),
+            0 => Ok(vec![state]),
+            1 => {
+                let v = if multi { p[1] } else { p[0] };
+                if v > 1 {
+                    return Err(Hidpp20ErrorCode::InvalidArgument);
+                }
+                self.fn_inverted = v == 1;
+                Ok(Vec::new())
+            }
+            _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
+        }
+    }
+
+    /// 0x1815 HostsInfo fn 0 (`capabilities, -, host count, current host`).
+    fn hosts_info(&mut self, f: u8) -> HResult<Vec<u8>> {
+        match f {
+            0 => Ok(vec![0x00, 0x00, 3, self.host_index]),
+            _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
+        }
+    }
+
+    /// 0x4521 KeyboardDisableKeys (see [`crate::features::disable_keys`]).
+    fn disable_keys(&mut self, f: u8, p: &[u8]) -> HResult<Vec<u8>> {
+        match f {
+            0 => Ok(vec![self.disable_caps]),
+            1 => Ok(vec![self.disabled_keys]),
+            2 if p[0] & !self.disable_caps != 0 => Err(Hidpp20ErrorCode::InvalidArgument),
+            2 => {
+                self.disabled_keys = p[0];
+                Ok(Vec::new())
+            }
+            _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
+        }
     }
 
     fn unified_battery(&mut self, f: u8) -> HResult<Vec<u8>> {

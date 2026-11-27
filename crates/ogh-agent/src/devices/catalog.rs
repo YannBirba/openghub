@@ -201,6 +201,14 @@ pub fn device_info(id: &str, path: &str, p: &Probe) -> DeviceInfo {
     // F-DPI-13: G HUB's agent has a `feature_2230_angle_snapping` handler;
     // a device announcing 0x2230 gets the switch.
     info.capabilities.angle_snapping |= p.identity.features.iter().any(|f| f.id == ids::ANGLE_SNAPPING);
+    // F-ASG-20 / F-ASG-19: keyboard switches (see `keyboard_routes`).
+    let has = |id: u16| p.identity.features.iter().any(|f| f.id == id);
+    if ogh_hid::features::fn_inversion::variant_in(has).is_ok() {
+        info.capabilities.extra.insert(crate::keyboard_routes::CAP_FN_INVERSION.into(), true.into());
+    }
+    if has(ids::KEYBOARD_DISABLE_KEYS) {
+        info.capabilities.extra.insert(crate::keyboard_routes::CAP_DISABLE_KEYS.into(), true.into());
+    }
     // F-DPI-11: 0x8061 with wireless rates gives the wireless rate menu
     // (renderer: `capabilities.wirelessReportRate`). `wirelessSupport.
     // supports2khz` is the member the renderer tests for its 2 kHz receiver

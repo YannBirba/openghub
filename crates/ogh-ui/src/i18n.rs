@@ -44,6 +44,7 @@ pub const LANGUAGES: &[(&str, &str)] = &[
 /// Each entry: key, en-US, fr-FR.
 const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_HOME_LAYOUT_CAROUSEL", "Carousel", "Carrousel"),
+    ("OGH_GAME_MODE_TOGGLE", "Enable Game Mode", "Activer le mode jeu"),
     ("OGH_EFFECT_OFF", "Off", "Désactivé"),
     ("OGH_ONBOARD_MEMORY", "On-board memory", "Mémoire intégrée"),
     ("OGH_DEVICE_SETTINGS", "Device settings", "Paramètres de l'appareil"),

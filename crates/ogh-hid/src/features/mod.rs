@@ -9,7 +9,9 @@
 //! draft specification" feature documents (x0000, x0001, x0003, x0005, x1b04,
 //! x2201, x8060, x8070, x8100) as mirrored and used by libratbag
 //! (`src/hidpp20.c`) and Solaar (`lib/logitech_receiver/hidpp20.py`). 0x8110
-//! is documented in [`button_spy`], 0x8061 in [`ext_report_rate`].
+//! is documented in [`button_spy`], 0x8061 in [`ext_report_rate`], the
+//! keyboard features 0x40A0/0x40A2/0x40A3 in [`fn_inversion`] and 0x4521 in
+//! [`disable_keys`] (Solaar `settings_templates.py`).
 
 use crate::error::{Error, Result};
 use crate::hidpp::{Channel, Report};
@@ -18,11 +20,13 @@ pub mod battery;
 pub mod button_spy;
 pub mod color_led;
 pub mod device_name;
+pub mod disable_keys;
 pub mod led_sw;
 pub mod dpi;
 pub mod ext_report_rate;
 pub mod dpi_ext;
 pub mod feature_set;
+pub mod fn_inversion;
 pub mod fw_version;
 pub mod onboard;
 pub mod report_rate;
@@ -42,6 +46,13 @@ pub mod ids {
     pub const UNIFIED_BATTERY: u16 = 0x1004;
     pub const LED_SW_CONTROL: u16 = 0x1300;
     pub const REPROG_CONTROLS_V4: u16 = 0x1B04;
+    /// Hosts of a multi-host device (Solaar `HOSTS_INFO`; fn 0 byte 3 is
+    /// the current host, used by [`super::fn_inversion`]).
+    pub const HOSTS_INFO: u16 = 0x1815;
+    /// Analog keys (`Feature1B08AnalogKeys` in G HUB's agent:
+    /// `/analog/<id>/*`, rapid trigger, actuation points; functions not
+    /// known here).
+    pub const ANALOG_KEYS: u16 = 0x1B08;
     pub const ENABLE_HIDDEN_FEATURES: u16 = 0x1E00;
     pub const ADJUSTABLE_DPI: u16 = 0x2201;
     /// Separate X / Y DPI and lift-off distance ([`super::dpi_ext`]); G
@@ -58,6 +69,18 @@ pub mod ids {
     /// `IsHybridEngineEnabled`, `/mouse/<id>/hybrid_engine`; functions not
     /// known here).
     pub const HYBRID_TRACKING: u16 = 0x2400;
+    /// Fn inversion ([`super::fn_inversion`]).
+    pub const FN_INVERSION: u16 = 0x40A0;
+    pub const NEW_FN_INVERSION: u16 = 0x40A2;
+    pub const MULTI_HOST_FN_INVERSION: u16 = 0x40A3;
+    /// Fixed keys disabled by bit ([`super::disable_keys`]).
+    pub const KEYBOARD_DISABLE_KEYS: u16 = 0x4521;
+    /// Keys disabled by HID usage (`Feature4522DisableKeysByUsage`,
+    /// `/disable_key/<id>/*` in G HUB's agent; functions not known here).
+    pub const KEYBOARD_DISABLE_BY_USAGE: u16 = 0x4522;
+    /// Controls disabled in game mode (`Feature4523DisableControls`,
+    /// `/keyboard/<id>/game_mode`; functions not known here).
+    pub const KEYBOARD_DISABLE_CONTROLS: u16 = 0x4523;
     pub const ADJUSTABLE_REPORT_RATE: u16 = 0x8060;
     pub const EXTENDED_REPORT_RATE: u16 = 0x8061;
     pub const COLOR_LED_EFFECTS: u16 = 0x8070;
@@ -65,6 +88,9 @@ pub mod ids {
     /// Mode status (`Feature8090ModeStatus`, `/mouse/<id>/mode_status`;
     /// functions not known here).
     pub const MODE_STATUS: u16 = 0x8090;
+    /// Bunny hopping (`Feature80E0BunnyHopping`, `/mouse/<id>/bunny_hopping`;
+    /// functions not known here).
+    pub const BUNNY_HOPPING: u16 = 0x80E0;
     pub const ONBOARD_PROFILES: u16 = 0x8100;
     pub const MOUSE_BUTTON_SPY: u16 = 0x8110;
 }
@@ -86,16 +112,24 @@ pub fn feature_name(id: u16) -> &'static str {
         0x1300 => "LedSwControl",
         0x1802..=0x18FF => "Internal",
         0x1B04 => "ReprogControlsV4",
+        0x1B08 => "AnalogKeys",
         0x1D4B => "WirelessDeviceStatus",
         0x1E00 => "EnableHiddenFeatures",
         0x1EB0 => "TdeAccessToNvm",
         0x2201 => "AdjustableDpi",
         0x2202 => "ExtendedAdjustableDpi",
         0x2205 => "PointerMotionScaling",
+        0x40A0 => "FnInversion",
+        0x40A2 => "NewFnInversion",
+        0x40A3 => "MultiHostFnInversion",
+        0x4521 => "KeyboardDisableKeys",
+        0x4522 => "KeyboardDisableByUsage",
+        0x4523 => "KeyboardDisableControls",
         0x8060 => "AdjustableReportRate",
         0x8061 => "ExtendedAdjustableReportRate",
         0x8070 => "ColorLedEffects",
         0x8071 => "RgbEffects",
+        0x80E0 => "BunnyHopping",
         0x8100 => "OnboardProfiles",
         0x8110 => "MouseButtonSpy",
         _ => "Unknown",

@@ -1092,6 +1092,69 @@ impl OpenGHubApp {
             ));
         }
 
+        // F-ASG-20: G HUB's "Fn key inversion" switch (`settings-fnInversion`).
+        if let Some(inverted) = device.keyboard.fn_inverted {
+            let id = device.id.clone();
+            body = body.child(
+                section(t("DEVICE_SETTINGS_FUNCTION_KEY_INVERSION")).child(toggle_row(
+                    "fn-inversion",
+                    t("DEVICE_SETTINGS_FUNCTION_KEY_INVERSION_TOGGLE"),
+                    None,
+                    inverted,
+                    cx.listener(move |this, checked: &bool, _, cx| {
+                        if let Some(d) = this.store.device_mut(&id) {
+                            d.keyboard.fn_inverted = Some(*checked);
+                        }
+                        let path = format!("/input/{id}/fn_inversion");
+                        this.agent_call(Verb::Set, path, crate::keyboard::fn_inversion_payload(*checked), cx);
+                        cx.notify();
+                    }),
+                )),
+            );
+        }
+
+        // F-ASG-19: game mode and the keys it disables (G HUB's
+        // "DISABLED_KEYS" menu, here one switch per key the keyboard offers).
+        if let Some(game) = &device.keyboard.game_mode {
+            let id = device.id.clone();
+            let mut group = section(t("DEVICE_KEYBOARD_DISABLEDKEYS_HEADER")).child(toggle_row(
+                "game-mode",
+                t("OGH_GAME_MODE_TOGGLE"),
+                Some(t("DEVICE_KEYBOARD_DISABLEDKEYS_DESCRIPTION")),
+                game.enabled,
+                cx.listener(move |this, checked: &bool, _, cx| {
+                    if let Some(g) = this.store.device_mut(&id).and_then(|d| d.keyboard.game_mode.as_mut()) {
+                        g.enabled = *checked;
+                    }
+                    let path = format!("/keyboard/{id}/game_mode");
+                    this.agent_call(Verb::Set, path, crate::keyboard::game_mode_payload(*checked), cx);
+                    cx.notify();
+                }),
+            ));
+            for &usage in &game.available {
+                let id = device.id.clone();
+                let label: SharedString = match crate::keyboard::key_label(usage) {
+                    Some(key) => t(key),
+                    None => format!("0x{usage:02X}").into(),
+                };
+                group = group.child(toggle_row(
+                    ("game-mode-key", usage as usize),
+                    label,
+                    None,
+                    game.disables(usage),
+                    cx.listener(move |this, checked: &bool, _, cx| {
+                        if let Some(g) = this.store.device_mut(&id).and_then(|d| d.keyboard.game_mode.as_mut()) {
+                            g.set_key(usage, *checked);
+                        }
+                        let (route, payload) = crate::keyboard::key_change(usage, *checked);
+                        this.agent_call(Verb::Set, format!("/disable_key/{id}/{route}"), payload, cx);
+                        cx.notify();
+                    }),
+                ));
+            }
+            body = body.child(group);
+        }
+
         // F-DPI-08/09: G HUB's "DPI lighting" switch (`settings-dpi-always-on`).
         if caps.dpi_lighting {
             let id = device.id.clone();

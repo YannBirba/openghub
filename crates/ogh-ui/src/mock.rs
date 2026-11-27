@@ -265,6 +265,8 @@ pub struct Device {
     pub subdevice: bool,
     /// F-DEV-08: no panel to show (`capabilities.nonInteractive`).
     pub non_interactive: bool,
+    /// F-ASG-19 / F-ASG-20: Fn inversion and game mode of a keyboard.
+    pub keyboard: crate::keyboard::KeyboardState,
 }
 
 /// Assignment layer: memory state (M1…Mn) and the G-Shift layer, which
@@ -772,6 +774,7 @@ impl MockStore {
                 blocker: None,
                 subdevice: false,
                 non_interactive: false,
+                keyboard: Default::default(),
             },
             Device {
                 id: "dev00000001".into(),
@@ -809,6 +812,7 @@ impl MockStore {
                 blocker: None,
                 subdevice: false,
                 non_interactive: false,
+                keyboard: Default::default(),
             },
             Device {
                 id: "dev90000002".into(),
@@ -854,6 +858,7 @@ impl MockStore {
                 blocker: None,
                 subdevice: false,
                 non_interactive: false,
+                keyboard: Default::default(),
             },
             Device {
                 id: "dev90000003".into(),
@@ -897,6 +902,7 @@ impl MockStore {
                 blocker: None,
                 subdevice: false,
                 non_interactive: false,
+                keyboard: Default::default(),
             },
         ];
 

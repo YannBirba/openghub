@@ -19,7 +19,7 @@ use crate::features::onboard::{
 };
 use crate::features::reprog::{self, ControlInfo};
 use crate::features::ext_report_rate::{self, ConnectionType};
-use crate::features::{feature_set, ids, report_rate, root, FeatureEntry};
+use crate::features::{disable_keys, feature_set, fn_inversion, ids, report_rate, root, FeatureEntry};
 use crate::hidpp::report::DEVICE_INDEX_WIRED;
 use crate::hidpp::{Channel, ProtocolVersion};
 use crate::notify::NotificationListener;
@@ -204,6 +204,10 @@ impl Device {
     /// Opens an emulated device (e.g. a wireless variant).
     pub fn open_simulated_device(dev: sim::SimDevice) -> Result<(Self, SimHandle)> {
         let mut info = sim::sim_device_info();
+        if let Some(pid) = dev.usb_pid {
+            info.pid = pid;
+            info.product = Some(format!("{} (simulated)", dev.name));
+        }
         if dev.bluetooth {
             info.bluetooth = true;
             info.pid = dev.transport_pid;
@@ -519,6 +523,58 @@ impl Device {
         let i = self.require(ids::LED_SW_CONTROL)?;
         let led = led_sw::dpi_led(&mut self.ch, i)?.ok_or(Error::FeatureNotSupported(ids::LED_SW_CONTROL))?;
         led_sw::set_nv_config(&mut self.ch, i, led, if on { nv::ALWAYS_ON } else { nv::ON_THEN_OFF })
+    }
+
+    // ---- keyboard (0x40A0 / 0x40A2 / 0x40A3, 0x4521) ---------------------
+
+    /// The Fn inversion feature of a keyboard (0x40A2 first), with its index.
+    fn fn_inversion_feature(&self) -> Result<(fn_inversion::Variant, u8)> {
+        let v = fn_inversion::variant_in(|id| self.has_feature(id))?;
+        Ok((v, self.require(v.feature())?))
+    }
+
+    /// Host to address with 0x40A3 (its current host).
+    fn fn_inversion_host(&mut self, v: fn_inversion::Variant) -> u8 {
+        if v != fn_inversion::Variant::MultiHost {
+            return fn_inversion::CURRENT_HOST;
+        }
+        let hosts = self.feature_index(ids::HOSTS_INFO);
+        fn_inversion::current_host(&mut self.ch, hosts)
+    }
+
+    /// Fn inversion state (F-ASG-20).
+    pub fn fn_inversion(&mut self) -> Result<fn_inversion::FnInversion> {
+        let (v, i) = self.fn_inversion_feature()?;
+        let host = self.fn_inversion_host(v);
+        fn_inversion::get(&mut self.ch, i, v, host)
+    }
+
+    /// Sets the Fn inversion (F-ASG-20) and reads it back.
+    pub fn set_fn_inversion(&mut self, inverted: bool) -> Result<fn_inversion::FnInversion> {
+        let (v, i) = self.fn_inversion_feature()?;
+        let host = self.fn_inversion_host(v);
+        fn_inversion::set(&mut self.ch, i, v, host, inverted)?;
+        fn_inversion::get(&mut self.ch, i, v, host)
+    }
+
+    /// `(disableable, disabled)` key bitmaps of 0x4521 (F-ASG-19).
+    pub fn disabled_keys(&mut self) -> Result<(u8, u8)> {
+        let i = self.require(ids::KEYBOARD_DISABLE_KEYS)?;
+        let caps = disable_keys::capabilities(&mut self.ch, i)?;
+        Ok((caps, disable_keys::disabled(&mut self.ch, i)?))
+    }
+
+    /// Disables exactly the keys of `mask` (0x4521, F-ASG-19); a key the
+    /// keyboard cannot disable is refused before any write. Returns the
+    /// bitmap read back.
+    pub fn set_disabled_keys(&mut self, mask: u8) -> Result<u8> {
+        let i = self.require(ids::KEYBOARD_DISABLE_KEYS)?;
+        let caps = disable_keys::capabilities(&mut self.ch, i)?;
+        if mask & !caps != 0 {
+            return Err(Error::InvalidArgument(format!("keys 0x{:02X} cannot be disabled", mask & !caps)));
+        }
+        disable_keys::set_disabled(&mut self.ch, i, mask)?;
+        disable_keys::disabled(&mut self.ch, i)
     }
 
     /// LED zones with capabilities and current effect (see [`EffectSource`]).

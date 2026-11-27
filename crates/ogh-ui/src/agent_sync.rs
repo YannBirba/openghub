@@ -93,6 +93,9 @@ pub struct Snapshot {
     pub angle_snapping: HashMap<String, bool>,
     /// F-DPI-11: wireless report rate per device id.
     pub wireless_rate: HashMap<String, WirelessRate>,
+    /// F-ASG-19 / F-ASG-20: keyboard switches per device id (keyboards
+    /// that announce them).
+    pub keyboard: HashMap<String, crate::keyboard::KeyboardState>,
     /// Overall lighting brightness by device id, percent (F-LGT-15).
     pub overall_brightness: HashMap<String, u8>,
     /// Startup / shutdown effects by device id (F-LGT-16).
@@ -581,6 +584,25 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
             wireless_rate.insert(d.id.clone(), w);
         }
     }
+    let mut keyboard = HashMap::new();
+    for d in devices.device_infos.iter() {
+        let has = |cap: &str| d.capabilities.extra.get(cap).and_then(Value::as_bool) == Some(true);
+        let fn_inverted = if has("fnInversion") {
+            payload::<Value>(&client.get(&format!("/input/{}/fn_inversion", d.id))).map(|v| crate::keyboard::fn_inverted_of(&v))
+        } else {
+            None
+        };
+        let game_mode = if has("disableKeys") {
+            let mode = payload::<Value>(&client.get(&format!("/keyboard/{}/game_mode", d.id)));
+            let keys = payload::<Value>(&client.get(&format!("/disable_key/{}/disabled", d.id)));
+            mode.zip(keys).map(|(m, k)| crate::keyboard::game_mode_from(&m, &k))
+        } else {
+            None
+        };
+        if fn_inverted.is_some() || game_mode.is_some() {
+            keyboard.insert(d.id.clone(), crate::keyboard::KeyboardState { fn_inverted, game_mode });
+        }
+    }
     let mut overall_brightness = HashMap::new();
     for d in devices.device_infos.iter().filter(|d| d.capabilities.lighting_support.is_some()) {
         let v = payload::<Value>(&client.get(&format!("/lighting/{}/brightness", d.id)));
@@ -746,6 +768,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         sleep_timers,
         angle_snapping,
         wireless_rate,
+        keyboard,
         overall_brightness,
         power_effects,
         battery,
@@ -881,6 +904,7 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
         blocker: None,
         subdevice: info.is_subdevice,
         non_interactive: caps.extra.get("nonInteractive").and_then(Value::as_bool) == Some(true),
+        keyboard: Default::default(),
         simulated: info.active_interfaces.iter().any(|i| i.extra.get("path").and_then(Value::as_str).is_some_and(|p| p.starts_with("sim:"))),
     }
 }
@@ -1253,6 +1277,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         }
         d.angle_snapping = snap.angle_snapping.get(&d.id).copied().unwrap_or(false);
         d.wireless_rate = snap.wireless_rate.get(&d.id).cloned();
+        d.keyboard = snap.keyboard.get(&d.id).cloned().unwrap_or_default();
         d.notifications = !snap.muted_models.contains(&d.device_model);
         if let Some(&(percent, charging)) = snap.battery.get(&d.id) {
             d.battery = percent;
