@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `bcc9de6 docs: statut F-LGT-16, tâches en cours`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `3d377ea docs: statuts F-LUA-05, F-UPD-04, F-LGT-18, F-BAT-08`.
 
 ## Vue d'ensemble
 
@@ -78,7 +78,6 @@ xychart-beta
 
 | ID | Fonction | Qui | Où en est |
 |---|---|---|---|
-| F-DPI-11 | Taux de rapport sans fil (HID++ 0x8061) | sous-agent (wt/dpi11-rate) | reprise après limite d'usage |
 | F-DPI-12 | DPI avancé X/Y + LOD (HID++ 0x2202) + corrections de DPI (F-DPI-16) | sous-agent (wt/dpi12-xy) | reprise après limite d'usage |
 | F-DLK-02 | Liens openghub:// (F-DLK-01/02), présentation d'un nouvel appareil (F-ONG-04), instances d'intégrations (F-INT-07) | sous-agent (wt/p2-ui) | reprise après limite d'usage |
 | F-DPI-17 | Moteur hybride, calibration et surface (F-DPI-14/15), défragmentation simulée (F-ONB-07), LIGHTSPEED audio (F-PAI-07) | sous-agent (wt/p2-hidpp) | reprise après limite d'usage |
@@ -113,7 +112,7 @@ xychart-beta
 - `F-MAC-08` Étape système (P1) — catégories souris, audio, éclairage, appareil et Open G HUB du sélecteur système de G HUB
 - `F-MAC-12` Couleur de macro (P2) — G HUB propose un sélecteur libre (palette fixe ici) ; pas vu à l'écran
 - `F-DPI-10` OSD de changement de DPI (P1) — affichage non encore observé sur une vraie session (appuyer sur DPI+), macOS ; OSD natif de l'agent : « 3200 DPI » 1,5 s au changement par bouton (pas au DPI shift maintenu), suit les réglages de notifications globaux et par appareil ; Windows fenêtre layered / topmost / click-through dessinée en GDI par le thread du tray, créée au 1er usage, minuterie seulement pendant l'affichage ; Linux notification éphémère (`transient`, `x-canonical-private-synchronous`, `replaces_id`) (osd.rs, test `dpi_buttons_show_the_osd`). Non vu à l'écran
-- `F-DPI-11` Taux de rapport sans fil (P2) — `/wireless/<id>/report_rate`, application à l'appareil, UI, avertissement 2 kHz
+- `F-DPI-11` Taux de rapport sans fil (P2) — liste réduite d'un récepteur limité supposée (`HYPOTHESIS`) ; en filaire le choix n'est pas appliqué ; pas vu sur un vrai appareil
 - `F-DPI-13` Angle snapping (P2) — mode logiciel (fonctions de 0x2230 inconnues : valeur seulement gardée), aucun appareil ici ne l'a (G502 : non)
 - `F-LGT-06` Effets logiciels (P1) — RIPPLE, KITT, DECOMPOSITION ; cadence et forme des ondes de G HUB non mesurées ; pas vu sur la vraie G502
 - `F-LGT-13` Aperçu sur le canvas (P1) — `/lighting/viewer/state` (erreur), décomposition, test
@@ -156,6 +155,8 @@ xychart-beta
 
 ## Derniers commits
 
+- `3d377ea` 2026-11-27 — docs: statuts F-LUA-05, F-UPD-04, F-LGT-18, F-BAT-08
+- `754cf4e` 2026-11-27 — feat(F-LUA-05,F-UPD-04,F-LGT-18,F-BAT-08): doc Lua servie, notes de version, effet de batterie faible, ne pas 
 - `bcc9de6` 2026-11-27 — docs: statut F-LGT-16, tâches en cours
 - `67d2a35` 2026-11-27 — Merge branch 'wt/lgt16-startstop' ; effets logiciels arrêtés avant l'effet d'arrêt
 - `fc76626` 2026-11-27 — docs: statuts F-MAC-12, F-ASG-24
@@ -164,7 +165,5 @@ xychart-beta
 - `06e07cd` 2026-11-27 — docs: statuts F-HOM-12, F-HOM-05, tâches en cours
 - `35eef2b` 2026-11-27 — Merge branch 'wt/hom12-image' ; carrousel indexé sur les cartes affichées (sous-appareils masqués)
 - `913648b` 2026-11-27 — fix(F-UPD-08): lecture VmRSS compilée sous Linux seulement (clippy Windows) ; statuts F-UPD-07, F-UPD-08
-- `067716a` 2026-11-27 — feat(F-MAC-12,F-ASG-24): couleur de macro (macro.color {hex}, pastilles « aucune couleur » dans l'éditeur, pas
-- `be702c6` 2026-11-27 — feat(F-HOM-12,F-HOM-05): image d'appareil préférée (variantes splash.colorSelection ou ressources device_image
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

@@ -5,7 +5,9 @@ use gpui_kit::assets::IconName;
 use gpui_kit::base::spring;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use ogh_protocol::Verb;
 
+use crate::agent_sync::wireless_rate_payload;
 use crate::app::{DragTarget, OpenGHubApp};
 use crate::i18n::{t, t_args};
 use crate::mock::{Device, DeviceConfig, default_config, dpi_to_frac, frac_to_dpi, snap_dpi};
@@ -399,6 +401,34 @@ impl OpenGHubApp {
             })
             .collect();
 
+        // ── wireless report rate (F-DPI-11) ──
+        let wireless = device.wireless_rate.clone().map(|w| {
+            let segments = w
+                .offered()
+                .into_iter()
+                .map(|r| {
+                    let id = device_id.clone();
+                    Segment {
+                        label: format!("{r} Hz").into(),
+                        selected: w.rate == r,
+                        on_click: Box::new(cx.listener(move |this, _, _, cx| {
+                            if let Some(w) = this.store.device_mut(&id).and_then(|d| d.wireless_rate.as_mut()) {
+                                w.rate = r;
+                            }
+                            // G HUB's `SET /wireless/<id>/report_rate {reportRate}`.
+                            let path = format!("/wireless/{id}/report_rate");
+                            this.agent_call(Verb::Set, path, wireless_rate_payload(r), cx);
+                            cx.notify();
+                        })),
+                    }
+                })
+                .collect();
+            section(t("ADVANCED_DPI_CANVAS_WIRELESS_REPORT_RATE"))
+                .child(segmented_spring("wireless-report-rate", segments, window, cx))
+                // The receiver stops at 1 kHz: G HUB's warning.
+                .children(w.warns().then(|| caption(t("ADVANCED_DPI_CANVAS_2KHZ_WARNING"))))
+        });
+
         let id_reset = device_id.clone();
         div()
             .flex()
@@ -449,6 +479,7 @@ impl OpenGHubApp {
                     ),
             )
             .child(section(t("DEVICE_SETTINGS_ONBOARD_REPORT_RATE")).child(segmented_spring("report-rate", rate_segments, window, cx)))
+            .children(wireless)
             .child(
                 div().flex().child(ghost_button(
                     "dpi-restore",

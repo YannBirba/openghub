@@ -119,6 +119,30 @@ pub struct ZoneSpot {
     pub size: (f32, f32),
 }
 
+/// F-DPI-11: a device's wireless report rate.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WirelessRate {
+    /// Chosen rate, Hz.
+    pub rate: u32,
+    /// Wireless rates of the device, Hz, ascending.
+    pub rates: Vec<u32>,
+    /// The receiver in use carries at most 1 kHz (G HUB's 2 kHz warning).
+    pub receiver_limited: bool,
+}
+
+impl WirelessRate {
+    /// Rates offered in the menu: above 1 kHz only when the receiver
+    /// carries them (G HUB disables them otherwise).
+    pub fn offered(&self) -> Vec<u32> {
+        self.rates.iter().copied().filter(|hz| !self.receiver_limited || *hz <= 1000).collect()
+    }
+
+    /// The receiver limit hides rates of this device (warning shown).
+    pub fn warns(&self) -> bool {
+        self.receiver_limited && self.rates.iter().any(|hz| *hz > 1000)
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct DpiCaps {
     pub min: u32,
@@ -177,6 +201,9 @@ pub struct Device {
     /// Share of the on-board memory in use, percent.
     pub onboard_storage: u8,
     pub angle_snapping: bool,
+    /// F-DPI-11: wireless report rate (`/wireless/<id>/report_rate`), for
+    /// devices with the `wirelessReportRate` capability.
+    pub wireless_rate: Option<WirelessRate>,
     /// DPI level LEDs stay lit (`/mouse/<id>/dpi_always_on`).
     pub dpi_always_on: bool,
     /// Agent device model (`deviceModel`, without colour variant).
@@ -668,6 +695,7 @@ impl MockStore {
                 onboard_slots: vec![],
                 onboard_storage: 0,
                 angle_snapping: false,
+                wireless_rate: None,
                 dpi_always_on: false,
                 device_model: "g502_hero".into(),
                 notifications: true,
@@ -702,6 +730,7 @@ impl MockStore {
                 onboard_slots: vec![],
                 onboard_storage: 0,
                 angle_snapping: false,
+                wireless_rate: None,
                 dpi_always_on: false,
                 device_model: "streamcam".into(),
                 notifications: true,
@@ -744,6 +773,7 @@ impl MockStore {
                 onboard_slots: vec![],
                 onboard_storage: 0,
                 angle_snapping: false,
+                wireless_rate: None,
                 dpi_always_on: false,
                 device_model: "demo_keyboard".into(),
                 notifications: true,
@@ -784,6 +814,7 @@ impl MockStore {
                 onboard_slots: vec![],
                 onboard_storage: 0,
                 angle_snapping: false,
+                wireless_rate: None,
                 dpi_always_on: false,
                 device_model: "demo_headset".into(),
                 notifications: true,

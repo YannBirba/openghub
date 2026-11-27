@@ -17,6 +17,7 @@ use crate::features::onboard::{
     WriteOptions,
 };
 use crate::features::reprog::{self, ControlInfo};
+use crate::features::ext_report_rate::{self, ConnectionType};
 use crate::features::{feature_set, ids, report_rate, root, FeatureEntry};
 use crate::hidpp::report::DEVICE_INDEX_WIRED;
 use crate::hidpp::{Channel, ProtocolVersion};
@@ -45,6 +46,14 @@ pub struct DeviceIdentity {
     pub features: Vec<FeatureEntry>,
     /// Reached over Bluetooth.
     pub bluetooth: bool,
+}
+
+impl DeviceIdentity {
+    /// Reached through a (LIGHTSPEED / Unifying) receiver, i.e. on a
+    /// receiver slot (1–6) and not over Bluetooth.
+    pub fn wireless_link(&self) -> bool {
+        !self.bluetooth && crate::transport::RECEIVER_SLOTS.contains(&self.device_index)
+    }
 }
 
 /// DPI state of sensor 0.
@@ -361,6 +370,42 @@ impl Device {
             return Err(Error::InvalidArgument(format!("{hz} Hz not supported")));
         }
         report_rate::set_period(&mut self.ch, i, ms)
+    }
+
+    // ---- Extended report rate (0x8061) -------------------------------------
+
+    /// Gaming wireless report rate (0x8061): rate kept for the wireless
+    /// connection and the rates the device supports on it. `None` when the
+    /// device has no wireless rates.
+    pub fn wireless_report_rate(&mut self) -> Result<Option<ReportRateState>> {
+        let i = self.require(ids::EXTENDED_REPORT_RATE)?;
+        let supported_hz = ext_report_rate::capabilities(&mut self.ch, i, ConnectionType::Wireless)?;
+        if supported_hz.is_empty() {
+            return Ok(None);
+        }
+        let current_hz = ext_report_rate::get_rate(&mut self.ch, i, ConnectionType::Wireless)?;
+        Ok(Some(ReportRateState { current_hz, supported_hz }))
+    }
+
+    /// Rates usable on the connection in use now (0x8061 fn 1; a receiver
+    /// may carry fewer rates than the device supports).
+    pub fn actual_report_rates(&mut self) -> Result<Vec<u32>> {
+        let i = self.require(ids::EXTENDED_REPORT_RATE)?;
+        ext_report_rate::actual_rates(&mut self.ch, i)
+    }
+
+    /// Sets the wireless report rate (0x8061). The device applies a rate to
+    /// the connection in use, so this fails unless the device is reached
+    /// through a receiver, and for a rate not usable on that link.
+    pub fn set_wireless_report_rate(&mut self, hz: u32) -> Result<()> {
+        let i = self.require(ids::EXTENDED_REPORT_RATE)?;
+        if !self.identity.wireless_link() {
+            return Err(Error::InvalidArgument("not connected through a receiver".into()));
+        }
+        if !ext_report_rate::actual_rates(&mut self.ch, i)?.contains(&hz) {
+            return Err(Error::InvalidArgument(format!("{hz} Hz not supported on this link")));
+        }
+        ext_report_rate::set_rate(&mut self.ch, i, hz)
     }
 
     // ---- Lighting (0x8070) -------------------------------------------------

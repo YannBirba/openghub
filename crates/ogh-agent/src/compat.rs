@@ -55,6 +55,7 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/mouse/%(id)s/dpi_shift", "GU"),
     ("/mouse/%(id)s/dpi_always_on", "GS"),
     ("/mouse/%(id)s/angle_snapping", "GS"),
+    ("/wireless/%(id)s/report_rate", "GS"),
     ("/battery/%(id)s/state", "G"),
     ("/battery/state/changed", "U"),
     ("/gshift", "GSU"),
@@ -489,6 +490,7 @@ impl Inner {
                 self.stored(req, &key, t("util", "Enable"), json!({}))
             }
             "/mouse/%(id)s/angle_snapping" => self.angle_snapping(req, p).await,
+            "/wireless/%(id)s/report_rate" => self.wireless_report_rate(req, p).await,
 
             // ------------------------------------------- global settings
             "/gshift" => self.stored(req, "gshift", t("devices", "GShift"), json!({})),
@@ -783,6 +785,83 @@ impl Inner {
             self.db.write(|c| c.set_setting_value(&key, Value::Bool(on)));
         }
         let body = if on { json!({"value": true}) } else { json!({}) };
+        if want.is_some() {
+            self.publish(&req.path, url.clone(), &body);
+        }
+        message(url, body)
+    }
+
+    /// F-DPI-11: `GET|SET /wireless/<id>/report_rate`, G HUB's
+    /// `wireless.Wireless.ReportRate {reportRate, rateList}` (agent
+    /// strings `report_rate`, `rate_list`; renderer: asked only with the
+    /// `wirelessReportRate` capability, `SET {reportRate}` from the device
+    /// settings page, the answer kept in `globalSettings.wirelessReportRate`).
+    ///
+    /// The rate is 0x8061's gaming wireless rate. `rateList` lists the
+    /// device's wireless rates. `receiverLimited` (Open G HUB member) is
+    /// set when the device is reached through a receiver that carries fewer
+    /// rates than the device has (the renderer's 2 kHz warning, which G HUB
+    /// derives from the receiver's `supports2khz`). HYPOTHESIS: such a
+    /// receiver shows as rates missing from 0x8061 fn 1.
+    ///
+    /// The choice is kept per device and applied at once when the device is
+    /// reached through a receiver (0x8061 sets the rate of the connection
+    /// in use); a corded device keeps it for its next wireless connection.
+    /// A device without 0x8061 wireless rates is refused.
+    async fn wireless_report_rate(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        let url = t("wireless", "Wireless.ReportRate");
+        let dev = self.devices.get(device_id(p)?)?;
+        let Some(rates) = dev.probe.wireless_report_rate.clone() else {
+            return Err(ApiError::not_supported("wireless report rate is not supported by this device"));
+        };
+        let key = crate::keys::wireless_report_rate(&dev.info.device_signature);
+        let wireless = dev.probe.identity.wireless_link();
+        let want = match req.verb {
+            Verb::Set => Some(
+                req.payload
+                    .as_ref()
+                    .and_then(|v| v.to_value().get("reportRate").and_then(Value::as_u64))
+                    .and_then(|v| u32::try_from(v).ok())
+                    .ok_or_else(|| ApiError::invalid_arg("Wireless report rate Set failed : invalid payload"))?,
+            ),
+            _ => None,
+        };
+        if let Some(hz) = want.filter(|hz| !rates.supported_hz.contains(hz)) {
+            return Err(ApiError::invalid_arg(format!("{hz} Hz is not a wireless report rate of this device")));
+        }
+        let (current, usable) = dev
+            .worker
+            .call(move |h| -> ogh_hid::Result<(Option<u32>, Vec<u32>)> {
+                let usable = if wireless { h.actual_report_rates()? } else { Vec::new() };
+                if let Some(hz) = want.filter(|_| wireless) {
+                    if usable.contains(&hz) {
+                        h.set_wireless_report_rate(hz)?;
+                    }
+                }
+                Ok((h.wireless_report_rate()?.map(|r| r.current_hz), usable))
+            })
+            .await??;
+        let limited = wireless && rates.supported_hz.iter().any(|hz| !usable.contains(hz));
+        if let Some(hz) = want {
+            if wireless && !usable.contains(&hz) {
+                return Err(ApiError::invalid_arg(format!("{hz} Hz is not carried by the receiver")));
+            }
+            self.db.write(|c| c.set_setting_value(&key, json!(hz)));
+        }
+        // Corded: the device's wireless rate is not changed, the choice is.
+        let rate = match want {
+            Some(hz) => hz,
+            None if wireless => current.unwrap_or(rates.current_hz),
+            None => self
+                .db
+                .read(|c| c.setting::<u32>(&key))
+                .or(current)
+                .unwrap_or(rates.current_hz),
+        };
+        let mut body = json!({"reportRate": rate, "rateList": rates.supported_hz});
+        if limited {
+            body["receiverLimited"] = json!(true);
+        }
         if want.is_some() {
             self.publish(&req.path, url.clone(), &body);
         }

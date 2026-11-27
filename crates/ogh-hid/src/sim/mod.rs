@@ -93,6 +93,13 @@ pub struct SimDevice {
     pub dpi_list: DpiList,
     pub report_period_ms: u8,
     pub report_bitmap: u8,
+    /// 0x8061: rate masks `[wired, wireless]` (bit *n* = 125 Hz << *n*).
+    pub ext_rate_masks: [u8; 2],
+    /// 0x8061: rate code kept per connection `[wired, wireless]`.
+    pub ext_rate_codes: [u8; 2],
+    /// 0x8061: rates the receiver carries (mask), when it carries fewer
+    /// than the device supports (a 1 kHz receiver with a 2 kHz mouse).
+    pub receiver_rate_mask: Option<u8>,
     pub led_nv_caps: u16,
     pub led_ext_caps: u16,
     /// Whether `getZoneEffect` (0x8070 fn 14) answers.
@@ -424,6 +431,9 @@ impl SimDevice {
             },
             report_period_ms: 1,
             report_bitmap: 0x8B,
+            ext_rate_masks: [0, 0],
+            ext_rate_codes: [3, 3],
+            receiver_rate_mask: None,
             led_nv_caps: 0x0003,
             led_ext_caps: 0x0000,
             zone_effect_readable: true,
@@ -580,6 +590,7 @@ impl SimDevice {
             ids::DEVICE_NAME => self.device_name(f, p),
             ids::ADJUSTABLE_DPI => self.adjustable_dpi(f, p),
             ids::ADJUSTABLE_REPORT_RATE => self.report_rate(f, p),
+            ids::EXTENDED_REPORT_RATE => self.ext_report_rate(f, p),
             ids::COLOR_LED_EFFECTS => self.color_led(f, p),
             ids::ONBOARD_PROFILES => self.onboard_profiles(f, p),
             ids::REPROG_CONTROLS_V4 => self.reprog(f, p),
@@ -723,6 +734,26 @@ impl SimDevice {
         self
     }
 
+    /// Announces 0x8061 ExtendedAdjustableReportRate with the rate masks
+    /// of the wired and wireless connections (bit *n* = 125 Hz << *n*;
+    /// 0x0F = 125–1000 Hz, 0x1F = up to 2 kHz, 0x7F = up to 8 kHz). Both
+    /// connections start at 1000 Hz.
+    #[must_use]
+    pub fn with_extended_report_rate(mut self, wired: u8, wireless: u8) -> Self {
+        self.features.push((ids::EXTENDED_REPORT_RATE, 0, 0));
+        self.ext_rate_masks = [wired, wireless];
+        self
+    }
+
+    /// The receiver carries only the rates of `mask` (e.g. 0x0F: an older
+    /// receiver that stops at 1 kHz). HYPOTHESIS: the device then answers
+    /// 0x8061 fn 1 without the rates the receiver cannot carry.
+    #[must_use]
+    pub fn with_receiver_rate_limit(mut self, mask: u8) -> Self {
+        self.receiver_rate_mask = Some(mask);
+        self
+    }
+
     fn unified_battery(&mut self, f: u8) -> HResult<Vec<u8>> {
         let (soc, status) = self.battery.ok_or(Hidpp20ErrorCode::InvalidFeatureIndex)?;
         let level = match soc {
@@ -775,6 +806,43 @@ impl SimDevice {
                     return Err(Hidpp20ErrorCode::InvalidArgument);
                 }
                 self.report_period_ms = ms;
+                Ok(vec![])
+            }
+            _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
+        }
+    }
+
+    /// Connection in use for 0x8061: 1 (gaming wireless) on a receiver
+    /// slot, 0 (wired) otherwise.
+    fn ext_connection(&self) -> usize {
+        usize::from(!self.bluetooth && (1..=6).contains(&self.device_index))
+    }
+
+    /// 0x8061 mask usable on the connection in use now.
+    fn ext_actual_mask(&self) -> u8 {
+        let conn = self.ext_connection();
+        let mask = self.ext_rate_masks[conn];
+        match self.receiver_rate_mask {
+            Some(limit) if conn == 1 => mask & limit,
+            _ => mask,
+        }
+    }
+
+    fn ext_report_rate(&mut self, f: u8, p: &[u8]) -> HResult<Vec<u8>> {
+        let conn = |b: u8| match b {
+            0 | 1 => Ok(usize::from(b)),
+            _ => Err(Hidpp20ErrorCode::InvalidArgument),
+        };
+        match f {
+            0 => Ok(vec![0, self.ext_rate_masks[conn(p[0])?]]),
+            1 => Ok(vec![0, self.ext_actual_mask()]),
+            2 => Ok(vec![self.ext_rate_codes[conn(p[0])?]]),
+            3 => {
+                let code = p[0];
+                if code > 6 || self.ext_actual_mask() & (1 << code) == 0 {
+                    return Err(Hidpp20ErrorCode::InvalidArgument);
+                }
+                self.ext_rate_codes[self.ext_connection()] = code;
                 Ok(vec![])
             }
             _ => Err(Hidpp20ErrorCode::InvalidFunctionId),

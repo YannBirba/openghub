@@ -9,7 +9,7 @@
 //! draft specification" feature documents (x0000, x0001, x0003, x0005, x1b04,
 //! x2201, x8060, x8070, x8100) as mirrored and used by libratbag
 //! (`src/hidpp20.c`) and Solaar (`lib/logitech_receiver/hidpp20.py`). 0x8110
-//! is documented in [`button_spy`].
+//! is documented in [`button_spy`], 0x8061 in [`ext_report_rate`].
 
 use crate::error::{Error, Result};
 use crate::hidpp::{Channel, Report};
@@ -20,6 +20,7 @@ pub mod color_led;
 pub mod device_name;
 pub mod led_sw;
 pub mod dpi;
+pub mod ext_report_rate;
 pub mod feature_set;
 pub mod fw_version;
 pub mod onboard;
@@ -46,6 +47,7 @@ pub mod ids {
     /// functions are not known here).
     pub const ANGLE_SNAPPING: u16 = 0x2230;
     pub const ADJUSTABLE_REPORT_RATE: u16 = 0x8060;
+    pub const EXTENDED_REPORT_RATE: u16 = 0x8061;
     pub const COLOR_LED_EFFECTS: u16 = 0x8070;
     pub const RGB_EFFECTS: u16 = 0x8071;
     pub const ONBOARD_PROFILES: u16 = 0x8100;
@@ -75,6 +77,7 @@ pub fn feature_name(id: u16) -> &'static str {
         0x2201 => "AdjustableDpi",
         0x2205 => "PointerMotionScaling",
         0x8060 => "AdjustableReportRate",
+        0x8061 => "ExtendedAdjustableReportRate",
         0x8070 => "ColorLedEffects",
         0x8071 => "RgbEffects",
         0x8100 => "OnboardProfiles",

@@ -39,6 +39,12 @@ pub fn angle_snapping(signature: &str) -> String {
     format!("devices/{signature}/angle_snapping")
 }
 
+/// Wireless report rate chosen with `/wireless/<id>/report_rate`
+/// (F-DPI-11), Hz.
+pub fn wireless_report_rate(signature: &str) -> String {
+    format!("devices/{signature}/wireless_report_rate")
+}
+
 /// `/profile/active`.
 pub const PATH_PROFILE_ACTIVE: &str = "/profile/active";
 /// Agent-internal broadcast: a DPI button changed the DPI (`mouse.Dpi`),
