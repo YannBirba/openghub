@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `e81dc0f Merge branch 'wt/dev08-misc'`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `4da8e05 feat(F-UPD-07,F-UPD-08): réparer / réinitialiser la configuration (GET /updates/re`.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 53 %** `████████████████░░░░░░░░░░░░░░`  
-268 fonctions : 108 testées, 54 partielles, 12 hors périmètre, 94 à faire.
+268 fonctions : 108 testées, 56 partielles, 12 hors périmètre, 92 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 70 % | `██████████████░░░░░░` | 41 | 41 | 2 | 6 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 7 % | `█░░░░░░░░░░░░░░░░░░░` | 2 | 11 | 10 | 88 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 8 % | `██░░░░░░░░░░░░░░░░░░` | 2 | 13 | 10 | 86 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 108
-    "Partiel" : 54
+    "Partiel" : 56
     "Hors périmètre" : 12
-    "À faire" : 94
+    "À faire" : 92
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 70, 7]
+    bar [99, 70, 8]
 ```
 
 ## Par domaine
@@ -47,7 +47,7 @@ xychart-beta
 | Volants, pédaliers et axes HID | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Batterie, veille et alimentation | 8 | 12 % | `██░░░░░░░░░░░░░` |
 | Appairage, LIGHTSPEED et récepteurs | 9 | 39 % | `██████░░░░░░░░░` |
-| Mises à jour logicielles et firmware (DFU) | 9 | 0 % | `░░░░░░░░░░░░░░░` |
+| Mises à jour logicielles et firmware (DFU) | 9 | 11 % | `██░░░░░░░░░░░░░` |
 | Scripts Lua | 5 | 70 % | `██████████░░░░░` |
 | Intégrations et applets | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Notifications | 9 | 72 % | `███████████░░░░` |
@@ -82,8 +82,8 @@ xychart-beta
 | F-DPI-11 | Taux de rapport sans fil (HID++ 0x8061) | sous-agent (wt/dpi11-rate) | développement |
 | F-HOM-12 | Image d'appareil préférée + carrousel (F-HOM-05) | sous-agent (wt/hom12-image) | développement |
 | F-MAC-12 | Couleur de macro + couleur par catégorie (F-ASG-24) | sous-agent (wt/mac12-colors) | développement |
-| F-UPD-07 | Réparer / réinitialiser la configuration + mode débogage (F-UPD-08) | sous-agent (wt/upd07-repair) | développement |
 | F-DPI-12 | DPI avancé X/Y + LOD (HID++ 0x2202) + corrections de DPI (F-DPI-16) | sous-agent (wt/dpi12-xy) | développement |
+| F-LUA-05 | Doc API servie par l'agent, notes de version (F-UPD-04), effet batterie faible (F-LGT-18), ne pas déranger (F-BAT-08) | sous-agent (wt/p2-small) | développement |
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -133,6 +133,8 @@ xychart-beta
 - `F-PAI-01` Outil d'appairage (P1) — assistant pas encore vu à l'écran, vrai récepteur
 - `F-PAI-04` Appairer / désappairer (P1) — vérification sur un vrai récepteur LIGHTSPEED / Unifying (aucun ici ; disposition du registre 0xB2 d'après Solaar et la spécification Unifying)
 - `F-PAI-08` Type de connexion affiché (P0) — vérification sur un vrai récepteur et une vraie souris Bluetooth (aucun ici)
+- `F-UPD-07` Réparer / réinitialiser la configuration (P2) — sans effet sur une base corrompue (restaurée au démarrage), pas lancé sur la vraie installation
+- `F-UPD-08` Mode débogage (P2) — pas vu à l'écran
 - `F-LUA-04` API Lua G-series (P1) — (journalisés « not supported ») : SetBacklightColor ; événements G_/M_ des claviers ; faits : `IsModifierPressed` (Windows `GetAsyncKeyState`), `IsKeyLockOn` (Windows `GetKeyState`, Linux voyants `/sys/class/leds/*::capslock`), `GetMousePosition` (Windows, 0–65535) ; sous Wayland modificateurs et position inconnus (false / 0,0, journalisé) (script_runtime.rs `state_functions`) ; `PlayMacro` / `PressMacro` / `ReleaseMacro` / `AbortMacro` : macro jouée par son nom (jeu du profil actif d'abord), lecteur propre au fil du script, nom inconnu signalé dans la console (tests/buttons.rs `script_plays_a_macro_by_name`) ; `MoveMouseTo` / `MoveMouseToVirtual` : position absolue 0–65535 (Windows `SendInput` ABSOLUTE / VIRTUALDESK ; Linux second périphérique uinput `EV_ABS` créé au premier usage ; macOS écran principal) ; `Get/Set/Increment/DecrementMouseSpeed` : vitesse du pointeur Windows (`SPI_GET/SETMOUSESPEED`, non enregistrée dans le profil utilisateur), ailleurs journalisé (tests/buttons.rs `profile_script_runs_on_button_events`). Pointeur absolu Linux pas essayé sur une vraie session ; `SetMouseDPITableIndex` / `SetMouseDPITable` : requête du fil du script vers l'agent, niveau écrit sur chaque souris (tests/buttons.rs `script_sets_the_dpi_level`)
 - `F-NOT-05` Notification de progression (P1) — progression chiffrée (aucune opération ne donne d'avancement ; pas de DFU), bandeau pas encore vu à l'écran (l'archivage de démo est instantané)
 - `F-NOT-06` Masquage contextuel (P1) — onboarding et visite de l'appareil (pas d'onboarding dans Open G HUB), pas de test automatique ; bandeaux cachés pendant le démarrage et l'onboarding sauf alertes (classe `danger` de G HUB) ; bandeau déjà affiché caché puis réaffiché (`banner_hidden` testé)
@@ -153,15 +155,15 @@ xychart-beta
 
 ## Derniers commits
 
+- `4da8e05` 2026-11-27 — feat(F-UPD-07,F-UPD-08): réparer / réinitialiser la configuration (GET /updates/repair_configuration : integri
+- `d38f18d` 2026-11-27 — Merge branch 'main' into wt/upd07-repair
+- `3110012` 2026-11-27 — wip(F-UPD-07): réparation/réinitialisation de la configuration et bloc de débogage (en cours)
+- `dc68106` 2026-11-27 — docs: statuts F-DEV-08, F-HOM-11, F-SET-05, F-ONG-07
 - `e81dc0f` 2026-11-27 — Merge branch 'wt/dev08-misc'
 - `5e37458` 2026-11-27 — test(F-PRO-15): attendre le détournement de G4 avant d'appuyer (instable sous charge) ; statuts F-LGT-06, F-LG
 - `1785f54` 2026-11-27 — feat(F-DEV-08,F-HOM-11,F-SET-05,F-ONG-07): notice « appareil non interactif » (capabilities.nonInteractive : h
 - `238c04b` 2026-11-27 — Merge branch 'wt/lgt06-effects'
 - `d4a895d` 2026-11-27 — wip(F-LGT-06): UI — effet COLORWAVE (colorwaveParams) dans le panneau éclairage, effets sauvegardés (liste lue
 - `eb9440f` 2026-11-27 — feat(board): tableau de bord en direct (scripts/board-live.py, SSE, sans rafraîchir) : carte du catalogue par 
-- `16150cf` 2026-11-27 — docs: statuts F-PRO-17, F-PRO-19
-- `21823c5` 2026-11-27 — Merge branch 'wt/pro17-profiles'
-- `2e308be` 2026-11-27 — wip(F-PRO-17): glisser un profil sur une application = copie (DraggedProfile, on_drag/on_drop, ressort de cibl
-- `1f10f24` 2026-11-27 — fix(F-MAC-03): une séquence interrompue relâche ses touches avant que la nouvelle démarre ; statuts F-NOT-09, 
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

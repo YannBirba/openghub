@@ -52,6 +52,7 @@ pub fn repair_message(v: &Value) -> Message {
 }
 
 /// `VmRSS` of a `/proc/<pid>/status` text, in bytes.
+#[cfg(any(target_os = "linux", test))]
 pub fn rss_from_proc_status(status: &str) -> Option<u64> {
     let line = status.lines().find(|l| l.starts_with("VmRSS:"))?;
     let kib: u64 = line.split_whitespace().nth(1)?.parse().ok()?;
