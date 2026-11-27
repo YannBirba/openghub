@@ -59,12 +59,24 @@ pub enum Effect {
     Fixed,
     Cycle,
     Breathing,
-    /// Software effect (F-LGT-06): animated by the agent.
+    /// Software effects (F-LGT-06): animated by the agent.
     Colorwave,
+    Ripple,
+    Kitt,
+    Decomposition,
 }
 
 impl Effect {
-    pub const ALL: [Effect; 5] = [Effect::Off, Effect::Fixed, Effect::Cycle, Effect::Breathing, Effect::Colorwave];
+    pub const ALL: [Effect; 8] = [
+        Effect::Off,
+        Effect::Fixed,
+        Effect::Cycle,
+        Effect::Breathing,
+        Effect::Colorwave,
+        Effect::Ripple,
+        Effect::Kitt,
+        Effect::Decomposition,
+    ];
 
     pub fn label_key(self) -> &'static str {
         match self {
@@ -73,12 +85,25 @@ impl Effect {
             Self::Cycle => "CYCLE",
             Self::Breathing => "BREATHING",
             Self::Colorwave => "COLOR_WAVE",
+            Self::Ripple => "LIGHTING_EFFECT_RIPPLE",
+            Self::Kitt => "KITT",
+            Self::Decomposition => "DECOMPOSITION",
         }
     }
 
     /// Effects with a rate (period).
     pub fn is_animated(self) -> bool {
-        matches!(self, Self::Cycle | Self::Breathing | Self::Colorwave)
+        !matches!(self, Self::Off | Self::Fixed)
+    }
+
+    /// Effects with a colour of their own.
+    pub fn has_color(self) -> bool {
+        matches!(self, Self::Fixed | Self::Breathing | Self::Ripple | Self::Kitt)
+    }
+
+    /// Effects with a brightness (G HUB's `rippleParams` has none).
+    pub fn has_brightness(self) -> bool {
+        !matches!(self, Self::Off | Self::Ripple)
     }
 }
 
@@ -427,10 +452,15 @@ pub struct ZoneLighting {
     /// palettes may set pastel or neutral colours.
     pub sat: f32,
     pub lum: f32,
-    /// `cycleParams.periodInMs` / breathing period, 1000–20000.
+    /// `cycleParams.periodInMs` / breathing period, 1000–20000 (RIPPLE's
+    /// rate: 2–200).
     pub period_ms: u32,
     /// 1–100.
     pub brightness: u8,
+    /// KITT's background colour (`kittParams.bgColor`).
+    pub bg: crate::lighting::Hsl,
+    /// KITT's overlap, 1–100 %.
+    pub overlap: u8,
 }
 
 /// Webcam image settings (`IMAGE_SETTINGS` / `CAMERA_SETTINGS`).
@@ -1209,6 +1239,8 @@ pub fn default_config(device: &Device) -> DeviceConfig {
             lum: crate::lighting::VIVID_L,
             period_ms: 6000,
             brightness: 100,
+            bg: crate::lighting::BLACK,
+            overlap: 100,
         })
         .collect();
     let camera = device.capabilities.webcam.then_some(CameraSettings {

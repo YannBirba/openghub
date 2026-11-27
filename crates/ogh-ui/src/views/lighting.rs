@@ -601,7 +601,10 @@ impl OpenGHubApp {
                     label: t(e.label_key()),
                     selected: zone.effect == e,
                     on_click: Box::new(cx.listener(move |this, _, _, cx| {
-                        this.edit_lighting(&id, |z| z.effect = e);
+                        this.edit_lighting(&id, |z| {
+                            z.effect = e;
+                            z.period_ms = lighting::rate_for(e, z.period_ms);
+                        });
                         cx.notify();
                     })),
                 }
@@ -614,7 +617,7 @@ impl OpenGHubApp {
             .gap(space::XL)
             .child(section(t("DEVICE_LIGHTING_EFFECT_DROPDOWN_HEADER")).child(segmented_spring("effects", effect_segments, window, cx)));
 
-        if matches!(zone.effect, Effect::Fixed | Effect::Breathing) {
+        if zone.effect.has_color() {
             let current_hsl = zone_hsl(&zone);
             let current = hsl_color(current_hsl);
             let palette = self.store.palette;
@@ -756,11 +759,15 @@ impl OpenGHubApp {
             );
         }
 
+        if zone.effect == Effect::Kitt {
+            body = body.child(self.kitt_controls(device_id, &zone, window, cx));
+        }
+
         if zone.effect.is_animated() {
             let rate = value_slider(
                 SliderId::Speed,
                 t("DEVICE_LIGHTING_EFFECT_RATE_HEADER"),
-                crate::lighting::frac_of_period(zone.period_ms),
+                crate::lighting::frac_of_rate(zone.effect, zone.period_ms),
                 drag == Some(DragTarget::Slider(SliderId::Speed)),
                 TrackStyle::Fill,
                 color::text(),
@@ -774,7 +781,7 @@ impl OpenGHubApp {
             body = body.child(section(t("DEVICE_LIGHTING_EFFECT_RATE_HEADER")).child(value_row(rate, format!("{} ms", zone.period_ms))));
         }
 
-        if zone.effect != Effect::Off {
+        if zone.effect.has_brightness() {
             let brightness = value_slider(
                 SliderId::Brightness,
                 t("DEVICE_LIGHTING_EFFECT_BRIGHTNESS_HEADER"),
@@ -794,6 +801,67 @@ impl OpenGHubApp {
             );
         }
         body
+    }
+}
+
+impl OpenGHubApp {
+    /// KITT's background colour (`kittParams.bgColor`: black or a hue) and
+    /// overlap (1–100 %), as G HUB's panel.
+    fn kitt_controls(&mut self, device_id: &str, zone: &ZoneLighting, window: &mut Window, cx: &mut Context<Self>) -> Div {
+        let drag = self.drag;
+        let id = device_id.to_string();
+        let bg = hsl_color(zone.bg);
+        let dark = zone.bg.l <= 0.0;
+        let hue = value_slider(
+            SliderId::BgHue,
+            t("DEVICE_LIGHTING_EFFECT_BACKGROUND_COLOR"),
+            zone.bg.h / 360.0,
+            drag == Some(DragTarget::Slider(SliderId::BgHue)),
+            TrackStyle::Hue,
+            bg,
+            &self.bounds,
+            cx.listener(|this, ev: &MouseDownEvent, _, cx| this.begin_drag(DragTarget::Slider(SliderId::BgHue), ev.position, cx)),
+            window,
+            cx,
+        );
+        let black = div()
+            .id("kitt-bg-black")
+            .role(Role::Button)
+            .aria_label(t("DEVICE_LIGHTING_EFFECT_BACKGROUND_COLOR"))
+            .size(px(28.))
+            .flex_none()
+            .rounded(radius::PILL)
+            .cursor_pointer()
+            .focus_ring()
+            .bg(hsla(0.0, 0.0, 0.0, 1.0))
+            .border_2()
+            .border_color(if dark { color::text() } else { color::border() })
+            .hover(|s| s.border_color(color::text_secondary()))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.edit_lighting(&id, |z| z.bg = lighting::BLACK);
+                cx.notify();
+            }));
+        let overlap = value_slider(
+            SliderId::Overlap,
+            t("DEVICE_LIGHTING_EFFECT_OVERLAP_HEADER"),
+            (zone.overlap as f32 - 1.0) / 99.0,
+            drag == Some(DragTarget::Slider(SliderId::Overlap)),
+            TrackStyle::Fill,
+            color::text(),
+            &self.bounds,
+            cx.listener(|this, ev: &MouseDownEvent, _, cx| this.begin_drag(DragTarget::Slider(SliderId::Overlap), ev.position, cx)),
+            window,
+            cx,
+        );
+        div()
+            .flex()
+            .flex_col()
+            .gap(space::XL)
+            .child(
+                section(t("DEVICE_LIGHTING_EFFECT_BACKGROUND_COLOR"))
+                    .child(div().flex().items_center().gap(space::MD).child(black).child(div().flex_1().child(hue))),
+            )
+            .child(section(t("DEVICE_LIGHTING_EFFECT_OVERLAP_HEADER")).child(value_row(overlap, format!("{}%", zone.overlap))))
     }
 }
 

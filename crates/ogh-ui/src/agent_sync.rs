@@ -940,33 +940,61 @@ fn zone_name(z: ZoneType) -> &'static str {
     }
 }
 
+/// G HUB's 0–1 `intensity` of a brightness percent.
+fn ratio(brightness: u8) -> f64 {
+    f64::from(brightness) / 100.0
+}
+
+/// Brightness percent of an `intensity`: up to 1 a ratio (G HUB), above a
+/// percent (older cards).
+fn brightness_of(v: &Value) -> Option<u8> {
+    let x = v.as_f64()?;
+    let pct = if x <= 1.0 { x * 100.0 } else { x };
+    Some(pct.round().clamp(1.0, 100.0) as u8)
+}
+
+/// The effect of one view-model zone, in G HUB's shape (`…Params`).
+pub fn zone_effect(z: &ZoneLighting) -> Value {
+    let color = json!({ "hex": hex_of(Hsl { h: z.hue, s: z.sat, l: z.lum }) });
+    let zone = zone_name(z.zone);
+    match z.effect {
+        Effect::Off => json!({ "id": "OFF", "zoneType": zone }),
+        Effect::Fixed => json!({ "id": "FIXED", "zoneType": zone, "fixedParams": { "color": color } }),
+        Effect::Cycle => json!({
+            "id": "CYCLE", "zoneType": zone,
+            "cycleParams": { "periodInMs": z.period_ms, "intensity": z.brightness, "saturation": 100 }
+        }),
+        Effect::Breathing => json!({
+            "id": "BREATHING", "zoneType": zone,
+            "breathingParams": { "color": color, "periodInMs": z.period_ms, "intensity": z.brightness }
+        }),
+        // F-LGT-06: G HUB's software effects (intensity 0–1, saturation
+        // 0–255).
+        Effect::Colorwave => json!({
+            "id": "COLORWAVE", "zoneType": zone,
+            "colorwaveParams": { "periodInMs": z.period_ms, "intensity": ratio(z.brightness), "saturation": 255 }
+        }),
+        Effect::Ripple => json!({
+            "id": "RIPPLE", "zoneType": zone,
+            "rippleParams": { "color": color, "periodInMs": z.period_ms, "saturation": 255 }
+        }),
+        Effect::Kitt => json!({
+            "id": "KITT", "zoneType": zone,
+            "kittParams": {
+                "color": color, "bgColor": { "hex": hex_of(z.bg) }, "periodInMs": z.period_ms,
+                "overlap": z.overlap, "intensity": ratio(z.brightness)
+            }
+        }),
+        Effect::Decomposition => json!({
+            "id": "DECOMPOSITION", "zoneType": zone,
+            "decompositionParams": { "periodInMs": z.period_ms, "intensity": ratio(z.brightness) }
+        }),
+    }
+}
+
 /// `FIRMWARE_LIGHTING_SETTINGS` effects for the view-model zones.
 pub fn lighting_effects(zones: &[ZoneLighting]) -> Value {
-    let effects: Vec<Value> = zones
-        .iter()
-        .map(|z| {
-            let color = json!({ "hex": hex_of(Hsl { h: z.hue, s: z.sat, l: z.lum }) });
-            let zone = zone_name(z.zone);
-            match z.effect {
-                Effect::Off => json!({ "id": "OFF", "zoneType": zone }),
-                Effect::Fixed => json!({ "id": "FIXED", "zoneType": zone, "fixedParams": { "color": color } }),
-                Effect::Cycle => json!({
-                    "id": "CYCLE", "zoneType": zone,
-                    "cycleParams": { "periodInMs": z.period_ms, "intensity": z.brightness, "saturation": 100 }
-                }),
-                Effect::Breathing => json!({
-                    "id": "BREATHING", "zoneType": zone,
-                    "breathingParams": { "color": color, "periodInMs": z.period_ms, "intensity": z.brightness }
-                }),
-                // F-LGT-06: G HUB's `colorwaveParams` (saturation 0–255).
-                Effect::Colorwave => json!({
-                    "id": "COLORWAVE", "zoneType": zone,
-                    "colorwaveParams": { "periodInMs": z.period_ms, "intensity": z.brightness, "saturation": 255 }
-                }),
-            }
-        })
-        .collect();
-    json!({ "effects": effects })
+    json!({ "effects": zones.iter().map(zone_effect).collect::<Vec<_>>() })
 }
 
 /// Reads zones back from a lighting card (unknown effects are skipped).
@@ -1027,14 +1055,26 @@ pub fn zones_from_effects(effects: &[Value], base: &[ZoneLighting]) -> Vec<ZoneL
                 return z;
             };
             let id = e.get("id").and_then(Value::as_str).unwrap_or("");
-            let params =
-                ["fixedParams", "cycleParams", "breathingParams", "colorwaveParams"].iter().find_map(|k| e.get(*k));
+            let params = [
+                "fixedParams",
+                "cycleParams",
+                "breathingParams",
+                "colorwaveParams",
+                "rippleParams",
+                "kittParams",
+                "decompositionParams",
+            ]
+            .iter()
+            .find_map(|k| e.get(*k));
             z.effect = match id {
                 "OFF" => Effect::Off,
                 "FIXED" => Effect::Fixed,
                 "CYCLE" => Effect::Cycle,
                 "BREATHING" => Effect::Breathing,
                 "COLORWAVE" | "COLORWAVE_S" => Effect::Colorwave,
+                "RIPPLE" | "RIPPLE_S" => Effect::Ripple,
+                "KITT" => Effect::Kitt,
+                "DECOMPOSITION" => Effect::Decomposition,
                 _ => return z,
             };
             if let Some(p) = params {
@@ -1043,11 +1083,17 @@ pub fn zones_from_effects(effects: &[Value], base: &[ZoneLighting]) -> Vec<ZoneL
                     z.sat = c.s;
                     z.lum = c.l;
                 }
+                if let Some(c) = p.pointer("/bgColor/hex").and_then(Value::as_str).and_then(hsl_of_hex) {
+                    z.bg = Hsl { h: c.h.round(), s: c.s, l: c.l };
+                }
                 if let Some(ms) = p.get("periodInMs").and_then(Value::as_u64) {
                     z.period_ms = ms as u32;
                 }
-                if let Some(i) = p.get("intensity").and_then(Value::as_u64) {
-                    z.brightness = i.clamp(1, 100) as u8;
+                if let Some(b) = p.get("intensity").and_then(brightness_of) {
+                    z.brightness = b;
+                }
+                if let Some(o) = p.get("overlap").and_then(Value::as_u64) {
+                    z.overlap = o.clamp(1, 100) as u8;
                 }
             }
             z
@@ -2056,7 +2102,7 @@ mod tests {
         let card_id = card.payload.as_ref().and_then(|p| p.fields.get("id")).and_then(|v| v.as_str()).expect("id").to_string();
         let slot = ogh_model::SlotId::mouse_settings(&dev.slot_prefix).to_string();
         ok(client.request(Verb::Set, "/assignment", Some(json!({"profileId": profile, "slotId": slot, "cardId": card_id}))));
-        let zones = vec![ZoneLighting { zone: ZoneType::Primary, effect: Effect::Cycle, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 80 }];
+        let zones = vec![ZoneLighting { zone: ZoneType::Primary, effect: Effect::Cycle, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 80, bg: crate::lighting::BLACK, overlap: 100 }];
         let mut light = json!({"name": "OGH_LIGHTING", "attribute": "FIRMWARE_LIGHTING_SETTINGS", "profileId": profile});
         light["firmwareLightingSettings"] = lighting_effects(&zones);
         ok(client.request(Verb::Set, "/card", Some(light)));
@@ -2079,8 +2125,8 @@ mod tests {
     #[test]
     fn lighting_round_trip() {
         let zones = vec![
-            ZoneLighting { zone: ZoneType::Primary, effect: Effect::Fixed, hue: 172.0, sat: 0.85, lum: 0.55, period_ms: 6000, brightness: 100 },
-            ZoneLighting { zone: ZoneType::Branding, effect: Effect::Breathing, hue: 20.0, sat: 0.9, lum: 0.5, period_ms: 4000, brightness: 60 },
+            ZoneLighting { zone: ZoneType::Primary, effect: Effect::Fixed, hue: 172.0, sat: 0.85, lum: 0.55, period_ms: 6000, brightness: 100, bg: crate::lighting::BLACK, overlap: 100 },
+            ZoneLighting { zone: ZoneType::Branding, effect: Effect::Breathing, hue: 20.0, sat: 0.9, lum: 0.5, period_ms: 4000, brightness: 60, bg: crate::lighting::BLACK, overlap: 100 },
         ];
         let card = ogh_model::Card {
             firmware_lighting_settings: serde_json::from_value(lighting_effects(&zones)).ok(),
@@ -2137,7 +2183,7 @@ mod saved_effect_tests {
     use serde_json::{json, Value};
 
     fn zone(zone: ZoneType, effect: Effect) -> ZoneLighting {
-        ZoneLighting { zone, effect, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 70 }
+        ZoneLighting { zone, effect, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 70, bg: crate::lighting::BLACK, overlap: 100 }
     }
 
     /// F-LGT-06: COLORWAVE goes out as G HUB's `colorwaveParams` and comes
@@ -2155,6 +2201,42 @@ mod saved_effect_tests {
         let back = zones_from_effects(&effects, &base);
         assert_eq!((back[0].effect, back[0].period_ms, back[0].brightness), (Effect::Colorwave, 5000, 70));
         assert!(Effect::Colorwave.is_animated() && !Effect::Fixed.is_animated());
+    }
+
+    /// F-LGT-06: RIPPLE, KITT and DECOMPOSITION go out with G HUB's
+    /// `rippleParams`, `kittParams` (`bgColor`, `overlap`) and
+    /// `decompositionParams` (intensity 0–1), read the same way by the
+    /// agent's engine, and come back.
+    #[test]
+    fn software_effects_round_trip() {
+        use ogh_model::lighting_fx::SoftEffect;
+        let mut kitt = zone(ZoneType::Primary, Effect::Kitt);
+        kitt.bg = crate::lighting::Hsl { h: 240.0, s: 1.0, l: 0.5 };
+        kitt.overlap = 40;
+        let mut ripple = zone(ZoneType::Branding, Effect::Ripple);
+        ripple.period_ms = 20;
+        let zones = vec![kitt.clone(), ripple.clone()];
+        let v = lighting_effects(&zones);
+        assert_eq!(v["effects"][0]["kittParams"]["bgColor"]["hex"], "#0000ff");
+        assert_eq!(v["effects"][0]["kittParams"]["intensity"], 0.7);
+        assert_eq!(v["effects"][1]["rippleParams"]["periodInMs"], 20);
+        let parsed: ogh_model::LightingEffect = serde_json::from_value(v["effects"][0].clone()).unwrap();
+        assert!(matches!(
+            SoftEffect::of(&parsed),
+            Some(SoftEffect::Kitt { bg_color: [0, 0, 255], overlap: 40, intensity: 70, period_ms: 5000, .. })
+        ));
+        let mut base = zones.clone();
+        for z in &mut base {
+            z.effect = Effect::Off;
+            z.bg = crate::lighting::BLACK;
+            z.overlap = 100;
+        }
+        let effects = v["effects"].as_array().unwrap().clone();
+        let back = zones_from_effects(&effects, &base);
+        assert_eq!((back[0].effect, back[0].overlap, back[0].brightness, back[0].bg.h), (Effect::Kitt, 40, 70, 240.0));
+        assert_eq!((back[1].effect, back[1].period_ms), (Effect::Ripple, 20));
+        let d = lighting_effects(&[zone(ZoneType::Primary, Effect::Decomposition)]);
+        assert_eq!(d["effects"][0]["decompositionParams"], json!({"periodInMs": 5000, "intensity": 0.7}));
     }
 
     /// F-LGT-22: G HUB's `{prefab, info}` body; only the user's prefabs are
