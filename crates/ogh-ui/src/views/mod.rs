@@ -10,6 +10,7 @@ pub mod dialogs;
 pub mod dpi;
 pub mod dpi_advanced;
 pub mod home;
+pub mod integrations;
 pub mod keyframe_editor;
 pub mod launch_dialog;
 pub mod lighting;

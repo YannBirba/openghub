@@ -83,6 +83,8 @@ pub(crate) struct Inner {
     pub(crate) pc_asleep: Mutex<std::collections::HashMap<String, Vec<ogh_hid::device::SavedZone>>>,
     /// Low battery lighting alerts (F-LGT-18).
     pub(crate) low_battery: crate::low_battery::LowBattery,
+    /// Local integrations: OBS, Counter-Strike (F-INT-01/02/05).
+    pub(crate) integrations: crate::integrations::Integrations,
 }
 
 /// A device the agent sees but cannot use, and why (G HUB's blocker types).
@@ -304,6 +306,7 @@ impl Agent {
             pc_shutting_down: std::sync::atomic::AtomicBool::new(false),
             pc_asleep: Mutex::new(std::collections::HashMap::new()),
             low_battery: crate::low_battery::LowBattery::default(),
+            integrations: crate::integrations::Integrations::new(matches!(config.input, crate::config::InputBackend::Platform)),
             receivers: Mutex::new(Vec::new()),
             scan_hardware: config.scan_hardware,
         });
@@ -329,6 +332,8 @@ impl Agent {
             inner.shutdown.subscribe(),
         ));
         inner.refresh_active().await;
+        // F-INT-02/05: what the integrations' settings ask at startup.
+        inner.sync_integrations().await;
 
         if config.simulate_receiver {
             use ogh_hid::sim::{SimDevice, SimReceiver};
@@ -1588,6 +1593,18 @@ impl AgentHandle {
     #[doc(hidden)]
     pub fn simulate_idle_time(&self, idle: Option<Duration>) {
         *lock(&self.inner.idle_override) = idle;
+    }
+
+    /// Port of the game state server while it listens (F-INT-05; tests).
+    #[doc(hidden)]
+    pub fn game_state_port(&self) -> Option<u16> {
+        self.inner.integrations.gsi_port()
+    }
+
+    /// Whether a game drives the lighting (F-INT-05; tests).
+    #[doc(hidden)]
+    pub fn game_lighting_active(&self) -> bool {
+        self.inner.integrations.game.active()
     }
 
     /// Devices with a software lighting effect running (F-LGT-06; tests).

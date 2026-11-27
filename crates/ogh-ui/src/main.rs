@@ -17,6 +17,7 @@ mod device_splash;
 mod fonts;
 mod ghub_check;
 mod i18n;
+mod integrations;
 mod hosts;
 mod keyboard;
 mod keys;

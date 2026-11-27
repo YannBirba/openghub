@@ -58,6 +58,7 @@ mod engine;
 mod error;
 pub mod ghub_import;
 mod hotplug;
+mod integrations;
 mod macro_validate;
 mod maintenance;
 mod onboard_save;

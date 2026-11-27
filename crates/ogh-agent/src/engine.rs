@@ -428,70 +428,75 @@ impl Inner {
             }
         }
 
-        // F-LGT-18: a low battery alert replaces the lighting meanwhile;
-        // what it covered comes back when the profile has no lighting.
-        let alert = self.low_battery_effects(dev);
-        let restore = if alert.is_some() {
-            self.low_battery_save(dev).await;
-            None
+        // F-INT-05: while a game drives the lighting, the profile's waits.
+        if self.integrations.game.active() {
+            self.soft_fx.stop(&dev.info.id);
         } else {
-            self.low_battery.take_saved(&dev.info.id)
-        };
-        let light_effects = alert.or(sync_effects).or_else(|| {
-            light_card
-                .and_then(|c| c.firmware_lighting_settings)
-                .map(|fl| fl.effects)
-        });
-        if let Some(effects) = light_effects {
-            // F-LGT-06: effects the zone's firmware cannot run are animated
-            // by the agent; the others are written once.
-            let mut soft = Vec::new();
-            let mut writes = Vec::new();
-            for e in &effects {
-                let Some(zone) = dev.probe.zones.iter().find(|z| zone_type(z.location) == e.zone_type) else {
-                    continue;
-                };
-                match crate::lighting_fx::soft_effect(e, &zone.supported_effect_ids()) {
-                    Some(_) if brightness == 0 => writes.push((zone.index, ogh_hid::features::color_led::LedEffect::Off)),
-                    Some(fx) => soft.push((zone.index, fx)),
-                    None => {
-                        if let Some(effect) = led_effect(e) {
-                            writes.push((zone.index, crate::devices::convert::dimmed(effect, brightness)));
+            // F-LGT-18: a low battery alert replaces the lighting meanwhile;
+            // what it covered comes back when the profile has no lighting.
+            let alert = self.low_battery_effects(dev);
+            let restore = if alert.is_some() {
+                self.low_battery_save(dev).await;
+                None
+            } else {
+                self.low_battery.take_saved(&dev.info.id)
+            };
+            let light_effects = alert.or(sync_effects).or_else(|| {
+                light_card
+                    .and_then(|c| c.firmware_lighting_settings)
+                    .map(|fl| fl.effects)
+            });
+            if let Some(effects) = light_effects {
+                // F-LGT-06: effects the zone's firmware cannot run are animated
+                // by the agent; the others are written once.
+                let mut soft = Vec::new();
+                let mut writes = Vec::new();
+                for e in &effects {
+                    let Some(zone) = dev.probe.zones.iter().find(|z| zone_type(z.location) == e.zone_type) else {
+                        continue;
+                    };
+                    match crate::lighting_fx::soft_effect(e, &zone.supported_effect_ids()) {
+                        Some(_) if brightness == 0 => writes.push((zone.index, ogh_hid::features::color_led::LedEffect::Off)),
+                        Some(fx) => soft.push((zone.index, fx)),
+                        None => {
+                            if let Some(effect) = led_effect(e) {
+                                writes.push((zone.index, crate::devices::convert::dimmed(effect, brightness)));
+                            }
                         }
                     }
                 }
-            }
-            let animation = crate::lighting_fx::Animation::new(&soft, brightness);
-            self.soft_fx.play(&dev.info.id, &dev.worker, animation, self.shutdown_signal());
-            applied.zones += soft.len();
-            if !soft.is_empty() {
-                mark(&light_slot);
-            }
-            if !writes.is_empty() {
-                applied.zones += dev
-                    .worker
-                    .call(move |h| -> ogh_hid::Result<usize> {
-                        for (zone, effect) in &writes {
-                            h.set_zone_effect(*zone, effect, false)?;
-                        }
-                        Ok(writes.len())
-                    })
-                    .await??;
-                mark(&light_slot);
-            }
-        } else {
-            self.soft_fx.stop(&dev.info.id);
-            if let Some(saved) = restore.filter(|s| !s.is_empty()) {
-                applied.zones += dev
-                    .worker
-                    .call(move |h| -> ogh_hid::Result<usize> {
-                        for (zone, effect) in &saved {
-                            h.set_zone_effect(*zone, effect, false)?;
-                        }
-                        Ok(saved.len())
-                    })
-                    .await??;
-                mark(&light_slot);
+                let animation = crate::lighting_fx::Animation::new(&soft, brightness);
+                self.soft_fx.play(&dev.info.id, &dev.worker, animation, self.shutdown_signal());
+                applied.zones += soft.len();
+                if !soft.is_empty() {
+                    mark(&light_slot);
+                }
+                if !writes.is_empty() {
+                    applied.zones += dev
+                        .worker
+                        .call(move |h| -> ogh_hid::Result<usize> {
+                            for (zone, effect) in &writes {
+                                h.set_zone_effect(*zone, effect, false)?;
+                            }
+                            Ok(writes.len())
+                        })
+                        .await??;
+                    mark(&light_slot);
+                }
+            } else {
+                self.soft_fx.stop(&dev.info.id);
+                if let Some(saved) = restore.filter(|s| !s.is_empty()) {
+                    applied.zones += dev
+                        .worker
+                        .call(move |h| -> ogh_hid::Result<usize> {
+                            for (zone, effect) in &saved {
+                                h.set_zone_effect(*zone, effect, false)?;
+                            }
+                            Ok(saved.len())
+                        })
+                        .await??;
+                    mark(&light_slot);
+                }
             }
         }
         self.configure_buttons(dev, applied.dpi).await;

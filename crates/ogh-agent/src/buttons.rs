@@ -90,6 +90,8 @@ pub enum Handling {
     Lighting,
     /// Application started.
     Launch,
+    /// Integration action sent (OBS).
+    Integration,
     /// Assignment the agent cannot execute (audio, lighting…).
     Unsupported,
 }
@@ -856,6 +858,8 @@ impl Inner {
                 }
                 None => (Handling::Unsupported, Held::Nothing),
             },
+            // F-INT-02: integration actions (OBS).
+            MacroKind::Action(a) if self.integration_action(a) => (Handling::Integration, Held::Nothing),
             _ => (Handling::Unsupported, Held::Nothing),
         }
     }

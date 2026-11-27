@@ -100,23 +100,25 @@ pub fn next_drop_target(current: Option<usize>, index: usize, inside: bool) -> O
     }
 }
 
-/// Tabs of the application panel (G HUB: PROFILES, MACROS, INTEGRATIONS,
-/// SETTINGS; Open G HUB has no integrations).
+/// Tabs of the application panel (G HUB's: PROFILES, MACROS, INTEGRATIONS,
+/// SETTINGS).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum AppTab {
     #[default]
     Profiles,
     Macros,
+    Integrations,
     Settings,
 }
 
 impl AppTab {
-    pub const ALL: [AppTab; 3] = [AppTab::Profiles, AppTab::Macros, AppTab::Settings];
+    pub const ALL: [AppTab; 4] = [AppTab::Profiles, AppTab::Macros, AppTab::Integrations, AppTab::Settings];
 
     pub fn label_key(self) -> &'static str {
         match self {
             Self::Profiles => "APPLICATION_OVERLAY_TAB_PROFILES",
             Self::Macros => "APPLICATION_OVERLAY_TAB_MACROS",
+            Self::Integrations => "APPLICATION_OVERLAY_TAB_INTEGRATIONS",
             Self::Settings => "APPLICATION_OVERLAY_TAB_SETTINGS",
         }
     }
@@ -935,6 +937,10 @@ impl OpenGHubApp {
                     selected: t_ == tab,
                     on_click: Box::new(cx.listener(move |this, _, _, cx| {
                         this.apps.tab = t_;
+                        // F-INT-01: read when shown (OBS's scenes come with it).
+                        if t_ == AppTab::Integrations {
+                            this.load_integrations(cx);
+                        }
                         cx.notify();
                     })),
                 })
@@ -950,6 +956,7 @@ impl OpenGHubApp {
             .collect();
 
         let macros_tab = (tab == AppTab::Macros).then(|| self.app_macros_tab(&app_id, macros, cx));
+        let integrations_tab = (tab == AppTab::Integrations).then(|| self.app_integrations_tab(cx));
         let detail_poster = self.poster_or_art(&app, &name, 92.0, 116.0, 0.0, cx);
         let rows = profiles.into_iter().enumerate().map(|(i, (pid, pname))| {
             let is_active = pid == active;
@@ -1189,6 +1196,7 @@ impl OpenGHubApp {
             )
                 ,
                 AppTab::Macros => d.children(macros_tab),
+                AppTab::Integrations => d.children(integrations_tab),
                 AppTab::Settings => d
                     .when(!deletable, |d| {
                         d.child(
@@ -1445,8 +1453,7 @@ mod drag_tests {
 mod tab_tests {
     use super::AppTab;
 
-    /// F-PRO-08: G HUB's tabs (no integrations here), all with a text,
-    /// profiles first.
+    /// F-PRO-08 / F-INT-01: G HUB's tabs, all with a text, profiles first.
     #[test]
     fn application_tabs() {
         assert_eq!(AppTab::default(), AppTab::Profiles);

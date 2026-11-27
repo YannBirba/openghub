@@ -494,6 +494,11 @@ pub struct OpenGHubApp {
     /// "Launch application" card editor (F-ASG-11).
     pub launch_dialog: Option<crate::views::launch_dialog::LaunchDialog>,
     pub launch_open: bool,
+    /// Local integrations listed by the agent (F-INT-01).
+    pub integrations: Vec<crate::integrations::Integration>,
+    /// G HUB's `INTEGRATION_OVERLAY` (F-INT-01).
+    pub integration_overlay: Option<crate::views::integrations::IntegrationOverlay>,
+    pub integration_open: bool,
     /// The script console is listened to (once per session).
     pub script_console_watched: bool,
     pub macro_inputs: Option<crate::views::macro_editor::MacroInputs>,
@@ -680,6 +685,9 @@ impl OpenGHubApp {
             script_open: false,
             launch_dialog: None,
             launch_open: false,
+            integrations: Vec::new(),
+            integration_overlay: None,
+            integration_open: false,
             script_console_watched: false,
             macro_inputs: None,
             confirm: None,
@@ -1747,6 +1755,8 @@ impl OpenGHubApp {
             self.close_keyframe_editor();
         } else if self.launch_open {
             self.launch_open = false;
+        } else if self.integration_open {
+            self.integration_open = false;
         } else if self.script_open {
             self.close_script_editor(cx);
         } else if self.macro_open {
@@ -1886,6 +1896,7 @@ impl Render for OpenGHubApp {
         let macro_overlay = self.render_macro_editor(window, cx);
         let script_overlay = self.render_script_editor(window, cx);
         let launch_overlay = self.render_launch_dialog(window, cx);
+        let integration_overlay = self.render_integration_overlay(window, cx);
         let keyframe_overlay = self.render_keyframe_editor(window, cx);
         let wdl_overlay = self.render_wdl_dialog(window, cx);
         let confirm = self.render_confirm(window, cx);
@@ -1953,6 +1964,7 @@ impl Render for OpenGHubApp {
                 .children(macro_overlay)
                 .children(script_overlay)
                 .children(launch_overlay)
+                .children(integration_overlay)
                 .children(keyframe_overlay)
                 .children(wdl_overlay)
                 .children(overlays)
