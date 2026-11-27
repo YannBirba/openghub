@@ -126,7 +126,28 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/configuration_profile/%(id)s/active_profile", "SP"),
     ("/configuration_profile/%(id)s/active_profile/changed", "U"),
     ("/configuration_profile/%(id)s/profile_names", "SP"),
+    // F-PRO-20, see [`IPROFILE`].
+    (IPROFILE, "U"),
 ];
+
+/// F-PRO-20: profiles imported on a multi-host device (iProfile data
+/// sync). G HUB's renderer only subscribes (`UNSUBSCRIBE` then `SUBSCRIBE`,
+/// never `GET`), and only for a device with the `iprofileDatasyncSupport`
+/// capability; a broadcast carries `{profileId, profileName}` and opens
+/// its "move profile to an application" dialog (`IPROFILE_DATA_CHANGED`,
+/// `MULTI_HOST_MOVE_PROFILE_*`). The subscription is accepted for such a
+/// device and answered `NO_SUCH_PATH` otherwise (like the per-device
+/// routes G HUB lacks for the G502).
+///
+/// HYPOTHESIS: the corpus has no answer (the route is not probed); the
+/// HID++ data-sync feature behind it is not public, so nothing is ever
+/// published: none of the supported devices has the capability.
+pub(crate) const IPROFILE: &str = "/iprofile/%(id)s/imported_profile";
+
+/// The device's `iprofileDatasyncSupport` capability (F-PRO-20).
+pub(crate) fn has_data_sync(info: &ogh_model::DeviceInfo) -> bool {
+    info.capabilities.extra.get("iprofileDatasyncSupport").and_then(Value::as_bool).unwrap_or(false)
+}
 
 fn t(package: &str, message: &str) -> TypeUrl {
     TypeUrl::logi(package, message)
@@ -1275,5 +1296,21 @@ impl Inner {
             ));
         }
         message(t("devices", "Resource.List"), json!({"resources": []}))
+    }
+}
+
+#[cfg(test)]
+mod iprofile_tests {
+    use super::has_data_sync;
+
+    /// F-PRO-20: the capability as `devices.Device.Info` carries it.
+    #[test]
+    fn data_sync_capability() {
+        let info = |v: serde_json::Value| -> ogh_model::DeviceInfo {
+            serde_json::from_value(serde_json::json!({"capabilities": v})).unwrap()
+        };
+        assert!(has_data_sync(&info(serde_json::json!({"iprofileDatasyncSupport": true}))));
+        assert!(!has_data_sync(&info(serde_json::json!({"iprofileDatasyncSupport": false}))));
+        assert!(!has_data_sync(&info(serde_json::json!({}))));
     }
 }

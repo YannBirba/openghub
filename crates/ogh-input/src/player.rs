@@ -152,11 +152,23 @@ struct Active {
 /// which knows how to start programs on each platform).
 pub type Launcher = Arc<dyn Fn(&AppLaunch) -> std::result::Result<(), String> + Send + Sync>;
 
+/// Applies a saved lighting effect, by id (F-MAC-09 lighting step; given by
+/// the agent, which drives the devices). Must not block: the macro goes on
+/// while the effect is written.
+pub type EffectApplier = Arc<dyn Fn(&str) -> std::result::Result<(), String> + Send + Sync>;
+
+/// What the agent lends to the player for the steps that are not input.
+#[derive(Clone, Default)]
+struct Hooks {
+    launcher: Option<Launcher>,
+    effects: Option<EffectApplier>,
+}
+
 /// Executes macros on an [`InputSynth`]. Cheap to share behind an `Arc`.
 pub struct MacroPlayer {
     synth: SharedSynth,
     timing: PlaybackTiming,
-    launcher: Option<Launcher>,
+    hooks: Hooks,
     active: Arc<Mutex<HashMap<String, Active>>>,
     generation: AtomicU64,
 }
@@ -181,7 +193,7 @@ impl MacroPlayer {
         Self {
             synth: Arc::new(Mutex::new(Box::new(synth))),
             timing,
-            launcher: None,
+            hooks: Hooks::default(),
             active: Arc::new(Mutex::new(HashMap::new())),
             generation: AtomicU64::new(0),
         }
@@ -190,7 +202,14 @@ impl MacroPlayer {
     /// Lets launch steps start their application.
     #[must_use]
     pub fn with_launcher(mut self, launcher: Launcher) -> Self {
-        self.launcher = Some(launcher);
+        self.hooks.launcher = Some(launcher);
+        self
+    }
+
+    /// Lets lighting steps apply saved effects (F-MAC-09).
+    #[must_use]
+    pub fn with_effects(mut self, effects: EffectApplier) -> Self {
+        self.hooks.effects = Some(effects);
         self
     }
 
@@ -365,7 +384,7 @@ impl MacroPlayer {
             MacroKind::Sequence(seq) => {
                 drop(synth);
                 let signal = Signal::default();
-                let mut runner = Runner::new(&self.synth, &signal, self.timing, seq, self.launcher.as_ref());
+                let mut runner = Runner::new(&self.synth, &signal, self.timing, seq, &self.hooks);
                 let result = if seq.use_toggle_actions {
                     runner.block(&seq.toggle_sequence, |_| false).map(|_| ())
                 } else if seq.use_repeat_actions {
@@ -444,14 +463,14 @@ impl MacroPlayer {
     ) -> Result<JoinHandle<()>> {
         let synth = self.synth.clone();
         let active = self.active.clone();
-        let launcher = self.launcher.clone();
+        let hooks = self.hooks.clone();
         let timing = self.timing;
         let signal = signal.clone();
         let trigger_owned = trigger.to_owned();
         std::thread::Builder::new()
             .name(format!("ogh-macro-{trigger}"))
             .spawn(move || {
-                let mut runner = Runner::new(&synth, &signal, timing, &seq, launcher.as_ref());
+                let mut runner = Runner::new(&synth, &signal, timing, &seq, &hooks);
                 let result = match mode {
                     Mode::Simple | Mode::Held => runner.run_simple(),
                     Mode::Repeat => runner.run_repeat(),
@@ -573,7 +592,7 @@ struct Runner<'a> {
     signal: &'a Signal,
     timing: PlaybackTiming,
     seq: &'a Sequence,
-    launcher: Option<&'a Launcher>,
+    hooks: &'a Hooks,
     /// Presses not yet released.
     held: Vec<InputEvent>,
 }
@@ -584,14 +603,14 @@ impl<'a> Runner<'a> {
         signal: &'a Signal,
         timing: PlaybackTiming,
         seq: &'a Sequence,
-        launcher: Option<&'a Launcher>,
+        hooks: &'a Hooks,
     ) -> Self {
         Self {
             synth,
             signal,
             timing,
             seq,
-            launcher,
+            hooks,
             held: Vec::new(),
         }
     }
@@ -774,7 +793,7 @@ impl<'a> Runner<'a> {
                     self.send(InputEvent::Consumer { key, down: true })?;
                     self.send(InputEvent::Consumer { key, down: false })?;
                 }
-                ComponentKind::Launch(app) => match self.launcher {
+                ComponentKind::Launch(app) => match &self.hooks.launcher {
                     Some(launch) => {
                         if let Err(e) = launch(app) {
                             tracing::warn!(path = %app.executable_path, "launch step failed: {e}");
@@ -782,6 +801,24 @@ impl<'a> Runner<'a> {
                     }
                     None => tracing::debug!("launch step skipped: no launcher"),
                 },
+                ComponentKind::Lighting(l) => match (l.saved_effect(), &self.hooks.effects) {
+                    (Some(id), Some(apply)) => {
+                        if let Err(e) = apply(id) {
+                            tracing::warn!(effect = %id, "lighting effect step failed: {e}");
+                        }
+                    }
+                    (Some(id), None) => tracing::debug!(effect = %id, "lighting effect step skipped: no lighting"),
+                    // HYPOTHESIS: G HUB's lighting actions in a macro
+                    // (brightness cycles…) act on its software lighting,
+                    // which Open G HUB does not run from macros.
+                    (None, _) => tracing::info!(action = %l.action, name = %comp.name, "lighting macro step not played"),
+                },
+                ComponentKind::Kept(kind) => {
+                    // HYPOTHESIS: these need an integration, a Blue VO!CE
+                    // microphone or G HUB's sampler, none of which Open
+                    // G HUB has; the step is kept in the macro, not played.
+                    tracing::info!(?kind, name = %comp.name, "macro step not played");
+                }
                 ComponentKind::Unknown => {
                     tracing::debug!(name = %comp.name, "unknown sequence step skipped");
                 }

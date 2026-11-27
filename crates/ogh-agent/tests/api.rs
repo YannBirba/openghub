@@ -1266,3 +1266,38 @@ async fn integration_instances_and_states_are_empty() {
         json!({"@type": "type.googleapis.com/logi.protocol.integrations.IntegrationStates"})
     );
 }
+
+/// F-PRO-18: every unified-profiles path of G HUB's renderer answers
+/// `NO_SUCH_PATH` with G HUB's wording, whatever the verb (corpus
+/// `get__unified_profiles__*`, G HUB 2025.3).
+#[tokio::test]
+async fn unified_profiles_answer_no_such_path() {
+    let a = agent().await;
+    for path in ogh_agent::UNIFIED_PROFILES_PATHS {
+        for verb in [Verb::Get, Verb::Set, Verb::Remove, Verb::Subscribe] {
+            let r = a.send(verb.clone(), path, &json!({"activityId": "x"})).await;
+            assert_eq!(r.code(), ResultCode::NoSuchPath, "{verb} {path}");
+            assert_eq!(r.result.unwrap().what, format!("message path '{path}' not found."));
+        }
+        assert!(!ogh_agent::is_subscribable(path));
+    }
+    a.shutdown().await;
+}
+
+/// F-PRO-20: `/iprofile/<id>/imported_profile` is subscribe-only, like
+/// G HUB's renderer uses it, and only for a device with the
+/// `iprofileDatasyncSupport` capability: the G502 (without it) and an
+/// unknown device answer `NO_SUCH_PATH`.
+#[tokio::test]
+async fn iprofile_needs_data_sync() {
+    let a = agent().await;
+    assert!(ogh_agent::is_subscribable("/iprofile/%(id)s/imported_profile"));
+    let path = format!("/iprofile/{DEV}/imported_profile");
+    let r = a.request(Request::new("1", Verb::Subscribe, &path)).await;
+    assert_eq!(r.code(), ResultCode::NoSuchPath);
+    let r = a.request(Request::new("2", Verb::Subscribe, "/iprofile/dev99999999/imported_profile")).await;
+    assert_eq!(r.code(), ResultCode::NoSuchPath);
+    let r = a.get(&path).await;
+    assert_eq!(r.code(), ResultCode::InvalidArg, "subscribe only");
+    a.shutdown().await;
+}

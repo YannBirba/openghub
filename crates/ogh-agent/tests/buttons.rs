@@ -870,3 +870,46 @@ async fn locked_assignments_follow_the_master_profile() {
     assert_eq!(click(6).await, InputEvent::key(0x05, true), "unlocked: the game's own button");
     a.shutdown().await;
 }
+
+/// F-MAC-09: a macro's lighting step applies a saved effect (F-LGT-22) to
+/// the device while the macro goes on; G HUB's preset / voice-effect /
+/// sample steps are kept and skipped.
+#[tokio::test]
+async fn macro_lighting_step_applies_a_saved_effect() {
+    let (a, rec) = agent().await;
+    let info = json!({"effects": [
+        {"id": "FIXED", "zoneType": "ZONE_PRIMARY", "fixedParams": {"color": {"hex": "#2D7D99"}}}]});
+    let saved = set(&a, "/lighting/effect/save", json!({"prefab": {"name": "Bleu", "type": "FIXED"}, "info": info})).await;
+    let effect_id = saved["id"].as_str().unwrap().to_owned();
+    let before = a.sim_handle(DEV).unwrap().lock().zones.clone();
+    let steps = vec![
+        key_step(0x04, true),
+        key_step(0x04, false),
+        json!({"type": "LIGHTING", "name": "Bleu",
+               "lighting": {"action": "APPLY_SAVED_EFFECT", "effectId": effect_id}}),
+        json!({"type": "AUDIO_SETTINGS", "name": "Robot", "audioSettings": {"type": "EFFECT", "cardId": "c"}}),
+        key_step(0x05, true),
+        key_step(0x05, false),
+    ];
+    let card = sequence_card(
+        "macro-fx",
+        json!({"simpleSequence": block(steps), "useSimpleActions": true}),
+    );
+    set(&a, "/card", card.clone()).await;
+    // The stored card keeps both steps (answered in the full form).
+    let r = a.send(Verb::Get, "/cards", &json!({"ids": ["macro-fx"]})).await;
+    let stored = r.payload.unwrap().to_value();
+    let comps = &stored["cards"][0]["macro"]["sequence"]["simpleSequence"]["components"];
+    assert_eq!(comps[2]["lighting"]["effectId"], effect_id.as_str());
+    assert_eq!(comps[3], card["macro"]["sequence"]["simpleSequence"]["components"][3]);
+    assign(&a, "g502hero_g4_m1", "macro-fx").await;
+    let sim = a.sim_handle(DEV).unwrap();
+    sim.press_button(3);
+    until("macro played", || rec.events().len() == 4).await;
+    until("effect written", || sim.lock().zones != before).await;
+    let zone = sim.lock().zones.iter().find(|z| z.location == 1).cloned().unwrap();
+    assert_eq!(zone.params[..3], [0x2D, 0x7D, 0x99], "{zone:?}");
+    assert!(zone.persisted.is_none() || before.iter().any(|z| z.persisted == zone.persisted), "not saved to the device");
+    sim.release_button(3);
+    a.shutdown().await;
+}

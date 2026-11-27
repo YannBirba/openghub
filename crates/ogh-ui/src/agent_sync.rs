@@ -1073,6 +1073,20 @@ pub fn saved_effect_payload(id: Option<&str>, name: &str, zones: &[ZoneLighting]
     json!({ "prefab": prefab, "info": lighting_effects(zones) })
 }
 
+/// Assignment-panel tab of a card the agent holds (not built-in): a game
+/// command (`card.category` set, as G HUB's COMMANDS tab lists them,
+/// F-PRO-21), a launch card (F-ASG-11), else a macro.
+pub fn user_card_tab(c: &ogh_model::Card) -> crate::mock::CardCategory {
+    use crate::mock::CardCategory;
+    if !c.category.is_empty() {
+        CardCategory::Commands
+    } else if matches!(c.macro_.as_ref().map(|m| m.kind()), Some(ogh_model::macros::MacroKind::Launch(_))) {
+        CardCategory::Actions
+    } else {
+        CardCategory::Macros
+    }
+}
+
 /// The user's effects among `GET /lighting/effect/prefabs` (`readOnly`
 /// false), with their `info` from `info_of(id)`.
 pub fn saved_effects_of(prefabs: &Value, info_of: impl Fn(&str) -> Option<Value>) -> Vec<crate::mock::SavedEffect> {
@@ -1319,12 +1333,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         let entry = crate::mock::Card {
             id: c.id.clone(),
             name: if c.name.is_empty() { crate::i18n::t("OGH_MACRO_UNNAMED").to_string() } else { c.name.clone() },
-            // F-ASG-11: launch cards are actions, not macros.
-            category: if matches!(c.macro_.as_ref().map(|m| m.kind()), Some(ogh_model::macros::MacroKind::Launch(_))) {
-                crate::mock::CardCategory::Actions
-            } else {
-                crate::mock::CardCategory::Macros
-            },
+            category: user_card_tab(c),
             color: c.macro_.as_ref().and_then(|m| m.color.as_ref()).and_then(ogh_model::MacroColor::rgb8),
             group: c.category.clone(),
         };
@@ -2253,7 +2262,7 @@ mod profile_tests {
 
 #[cfg(test)]
 mod saved_effect_tests {
-    use super::{lighting_effects, new_effect_name, saved_effect_payload, saved_effects_of, zones_from_effects};
+    use super::{lighting_effects, new_effect_name, saved_effect_payload, saved_effects_of, user_card_tab, zones_from_effects};
     use crate::mock::{Effect, SavedEffect, ZoneLighting, ZoneType};
     use serde_json::{json, Value};
 
@@ -2316,6 +2325,25 @@ mod saved_effect_tests {
 
     /// F-LGT-22: G HUB's `{prefab, info}` body; only the user's prefabs are
     /// listed, with their zones; new names do not clash.
+    /// F-PRO-21: a game command card (as G HUB stores the catalogue's
+    /// commands: read-only, `category` set) goes to the COMMANDS tab;
+    /// launch cards to ACTIONS; other user cards to MACROS.
+    #[test]
+    fn command_cards_go_to_the_commands_tab() {
+        use crate::mock::CardCategory;
+        let card = |v: Value| -> ogh_model::Card { serde_json::from_value(v).unwrap() };
+        let command = card(json!({"id": "197e22d4-097e-4294-a27c-c244218398bf", "name": "Toggle Inventory Display",
+            "attribute": "MACRO_PLAYBACK", "category": "Interface", "readOnly": true,
+            "applicationId": "ca572e6a-c76d-4e34-bd64-3665c0d0b0c1",
+            "macro": {"type": "KEYSTROKE", "actionName": "I", "keystroke": {"code": 12}}}));
+        assert_eq!(user_card_tab(&command), CardCategory::Commands);
+        let launch = card(json!({"id": "l", "attribute": "MACRO_PLAYBACK",
+            "macro": {"type": "LAUNCH_APPLICATION", "app": {"executablePath": "/bin/true"}}}));
+        assert_eq!(user_card_tab(&launch), CardCategory::Actions);
+        let mac = card(json!({"id": "m", "attribute": "MACRO_PLAYBACK", "macro": {"type": "SEQUENCE", "sequence": {}}}));
+        assert_eq!(user_card_tab(&mac), CardCategory::Macros);
+    }
+
     #[test]
     fn saved_effects() {
         let zones = vec![zone(ZoneType::Primary, Effect::Cycle), zone(ZoneType::Branding, Effect::Off)];

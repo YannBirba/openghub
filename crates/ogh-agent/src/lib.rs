@@ -82,7 +82,7 @@ mod webcam_routes;
 mod ws;
 
 pub use agent::{Agent, AgentHandle};
-pub use api::{is_subscribable, routes};
+pub use api::{is_subscribable, routes, UNIFIED_PROFILES_PATHS};
 pub use bus::Subscription;
 pub use config::{AgentConfig, ForegroundConfig, InputBackend, StoreLocation, DEFAULT_PORT};
 pub use engine::Applied;

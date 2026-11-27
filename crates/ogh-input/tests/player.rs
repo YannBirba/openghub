@@ -484,3 +484,39 @@ fn editor_mouse_buttons_and_wheel_notches() {
         ]
     );
 }
+
+/// F-MAC-09: a lighting step applies its saved effect through the agent's
+/// hook, in sequence order; G HUB's kept steps (preset, voice effect,
+/// sample, integration action) and plain lighting actions are skipped.
+#[test]
+fn lighting_effect_and_kept_steps() {
+    use std::sync::{Arc, Mutex};
+
+    let rec = RecordingSynth::new();
+    let applied = Arc::new(Mutex::new(Vec::<String>::new()));
+    let log = applied.clone();
+    let p = MacroPlayer::new(rec.clone()).with_effects(Arc::new(move |id: &str| {
+        log.lock().unwrap().push(id.to_owned());
+        Ok(())
+    }));
+    let kept: SequenceComponent = serde_json::from_value(serde_json::json!(
+        {"type": "AUDIO_SETTINGS", "name": "Robot", "audioSettings": {"type": "EFFECT", "cardId": "c"}}
+    ))
+    .unwrap();
+    let sample: SequenceComponent = serde_json::from_value(serde_json::json!(
+        {"type": "AUDIO_SAMPLE", "name": "Airhorn", "audioSample": {"category": "PRESET_LOGI_G"}}
+    ))
+    .unwrap();
+    let cycle: SequenceComponent = serde_json::from_value(serde_json::json!(
+        {"type": "LIGHTING", "name": "x", "lighting": {"action": "CYCLE_FIRMWARE_BRIGHTNESS"}}
+    ))
+    .unwrap();
+    let mut comps = tap(KEY_A);
+    comps.extend([SequenceComponent::lighting_effect("fx-1", "Fire"), kept, sample, cycle]);
+    comps.extend(tap(KEY_C));
+    comps.push(SequenceComponent::lighting_effect("fx-2", "Ice"));
+    let seq = Sequence { simple_sequence: block(comps, false), use_simple_actions: true, ..Default::default() };
+    p.play_once(&Macro::sequence(seq)).unwrap();
+    assert_eq!(*applied.lock().unwrap(), vec!["fx-1".to_owned(), "fx-2".to_owned()]);
+    assert_eq!(rec.events(), vec![down(KEY_A), up(KEY_A), down(KEY_C), up(KEY_C)]);
+}

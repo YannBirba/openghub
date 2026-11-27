@@ -130,6 +130,14 @@ pub(crate) struct SpyEvent {
     received: std::time::Instant,
 }
 
+/// Work for the agent task: button events, and the saved lighting effects
+/// macros apply (F-MAC-09; the macro thread cannot reach the devices).
+#[derive(Debug)]
+pub(crate) enum EngineEvent {
+    Spy(SpyEvent),
+    ApplyEffect(String),
+}
+
 /// What a held button must undo on release.
 #[derive(Debug, Clone)]
 enum Held {
@@ -182,7 +190,7 @@ pub(crate) struct Buttons {
     enabled: bool,
     backend: InputBackend,
     devices: Mutex<HashMap<String, DeviceButtons>>,
-    events: mpsc::UnboundedSender<SpyEvent>,
+    events: mpsc::UnboundedSender<EngineEvent>,
     generation: AtomicU64,
     input: Mutex<Option<std_mpsc::Sender<InputJob>>>,
     recent: Mutex<VecDeque<ButtonEvent>>,
@@ -192,7 +200,7 @@ impl Buttons {
     pub(crate) fn new(
         enabled: bool,
         backend: InputBackend,
-    ) -> (Self, mpsc::UnboundedReceiver<SpyEvent>) {
+    ) -> (Self, mpsc::UnboundedReceiver<EngineEvent>) {
         let (events, rx) = mpsc::unbounded_channel();
         (
             Self {
@@ -236,6 +244,7 @@ impl Buttons {
             }
             let (tx, rx) = std_mpsc::channel::<InputJob>();
             let backend = self.backend.clone();
+            let effects = self.events.clone();
             let spawned = std::thread::Builder::new()
                 .name("ogh-input".into())
                 .stack_size(256 * 1024)
@@ -245,7 +254,14 @@ impl Buttons {
                         InputBackend::Recording(r) => Box::new(r),
                         InputBackend::Disabled => Box::new(NullSynth),
                     };
-                    let player = MacroPlayer::new(synth).with_launcher(std::sync::Arc::new(crate::launch::start));
+                    // F-MAC-09: lighting steps hand their effect to the agent
+                    // task and go on (the device write is not awaited).
+                    let apply: ogh_input::EffectApplier = Arc::new(move |id: &str| {
+                        effects.send(EngineEvent::ApplyEffect(id.to_owned())).map_err(|_| "agent stopped".to_owned())
+                    });
+                    let player = MacroPlayer::new(synth)
+                        .with_launcher(std::sync::Arc::new(crate::launch::start))
+                        .with_effects(apply);
                     while let Ok(job) = rx.recv() {
                         let r = match job {
                             InputJob::Press(t, m, received) => {
@@ -301,7 +317,7 @@ fn spawn_listener(
     device: String,
     generation: u64,
     mut listener: NotificationListener,
-    tx: mpsc::UnboundedSender<SpyEvent>,
+    tx: mpsc::UnboundedSender<EngineEvent>,
     stop: Arc<AtomicBool>,
 ) -> std::io::Result<()> {
     std::thread::Builder::new()
@@ -320,7 +336,7 @@ fn spawn_listener(
                             generation,
                             mask,
                         };
-                        if tx.send(ev).is_err() {
+                        if tx.send(EngineEvent::Spy(ev)).is_err() {
                             break;
                         }
                     }
@@ -338,7 +354,7 @@ fn spawn_listener(
 /// Receives the listener events and the onboard-mode changes.
 pub(crate) async fn event_task(
     inner: Arc<Inner>,
-    mut rx: mpsc::UnboundedReceiver<SpyEvent>,
+    mut rx: mpsc::UnboundedReceiver<EngineEvent>,
     mut stop: watch::Receiver<bool>,
 ) {
     let mut bus = inner.bus.receiver();
@@ -346,7 +362,8 @@ pub(crate) async fn event_task(
     loop {
         tokio::select! {
             ev = rx.recv() => match ev {
-                Some(ev) => inner.on_spy_event(ev).await,
+                Some(EngineEvent::Spy(ev)) => inner.on_spy_event(ev).await,
+                Some(EngineEvent::ApplyEffect(id)) => inner.apply_saved_effect(&id).await,
                 None => break,
             },
             b = bus.recv() => match b {
@@ -655,12 +672,12 @@ impl Inner {
         // event of an impossible generation is dropped on arrival, so it can
         // never act as a press or a release.
         for id in lock(&self.buttons.devices).keys() {
-            let _ = self.buttons.events.send(SpyEvent {
+            let _ = self.buttons.events.send(EngineEvent::Spy(SpyEvent {
                 received: std::time::Instant::now(),
                 device: id.clone(),
                 generation: u64::MAX,
                 mask: ButtonMask::default(),
-            });
+            }));
         }
         tracing::debug!(resolved, us = started.elapsed().as_micros() as u64, "press path warmed");
     }

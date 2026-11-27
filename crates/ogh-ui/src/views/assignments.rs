@@ -396,13 +396,16 @@ impl OpenGHubApp {
         let local_macros: Vec<(String, String)> =
             self.store.macros_of(&macro_app).map(|m| (m.id.clone(), m.name.clone())).collect();
         let editable: std::collections::HashSet<String> = local_macros.iter().map(|m| m.0.clone()).collect();
+        // Cards the agent holds for one application (macros, F-PRO-21 game
+        // commands) are offered with that application's profiles only.
+        let of_app = |c: &&crate::mock::Card| self.macro_apps.get(&c.id).is_none_or(|a| *a == macro_app);
         let mut macros = local_macros.clone();
         macros.extend(
             self.store
                 .cards
                 .iter()
                 .filter(|c| c.category == CardCategory::Macros && !editable.contains(&c.id))
-                .filter(|c| self.macro_apps.get(&c.id).is_none_or(|a| *a == macro_app))
+                .filter(of_app)
                 .map(|c| (c.id.clone(), c.name.clone())),
         );
         let cards: Vec<(String, String)> = if searching {
@@ -411,6 +414,7 @@ impl OpenGHubApp {
                 .cards
                 .iter()
                 .filter(|c| c.category != CardCategory::Macros)
+                .filter(of_app)
                 .map(|c| (c.id.clone(), c.name.clone()))
                 .chain(macros.iter().cloned())
                 .filter(|(_, name)| crate::validate::matches_query(&t(name), &query))
@@ -422,10 +426,14 @@ impl OpenGHubApp {
                 .cards
                 .iter()
                 .filter(|c| c.category == tab)
+                .filter(of_app)
                 .map(|c| (c.id.clone(), c.name.clone()))
                 .collect()
         };
         let is_macros = tab == CardCategory::Macros && !searching;
+        // F-ASG-24 / F-PRO-21: game commands are listed by category, under
+        // a header that carries the category's colour.
+        let grouped = matches!(tab, CardCategory::Macros | CardCategory::Commands) && !searching;
         let no_match = (searching && cards.is_empty()).then(|| {
             div()
                 .px(space::MD)
@@ -482,7 +490,7 @@ impl OpenGHubApp {
         let rows: Vec<(String, CardRow)> = cards
             .into_iter()
             .map(|(id, name)| {
-                let group = if is_macros { group_of(&id) } else { String::new() };
+                let group = if grouped { group_of(&id) } else { String::new() };
                 let color = color_of(&id);
                 (group, (id, name, color))
             })
