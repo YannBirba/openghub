@@ -13,6 +13,7 @@ pub mod launch_dialog;
 pub mod lighting;
 pub mod macro_editor;
 pub mod official_art;
+pub mod onboarding;
 pub mod script_editor;
 pub mod settings;
 pub mod top_bar;

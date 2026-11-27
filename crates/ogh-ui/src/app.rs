@@ -516,6 +516,8 @@ pub struct OpenGHubApp {
     pub onboard_dialog_hidden: bool,
     /// F-ONG-06: coach marks already dismissed (`seenCoachMarks`).
     pub seen_coach_marks: Vec<String>,
+    /// F-ONG-02: first-launch slide show.
+    pub onboarding: crate::views::onboarding::Onboarding,
     /// F-LGT-14: lighting off after inactivity.
     pub lighting_sleep: bool,
     /// F-CAM-10: live video of the camera panel being shown.
@@ -598,6 +600,7 @@ impl OpenGHubApp {
             logging: LoggingState::Disabled,
             onboard_dialog_hidden: false,
             seen_coach_marks: Vec::new(),
+            onboarding: Default::default(),
             lighting_sleep: false,
             cam_preview: None,
             saved_menus: HashMap::new(),
@@ -1426,6 +1429,8 @@ impl OpenGHubApp {
             if confirm_answer(ConfirmKey::Escape, danger) == ConfirmAnswer::Refuse {
                 self.refuse_confirm(cx);
             }
+        } else if self.onboarding_shown_now() {
+            self.skip_onboarding(cx);
         } else if self.apps.adding {
             self.apps.adding = false;
         } else if self.apps.renaming.is_some() {
@@ -1573,6 +1578,7 @@ impl Render for OpenGHubApp {
         }
         let toasts = self.render_toasts(window, cx);
         let coach = self.render_coach_mark(window, cx);
+        let onboarding = self.render_onboarding(window, cx);
         let splash = self.startup.splash_shown().then(render_splash);
 
         window_border().shadow_size(px(0.)).child(
@@ -1626,6 +1632,7 @@ impl Render for OpenGHubApp {
                 .children(launch_overlay)
                 .children(overlays)
                 .children(coach)
+                .children(onboarding)
                 .children(confirm)
                 .children(splash)
                 .child(toasts),
