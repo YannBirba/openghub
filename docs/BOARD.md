@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `16150cf docs: statuts F-PRO-17, F-PRO-19`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `238c04b Merge branch 'wt/lgt06-effects'`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 51 %** `███████████████░░░░░░░░░░░░░░░`  
-268 fonctions : 107 testées, 49 partielles, 12 hors périmètre, 100 à faire.
+**Catalogue G HUB complet : 52 %** `████████████████░░░░░░░░░░░░░░`  
+268 fonctions : 107 testées, 51 partielles, 12 hors périmètre, 98 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 69 % | `██████████████░░░░░░` | 41 | 39 | 2 | 8 |
+| **P1** | courant / utile au plus grand nombre | 70 % | `██████████████░░░░░░` | 41 | 41 | 2 | 6 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 5 % | `█░░░░░░░░░░░░░░░░░░░` | 1 | 8 | 10 | 92 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 107
-    "Partiel" : 49
+    "Partiel" : 51
     "Hors périmètre" : 12
-    "À faire" : 100
+    "À faire" : 98
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 69, 5]
+    bar [99, 70, 5]
 ```
 
 ## Par domaine
@@ -39,7 +39,7 @@ xychart-beta
 | Assignations | 24 | 54 % | `████████░░░░░░░` |
 | Macros | 18 | 85 % | `█████████████░░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 62 % | `█████████░░░░░░` |
-| LIGHTSYNC (éclairage) | 24 | 35 % | `█████░░░░░░░░░░` |
+| LIGHTSYNC (éclairage) | 24 | 40 % | `██████░░░░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 79 % | `████████████░░░` |
 | Audio (casques, haut-parleurs, écouteurs) | 13 | 0 % | `░░░░░░░░░░░░░░░` |
 | Webcam (StreamCam) | 18 | 47 % | `███████░░░░░░░░` |
@@ -78,7 +78,6 @@ xychart-beta
 
 | ID | Fonction | Qui | Où en est |
 |---|---|---|---|
-| F-LGT-06 | Effets logiciels calculés par l'agent + effets personnalisés sauvegardés (F-LGT-22) | sous-agent (wt/lgt06-effects) | en pause (RAM), reprise quand une place se libère |
 | F-LGT-16 | Effets de démarrage et d'arrêt | sous-agent (wt/lgt16-startstop) | développement |
 | F-DPI-11 | Taux de rapport sans fil (HID++ 0x8061) | sous-agent (wt/dpi11-rate) | développement |
 | F-HOM-12 | Image d'appareil préférée + carrousel (F-HOM-05) | sous-agent (wt/hom12-image) | développement |
@@ -89,9 +88,7 @@ xychart-beta
 
 ## Prochaines fonctions (ordre du catalogue)
 
-- [ ] `F-LGT-06` Effets logiciels (P1)
 - [ ] `F-LGT-16` Effets de démarrage et d'arrêt (P1)
-- [ ] `F-LGT-22` Effets personnalisés sauvegardés (P1)
 - [ ] `F-ONB-11` Effet trop volumineux (P1)
 - [ ] `F-CAM-08` Champ de vision (P1)
 - [ ] `F-CAM-11` Orientation (portrait) (P1)
@@ -119,11 +116,13 @@ xychart-beta
 - `F-DPI-10` OSD de changement de DPI (P1) — affichage non encore observé sur une vraie session (appuyer sur DPI+), macOS ; OSD natif de l'agent : « 3200 DPI » 1,5 s au changement par bouton (pas au DPI shift maintenu), suit les réglages de notifications globaux et par appareil ; Windows fenêtre layered / topmost / click-through dessinée en GDI par le thread du tray, créée au 1er usage, minuterie seulement pendant l'affichage ; Linux notification éphémère (`transient`, `x-canonical-private-synchronous`, `replaces_id`) (osd.rs, test `dpi_buttons_show_the_osd`). Non vu à l'écran
 - `F-DPI-11` Taux de rapport sans fil (P2) — `/wireless/<id>/report_rate`, application à l'appareil, UI, avertissement 2 kHz
 - `F-DPI-13` Angle snapping (P2) — mode logiciel (fonctions de 0x2230 inconnues : valeur seulement gardée), aucun appareil ici ne l'a (G502 : non)
+- `F-LGT-06` Effets logiciels (P1) — RIPPLE, KITT, DECOMPOSITION ; cadence et forme des ondes de G HUB non mesurées ; pas vu sur la vraie G502
 - `F-LGT-13` Aperçu sur le canvas (P1) — `/lighting/viewer/state` (erreur), décomposition, test
 - `F-LGT-14` Extinction après inactivité (P1) — essai sur la vraie G502 et sous Linux
 - `F-LGT-15` Luminosité globale de l'appareil (P1) — luminosité globale appliquée, préréglages 75/50/25/0, UI ; luminosité générale `SET /lighting/<id>/brightness {value: 0–1}` appliquée aux couleurs envoyées (× carte de luminosité), curseur 1–100 % « Luminosité générale » dans le panneau éclairage, écrit au relâchement (test simulateur) ; G HUB n'a pas de préréglage. Non fait : `firmwareLightingSettings.brightness`, essai sur la vraie G502
 - `F-LGT-17` Économie d'énergie / extinction des LED (P1) — luminosité réduite à l'inactivité, `firmwareEffects`, essai sur la vraie G502
 - `F-LGT-19` Éclairage en mémoire intégrée (P1) — test de l'éclairage relu, réglage de fréquence 50–100 %
+- `F-LGT-22` Effets personnalisés sauvegardés (P1) — `/lighting/<id>/custom/effect/save`, les 42 prefabs G HUB (non disponibles en clair : 3 prefabs intégrés seulement)
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
 - `F-CAM-07` Anti-scintillement et stabilisation (P1) — réapplication fiable au démarrage d'un flux, stabilisation vidéo
 - `F-CAM-09` Micro de la webcam (P1) — mode mono / stéréo, activation du micro (`/uvc/<id>/microphone/enable`, redémarre la caméra)
@@ -152,15 +151,15 @@ xychart-beta
 
 ## Derniers commits
 
+- `238c04b` 2026-11-27 — Merge branch 'wt/lgt06-effects'
+- `d4a895d` 2026-11-27 — wip(F-LGT-06): UI — effet COLORWAVE (colorwaveParams) dans le panneau éclairage, effets sauvegardés (liste lue
+- `eb9440f` 2026-11-27 — feat(board): tableau de bord en direct (scripts/board-live.py, SSE, sans rafraîchir) : carte du catalogue par 
 - `16150cf` 2026-11-27 — docs: statuts F-PRO-17, F-PRO-19
 - `21823c5` 2026-11-27 — Merge branch 'wt/pro17-profiles'
 - `2e308be` 2026-11-27 — wip(F-PRO-17): glisser un profil sur une application = copie (DraggedProfile, on_drag/on_drop, ressort de cibl
 - `1f10f24` 2026-11-27 — fix(F-MAC-03): une séquence interrompue relâche ses touches avant que la nouvelle démarre ; statuts F-NOT-09, 
 - `ea8bf40` 2026-11-27 — docs(board): tâches en cours, 3 en pause (RAM)
 - `ace3bca` 2026-11-27 — Merge branch 'wt/not09-osd'
-- `859b597` 2026-11-27 — feat(F-NOT-09,F-DPI-10): OSD natif au changement de DPI par bouton et à la batterie faible : backend OSD injec
-- `6dd32a3` 2026-11-27 — docs(F-DLK-03): transmission de la route vue sous Windows
-- `1aec283` 2026-11-27 — docs(board): 10 tâches en cours
-- `25384b0` 2026-11-27 — fix(F-LGT-12): clippy ; statuts F-LGT-12, F-LGT-15 ; tâches en cours
+- `6ec6dc7` 2026-11-27 — feat(F-LGT-06,F-LGT-22): moteur d'effets logiciels dans l'agent (une tâche tokio par appareil animé, 30 Hz, FI
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

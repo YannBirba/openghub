@@ -569,6 +569,7 @@ async fn ghub_profile_cycle_card_wraps_around() {
         .unwrap()
         .to_owned();
     assign(&a, "g502hero_g4_m1", CYCLE_GHUB_PROFILE).await;
+    until("G4 diverted", || mapping(&a)[3] == 0).await;
     let sim = a.sim_handle(DEV).unwrap();
     for expected in [&second, &first] {
         sim.press_button(3);
@@ -582,7 +583,10 @@ async fn ghub_profile_cycle_card_wraps_around() {
         assert_eq!(&now, expected);
         // The second profile copies no assignment: G4 must keep cycling.
         if expected == &second {
+            // Its profile applied first (G4 back to native), then assigned.
+            until("G4 native on the second profile", || mapping(&a)[3] != 0).await;
             assign(&a, "g502hero_g4_m1", CYCLE_GHUB_PROFILE).await;
+            until("G4 diverted on the second profile", || mapping(&a)[3] == 0).await;
         }
     }
     a.shutdown().await;
