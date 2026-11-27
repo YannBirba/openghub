@@ -36,6 +36,8 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/lighting/effect/prefabs", "G"),
     ("/lighting/effect/info", "GP"),
     ("/lighting/effect/presets", "GP"),
+    ("/lighting/effect/save", "SUP"),
+    ("/lighting/effect/delete", "RUP"),
     ("/lighting/lamparray/state", "GUP"),
     ("/lighting/viewer/state", "GP"),
     ("/mouse/%(id)s/dpi_shift", "GU"),
@@ -374,28 +376,12 @@ impl Inner {
                     json!({"enabled": true, "intensity": 0}),
                 )
             }
-            "/lighting/effect/prefabs" => {
-                let list: Vec<Value> = [
-                    ("5b0c1f8e-0a51-4c3e-9b1e-6f0e3c2a0001", "SOLID", true),
-                    ("5b0c1f8e-0a51-4c3e-9b1e-6f0e3c2a0002", "COLOR_CYCLE", false),
-                    ("5b0c1f8e-0a51-4c3e-9b1e-6f0e3c2a0003", "BREATHING", false),
-                ]
-                .iter()
-                .map(|(id, ty, default)| {
-                    json!({"id": id, "type": ty,
-                           "deviceSupport": ["MOUSE_RGB_ZONAL", "KEYBOARD_RGB_ZONAL"],
-                           "infoPath": "", "name": ty, "readOnly": true,
-                           "default": default, "applicationId": ""})
-                })
-                .collect();
-                message(
-                    t("software_lighting", "Effect.Prefabs"),
-                    json!({ "list": list }),
-                )
-            }
-            "/lighting/effect/info" | "/lighting/effect/presets" => Err(
-                ApiError::new(ogh_protocol::ResultCode::NotImplemented, "not implemented"),
-            ),
+            // F-LGT-22: saved effects (lighting_effects.rs).
+            "/lighting/effect/prefabs"
+            | "/lighting/effect/info"
+            | "/lighting/effect/presets"
+            | "/lighting/effect/save"
+            | "/lighting/effect/delete" => self.lighting_effect_route(tpl, req),
             // HYPOTHESIS: Open G HUB does not expose LampArray; the device
             // is reported inactive (G HUB answered `ACTIVE`).
             "/lighting/lamparray/state" => {
