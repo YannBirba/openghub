@@ -40,6 +40,9 @@ const WM_TRAY_QUIT: u32 = WM_APP + 3;
 /// Posted by [`WinTray::notify`]; the text waits in [`PENDING`].
 const WM_TRAY_NOTIFY: u32 = WM_APP + 4;
 
+/// Posted by [`WinTray::osd`]; the OSD waits in [`super::win_osd::PENDING`].
+const WM_TRAY_OSD: u32 = WM_APP + 5;
+
 /// Notification waiting for the tray thread: `(title, text)`.
 static PENDING: std::sync::Mutex<Option<(String, String)>> = std::sync::Mutex::new(None);
 const ICON_ID: u32 = 1;
@@ -95,6 +98,16 @@ impl WinTray {
         *PENDING.lock().unwrap_or_else(|e| e.into_inner()) = Some((title.to_owned(), text.to_owned()));
         // SAFETY: see `refresh`.
         unsafe { PostMessageW(self.hwnd as HWND, WM_TRAY_NOTIFY, 0, 0) };
+    }
+}
+
+impl WinTray {
+    /// On-screen display, drawn by the tray thread (see `win_osd`).
+    pub(super) fn osd(&self, headline: &str, caption: &str, duration: std::time::Duration) {
+        *super::win_osd::PENDING.lock().unwrap_or_else(|e| e.into_inner()) =
+            Some((headline.to_owned(), caption.to_owned(), duration));
+        // SAFETY: see `refresh`.
+        unsafe { PostMessageW(self.hwnd as HWND, WM_TRAY_OSD, 0, 0) };
     }
 }
 
@@ -383,7 +396,15 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             }
             0
         }
+        WM_TRAY_OSD => {
+            let pending = super::win_osd::PENDING.lock().unwrap_or_else(|e| e.into_inner()).take();
+            if let Some((headline, caption, duration)) = pending {
+                super::win_osd::show(&headline, &caption, duration);
+            }
+            0
+        }
         WM_TRAY_QUIT => {
+            super::win_osd::destroy();
             let nid = notify_data(hwnd, icon, "");
             Shell_NotifyIconW(NIM_DELETE, &nid);
             DestroyWindow(hwnd);

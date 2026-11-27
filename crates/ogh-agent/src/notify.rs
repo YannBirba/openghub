@@ -133,7 +133,10 @@ impl Inner {
     /// Broadcasts notification `key` with its `data`.
     pub(crate) fn notify(&self, key: &str, data: &[(&str, String)]) {
         tracing::info!(key, "notification");
-        if let Ok(p) = AnyPayload::pack(&TypeUrl::logi("notifications", "Notification"), &payload(key, data)) {
+        let body = payload(key, data);
+        // F-NOT-09: the native overlay, when the platform has one.
+        self.show_osd(&body);
+        if let Ok(p) = AnyPayload::pack(&TypeUrl::logi("notifications", "Notification"), &body) {
             self.bus.publish(Broadcast::new(PATH, Some(p)));
         }
     }
