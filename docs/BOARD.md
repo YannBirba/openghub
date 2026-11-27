@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `e09660c Merge branch 'wt/cam-p2'`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `ef72e19 fix(F-PAI-05): « oublier un hôte » seulement sur le simulateur tant que la command`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 62 %** `███████████████████░░░░░░░░░░░`  
-268 fonctions : 114 testées, 90 partielles, 13 hors périmètre, 51 à faire.
+**Catalogue G HUB complet : 64 %** `███████████████████░░░░░░░░░░░`  
+268 fonctions : 114 testées, 96 partielles, 14 hors périmètre, 44 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 74 % | `███████████████░░░░░` | 42 | 46 | 2 | 0 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 28 % | `██████░░░░░░░░░░░░░░` | 7 | 42 | 11 | 51 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 31 % | `██████░░░░░░░░░░░░░░` | 7 | 48 | 12 | 44 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 114
-    "Partiel" : 90
-    "Hors périmètre" : 13
-    "À faire" : 51
+    "Partiel" : 96
+    "Hors périmètre" : 14
+    "À faire" : 44
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 74, 28]
+    bar [99, 74, 31]
 ```
 
 ## Par domaine
@@ -45,8 +45,8 @@ xychart-beta
 | Webcam (StreamCam) | 18 | 71 % | `███████████░░░░` |
 | Micros (Blue / Yeti) | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Volants, pédaliers et axes HID | 7 | 0 % | `░░░░░░░░░░░░░░░` |
-| Batterie, veille et alimentation | 8 | 31 % | `█████░░░░░░░░░░` |
-| Appairage, LIGHTSPEED et récepteurs | 9 | 44 % | `███████░░░░░░░░` |
+| Batterie, veille et alimentation | 8 | 56 % | `████████░░░░░░░` |
+| Appairage, LIGHTSPEED et récepteurs | 9 | 62 % | `█████████░░░░░░` |
 | Mises à jour logicielles et firmware (DFU) | 9 | 17 % | `███░░░░░░░░░░░░` |
 | Scripts Lua | 5 | 90 % | `██████████████░` |
 | Intégrations et applets | 7 | 25 % | `████░░░░░░░░░░░` |
@@ -76,7 +76,9 @@ xychart-beta
 
 ## En cours
 
-Rien en cours.
+| ID | Fonction | Qui | Où en est |
+|---|---|---|---|
+| F-LGT-08 | Éditeur d'animation (F-LGT-08), LED SDK (F-LGT-20), Windows Dynamic Lighting (F-LGT-21), Litra / RPM (F-LGT-23/24) | sous-agent (wt/lgt-p2b) | développement |
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -147,8 +149,14 @@ Rien en cours.
 - `F-BAT-01` Niveau et état de batterie (P1) — appareils derrière un récepteur LIGHTSPEED / Unifying (index HID++ 1–6), notifications de batterie de l'appareil, vérification sur une vraie souris sans fil (aucune ici)
 - `F-BAT-02` Minuterie de veille (P1) — la seule fonction connue est Centurion 0x0108 AutoSleep (casques), non implémentée : un appareil qui annoncerait la capacité aurait NOT_SUPPORTED (`HYPOTHESIS`)
 - `F-BAT-03` Notifications de batterie faible (P1) — batterie réelle (aucune souris sans fil ici)
+- `F-BAT-04` Batteries multiples (P2) — aucun appareil à plusieurs batteries
+- `F-BAT-05` PowerPlay (tapis de charge) (P2) — aucune fonction de charge
+- `F-BAT-06` Mode basse consommation / plafonnement de charge (P2) — protocole Centurion non implémenté
+- `F-BAT-07` Synchronisation avec l'état du PC (P2) — pas essayé sur une vraie mise en veille
 - `F-PAI-01` Outil d'appairage (P1) — assistant pas encore vu à l'écran, vrai récepteur
 - `F-PAI-04` Appairer / désappairer (P1) — vérification sur un vrai récepteur LIGHTSPEED / Unifying (aucun ici ; disposition du registre 0xB2 d'après Solaar et la spécification Unifying)
+- `F-PAI-05` Hôtes Bluetooth / multi-hôtes (P2) — bus à l'octet 2 et `hostIndex` en base 0 supposés ; pas vu à l'écran
+- `F-PAI-06` Appairage audio / Centurion (P2) — protocole Centurion
 - `F-PAI-07` État de la connexion LIGHTSPEED (P2) — rien pour un vrai casque
 - `F-PAI-08` Type de connexion affiché (P0) — vérification sur un vrai récepteur et une vraie souris Bluetooth (aucun ici)
 - `F-UPD-04` Notes de version (P2) — pas d'écran au premier lancement (choix Open G HUB) ; champ `version` supposé (`HYPOTHESIS`) ; pas vu à l'écran
@@ -176,6 +184,9 @@ Rien en cours.
 
 ## Derniers commits
 
+- `ef72e19` 2026-11-27 — fix(F-PAI-05): « oublier un hôte » seulement sur le simulateur tant que la commande HID++ supposée n'est pas v
+- `5b9ea5f` 2026-11-27 — feat(F-BAT-04,F-BAT-05,F-BAT-06,F-BAT-07,F-PAI-05,F-PAI-06,F-PAI-09): hôtes multiples, POWERPLAY, synchro veil
+- `e32f519` 2026-11-27 — docs: statuts F-LGT-09, F-LGT-10, F-LGT-11, F-LGT-25, F-CAM-13, F-CAM-15, F-CAM-16, F-CAM-17, F-CAM-18
 - `e09660c` 2026-11-27 — Merge branch 'wt/cam-p2'
 - `f7da9e3` 2026-11-27 — Merge branch 'wt/lgt-p2'
 - `4dd10cd` 2026-11-27 — feat(F-CAM-13,F-CAM-15,F-CAM-16,F-CAM-18): filtres vidéo, réglages pro, redémarrage UVC
@@ -183,8 +194,5 @@ Rien en cours.
 - `643ed05` 2026-11-27 — docs: statuts F-PRO-18, F-PRO-20, F-PRO-21, F-MAC-09
 - `bae187d` 2026-11-27 — chore: version 0.2.0 et notes de version
 - `c0887a4` 2026-11-27 — Merge branch 'wt/pro-mac-p2'
-- `5945761` 2026-11-27 — feat(F-PRO-18,F-PRO-20,F-PRO-21,F-MAC-09): commandes de jeu dans l'onglet COMMANDES, étape macro « effet d'écl
-- `940be7e` 2026-11-27 — docs: statuts F-ASG-18 à F-ASG-23
-- `b5b6642` 2026-11-27 — feat(F-ASG-18,F-ASG-19,F-ASG-20,F-ASG-21,F-ASG-22,F-ASG-23): fonctions clavier et BHOP au format G HUB
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
