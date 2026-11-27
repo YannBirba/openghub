@@ -611,6 +611,11 @@ pub struct OpenGHubApp {
     pub power_effects: HashMap<String, crate::power_effects::PowerEffects>,
     /// Webcam preset groups by device (F-CAM-02).
     pub cam_presets: HashMap<String, Vec<crate::agent_sync::CamPresetGroup>>,
+    /// Webcam filter choice by device (F-CAM-13).
+    pub cam_filters: HashMap<String, crate::agent_sync::CamPresetGroup>,
+    /// F-CAM-16: webcams restarting to apply a setting (see
+    /// [`crate::agent_sync::camera_reboots_update`]).
+    pub cam_rebooting: HashMap<String, (std::time::Instant, bool)>,
     /// Devices whose onboard memory is being written (F-ONB-12).
     pub onboard_saving: std::collections::HashSet<String>,
     pub focus: FocusHandle,
@@ -684,6 +689,8 @@ impl OpenGHubApp {
             cam_orientation: None,
             onboard_saving: Default::default(),
             cam_presets: HashMap::new(),
+            cam_filters: HashMap::new(),
+            cam_rebooting: HashMap::new(),
             cam_cards: Vec::new(),
             sync_card: None,
             lighting_categories: HashMap::new(),
@@ -1279,8 +1286,7 @@ impl OpenGHubApp {
             }
             ConfirmAction::CameraMicrophone { device, on } => {
                 self.push_camera(&device, "microphoneEnabled", Some(if on { 1.0 } else { 0.0 }), None, cx);
-                // The camera restarts: its controls are read again after.
-                self.refresh_later(std::time::Duration::from_secs(3), cx);
+                self.begin_camera_reboot(device, cx);
             }
             ConfirmAction::SaveMacro => self.commit_macro(window, cx),
             ConfirmAction::OfferGhubImport | ConfirmAction::ImportGhub => self.import_ghub(true, cx),

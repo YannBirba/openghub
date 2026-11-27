@@ -176,6 +176,12 @@ fn watch_receiver(inner: Arc<Inner>, rx: ogh_hid::transport::DeviceInfo, open: A
     });
 }
 
+/// The card `id` of a webcam slot: stored, or one of G HUB's built-in
+/// filters (F-CAM-13), which exist without being stored.
+fn slot_card(c: &crate::db::Cache, id: &str) -> Option<ogh_model::Card> {
+    c.card(id).cloned().or_else(|| crate::camera_settings::builtin_filter(id))
+}
+
 /// A connected webcam.
 #[derive(Debug, Clone)]
 pub(crate) struct Camera {
@@ -719,14 +725,16 @@ impl Inner {
             tracing::info!(id = %cam.id, name = %cam.info.name, serial = %cam.info.serial, ext = info.device_ext, "webcam attached");
             self.remember_known(&info);
             self.publish_device(&info);
-            self.apply_camera_cards(cam.id.clone(), info.device_signature.clone());
+            self.apply_camera_cards(cam.id.clone(), info.device_signature.clone(), false);
         }
     }
 
     /// Applies the settings cards of webcam `id` (its per-instance slots,
     /// F-DEV-10 / F-CAM-14) to its UVC controls, in the background. In
     /// broadcast mode (F-CAM-12) the camera is left to other software.
-    pub(crate) fn apply_camera_cards(&self, id: String, signature: String) {
+    /// `filter_off`: a filter was just taken off (F-CAM-13), the controls
+    /// it set and no card sets go back to the camera's defaults.
+    pub(crate) fn apply_camera_cards(&self, id: String, signature: String, filter_off: bool) {
         let Some(inner) = self.self_arc() else { return };
         if self.broadcast_mode(&signature) {
             tracing::info!(%id, "webcam in broadcast mode: settings not applied");
@@ -743,17 +751,15 @@ impl Inner {
             };
             let writes: Vec<crate::webcam::SetControl> = inner.db.read(|c| {
                 let pf = crate::engine::persistent_features(c);
-                let mut writes: Vec<crate::webcam::SetControl> = crate::camera_settings::ATTRIBUTES
+                let cards: Vec<ogh_model::Card> = crate::camera_settings::ATTRIBUTES
                     .iter()
                     .filter_map(|(attr, _)| {
                         let slot = crate::camera_settings::slot(&signature, attr);
                         let card_id = &pf.assignments.iter().find(|a| a.slot_id == slot)?.card_id;
-                        c.card(card_id).cloned()
-                    })
-                    .flat_map(|card| {
-                        crate::camera_settings::plan(&crate::camera_settings::card_controls(&card), &controls)
+                        slot_card(c, card_id)
                     })
                     .collect();
+                let mut writes = crate::camera_settings::plan_cards(&cards, &controls, filter_off);
                 // F-CAM-07: the anti-flicker choice.
                 let hz = c.setting::<u32>(&crate::compat::anti_flicker_key(&signature));
                 let value = hz.and_then(crate::webcam::power_line_value);
@@ -794,30 +800,42 @@ impl Inner {
     }
 
     /// Re-applies the settings cards of every connected webcam (a preset
-    /// was chosen for one of their slots, F-CAM-02).
-    pub(crate) fn reapply_cameras(&self) {
+    /// was chosen for one of their slots, F-CAM-02); `filters_off`: the
+    /// signatures of the cameras whose filter was taken off (F-CAM-13).
+    pub(crate) fn reapply_cameras(&self, filters_off: &[&str]) {
         let known = self.known_list();
         let cams: Vec<(String, String)> = lock(&self.cameras)
             .iter()
             .map(|c| (c.id.clone(), c.device_info(&known).device_signature))
             .collect();
         for (id, signature) in cams {
-            self.apply_camera_cards(id, signature);
+            let off = filters_off.contains(&signature.as_str());
+            self.apply_camera_cards(id, signature, off);
         }
     }
 
     /// Records a UVC change of webcam `signature` into the card of its
     /// per-instance slot; a read-only card is replaced by an editable copy.
+    /// While a filter is on (F-CAM-13), changes of the controls it sets go
+    /// to the filter (an edited filter is G HUB's "CUSTOM" one).
     pub(crate) fn record_camera_setting(&self, signature: &str, set: &crate::webcam::SetControl) {
-        let Some(attr) = crate::camera_settings::attribute_of(&set.name) else { return };
-        let slot = crate::camera_settings::slot(signature, attr);
+        use crate::camera_settings::{attribute_of, is_filter, slot as slot_of, FILTER_CONTROLS, VIDEO_SETTINGS};
+        let Some(image_attr) = attribute_of(&set.name) else { return };
+        let video_slot = slot_of(signature, VIDEO_SETTINGS);
+        let image_slot = slot_of(signature, image_attr);
         let result = self.db.write(|c| -> crate::error::ApiResult<()> {
             let mut pf = crate::engine::persistent_features(c);
-            let current = pf
-                .assignments
-                .iter()
-                .find(|a| a.slot_id == slot)
-                .and_then(|a| c.card(&a.card_id).cloned());
+            let card_of = |slot: &str| {
+                let id = &pf.assignments.iter().find(|a| a.slot_id == slot)?.card_id;
+                slot_card(c, id)
+            };
+            let filter = FILTER_CONTROLS
+                .contains(&set.name.as_str())
+                .then(|| card_of(&video_slot))
+                .flatten()
+                .filter(is_filter);
+            let (attr, slot) = if filter.is_some() { (VIDEO_SETTINGS, &video_slot) } else { (image_attr, &image_slot) };
+            let current = filter.or_else(|| card_of(slot));
             let mut card = match current {
                 Some(card) if !card.read_only => card,
                 base => {
@@ -827,7 +845,7 @@ impl Inner {
                         &crate::camera_settings::model_signature(signature),
                         base.as_ref(),
                     );
-                    pf.assignments.retain(|a| a.slot_id != slot);
+                    pf.assignments.retain(|a| &a.slot_id != slot);
                     pf.assignments.push(ogh_model::Assignment {
                         slot_id: slot.clone(),
                         card_id: card.id.clone(),
@@ -841,7 +859,7 @@ impl Inner {
             Ok(())
         });
         if let Err(e) = result {
-            tracing::warn!(%slot, "webcam setting not recorded: {e}");
+            tracing::warn!(slot = %image_slot, "webcam setting not recorded: {e}");
         }
     }
 
@@ -903,6 +921,14 @@ impl Inner {
     pub(crate) fn cache_camera_controls(&self, id: &str, controls: Vec<crate::webcam::Control>) {
         if let Some(c) = lock(&self.cameras).iter_mut().find(|c| c.id == id) {
             c.controls = Some(controls);
+        }
+    }
+
+    /// F-CAM-16: drops the cached controls of webcam `id` (it restarts:
+    /// the next read asks the camera again).
+    pub(crate) fn forget_camera_controls(&self, id: &str) {
+        if let Some(c) = lock(&self.cameras).iter_mut().find(|c| c.id == id) {
+            c.controls = None;
         }
     }
 

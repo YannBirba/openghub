@@ -1037,11 +1037,19 @@ impl Inner {
                 && a.device_prefix == b.device_prefix
                 && a.device_signature == b.device_signature
         };
-        // Per-instance (webcam) slots touched: re-apply those cameras.
+        // Per-instance (webcam) slots touched: re-apply those cameras;
+        // a filter slot emptied takes the filter off (F-CAM-13).
         let mut camera_slots = false;
+        let mut filters_off = Vec::new();
         if req.verb != Verb::Get {
             let incoming: PersistentFeatures = payload_or_default(req)?;
             camera_slots = incoming.assignments.iter().any(|a| a.slot_id.contains(':'));
+            if req.verb == Verb::Remove {
+                filters_off.extend(incoming.assignments.iter().filter_map(|a| {
+                    let suffix = crate::camera_settings::VIDEO_SETTINGS;
+                    a.slot_id.strip_suffix(suffix)?.strip_suffix(':').map(str::to_owned)
+                }));
+            }
             self.db.write(|c| -> ApiResult<()> {
                 let mut pf = persistent_features(c);
                 if req.verb == Verb::Set {
@@ -1112,7 +1120,8 @@ impl Inner {
             );
             self.apply_all().await;
             if camera_slots {
-                self.reapply_cameras();
+                let off: Vec<&str> = filters_off.iter().map(String::as_str).collect();
+                self.reapply_cameras(&off);
             }
         }
         pack(urls::persistent_features(), &pf)
@@ -1437,6 +1446,11 @@ impl Inner {
                 catalog::templates()
                     .iter()
                     .flat_map(|t| t.default_cards.clone()),
+            );
+            // F-CAM-13: G HUB's filters, unless its settings brought them.
+            extra.extend(
+                crate::camera_settings::builtin_filters()
+                    .filter(|f| filter.matches(f) && !cards.iter().any(|c| c.id == f.id)),
             );
         } else {
             for id in &filter.ids {
@@ -1779,6 +1793,19 @@ impl Inner {
             // it is plugged in again.
             let signature = cam.device_info(&self.known_list()).device_signature;
             self.record_camera_setting(&signature, &set);
+            // F-CAM-16: the camera restarts and cannot be read for a while:
+            // the answer is what it was told; it is read again once back.
+            if crate::webcam::restarts_camera(&set.name) {
+                tracing::info!(%id, control = %set.name, "webcam restarting to apply a setting");
+                let mut controls = cam.controls.clone().unwrap_or_default();
+                if let Some(c) = controls.iter_mut().find(|c| c.name == set.name) {
+                    c.value = set.value;
+                }
+                self.forget_camera_controls(id);
+                let out = crate::webcam::Controls { controls };
+                self.publish(&req.path, urls::webcam_controls(), &out);
+                return pack(urls::webcam_controls(), &out);
+            }
         }
         let controls = match (&cam.controls, req.verb == Verb::Set) {
             (Some(c), false) => c.clone(),
@@ -2218,6 +2245,9 @@ pub(crate) fn builtin_or_default(id: &str) -> Option<ogh_model::Card> {
         return Some(card_id::invalid_card());
     }
     if let Some(c) = BuiltinCardId::decode(id).and_then(|b| card_id::builtin_card(&b)) {
+        return Some(c);
+    }
+    if let Some(c) = crate::camera_settings::builtin_filter(id) {
         return Some(c);
     }
     catalog::default_card(id).or_else(|| {
