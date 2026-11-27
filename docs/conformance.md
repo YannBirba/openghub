@@ -160,7 +160,7 @@ Avec `cargo test -p ogh-conformance` :
 | Par niveau (hors attentes) | code 97,7 %, type 97,7 %, schéma 97,7 % | valeur 96,0 % |
 | Durée (`--in-process`) | ≈ 1 s | ≈ 1 s |
 
-Écarts acceptés au niveau `schema` : `/api/v1/integrations` et `/overwolf/extensions` (D-007),
+Écarts acceptés au niveau `schema` : `/overwolf/extensions` (D-007),
 `/dfu/info` (2, D-004), `/scarif/status` (D-005), l'effet d'arrêt et la synchro état du PC servis
 pour la G502 (2, D-012), les réglages de notification de la G502 (D-013). Au niveau `value` s'y ajoutent les palettes
 originales (4, D-008), les chaînes non servies par `/resources/localized_packages` (D-010) et la

@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `0889661 feat(F-ASG-09,F-X-04,F-CRA-01,F-LGT-07,F-ASG-17,F-ASG-25): actions appareil, tiroi`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `1aa3eb0 Merge branch 'wt/int-local' ; les actions OBS passent avant le refus des applets G`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 66 %** `████████████████████░░░░░░░░░░`  
-268 fonctions : 114 testées, 103 partielles, 17 hors périmètre, 34 à faire.
+**Catalogue G HUB complet : 67 %** `████████████████████░░░░░░░░░░`  
+268 fonctions : 114 testées, 106 partielles, 17 hors périmètre, 31 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 74 % | `███████████████░░░░░` | 42 | 46 | 2 | 0 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 36 % | `███████░░░░░░░░░░░░░` | 7 | 55 | 15 | 34 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 38 % | `████████░░░░░░░░░░░░` | 7 | 58 | 15 | 31 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 114
-    "Partiel" : 103
+    "Partiel" : 106
     "Hors périmètre" : 17
-    "À faire" : 34
+    "À faire" : 31
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 74, 36]
+    bar [99, 74, 38]
 ```
 
 ## Par domaine
@@ -49,7 +49,7 @@ xychart-beta
 | Appairage, LIGHTSPEED et récepteurs | 9 | 62 % | `█████████░░░░░░` |
 | Mises à jour logicielles et firmware (DFU) | 9 | 25 % | `████░░░░░░░░░░░` |
 | Scripts Lua | 5 | 90 % | `██████████████░` |
-| Intégrations et applets | 7 | 25 % | `████░░░░░░░░░░░` |
+| Intégrations et applets | 7 | 62 % | `█████████░░░░░░` |
 | Notifications | 9 | 72 % | `███████████░░░░` |
 | Paramètres de l'application | 14 | 86 % | `█████████████░░` |
 | Onboarding, visites guidées et coach marks | 7 | 58 % | `█████████░░░░░░` |
@@ -76,9 +76,7 @@ xychart-beta
 
 ## En cours
 
-| ID | Fonction | Qui | Où en est |
-|---|---|---|---|
-| F-INT-02 | Intégrations locales : OBS par obs-websocket (F-INT-02), éclairage réactif CS (F-INT-05), liste des intégrations (F-INT-01) | sous-agent (wt/int-local) | développement |
+Rien en cours.
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -170,6 +168,9 @@ xychart-beta
 - `F-UPD-07` Réparer / réinitialiser la configuration (P2) — sans effet sur une base corrompue (restaurée au démarrage), pas lancé sur la vraie installation
 - `F-UPD-08` Mode débogage (P2) — pas vu à l'écran
 - `F-LUA-04` API Lua G-series (P1) — (journalisés « not supported ») : SetBacklightColor ; événements G_/M_ des claviers ; faits : `IsModifierPressed` (Windows `GetAsyncKeyState`), `IsKeyLockOn` (Windows `GetKeyState`, Linux voyants `/sys/class/leds/*::capslock`), `GetMousePosition` (Windows, 0–65535) ; sous Wayland modificateurs et position inconnus (false / 0,0, journalisé) (script_runtime.rs `state_functions`) ; `PlayMacro` / `PressMacro` / `ReleaseMacro` / `AbortMacro` : macro jouée par son nom (jeu du profil actif d'abord), lecteur propre au fil du script, nom inconnu signalé dans la console (tests/buttons.rs `script_plays_a_macro_by_name`) ; `MoveMouseTo` / `MoveMouseToVirtual` : position absolue 0–65535 (Windows `SendInput` ABSOLUTE / VIRTUALDESK ; Linux second périphérique uinput `EV_ABS` créé au premier usage ; macOS écran principal) ; `Get/Set/Increment/DecrementMouseSpeed` : vitesse du pointeur Windows (`SPI_GET/SETMOUSESPEED`, non enregistrée dans le profil utilisateur), ailleurs journalisé (tests/buttons.rs `profile_script_runs_on_button_events`). Pointeur absolu Linux pas essayé sur une vraie session ; `SetMouseDPITableIndex` / `SetMouseDPITable` : requête du fil du script vers l'agent, niveau écrit sur chaque souris (tests/buttons.rs `script_sets_the_dpi_level`)
+- `F-INT-01` Liste des intégrations (P2) — pas vu à l'écran
+- `F-INT-02` Applets OBS / Streamlabs (P2) — changement de scène et source audio nommée = ajouts Open G HUB (`HYPOTHESIS`) ; Streamlabs ; jamais connecté à un vrai OBS
+- `F-INT-05` Applets de jeux (P2) — disposition des couleurs sur une souris supposée ; Dota 2 et Assetto Corsa ; jamais essayé avec le vrai jeu
 - `F-NOT-05` Notification de progression (P1) — progression chiffrée (aucune opération ne donne d'avancement ; pas de DFU), bandeau pas encore vu à l'écran (l'archivage de démo est instantané)
 - `F-NOT-06` Masquage contextuel (P1) — onboarding et visite de l'appareil (pas d'onboarding dans Open G HUB), pas de test automatique ; bandeaux cachés pendant le démarrage et l'onboarding sauf alertes (classe `danger` de G HUB) ; bandeau déjà affiché caché puis réaffiché (`banner_hidden` testé)
 - `F-NOT-07` Notifications système (OS) (P1) — affichage pas encore observé sur une vraie session (DPI+ sur la G502, souris sans fil réelle)
@@ -191,6 +192,9 @@ xychart-beta
 
 ## Derniers commits
 
+- `1aa3eb0` 2026-11-27 — Merge branch 'wt/int-local' ; les actions OBS passent avant le refus des applets G HUB (test d'appui ajouté)
+- `28d0121` 2026-11-27 — feat(F-INT-01,F-INT-02,F-INT-05): intégrations locales OBS et Counter-Strike
+- `fd556ff` 2026-11-27 — docs: statuts F-ASG-09, F-X-04, F-CRA-01, F-LGT-07, F-PRO-05, F-ASG-17, F-ASG-25
 - `0889661` 2026-11-27 — feat(F-ASG-09,F-X-04,F-CRA-01,F-LGT-07,F-ASG-17,F-ASG-25): actions appareil, tiroir de navigation, écran de pl
 - `452651a` 2026-11-27 — docs: statuts F-LGT-08, F-LGT-20, F-LGT-21, F-LGT-23, F-LGT-24 ; communauté, compte, dépôts et DFU hors périmè
 - `e0110a3` 2026-11-27 — Merge branch 'wt/lgt-p2b' ; routes hôtes, batterie et éclairage chaînées ensemble
@@ -198,8 +202,5 @@ xychart-beta
 - `ef72e19` 2026-11-27 — fix(F-PAI-05): « oublier un hôte » seulement sur le simulateur tant que la commande HID++ supposée n'est pas v
 - `80677bd` 2026-11-27 — feat(F-LGT-08,F-LGT-20,F-LGT-21,F-LGT-23,F-LGT-24): animations par images clés, SDK LED, éclairage dynamique W
 - `5b9ea5f` 2026-11-27 — feat(F-BAT-04,F-BAT-05,F-BAT-06,F-BAT-07,F-PAI-05,F-PAI-06,F-PAI-09): hôtes multiples, POWERPLAY, synchro veil
-- `e32f519` 2026-11-27 — docs: statuts F-LGT-09, F-LGT-10, F-LGT-11, F-LGT-25, F-CAM-13, F-CAM-15, F-CAM-16, F-CAM-17, F-CAM-18
-- `e09660c` 2026-11-27 — Merge branch 'wt/cam-p2'
-- `f7da9e3` 2026-11-27 — Merge branch 'wt/lgt-p2'
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

@@ -28,13 +28,14 @@ ajoutée parce qu'une route n'est « pas encore faite ».
 
 ## D-007 Pas d'applets cloud ni d'Overwolf
 
-- **G HUB** : `GET /api/v1/integrations*` (applets OBS, Discord…, plugins LPS) et
-  `GET /overwolf/extensions`.
-- **Open G HUB** : pas d'applets ; `GET /api/v1/integrations` n'existe pas. Les instances actives
-  et les états (`/api/v1/integrations/active/instances`, `/states`) répondent vide au format G HUB
-  (F-INT-07). Des intégrations locales sont envisageables plus tard (obs-websocket, par exemple).
+- **G HUB** : `GET /api/v1/integrations*` (applets OBS, Discord…, plugins LPS, téléchargés depuis
+  ses dépôts) et `GET /overwolf/extensions`.
+- **Open G HUB** : pas d'applets Logitech ni d'Overwolf. `GET /api/v1/integrations` répond au
+  schéma de G HUB en ne listant que les intégrations locales d'Open G HUB (OBS par obs-websocket,
+  éclairage réactif Counter-Strike par game-state, F-INT-01/02/05), qui ne parlent qu'à 127.0.0.1.
+  Les instances actives et les états répondent au format G HUB (F-INT-07).
 - **Raison** : `docs/features.md` §28 (applets cloud).
-- **Cas** : `get__api__v1__*`, `get__overwolf__*`.
+- **Cas** : `get__overwolf__*`.
 
 ## D-008 Palettes d'éclairage originales
 
