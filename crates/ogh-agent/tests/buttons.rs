@@ -646,6 +646,28 @@ async fn audio_mute_cards_are_handled() {
     a.shutdown().await;
 }
 
+/// F-ASG-07: the output / input cycle cards are handled as audio actions
+/// (the simulated agent leaves the machine's default devices alone).
+#[tokio::test]
+async fn audio_cycle_cards_are_handled() {
+    const OUTPUT_CYCLE: &str = "0f82f693-5b78-4cf5-867e-060e00000000";
+    const INPUT_CYCLE: &str = "0f82f693-5b78-4cf5-867e-060f00000000";
+    let (a, rec) = agent().await;
+    assign(&a, "g502hero_g4_m1", OUTPUT_CYCLE).await;
+    assign(&a, "g502hero_g5_m1", INPUT_CYCLE).await;
+    let sim = a.sim_handle(DEV).unwrap();
+    for b in [3, 4] {
+        sim.press_button(b);
+        sim.release_button(b);
+    }
+    until("4 events", || a.button_events().events.len() == 4).await;
+    let ev = a.button_events().events;
+    assert_eq!(ev[0].handling, Handling::Audio);
+    assert_eq!(ev[2].handling, Handling::Audio);
+    assert!(rec.events().is_empty(), "no key injected");
+    a.shutdown().await;
+}
+
 /// F-ASG-11: a G HUB "launch application" card keeps its shape and is
 /// handled as a launch (the simulated agent starts nothing).
 #[tokio::test]
