@@ -34,5 +34,20 @@ prend moins de 300 ms. L'agent est une petite application native (tray), pas un 
 - **Multi-plateforme** : Windows 10/11, macOS 13+, Linux (X11/Wayland). Chaque backend natif est derrière `cfg(target_os)` avec un repli fonctionnel.
 
 ## Mesure
-`scripts/bench-idle.sh` (à venir) : lance l'agent avec appareil simulé, mesure RSS/CPU/réveils sur 60 s
-(Linux : `/proc/<pid>/status`, `perf stat -e context-switches` ; Windows : `Get-Process`).
+`scripts/bench-idle.sh` : lance l'agent (release) avec une G502 simulée, mesure RSS, CPU et
+changements de contexte (= réveils) sur une fenêtre (Linux : `/proc/<pid>/status`). Windows :
+`scripts/ui-mem.ps1`, `Get-Process`.
+
+### Mesures (2026-11-27, WSL2, `--sim`, fenêtre de 30 s)
+| Indicateur | Mesuré | Cible |
+|---|---|---|
+| RSS | 11,3 Mo | ≤ 15 Mo |
+| CPU | 0,03 % | ~0 % |
+| Threads | 5 | — |
+| Réveils du thread principal par une minuterie | 0 | ≤ 1/s |
+
+La veille de l'éclairage (F-LGT-14/17) ne scrute plus toutes les 3 s : tant que tout est allumé,
+elle attend le prochain seuil possible (entre 3 s et 60 s, le temps d'inactivité venant du système) ;
+elle ne revient à 3 s que lorsqu'un appareil est éteint ou atténué, pour le rallumer vite. Les
+changements de contexte encore comptés sous WSL2 (≈ 3/s) viennent des événements udev des canaux
+Hyper-V reçus par la surveillance du branchement (≈ 4 messages/s), absents d'un vrai poste Linux.

@@ -40,8 +40,13 @@ use crate::devices::Connected;
 
 /// Inactivity before the lights go off when only the global setting is on.
 pub(crate) const IDLE_AFTER: Duration = Duration::from_secs(5 * 60);
-/// Check period (a few seconds of delay to wake the lights is fine).
+/// Check period while a device rests (a few seconds of delay to wake the
+/// lights is fine), and the shortest wait.
 const POLL: Duration = Duration::from_secs(3);
+/// Longest wait while every device is lit: a setting changed meanwhile is
+/// seen within it (the idle time itself comes from the system, so no
+/// inactivity is missed).
+const MAX_WAIT: Duration = Duration::from_secs(60);
 
 /// Settings key of a device's `Power.Saving` document (by signature, as
 /// the other per-device compatibility settings).
@@ -158,6 +163,25 @@ pub(crate) fn dim_effects(
         .collect()
 }
 
+/// Wait before the next check (idle wake-ups, docs/performance.md): every
+/// [`POLL`] while a device rests (to wake it quickly) or the idle time is
+/// forced (a test hook, it can jump); else until the nearest threshold not
+/// reached yet, within [`POLL`]..=[`MAX_WAIT`].
+pub(crate) fn next_check(timers: &[Timers], idle: Option<Duration>, resting: bool, forced: bool) -> Duration {
+    if resting || forced {
+        return POLL;
+    }
+    let Some(idle) = idle else { return MAX_WAIT };
+    timers
+        .iter()
+        .flat_map(|t| [t.dim, t.off])
+        .flatten()
+        .filter(|d| *d > idle)
+        .map(|d| d - idle)
+        .min()
+        .map_or(MAX_WAIT, |left| left.clamp(POLL, MAX_WAIT))
+}
+
 async fn idle_time(inner: &Inner) -> Option<Duration> {
     let forced = *crate::db::lock(&inner.idle_override);
     match forced {
@@ -175,11 +199,14 @@ struct Resting {
 /// Runs until the agent stops.
 pub(crate) async fn task(inner: Arc<Inner>, mut stop: tokio::sync::watch::Receiver<bool>) {
     let mut resting: HashMap<String, Resting> = HashMap::new();
+    let mut wait = POLL;
     loop {
         tokio::select! {
-            () = tokio::time::sleep(POLL) => {}
+            () = tokio::time::sleep(wait) => {}
             _ = stop.changed() => break,
         }
+        let forced = crate::db::lock(&inner.idle_override).is_some();
+        wait = MAX_WAIT;
         // F-LGT-16: the shutdown effects own the lighting now.
         if inner.pc_shutting_down.load(std::sync::atomic::Ordering::SeqCst) {
             continue;
@@ -198,6 +225,9 @@ pub(crate) async fn task(inner: Arc<Inner>, mut stop: tokio::sync::watch::Receiv
                 .collect()
         });
         if resting.is_empty() && timers.iter().all(Timers::is_none) {
+            if forced {
+                wait = POLL;
+            }
             continue;
         }
         let idle = idle_time(&inner).await;
@@ -219,6 +249,7 @@ pub(crate) async fn task(inner: Arc<Inner>, mut stop: tokio::sync::watch::Receiv
                 restore(&inner, &id, r.zones).await;
             }
         }
+        wait = next_check(&timers, idle, !resting.is_empty(), forced);
     }
     if inner.pc_shutting_down.load(std::sync::atomic::Ordering::SeqCst) {
         return;
@@ -298,7 +329,7 @@ async fn show_dimmed(
 
 #[cfg(test)]
 mod tests {
-    use super::{dim_effects, dim_look, effective_delay, target, Stage, Timers, IDLE_AFTER};
+    use super::{dim_effects, dim_look, effective_delay, next_check, target, Stage, Timers, IDLE_AFTER, MAX_WAIT, POLL};
     use ogh_hid::device::{LightingZone, SavedZone};
     use ogh_hid::features::color_led::{LedEffect, Rgb, ZoneLocation};
     use serde_json::json;
@@ -386,5 +417,23 @@ mod tests {
         let out = dim_effects(&saved, &zones, pct, &given);
         assert_eq!(out[0], (0, LedEffect::Fixed { color: Rgb::new(50, 25, 0) }), "no entry: dimmed");
         assert!(matches!(out[1].1, LedEffect::Breathing { color, .. } if color == Rgb::new(0, 255, 0)), "{out:?}");
+    }
+
+    /// Lit devices are checked when their nearest threshold can be reached,
+    /// not every few seconds; a resting device (or a forced idle time) is
+    /// checked every `POLL`.
+    #[test]
+    fn checks_only_when_a_threshold_can_be_reached() {
+        let min = |m: u64| Some(Duration::from_secs(m * 60));
+        let t = [Timers { dim: min(1), off: min(10) }, Timers { dim: None, off: min(5) }];
+        let idle = |s: u64| Some(Duration::from_secs(s));
+        assert_eq!(next_check(&t, idle(30), false, false), Duration::from_secs(30), "dim at 60 s");
+        assert_eq!(next_check(&t, idle(90), false, false), MAX_WAIT, "off at 5 min, beyond the longest wait");
+        assert_eq!(next_check(&t, idle(299), false, false), POLL, "never shorter than POLL");
+        assert_eq!(next_check(&t, idle(700), false, false), MAX_WAIT, "every threshold passed");
+        assert_eq!(next_check(&[], idle(0), false, false), MAX_WAIT, "nothing to watch");
+        assert_eq!(next_check(&t, None, false, false), MAX_WAIT, "idle time unknown");
+        assert_eq!(next_check(&t, idle(30), true, false), POLL, "a resting device wakes fast");
+        assert_eq!(next_check(&t, idle(30), false, true), POLL, "forced idle time");
     }
 }
