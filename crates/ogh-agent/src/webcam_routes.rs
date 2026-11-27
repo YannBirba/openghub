@@ -16,6 +16,10 @@
 //!   `webcamMicrophoneSettings.audioMode` is `MONO` / `STEREO`.
 //! * `/webcam/<id>/orientation` (F-CAM-11): `Webcam.Orientation
 //!   {orientation}`.
+//! * `/dfu/start` (F-CAM-16): G HUB's firmware update (`{entityIds}`).
+//!   Webcam firmware updates are out of scope (Open G HUB never writes a
+//!   camera's firmware): refused with NOT_SUPPORTED; other devices have no
+//!   firmware update here either (NO_SUCH_PATH, as before the route).
 //!
 //! Every route answers NO_SUCH_PATH for a device that is not a webcam, as
 //! G HUB does for `/uvc/<mouse>/global/settings` (corpus).
@@ -37,6 +41,7 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/uvc/%(id)s/microphone/enable", "GS"),
     ("/uvc/%(id)s/microphone/settings", "GS"),
     ("/webcam/%(id)s/orientation", "GU"),
+    ("/dfu/start", "S"),
 ];
 
 fn webcam(message: &str) -> TypeUrl {
@@ -108,6 +113,7 @@ impl Inner {
             "/uvc/%(id)s/microphone/enable" => self.webcam_microphone_enable(req, p).await,
             "/uvc/%(id)s/microphone/settings" => self.webcam_microphone_settings(req, p).await,
             "/webcam/%(id)s/orientation" => self.webcam_orientation(p).await,
+            "/dfu/start" => self.webcam_firmware_update(req),
             _ => Err(ApiError::no_such_path()),
         }
     }
@@ -130,7 +136,7 @@ impl Inner {
             tracing::info!(id = %cam.id, on, "webcam broadcast mode");
             // Back from broadcast mode: the camera gets its settings again.
             if !on {
-                self.apply_camera_cards(cam.id.clone(), signature.clone());
+                self.apply_camera_cards(cam.id.clone(), signature.clone(), false);
             }
         }
         let on = self.broadcast_mode(&signature);
@@ -174,7 +180,12 @@ impl Inner {
             let set = SetControl { name: Feature::Microphone.name().into(), value: i32::from(on), auto: None };
             let write = path.clone();
             blocking(move || crate::webcam::set_control(&write, &set)).await?;
-            tracing::info!(id = %cam.id, on, "webcam microphone switched (the camera restarts)");
+            // F-CAM-16: the camera restarts; it cannot be read back now.
+            if Feature::Microphone.restarts_camera() {
+                tracing::info!(id = %cam.id, on, "webcam microphone switched (the camera restarts)");
+                self.forget_camera_controls(&cam.id);
+                return self.answer(req, &TypeUrl::logi("util", "BoolValue"), bool_message(on));
+            }
         }
         let c = blocking(move || crate::webcam::read_extension(&path, Feature::Microphone))
             .await?
@@ -226,6 +237,21 @@ impl Inner {
             });
         card["webcamMicrophoneSettings"]["audioMode"] = json!(mode);
         self.answer(req, &crate::types::urls::card(), object(card))
+    }
+
+    /// F-CAM-16: a firmware update of a webcam is refused (no firmware is
+    /// ever written); other entities are not handled here.
+    fn webcam_firmware_update(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        #[derive(Default, Deserialize)]
+        #[serde(default, rename_all = "camelCase")]
+        struct Start {
+            entity_ids: Vec<String>,
+        }
+        let start: Start = payload(req)?;
+        if start.entity_ids.iter().any(|id| self.camera(id).is_some()) {
+            return Err(ApiError::not_supported("webcam firmware updates are not supported"));
+        }
+        Err(ApiError::no_such_path())
     }
 
     /// F-CAM-11: the camera's orientation, NOT_SUPPORTED for models that

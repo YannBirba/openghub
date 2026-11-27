@@ -7,6 +7,11 @@
 //! made from the UI back into them. A read-only (built-in) card is never
 //! edited: a "manual adjustment" card is made from it and assigned instead,
 //! as G HUB does (`WEBCAM_*_MANUAL_ADJUSTMENT`).
+//!
+//! F-CAM-13: G HUB's video filters (`video_filters.json`, attribute
+//! `VIDEO_SETTINGS`) are combinations of standard UVC processing unit
+//! controls, no extension unit: a filter in the camera's `VIDEO_SETTINGS`
+//! slot is applied after the image card, so it wins over it.
 
 use ogh_model::{Card, CardAttribute, CardBody, CropSettings, WebcamControl, WebcamSettings};
 use serde_json::Value;
@@ -14,18 +19,101 @@ use serde_json::Value;
 use crate::webcam::{Control, SetControl};
 
 /// The card attributes mapped to UVC controls, with their control names
-/// (card member name = UVC control name). `fov` (F-CAM-08) and `audioMode`
-/// (F-CAM-09) are Logitech extension controls (`crate::webcam::Feature`).
-pub(crate) const ATTRIBUTES: [(&str, &[&str]); 5] = [
+/// (card member name = UVC control name), in the order they are applied.
+/// `fov` (F-CAM-08), `audioMode` (F-CAM-09) and the "pro" settings
+/// (F-CAM-18) are Logitech extension controls (`crate::webcam::Feature`);
+/// each compensation comes after the automatic mode it corrects.
+pub(crate) const ATTRIBUTES: [(&str, &[&str]); 6] = [
     ("CROP_SETTINGS", &["zoom", "pan", "tilt", "fov"]),
     (
         "IMAGE_SETTINGS",
-        &["brightness", "contrast", "saturation", "sharpness", "whiteBalance"],
+        &[
+            "brightness",
+            "contrast",
+            "saturation",
+            "sharpness",
+            "whiteBalance",
+            "tint",
+            "vibrance",
+            "temperatureCompensation",
+        ],
     ),
-    ("EXPOSURE_SETTINGS", &["exposure", "gain", "exposurePriority", "backlightCompensation"]),
+    (
+        "EXPOSURE_SETTINGS",
+        &["exposure", "gain", "exposurePriority", "backlightCompensation", "exposureCompensation"],
+    ),
     ("FOCUS_SETTINGS", &["focus"]),
     ("WEBCAM_MICROPHONE_SETTINGS", &["audioMode"]),
+    // Last: a filter wins over the image card.
+    (VIDEO_SETTINGS, &FILTER_CONTROLS),
 ];
+
+/// F-CAM-18: card members kept as plain numbers (G HUB's `tint: 0`, not
+/// `{value, mode}`), in the camera's raw units.
+const PLAIN: [&str; 4] = ["tint", "vibrance", "temperatureCompensation", "exposureCompensation"];
+
+/// F-CAM-13: the attribute of G HUB's video filter cards.
+pub(crate) const VIDEO_SETTINGS: &str = "VIDEO_SETTINGS";
+
+/// F-CAM-13: the `videoSettings` members a filter applies, the ones G HUB's
+/// filters differ by. HYPOTHESIS: `hue` (50), `gamma` (0), `color` (0) and
+/// `gain` (128) are the same in every filter, `FILTER_NONE` included, and
+/// are not the neutral values of current cameras: they are left as they
+/// are; the anti-flicker is F-CAM-07's.
+pub(crate) const FILTER_CONTROLS: [&str; 5] = ["brightness", "contrast", "saturation", "sharpness", "whiteBalance"];
+
+/// G HUB's built-in filters (`video_filters.json`; ids and values from its
+/// settings): `(id, name, brightness, contrast, saturation, sharpness,
+/// white balance in K)`. The white balance is automatic in all of them.
+const FILTERS: [(&str, &str, i64, i64, i64, i64, i64); 4] = [
+    ("6fc5b9d8-957b-430f-0000-2b020a2fd6fa", "BLACK_AND_WHITE", 128, 128, 0, 128, 4280),
+    ("1068c6e4-4ebd-4906-0000-0e1b022eee71", "CARTOON", 128, 160, 255, 0, 4290),
+    ("8ac986e2-36b4-427d-0000-ee0fbf4abf5e", "SICKNESS", 128, 200, 65, 200, 4290),
+    ("5ddce669-57c3-40f6-0000-f2aabe64dbd5", "ZOMBIE", 95, 80, 128, 128, 4280),
+];
+
+/// G HUB's card of filter `f`, in its format (every `videoSettings` member).
+fn filter_card(f: &(&str, &str, i64, i64, i64, i64, i64)) -> Card {
+    let &(id, name, brightness, contrast, saturation, sharpness, white_balance) = f;
+    let manual = |v: i64| serde_json::json!({ "value": v, "mode": "MANUAL" });
+    let body = serde_json::json!({
+        "antiFlicker": 60,
+        "brightness": manual(brightness),
+        "contrast": manual(contrast),
+        "hue": manual(50),
+        "saturation": manual(saturation),
+        "sharpness": manual(sharpness),
+        "gamma": manual(0),
+        "color": manual(0),
+        "whiteBalance": { "value": white_balance, "mode": "AUTO" },
+        "gain": manual(128),
+    });
+    let Value::Object(body) = body else { unreachable!("a JSON object literal") };
+    Card {
+        id: id.into(),
+        name: name.into(),
+        attribute: CardAttribute::VideoSettings,
+        read_only: true,
+        video_settings: Some(WebcamSettings(body)),
+        ..Card::default()
+    }
+}
+
+/// F-CAM-13: G HUB's built-in filter cards.
+pub(crate) fn builtin_filters() -> impl Iterator<Item = Card> {
+    FILTERS.iter().map(filter_card)
+}
+
+/// F-CAM-13: the built-in filter card `id`.
+pub(crate) fn builtin_filter(id: &str) -> Option<Card> {
+    FILTERS.iter().find(|f| f.0 == id).map(filter_card)
+}
+
+/// F-CAM-13: whether `card` changes the picture: a `VIDEO_SETTINGS` card
+/// other than G HUB's per-model `FILTER_NONE_<model>` ones.
+pub(crate) fn is_filter(card: &Card) -> bool {
+    card.attribute == CardAttribute::VideoSettings && !card.name.starts_with("FILTER_NONE")
+}
 
 /// Card value of `name` → camera value. G HUB's cards keep exposure as a
 /// 1/s denominator (30 = 1/30 s) and gain as ISO (100–1600); the camera
@@ -105,6 +193,10 @@ pub(crate) fn card_controls(card: &Card) -> Vec<(&'static str, WebcamControl)> {
                     let p = s.0.get("priority")?.as_str()?;
                     WebcamControl { value: i64::from(p == PRIORITY_EXPOSURE), mode: "MANUAL".into() }
                 }
+                // F-CAM-18: plain numbers.
+                CardBody::Webcam(s) if PLAIN.contains(name) => {
+                    WebcamControl { value: s.0.get(*name)?.as_i64()?, mode: "MANUAL".into() }
+                }
                 // G HUB's HDR switch (`hdr`) is UVC backlight compensation.
                 CardBody::Webcam(s) if *name == "backlightCompensation" => {
                     let on = s.0.get("hdr")?.as_bool()?;
@@ -144,6 +236,37 @@ pub(crate) fn plan(card: &[(&'static str, WebcamControl)], camera: &[Control]) -
         .collect()
 }
 
+/// The UVC writes of a camera's slot cards (`cards`, any order), applied in
+/// [`ATTRIBUTES`] order. When a filter was taken off (`filter_off`, and no
+/// filter is on), the filter controls the image card does not set go back
+/// to the camera's defaults (automatic white balance): no trace is left.
+pub(crate) fn plan_cards(cards: &[Card], camera: &[Control], filter_off: bool) -> Vec<SetControl> {
+    let mut writes: Vec<SetControl> = ATTRIBUTES
+        .iter()
+        .filter_map(|(attr, _)| cards.iter().find(|c| c.attribute.as_str() == *attr))
+        .filter(|c| c.attribute != CardAttribute::VideoSettings || is_filter(c))
+        .flat_map(|c| plan(&card_controls(c), camera))
+        .collect();
+    if !filter_off || cards.iter().any(is_filter) {
+        return writes;
+    }
+    let n = writes.len();
+    for name in FILTER_CONTROLS {
+        if writes[..n].iter().any(|w| w.name == name) {
+            continue;
+        }
+        let Some(have) = camera.iter().find(|c| c.name == name) else { continue };
+        if have.auto_supported {
+            if !have.auto {
+                writes.push(SetControl { name: name.into(), value: have.value, auto: Some(true) });
+            }
+        } else if have.value != have.default {
+            writes.push(SetControl { name: name.into(), value: have.default, auto: None });
+        }
+    }
+    writes
+}
+
 /// Records a UVC change into `card` (its attribute must hold `set.name`).
 pub(crate) fn record(card: &mut Card, set: &SetControl) {
     let auto = set.auto == Some(true);
@@ -176,10 +299,13 @@ pub(crate) fn record(card: &mut Card, set: &SetControl) {
                 CardAttribute::ImageSettings => &mut card.image_settings,
                 CardAttribute::ExposureSettings => &mut card.exposure_settings,
                 CardAttribute::FocusSettings => &mut card.focus_settings,
+                CardAttribute::VideoSettings => &mut card.video_settings,
                 _ => return,
             };
             let body = body.get_or_insert_with(WebcamSettings::default);
-            if set.name == "backlightCompensation" {
+            if PLAIN.contains(&set.name.as_str()) {
+                body.0.insert(set.name.clone(), Value::from(control.value));
+            } else if set.name == "backlightCompensation" {
                 body.0.insert("hdr".into(), Value::Bool(set.value != 0));
             } else if set.name == "exposurePriority" {
                 let p = if set.value != 0 { PRIORITY_EXPOSURE } else { PRIORITY_FRAME_RATE };
@@ -198,7 +324,8 @@ pub(crate) fn manual_card(id: String, attribute: &str, model_signature: &str, ba
     let short = attribute.trim_end_matches("_SETTINGS").trim_start_matches("WEBCAM_");
     let mut card = base.cloned().unwrap_or_default();
     card.id = id;
-    card.name = format!("WEBCAM_{short}_MANUAL_ADJUSTMENT");
+    // F-CAM-13: an edited filter is G HUB's "CUSTOM" one (`FILTER_CUSTOM`).
+    card.name = if attribute == VIDEO_SETTINGS { "CUSTOM".into() } else { format!("WEBCAM_{short}_MANUAL_ADJUSTMENT") };
     card.attribute = CardAttribute::parse(attribute);
     card.read_only = false;
     card.profile_id.clear();
@@ -380,6 +507,121 @@ mod tests {
         assert_eq!(to_card("gain", 255), 1600, "raw above the table stays ISO 1600");
         assert_eq!(to_card("gain", 39), 300, "nearest ISO step");
         assert_eq!(to_device("zoom", 150), 150);
+    }
+
+    /// F-CAM-13: the built-in filters are G HUB's cards (ids, names and
+    /// every `videoSettings` member, as in its settings); a filter is
+    /// applied after the image card, so it wins; `FILTER_NONE_*` is none.
+    #[test]
+    fn video_filters() {
+        let corpus = json!({"id": "6fc5b9d8-957b-430f-0000-2b020a2fd6fa", "name": "BLACK_AND_WHITE",
+            "attribute": "VIDEO_SETTINGS", "category": "", "readOnly": true, "applicationId": "",
+            "profileId": "", "deviceSignature": "", "videoSettings": {"antiFlicker": 60,
+            "brightness": {"value": 128, "mode": "MANUAL"}, "contrast": {"value": 128, "mode": "MANUAL"},
+            "hue": {"value": 50, "mode": "MANUAL"}, "saturation": {"value": 0, "mode": "MANUAL"},
+            "sharpness": {"value": 128, "mode": "MANUAL"}, "gamma": {"value": 0, "mode": "MANUAL"},
+            "color": {"value": 0, "mode": "MANUAL"}, "whiteBalance": {"value": 4280, "mode": "AUTO"},
+            "gain": {"value": 128, "mode": "MANUAL"}}});
+        let bw = builtin_filter("6fc5b9d8-957b-430f-0000-2b020a2fd6fa").unwrap();
+        assert_eq!(serde_json::to_value(&bw).unwrap(), corpus);
+        let names: Vec<String> = builtin_filters().map(|c| c.name).collect();
+        assert_eq!(names, ["BLACK_AND_WHITE", "CARTOON", "SICKNESS", "ZOMBIE"]);
+        assert_eq!(builtin_filter("nope"), None);
+
+        let image = card(json!({"id": "i", "attribute": "IMAGE_SETTINGS",
+            "imageSettings": {"saturation": {"mode": "MANUAL", "value": 140},
+                              "contrast": {"mode": "MANUAL", "value": 100}}}));
+        let camera = [
+            cam("contrast", 0, 255, false),
+            cam("saturation", 0, 255, false),
+            cam("whiteBalance", 2000, 7500, true),
+            cam("hue", -180, 180, false),
+        ];
+        let got = |cards: &[Card]| -> Vec<(String, i32, Option<bool>)> {
+            plan_cards(cards, &camera, true).into_iter().map(|w| (w.name, w.value, w.auto)).collect()
+        };
+        assert_eq!(
+            got(&[bw.clone(), image.clone()]),
+            [
+                ("contrast".into(), 100, None),
+                ("saturation".into(), 140, None),
+                ("contrast".into(), 128, None),
+                ("saturation".into(), 0, None),
+                ("whiteBalance".into(), 2000, Some(true)),
+            ],
+            "image first, then the filter; its hue is left alone"
+        );
+        // Filter taken off (FILTER_NONE is none): the image card, then the
+        // camera's defaults for what it does not set.
+        let none = card(json!({"id": "n", "name": "FILTER_NONE_streamcam_ext1", "attribute": "VIDEO_SETTINGS",
+            "videoSettings": {"saturation": {"mode": "MANUAL", "value": 128}}}));
+        assert!(!is_filter(&none) && is_filter(&bw));
+        let mut moved = camera.clone();
+        moved[0].value = 200;
+        let reset: Vec<_> =
+            plan_cards(&[none, image], &moved, true).into_iter().map(|w| (w.name, w.value, w.auto)).collect();
+        assert_eq!(
+            reset,
+            [("contrast".into(), 100, None), ("saturation".into(), 140, None), ("whiteBalance".into(), 2000, Some(true))]
+        );
+        assert_eq!(
+            plan_cards(&[], &moved, true).into_iter().map(|w| (w.name, w.value)).collect::<Vec<_>>(),
+            [("contrast".into(), 0), ("whiteBalance".into(), 2000)],
+            "defaults: contrast back to its default, white balance automatic"
+        );
+        assert!(plan_cards(&[], &moved, false).is_empty(), "no filter taken off: the camera is left as is");
+
+        // An edited filter becomes G HUB's CUSTOM one.
+        let mut custom = manual_card("c".into(), VIDEO_SETTINGS, "CAMERA.streamcam", Some(&bw));
+        record(&mut custom, &SetControl { name: "saturation".into(), value: 30, auto: None });
+        assert_eq!((custom.name.as_str(), custom.read_only), ("CUSTOM", false));
+        let body = &custom.video_settings.as_ref().unwrap().0;
+        assert_eq!((body["saturation"]["value"].as_i64(), body["hue"]["value"].as_i64()), (Some(30), Some(50)));
+    }
+
+    /// F-CAM-18: tint, vibrance and the two compensations are plain numbers
+    /// in G HUB's cards, applied after the automatic mode they correct.
+    #[test]
+    fn pro_settings_cards() {
+        let image = card(json!({"id": "i", "attribute": "IMAGE_SETTINGS",
+            "imageSettings": {"whiteBalance": {"value": 4000, "mode": "AUTO"}, "tint": 60, "vibrance": 40,
+                              "temperatureCompensation": 70}}));
+        let exposure = card(json!({"id": "e", "attribute": "EXPOSURE_SETTINGS",
+            "exposureSettings": {"exposure": {"value": 30, "mode": "AUTO"}, "exposureCompensation": 150}}));
+        let camera = [
+            cam("whiteBalance", 2000, 7500, true),
+            cam("exposure", 5, 2047, true),
+            cam("tint", 0, 100, false),
+            cam("vibrance", 0, 100, false),
+            cam("temperatureCompensation", 0, 100, false),
+            cam("exposureCompensation", 0, 255, false),
+        ];
+        let writes: Vec<(String, i32)> =
+            plan_cards(&[exposure, image], &camera, false).into_iter().map(|w| (w.name, w.value)).collect();
+        assert_eq!(
+            writes,
+            [
+                ("whiteBalance".into(), 2000),
+                ("tint".into(), 60),
+                ("vibrance".into(), 40),
+                ("temperatureCompensation".into(), 70),
+                ("exposure".into(), 5),
+                ("exposureCompensation".into(), 150),
+            ]
+        );
+        // A StreamCam card (`tint: 0`…) on a camera without them: nothing.
+        let streamcam = card(json!({"id": "s", "attribute": "IMAGE_SETTINGS",
+            "imageSettings": {"tint": 0, "vibrance": 0, "temperatureCompensation": 0}}));
+        assert!(plan(&card_controls(&streamcam), &camera[..2]).is_empty());
+
+        let mut manual = manual_card("m".into(), "IMAGE_SETTINGS", "CAMERA.webcam_0944", None);
+        record(&mut manual, &SetControl { name: "tint".into(), value: 55, auto: None });
+        let mut exp = manual_card("x".into(), "EXPOSURE_SETTINGS", "CAMERA.webcam_0944", None);
+        record(&mut exp, &SetControl { name: "exposureCompensation".into(), value: 100, auto: None });
+        assert_eq!(serde_json::to_value(&manual).unwrap()["imageSettings"]["tint"], json!(55));
+        assert_eq!(serde_json::to_value(&exp).unwrap()["exposureSettings"]["exposureCompensation"], json!(100));
+        assert_eq!(attribute_of("temperatureCompensation"), Some("IMAGE_SETTINGS"));
+        assert_eq!(attribute_of("exposureCompensation"), Some("EXPOSURE_SETTINGS"));
     }
 
     #[test]

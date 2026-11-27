@@ -661,44 +661,21 @@ impl OpenGHubApp {
             // selection fades between chips on a spring.
             let chips = group.options.iter().enumerate().map(|(o, (card_id, label))| {
                 let selected = group.current.as_deref() == Some(card_id.as_str());
-                let k = gpui_kit::base::spring(
-                    ElementId::Name(format!("cam-preset-{device_id}-{g}-{o}").into()),
-                    if selected { 1.0 } else { 0.0 },
-                    crate::theme::motion::spring_control(),
-                    window,
-                    cx,
-                )
-                .clamp(0.0, 1.0);
                 let slot = group.slot.clone();
                 let card = card_id.clone();
                 let dev = device_id.to_owned();
-                div()
-                    .id(ElementId::Name(format!("cam-preset-{g}-{o}").into()))
-                    .px(space::MD)
-                    .py(px(6.))
-                    .rounded(radius::PILL)
-                    .border_1()
-                    .border_color(color::border().blend(color::accent().opacity(0.55 * k)))
-                    .bg(color::surface().blend(color::accent_soft().opacity(k)))
-                    .text_size(text_size::SMALL)
-                    .text_color(color::text_secondary().blend(color::accent().opacity(k)))
-                    .cursor_pointer()
-                    .focus_ring()
-                    .hover(|s| s.bg(color::surface_2()))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        if let Some(gr) = this.cam_presets.get_mut(&dev).and_then(|gs| gs.iter_mut().find(|x| x.slot == slot)) {
-                            gr.current = Some(card.clone());
-                        }
-                        this.agent_call(
-                            ogh_protocol::Verb::Set,
-                            "/profiles/persistent_features",
-                            serde_json::json!({"assignments": [{"slotId": slot, "cardId": card}]}),
-                            cx,
-                        );
-                        this.refresh_later(std::time::Duration::from_millis(400), cx);
-                        cx.notify();
-                    }))
-                    .child(label.clone())
+                self.camera_chip(format!("cam-preset-{device_id}-{g}-{o}"), label.clone(), selected, window, cx, move |this, cx| {
+                    if let Some(gr) = this.cam_presets.get_mut(&dev).and_then(|gs| gs.iter_mut().find(|x| x.slot == slot)) {
+                        gr.current = Some(card.clone());
+                    }
+                    this.agent_call(
+                        ogh_protocol::Verb::Set,
+                        "/profiles/persistent_features",
+                        serde_json::json!({"assignments": [{"slotId": slot, "cardId": card}]}),
+                        cx,
+                    );
+                    this.refresh_later(std::time::Duration::from_millis(400), cx);
+                })
             }).collect::<Vec<_>>();
             // Duplicate the current preset into a new one of the user's;
             // delete the current one when it is one of the user's.
@@ -765,8 +742,35 @@ impl OpenGHubApp {
                     .child(actions),
             );
         }
+        // F-CAM-13: G HUB's filters ("none" first); choosing one puts it in
+        // the camera's `VIDEO_SETTINGS` slot and the agent applies it.
+        if let Some(group) = self.cam_filters.get(device_id).cloned().filter(|g| g.options.len() > 1) {
+            let chips = group.options.iter().enumerate().map(|(o, (card_id, label))| {
+                let selected = group.current.as_deref() == Some(card_id.as_str());
+                let slot = group.slot.clone();
+                let card = card_id.clone();
+                let dev = device_id.to_owned();
+                self.camera_chip(format!("cam-filter-{device_id}-{o}"), label.clone(), selected, window, cx, move |this, cx| {
+                    if let Some(gr) = this.cam_filters.get_mut(&dev) {
+                        gr.current = Some(card.clone());
+                    }
+                    let (verb, assignment) = if card.is_empty() {
+                        (Verb::Remove, json!({ "slotId": slot }))
+                    } else {
+                        (Verb::Set, json!({ "slotId": slot, "cardId": card }))
+                    };
+                    this.agent_call(verb, "/profiles/persistent_features", json!({ "assignments": [assignment] }), cx);
+                    this.refresh_later(std::time::Duration::from_millis(400), cx);
+                })
+            }).collect::<Vec<_>>();
+            settings = settings.child(section(t(group.title)).child(div().flex().flex_wrap().gap(px(6.)).children(chips)));
+        }
         for (i, c) in controls.iter().enumerate() {
             let Ok(n) = u8::try_from(i) else { break };
+            // F-CAM-18: compensations and tint follow the automatic modes.
+            if !c.shown(controls) {
+                continue;
+            }
             // F-CAM-08 / F-CAM-09: Logitech extension controls.
             match c.name.as_str() {
                 "fov" => {
@@ -800,8 +804,13 @@ impl OpenGHubApp {
             if c.is_switch() {
                 let dev = device_id.to_owned();
                 let name = c.name.clone();
+                // G HUB's "low light compensation" is the exposure priority.
                 let (title, label, help) = if c.name == "exposurePriority" {
-                    ("OGH_CAM_PRIORITY", "OGH_CAM_PRIORITY_EXPOSURE", Some(t("OGH_CAM_PRIORITY_DESCRIPTION")))
+                    (
+                        "WEBCAM_LOW_LIGHT_COMPENSATION",
+                        "WEBCAM_LOW_LIGHT_COMPENSATION",
+                        Some(t("WEBCAM_LOW_LIGHT_COMPENSATION_TOOLTIP")),
+                    )
                 } else {
                     let (label, _) = camera_labels(&c.name);
                     (label, label, None)
@@ -888,15 +897,69 @@ impl OpenGHubApp {
                     .child(value_row(slider, format!("{} %", (g * 100.0).round()))),
             );
         }
+        // F-CAM-16: while the camera restarts its settings rest, faded.
+        let rebooting = self
+            .cam_rebooting
+            .get(device_id)
+            .is_some_and(|(since, _)| since.elapsed() < crate::agent_sync::CAMERA_REBOOT_TIMEOUT);
+        if rebooting {
+            let name = self.store.device(device_id).map(|d| d.display_name.clone()).unwrap_or_default();
+            body = body.child(
+                div()
+                    .text_size(text_size::SMALL)
+                    .text_color(color::text_secondary())
+                    .child(t_args("WEBCAM_MICROPHONE_REBOOTING_TEXT", &[("deviceName", &name)])),
+            );
+        }
+        let off = broadcast || rebooting;
         let dim = spring(
             ElementId::Name(format!("cam-broadcast-{device_id}").into()),
-            if broadcast { 0.35 } else { 1.0 },
+            if off { 0.35 } else { 1.0 },
             motion::spring_control(),
             window,
             cx,
         );
-        body.child(settings.opacity(dim.clamp(0.0, 1.0)).when(broadcast, |d| d.occlude()))
+        body.child(settings.opacity(dim.clamp(0.0, 1.0)).when(off, |d| d.occlude()))
             .into_any_element()
+    }
+
+    /// A preset or filter chip (F-CAM-02, F-CAM-13) whose selection fades in
+    /// and out on a spring; `key` names its spring and element.
+    fn camera_chip(
+        &mut self,
+        key: String,
+        label: SharedString,
+        selected: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        on_click: impl Fn(&mut Self, &mut Context<Self>) + 'static,
+    ) -> Stateful<Div> {
+        let k = spring(
+            ElementId::Name(key.clone().into()),
+            if selected { 1.0 } else { 0.0 },
+            motion::spring_control(),
+            window,
+            cx,
+        )
+        .clamp(0.0, 1.0);
+        div()
+            .id(ElementId::Name(format!("{key}-chip").into()))
+            .px(space::MD)
+            .py(px(6.))
+            .rounded(radius::PILL)
+            .border_1()
+            .border_color(color::border().blend(color::accent().opacity(0.55 * k)))
+            .bg(color::surface().blend(color::accent_soft().opacity(k)))
+            .text_size(text_size::SMALL)
+            .text_color(color::text_secondary().blend(color::accent().opacity(k)))
+            .cursor_pointer()
+            .focus_ring()
+            .hover(|s| s.bg(color::surface_2()))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                on_click(this, cx);
+                cx.notify();
+            }))
+            .child(label)
     }
 
     /// A webcam control with a few values (`options`: value, label), as a
@@ -1309,6 +1372,11 @@ fn camera_labels(name: &str) -> (&'static str, &'static str) {
         "tilt" => ("OGH_CAM_TILT", "OGH_AUTO"),
         "focus" => ("OGH_CAM_FOCUS", "WEBCAM_CAMERA_AUTO_FOCUS"),
         "exposure" => ("OGH_CAM_EXPOSURE", "WEBCAM_AUTO_EXPOSURE"),
+        // F-CAM-18: G HUB's "pro" settings.
+        "tint" => ("WEBCAM_TINT", "OGH_AUTO"),
+        "vibrance" => ("WEBCAM_VIBRANCE", "OGH_AUTO"),
+        "exposureCompensation" => ("WEBCAM_EXPOSURE_COMPENSATION", "OGH_AUTO"),
+        "temperatureCompensation" => ("WEBCAM_TEMPERATURE_COMPENSATION", "OGH_AUTO"),
         _ => ("OGH_CAM_OTHER", "OGH_AUTO"),
     }
 }

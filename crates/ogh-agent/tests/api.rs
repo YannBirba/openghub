@@ -519,6 +519,83 @@ async fn webcam_extension_settings() {
     assert_eq!(mic["name"], "WEBCAM_MICROPHONE_MANUAL_ADJUSTMENT");
 }
 
+/// F-CAM-13: G HUB's filters are served as its cards; with one in the
+/// camera's `VIDEO_SETTINGS` slot, changes of the controls it sets edit a
+/// "CUSTOM" copy of it; taken off, they go back to the image card.
+#[tokio::test]
+async fn webcam_video_filters() {
+    let a = agent().await;
+    let cards = ok(&a.send(Verb::Get, "/cards", &json!({})).await);
+    let filters: Vec<&str> = cards["cards"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|c| c["attribute"] == "VIDEO_SETTINGS")
+        .map(|c| c["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(filters, ["BLACK_AND_WHITE", "CARTOON", "SICKNESS", "ZOMBIE"]);
+    let bw = "6fc5b9d8-957b-430f-0000-2b020a2fd6fa";
+    let one = ok(&a.send(Verb::Get, "/cards", &json!({"ids": [bw]})).await);
+    assert_eq!(one["cards"][0]["videoSettings"]["saturation"]["value"], 0);
+
+    let sig = "CAMERA.streamcam.1.ABCD0005";
+    let slot = format!("{sig}:VIDEO_SETTINGS");
+    set(&a, "/profiles/persistent_features", json!({"assignments": [{"slotId": slot, "cardId": bw}]})).await;
+    a.record_camera_setting(sig, "saturation", 30, None);
+    a.record_camera_setting(sig, "zoom", 120, None); // not a filter control
+    let pf = get(&a, "/profiles/persistent_features").await;
+    let slot_card = |pf: &serde_json::Value, slot: &str| {
+        pf["assignments"].as_array().unwrap().iter().find(|x| x["slotId"] == slot).map(|x| x["cardId"].clone())
+    };
+    let custom = slot_card(&pf, &slot).expect("filter slot");
+    assert_ne!(custom, bw, "the built-in filter is copied");
+    let cards = ok(&a.send(Verb::Get, "/cards", &json!({"ids": [custom]})).await);
+    let card = &cards["cards"][0];
+    assert_eq!((card["name"].as_str(), card["readOnly"].as_bool()), (Some("CUSTOM"), Some(false)), "{card}");
+    assert_eq!(card["videoSettings"]["saturation"]["value"], 30);
+    assert_eq!(card["videoSettings"]["contrast"]["value"], 128, "the rest of the filter is kept");
+    assert!(slot_card(&pf, &format!("{sig}:CROP_SETTINGS")).is_some());
+    assert!(slot_card(&pf, &format!("{sig}:IMAGE_SETTINGS")).is_none());
+
+    // No filter: back to the image card.
+    let r = a.send(Verb::Remove, "/profiles/persistent_features", &json!({"assignments": [{"slotId": slot}]})).await;
+    assert_eq!(r.code(), ResultCode::Success);
+    a.record_camera_setting(sig, "saturation", 90, None);
+    let pf = get(&a, "/profiles/persistent_features").await;
+    assert!(slot_card(&pf, &slot).is_none());
+    assert!(slot_card(&pf, &format!("{sig}:IMAGE_SETTINGS")).is_some());
+}
+
+/// F-CAM-18: tint, vibrance and the compensations are kept in G HUB's
+/// cards as plain numbers. F-CAM-16: a webcam firmware update is refused.
+#[tokio::test]
+async fn webcam_pro_settings_and_firmware() {
+    let a = agent().await;
+    let sig = "CAMERA.webcam_0944.0.ABCD0006";
+    a.record_camera_setting(sig, "tint", 60, None);
+    a.record_camera_setting(sig, "exposureCompensation", 140, None);
+    let pf = get(&a, "/profiles/persistent_features").await;
+    let cards = ok(&a.send(Verb::Get, "/cards", &json!({})).await);
+    let card = |attr: &str| {
+        let id = pf["assignments"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|x| x["slotId"] == format!("{sig}:{attr}"))
+            .map(|x| x["cardId"].clone())
+            .expect("slot assigned");
+        cards["cards"].as_array().unwrap().iter().find(|c| c["id"] == id).cloned().expect("card stored")
+    };
+    assert_eq!(card("IMAGE_SETTINGS")["imageSettings"]["tint"], 60);
+    assert_eq!(card("EXPOSURE_SETTINGS")["exposureSettings"]["exposureCompensation"], 140);
+
+    let cam = a.add_test_camera(0x0944, "ABCD0006");
+    let r = a.send(Verb::Set, "/dfu/start", &json!({"entityIds": [cam]})).await;
+    assert_eq!(r.code(), ResultCode::NotSupported);
+    let r = a.send(Verb::Set, "/dfu/start", &json!({"entityIds": [DEV]})).await;
+    assert_eq!(r.code(), ResultCode::NoSuchPath);
+}
+
 /// Quit (tray menu): the UI is told to close before the agent stops.
 #[tokio::test]
 async fn quit_tells_the_ui_then_stops() {

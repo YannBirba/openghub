@@ -342,6 +342,15 @@ impl WebcamControl {
     /// Value shown next to the slider: shutter time for exposure, ISO for
     /// gain (G HUB's units), else %.
     pub fn display(&self) -> String {
+        // F-CAM-18: G HUB shows these around their centre (tint −50…50,
+        // exposure compensation −128…127, temperature ±2000 K).
+        let signed = |v: i32| if v > 0 { format!("+{v}") } else { v.to_string() };
+        match self.name.as_str() {
+            "tint" => return signed(self.value - 50),
+            "exposureCompensation" => return signed(self.value - 128),
+            "temperatureCompensation" => return format!("{}K", signed(self.value * 40 - 2000)),
+            _ => {}
+        }
         if let Some(steps) = self.exposure_steps() {
             return format!("1/{} s", steps[Self::nearest(&steps, self.value)].1);
         }
@@ -354,6 +363,19 @@ impl WebcamControl {
     /// A two-state control without automatic mode: shown as a switch.
     pub fn is_switch(&self) -> bool {
         self.max - self.min == 1 && !self.auto_supported
+    }
+
+    /// F-CAM-18: whether the panel shows this control, as G HUB does: each
+    /// compensation only while the automatic mode it corrects is on, the
+    /// tint only with a manual white balance.
+    pub fn shown(&self, controls: &[WebcamControl]) -> bool {
+        let auto = |n: &str| controls.iter().find(|c| c.name == n).map(|c| c.auto_supported && c.auto);
+        match self.name.as_str() {
+            "exposureCompensation" => auto("exposure") != Some(false),
+            "temperatureCompensation" => auto("whiteBalance") != Some(false),
+            "tint" => auto("whiteBalance") != Some(true),
+            _ => true,
+        }
     }
 }
 
@@ -434,6 +456,70 @@ pub fn camera_presets(signature: &str, cards: &[AgentCard], pf: &ogh_model::Pers
         })
         .collect()
 }
+
+/// F-CAM-13: the filter choice of the camera with `signature`: G HUB's
+/// filters (`VIDEO_SETTINGS` cards for any model or made for this one,
+/// built-in first), after "none" (empty id). `current` is `Some("")`
+/// without a filter (no card, or G HUB's `FILTER_NONE_<model>`).
+pub fn camera_filters(signature: &str, cards: &[AgentCard], pf: &ogh_model::PersistentFeatures) -> CamPresetGroup {
+    let model: String = signature.split('.').take(2).collect::<Vec<_>>().join(".");
+    let slot = format!("{signature}:VIDEO_SETTINGS");
+    let mut filters: Vec<(bool, &str, &str)> = cards
+        .iter()
+        .filter(|c| {
+            c.attribute.as_str() == "VIDEO_SETTINGS"
+                && (c.device_signature.is_empty() || c.device_signature == model)
+                && !c.name.starts_with("FILTER_NONE")
+        })
+        .map(|c| (!c.read_only, c.name.as_str(), c.id.as_str()))
+        .collect();
+    filters.sort_unstable();
+    let current = pf
+        .assignments
+        .iter()
+        .find(|a| a.slot_id == slot)
+        .map(|a| a.card_id.as_str())
+        .filter(|id| filters.iter().any(|f| f.2 == *id))
+        .unwrap_or_default()
+        .to_owned();
+    let mut options = Vec::with_capacity(filters.len() + 1);
+    options.push((String::new(), crate::i18n::t("FILTER_NONE")));
+    options.extend(filters.iter().map(|(_, name, id)| ((*id).to_owned(), filter_label(name))));
+    CamPresetGroup { title: "WEBCAM_FILTER_TITLE", slot, current: Some(current), options, ..Default::default() }
+}
+
+/// Display name of a filter card (G HUB's `FILTER_*` keys).
+pub fn filter_label(name: &str) -> SharedString {
+    crate::i18n::t(match name {
+        "BLACK_AND_WHITE" => "FILTER_BLACK_WHITE",
+        "CARTOON" => "FILTER_CARTOON",
+        "SICKNESS" => "FILTER_SICKNESS",
+        "ZOMBIE" => "FILTER_ZOMBIE",
+        "CUSTOM" => "FILTER_CUSTOM",
+        other => other,
+    })
+}
+
+/// F-CAM-16: webcams restarting to apply a setting, by device id: when the
+/// restart was asked and whether the camera has gone since. Like G HUB's
+/// `rebootingDeviceList`, a camera leaves the list when it is back (seen
+/// gone, then active), or after `CAMERA_REBOOT_TIMEOUT` if it never left.
+pub fn camera_reboots_update(
+    rebooting: &mut HashMap<String, (std::time::Instant, bool)>,
+    devices: &[DeviceInfo],
+    now: std::time::Instant,
+) {
+    rebooting.retain(|id, (since, gone)| {
+        let active = devices.iter().any(|d| d.id == *id && d.state == "ACTIVE");
+        if !active {
+            *gone = true;
+        }
+        !(active && *gone) && now.duration_since(*since) < CAMERA_REBOOT_TIMEOUT
+    });
+}
+
+/// Longest wait for a restarting webcam (F-CAM-16).
+pub const CAMERA_REBOOT_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Display name of a webcam preset card: G HUB keys, "Manual" for the
 /// cards made from manual adjustments, user names as they are.
@@ -1402,6 +1488,15 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         .filter(|d| d.device_type == "CAMERA")
         .map(|d| (d.id.clone(), camera_presets(&d.device_signature, &snap.cards, &snap.persistent_features)))
         .collect();
+    // F-CAM-13: filter choice of each webcam.
+    app.cam_filters = snap
+        .devices
+        .iter()
+        .filter(|d| d.device_type == "CAMERA")
+        .map(|d| (d.id.clone(), camera_filters(&d.device_signature, &snap.cards, &snap.persistent_features)))
+        .collect();
+    // F-CAM-16: restarting webcams that are back.
+    camera_reboots_update(&mut app.cam_rebooting, &snap.devices, std::time::Instant::now());
     let store = &mut app.store;
     store.devices = devices;
     if app.drag.is_none() {
@@ -1771,6 +1866,16 @@ impl OpenGHubApp {
 
     /// Sends one webcam control: a slider position (`frac`, manual mode) or
     /// an automatic mode switch (`auto`).
+    /// F-CAM-16: webcam `device_id` restarts to apply a setting: its panel
+    /// says so until it is back (G HUB's `SET_UVC_REBOOTING_DEVICE_ID`).
+    pub fn begin_camera_reboot(&mut self, device_id: String, cx: &mut Context<Self>) {
+        self.cam_rebooting.insert(device_id, (std::time::Instant::now(), false));
+        // Its controls are read again once back; the timeout ends the wait.
+        self.refresh_later(Duration::from_secs(3), cx);
+        self.refresh_later(CAMERA_REBOOT_TIMEOUT + Duration::from_millis(100), cx);
+        cx.notify();
+    }
+
     pub fn push_camera(&mut self, device_id: &str, name: &str, frac: Option<f32>, auto: Option<bool>, cx: &mut Context<Self>) {
         let Some(control) = self.cam_controls.get(device_id).and_then(|cs| cs.iter().find(|c| c.name == name)).cloned() else {
             return;
@@ -2363,6 +2468,89 @@ mod saved_effect_tests {
         assert_eq!(new_effect_name("Mon effet", &[]), "Mon effet");
         let taken = |n: &str| SavedEffect { id: n.into(), name: n.into(), effects: Vec::new() };
         assert_eq!(new_effect_name("Mon effet", &[taken("Mon effet"), taken("Mon effet 2")]), "Mon effet 3");
+    }
+
+    /// F-CAM-13: "none" first, then G HUB's filters (any model) and the
+    /// ones made for this model; `FILTER_NONE_*` counts as none.
+    #[test]
+    fn camera_filters_offer_none_and_ghub_filters() {
+        use super::{AgentCard, camera_filters, filter_label};
+        let card = |id: &str, name: &str, ro: bool, sig: &str| -> AgentCard {
+            serde_json::from_value(serde_json::json!({"id": id, "attribute": "VIDEO_SETTINGS", "name": name,
+                "readOnly": ro, "deviceSignature": sig})).unwrap()
+        };
+        let cards = vec![
+            card("z", "ZOMBIE", true, ""),
+            card("c", "CUSTOM", false, "CAMERA.streamcam"),
+            card("bw", "BLACK_AND_WHITE", true, ""),
+            card("n", "FILTER_NONE_streamcam_ext1", true, ""),
+            card("o", "CUSTOM", false, "CAMERA.c920"),
+        ];
+        let sig = "CAMERA.streamcam.1.ABCD0001";
+        let mut pf = ogh_model::PersistentFeatures::default();
+        let g = camera_filters(sig, &cards, &pf);
+        assert_eq!(g.slot, format!("{sig}:VIDEO_SETTINGS"));
+        let ids: Vec<&str> = g.options.iter().map(|o| o.0.as_str()).collect();
+        assert_eq!(ids, ["", "bw", "z", "c"]);
+        assert_eq!(g.current.as_deref(), Some(""));
+        assert_eq!(g.options[1].1, filter_label("BLACK_AND_WHITE"));
+        for (slot, card, want) in [("VIDEO_SETTINGS", "z", "z"), ("VIDEO_SETTINGS", "n", "")] {
+            pf.assignments = vec![ogh_model::Assignment { slot_id: format!("{sig}:{slot}"), card_id: card.into() }];
+            assert_eq!(camera_filters(sig, &cards, &pf).current.as_deref(), Some(want), "{card}");
+        }
+        for key in ["FILTER_NONE", "FILTER_BLACK_WHITE", "FILTER_CUSTOM", "WEBCAM_FILTER_TITLE"] {
+            assert!(crate::i18n::has(key), "{key}");
+        }
+    }
+
+    /// F-CAM-18: G HUB's centred values, and which controls show with
+    /// which automatic modes.
+    #[test]
+    fn pro_camera_controls() {
+        use super::WebcamControl;
+        let c = |name: &str, value, auto_supported, auto| WebcamControl {
+            name: name.into(),
+            min: 0,
+            max: 255,
+            value,
+            auto_supported,
+            auto,
+        };
+        assert_eq!(c("tint", 60, false, false).display(), "+10");
+        assert_eq!(c("tint", 50, false, false).display(), "0");
+        assert_eq!(c("exposureCompensation", 100, false, false).display(), "-28");
+        assert_eq!(c("temperatureCompensation", 75, false, false).display(), "+1000K");
+        assert_eq!(c("temperatureCompensation", 0, false, false).display(), "-2000K");
+        let auto = [c("exposure", 0, true, true), c("whiteBalance", 0, true, true)];
+        let manual = [c("exposure", 0, true, false), c("whiteBalance", 0, true, false)];
+        for (name, with_auto) in [("exposureCompensation", true), ("temperatureCompensation", true), ("tint", false)] {
+            let x = c(name, 0, false, false);
+            assert_eq!((x.shown(&auto), x.shown(&manual)), (with_auto, !with_auto), "{name}");
+        }
+        assert!(c("vibrance", 0, false, false).shown(&manual));
+        for key in ["WEBCAM_TINT", "WEBCAM_VIBRANCE", "WEBCAM_EXPOSURE_COMPENSATION", "WEBCAM_LOW_LIGHT_COMPENSATION"] {
+            assert!(crate::i18n::has(key), "{key}");
+        }
+    }
+
+    /// F-CAM-16: a restarting webcam stays listed until it has gone and
+    /// come back, or the wait times out.
+    #[test]
+    fn camera_reboots_end_when_back() {
+        use super::{CAMERA_REBOOT_TIMEOUT, DeviceInfo, camera_reboots_update};
+        use std::collections::HashMap;
+        let t0 = std::time::Instant::now();
+        let cam = |state: &str| DeviceInfo { id: "cam00000000".into(), state: state.into(), ..Default::default() };
+        let mut r = HashMap::from([("cam00000000".to_string(), (t0, false))]);
+        camera_reboots_update(&mut r, &[cam("ACTIVE")], t0);
+        assert!(r.contains_key("cam00000000"), "not gone yet");
+        camera_reboots_update(&mut r, &[], t0);
+        assert_eq!(r.get("cam00000000").map(|e| e.1), Some(true), "gone");
+        camera_reboots_update(&mut r, &[cam("ACTIVE")], t0);
+        assert!(r.is_empty(), "back");
+        let mut r = HashMap::from([("cam00000000".to_string(), (t0, false))]);
+        camera_reboots_update(&mut r, &[cam("ACTIVE")], t0 + CAMERA_REBOOT_TIMEOUT);
+        assert!(r.is_empty(), "timed out");
     }
 }
 

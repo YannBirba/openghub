@@ -126,8 +126,7 @@ pub fn enumerate() -> Vec<CameraInfo> {
 pub fn read_controls(path: &str) -> Result<Vec<Control>, String> {
     let mut out = imp::read_controls(path)?;
     let Some(pid) = imp::usb_pid(path) else { return Ok(out) };
-    let features = [Feature::Fov, Feature::AudioMode, Feature::Microphone];
-    if !features.iter().any(|f| f.xu(pid).is_some()) {
+    if !Feature::LISTED.iter().any(|f| f.xu(pid).is_some()) {
         return Ok(out);
     }
     let mut port = match imp::XuPort::open(path) {
@@ -137,7 +136,7 @@ pub fn read_controls(path: &str) -> Result<Vec<Control>, String> {
             return Ok(out);
         }
     };
-    for f in features {
+    for f in Feature::LISTED {
         let Some(xu) = f.xu(pid) else { continue };
         let mut buf = [0u8; XU_MAX_LEN];
         let data = &mut buf[..xu.len];
@@ -201,6 +200,11 @@ pub struct Xu {
 /// has which, and their selectors, are G HUB's per-product tables
 /// (`ExtensionControlsHolder<VideoPipeUnit::ControlID>` and the peripheral
 /// unit's), decoded from its agent; value layouts from its unit getters.
+///
+/// Video pipe control ids (argument of `VideoPipeUnitImpl`'s getters and
+/// setters): 0 field of view, 1 document mode, 2 tint, 3 vibrance, 4
+/// exposure compensation, 5 white balance compensation, 6 EIS, 7 preview
+/// status. G HUB's tables give each model `(id, selector)` pairs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Feature {
     /// F-CAM-08: field of view, 1 byte: 0 = 90°, 1 = 78°, 2 = 65°.
@@ -211,10 +215,25 @@ pub enum Feature {
     AudioMode,
     /// F-CAM-09: built-in microphone on (≠ 0) or off, 1 byte.
     Microphone,
+    /// F-CAM-18: tint (green ↔ magenta), 1 byte (G HUB's `tint`).
+    Tint,
+    /// F-CAM-18: vibrance, 1 byte (G HUB's `vibrance`).
+    Vibrance,
+    /// F-CAM-18: exposure compensation of the automatic exposure, 1 byte
+    /// (G HUB's `exposureCompensation`).
+    ExposureCompensation,
+    /// F-CAM-18: white balance compensation of the automatic white balance,
+    /// 1 byte (G HUB's `temperatureCompensation`).
+    TemperatureCompensation,
 }
 
-/// The models with a field of view choice (BRIO, Brio 100 / 300 / 500).
-const FOV_PIDS: [u16; 5] = [0x085E, 0x086B, 0x0919, 0x0943, 0x0946];
+/// The models with a field of view choice (BRIO, Brio 100 / 300 / 500,
+/// and the two models with the "pro" controls).
+const FOV_PIDS: [u16; 7] = [0x085E, 0x086B, 0x0919, 0x0943, 0x0946, 0x091D, 0x0944];
+/// F-CAM-18: the models with tint, vibrance and the two compensations
+/// (G HUB's table shared by 0x091D and 0x0944: selectors 0x12, 0x14,
+/// 0x13, 0x15; the field of view at 5 as on the BRIO family).
+const PRO_PIDS: [u16; 2] = [0x091D, 0x0944];
 /// The models that can switch their microphone off.
 const MICROPHONE_PIDS: [u16; 6] = [0x085E, 0x0919, 0x0943, 0x0946, 0x0944, 0x091D];
 
@@ -224,18 +243,53 @@ pub const FOV_CHOICES: [u32; 2] = [78, 90];
 const FOV_DEGREES: [u32; 3] = [90, 78, 65];
 
 impl Feature {
-    /// Control name in `/webcam/<id>/controls`.
+    /// The features listed among a camera's controls (the preview status is
+    /// read on its own, F-CAM-11).
+    pub const LISTED: [Self; 7] = [
+        Self::Fov,
+        Self::AudioMode,
+        Self::Microphone,
+        Self::Tint,
+        Self::Vibrance,
+        Self::ExposureCompensation,
+        Self::TemperatureCompensation,
+    ];
+
+    /// Control name in `/webcam/<id>/controls` (the card member name).
     pub const fn name(self) -> &'static str {
         match self {
             Self::Fov => "fov",
             Self::PreviewStatus => "previewStatus",
             Self::AudioMode => "audioMode",
             Self::Microphone => "microphoneEnabled",
+            Self::Tint => "tint",
+            Self::Vibrance => "vibrance",
+            Self::ExposureCompensation => "exposureCompensation",
+            Self::TemperatureCompensation => "temperatureCompensation",
         }
     }
 
     fn by_name(name: &str) -> Option<Self> {
-        [Self::Fov, Self::AudioMode, Self::Microphone].into_iter().find(|f| f.name() == name)
+        Self::LISTED.into_iter().find(|f| f.name() == name)
+    }
+
+    /// F-CAM-16: writing this feature restarts the camera (G HUB's
+    /// microphone switch: "the camera will reboot to apply").
+    pub const fn restarts_camera(self) -> bool {
+        matches!(self, Self::Microphone)
+    }
+
+    /// F-CAM-18: `(min, max, default)` of a one-byte "pro" control, in card
+    /// units (the raw byte). HYPOTHESIS: G HUB's sliders give the tint
+    /// (−50…50 around 50) and the exposure compensation (−128…127 around
+    /// 128); the temperature compensation maps 0…100 onto ±2000 K; the
+    /// vibrance range comes from the device depot, not seen: 0…100 assumed.
+    const fn pro_range(self) -> Option<(u32, u32, u32)> {
+        match self {
+            Self::Tint | Self::Vibrance | Self::TemperatureCompensation => Some((0, 100, 50)),
+            Self::ExposureCompensation => Some((0, 255, 128)),
+            _ => None,
+        }
     }
 
     /// The extension control of this feature on product `pid`.
@@ -247,6 +301,10 @@ impl Feature {
             // 0x0948: model not named in G HUB's tables.
             Self::AudioMode if matches!(pid, 0x0893 | 0x0948) => (XU_PERIPHERAL, 0x0F, 18),
             Self::Microphone if MICROPHONE_PIDS.contains(&pid) => (XU_PERIPHERAL, 0x10, 1),
+            Self::Tint if PRO_PIDS.contains(&pid) => (XU_VIDEO_PIPE, 0x12, 1),
+            Self::Vibrance if PRO_PIDS.contains(&pid) => (XU_VIDEO_PIPE, 0x14, 1),
+            Self::ExposureCompensation if PRO_PIDS.contains(&pid) => (XU_VIDEO_PIPE, 0x13, 1),
+            Self::TemperatureCompensation if PRO_PIDS.contains(&pid) => (XU_VIDEO_PIPE, 0x15, 1),
             _ => return None,
         };
         Some(Xu { unit, selector, len })
@@ -254,6 +312,7 @@ impl Feature {
 
     /// The control read from `data`, `None` for an unknown value.
     fn control(self, data: &[u8]) -> Option<Control> {
+        let mut step = None;
         let (min, max, value, default) = match self {
             Self::Fov => {
                 let deg = *FOV_DEGREES.get(usize::from(*data.first()?))?;
@@ -265,13 +324,18 @@ impl Feature {
             }
             Self::Microphone => (0, 1, u32::from(*data.first()? != 0), 1),
             Self::PreviewStatus => return None,
+            Self::Tint | Self::Vibrance | Self::ExposureCompensation | Self::TemperatureCompensation => {
+                let (min, max, default) = self.pro_range()?;
+                step = Some(1);
+                (min, max, u32::from(*data.first()?), default)
+            }
         };
         let int = |v: u32| i32::try_from(v).unwrap_or(i32::MAX);
         Some(Control {
             name: self.name().into(),
             min: int(min),
             max: int(max),
-            step: int(max - min).max(1),
+            step: step.unwrap_or_else(|| int(max - min).max(1)),
             default: int(default),
             value: int(value),
             auto_supported: false,
@@ -290,9 +354,19 @@ impl Feature {
             Self::AudioMode => *data.get_mut(2)? = audio_raw(u32::try_from(value).ok()?)?,
             Self::Microphone => *data.first_mut()? = u8::from(value != 0),
             Self::PreviewStatus => return None,
+            Self::Tint | Self::Vibrance | Self::ExposureCompensation | Self::TemperatureCompensation => {
+                let (min, max, _) = self.pro_range()?;
+                let v = u32::try_from(value).ok().filter(|v| (min..=max).contains(v))?;
+                *data.first_mut()? = u8::try_from(v).ok()?;
+            }
         }
         Some(())
     }
+}
+
+/// F-CAM-16: whether writing control `name` restarts the camera.
+pub fn restarts_camera(name: &str) -> bool {
+    Feature::by_name(name).is_some_and(Feature::restarts_camera)
 }
 
 /// Raw field of view value of `degrees`.
@@ -1322,6 +1396,56 @@ mod tests {
     fn orientations() {
         let names: Vec<_> = (0..5).map(orientation_of).collect();
         assert_eq!(names, ["LANDSCAPE_RIGHT", "LANDSCAPE_LEFT", "PORTRAIT_UP", "PORTRAIT_DOWN", "INVALID_ORIENTATION"]);
+    }
+
+    /// F-CAM-18: G HUB's table of 0x091D / 0x0944 (video pipe ids 2…5 at
+    /// selectors 0x12, 0x14, 0x13, 0x15, one byte each); nothing on the
+    /// StreamCam or the BRIO.
+    #[test]
+    fn pro_controls_by_model() {
+        let pro = 0x0944;
+        let want = [
+            (Feature::Tint, 0x12),
+            (Feature::Vibrance, 0x14),
+            (Feature::ExposureCompensation, 0x13),
+            (Feature::TemperatureCompensation, 0x15),
+        ];
+        for (f, selector) in want {
+            assert_eq!(f.xu(pro), Some(Xu { unit: XU_VIDEO_PIPE, selector, len: 1 }), "{f:?}");
+            assert_eq!(f.xu(0x091D), f.xu(pro));
+            assert_eq!(f.xu(0x0893), None, "StreamCam: {f:?}");
+            assert_eq!(f.xu(0x085E), None, "BRIO: {f:?}");
+        }
+        assert_eq!(Feature::Fov.xu(pro), Some(Xu { unit: XU_VIDEO_PIPE, selector: 5, len: 1 }));
+        assert!(Feature::LISTED.iter().all(|f| Feature::by_name(f.name()) == Some(*f)));
+    }
+
+    /// The raw byte is the card value; writes outside the range are refused.
+    #[test]
+    fn pro_control_values() {
+        let tint = Feature::Tint.control(&[60]).unwrap();
+        assert_eq!(
+            (tint.name.as_str(), tint.min, tint.max, tint.default, tint.value, tint.step),
+            ("tint", 0, 100, 50, 60, 1)
+        );
+        let ec = Feature::ExposureCompensation.control(&[200]).unwrap();
+        assert_eq!((ec.name.as_str(), ec.max, ec.default, ec.value), ("exposureCompensation", 255, 128, 200));
+        let mut b = [0u8];
+        assert_eq!(Feature::TemperatureCompensation.encode(75, &mut b), Some(()));
+        assert_eq!(b, [75]);
+        assert_eq!(Feature::Vibrance.encode(101, &mut b), None, "out of range");
+        assert_eq!(Feature::Tint.encode(-1, &mut b), None);
+        assert_eq!(Feature::ExposureCompensation.encode(255, &mut b), Some(()));
+        assert_eq!(b, [255]);
+    }
+
+    /// F-CAM-16: only the microphone switch restarts the camera.
+    #[test]
+    fn restarting_controls() {
+        assert!(restarts_camera("microphoneEnabled"));
+        for name in ["fov", "audioMode", "tint", "brightness", "unknown"] {
+            assert!(!restarts_camera(name), "{name}");
+        }
     }
 
     #[test]
