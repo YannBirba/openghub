@@ -218,30 +218,30 @@ impl OpenGHubApp {
         let rows = self.integrations.clone().into_iter().map(|i| {
             let guid = i.guid.clone();
             let manage = guid.clone();
+            // Two rows: the toggle row (name, description, switch) takes
+            // the whole width, the Manage button sits under it.
             div()
                 .flex()
-                .items_center()
-                .gap(space::MD)
+                .flex_col()
+                .gap(space::SM)
                 .p(space::MD)
                 .rounded(crate::theme::radius::MD)
                 .bg(color::surface())
                 .border_1()
                 .border_color(color::border())
-                .child(
-                    div().flex_1().child(toggle_row(
-                        SharedString::from(format!("integration-on-{guid}")),
-                        t(&i.name),
-                        Some(t(&i.description)),
-                        i.enabled,
-                        cx.listener(move |this, on: &bool, _, cx| this.set_integration_enabled(&guid, None, *on, cx)),
-                    )),
-                )
-                .child(button(
+                .child(toggle_row(
+                    SharedString::from(format!("integration-on-{guid}")),
+                    t(&i.name),
+                    Some(t(&i.description)),
+                    i.enabled,
+                    cx.listener(move |this, on: &bool, _, cx| this.set_integration_enabled(&guid, None, *on, cx)),
+                ))
+                .child(div().flex().justify_end().child(button(
                     SharedString::from(format!("integration-manage-{manage}")),
                     t("INTEGRATION_MANAGE"),
                     ButtonKind::Ghost,
                     cx.listener(move |this, _, window, cx| this.open_integration(&manage, window, cx)),
-                ))
+                )))
         });
         let empty = self.integrations.is_empty();
         div()
