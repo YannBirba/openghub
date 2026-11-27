@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `1aa3eb0 Merge branch 'wt/int-local' ; les actions OBS passent avant le refus des applets G`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `cabc535 feat(F-AUD-01,F-AUD-02,F-AUD-03,F-AUD-04,F-AUD-05,F-AUD-06,F-AUD-07,F-AUD-08,F-AUD`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 67 %** `████████████████████░░░░░░░░░░`  
-268 fonctions : 114 testées, 106 partielles, 17 hors périmètre, 31 à faire.
+**Catalogue G HUB complet : 71 %** `█████████████████████░░░░░░░░░`  
+268 fonctions : 114 testées, 126 partielles, 17 hors périmètre, 11 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 74 % | `███████████████░░░░░` | 42 | 46 | 2 | 0 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 38 % | `████████░░░░░░░░░░░░` | 7 | 58 | 15 | 31 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 48 % | `██████████░░░░░░░░░░` | 7 | 78 | 15 | 11 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 114
-    "Partiel" : 106
+    "Partiel" : 126
     "Hors périmètre" : 17
-    "À faire" : 31
+    "À faire" : 11
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 74, 38]
+    bar [99, 74, 48]
 ```
 
 ## Par domaine
@@ -41,9 +41,9 @@ xychart-beta
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 76 % | `███████████░░░░` |
 | LIGHTSYNC (éclairage) | 24 | 62 % | `█████████░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 92 % | `██████████████░` |
-| Audio (casques, haut-parleurs, écouteurs) | 13 | 0 % | `░░░░░░░░░░░░░░░` |
+| Audio (casques, haut-parleurs, écouteurs) | 13 | 50 % | `████████░░░░░░░` |
 | Webcam (StreamCam) | 18 | 71 % | `███████████░░░░` |
-| Micros (Blue / Yeti) | 7 | 0 % | `░░░░░░░░░░░░░░░` |
+| Micros (Blue / Yeti) | 7 | 50 % | `████████░░░░░░░` |
 | Volants, pédaliers et axes HID | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Batterie, veille et alimentation | 8 | 56 % | `████████░░░░░░░` |
 | Appairage, LIGHTSPEED et récepteurs | 9 | 62 % | `█████████░░░░░░` |
@@ -76,7 +76,9 @@ xychart-beta
 
 ## En cours
 
-Rien en cours.
+| ID | Fonction | Qui | Où en est |
+|---|---|---|---|
+| F-WHL-01 | Volants : panneau, TRUEFORCE, pédales et courbes, moniteur d'axes… (F-WHL-01 à 07) | sous-agent (wt/whl-p2) | développement |
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -141,6 +143,19 @@ Rien en cours.
 - `F-LGT-25` Interrupteur maître / maintien de l'éclairage (P2) — passent par HID++ 0x0008, non implémentée ; pas d'événement master switch
 - `F-ONB-07` Défragmenter la mémoire (P2) — non atomique, macros non déplacées, jamais lancé sur un vrai appareil ; type `DefragmentStatus` supposé
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
+- `F-AUD-01` Égaliseur graphique (P2) — aucun égaliseur, aucun protocole connu
+- `F-AUD-02` Pro EQ / EQ paramétrique (P2) — EQ paramétrique, protocole non publié
+- `F-AUD-03` EQ embarqué (Centurion) (P2) — protocole Centurion (publié par HeadsetControl pour le G PRO X 2) pas implémenté
+- `F-AUD-04` Sidetone (P2) — sidetone illisible sur le casque (`HYPOTHESIS` : éteint au départ) ; pas vu sur un vrai casque ni à l'écran
+- `F-AUD-05` Son surround (P2) — DTS / Dolby (pilote Logitech)
+- `F-AUD-06` Mixeur / matrice de routage (P2) — mixeur
+- `F-AUD-07` Volume, muet, basses (P2) — volume du casque (`/audio/<id>/volume` sert aux webcams)
+- `F-AUD-08` Réduction de bruit matérielle (P2) — protocole non publié
+- `F-AUD-09` Tonalités et annonces vocales (P2) — bips et langues
+- `F-AUD-10` Actions tactiles (écouteurs) (P2) — actions tactiles
+- `F-AUD-11` Prise casque (jack) (P2) — panneau jack
+- `F-AUD-12` Acoustique (casque / enceintes) (P2) — curseurs de salle, voix, jeu
+- `F-AUD-13` Presets UEQ / Pro (P2) — presets
 - `F-CAM-07` Anti-scintillement et stabilisation (P1) — réapplication fiable au démarrage d'un flux, stabilisation vidéo
 - `F-CAM-08` Champ de vision (P1) — jamais essayé sur une vraie caméra (la StreamCam n'a pas de FOV)
 - `F-CAM-09` Micro de la webcam (P1) — mode mono / stéréo, activation du micro (`/uvc/<id>/microphone/enable`, redémarre la caméra) ; mode mono / stéréo (unité d'extension Peripheral {FFE52D21…}, sélecteur 0x0F, u16 à l'octet 2) enregistré dans la carte et réappliqué, segments à ressort ; `/uvc/<id>/microphone/enable` et `/microphone/settings` au format G HUB, activation avec confirmation du redémarrage de la caméra (sélecteur 0x10, absent sur la StreamCam). Non fait : type de réponse de `microphone/enable` supposé ; rien essayé sur une vraie caméra pour le mode audio
@@ -151,6 +166,13 @@ Rien en cours.
 - `F-CAM-15` Synchronisation de configuration (P2) — pas de lampe Litra prise en charge (F-LGT-24)
 - `F-CAM-16` Redémarrage UVC / mise à jour webcam (P2) — voir la preuve dans le fichier d'état
 - `F-CAM-18` Réglages pro (teinte, vibrance, compensation) (P2) — plages et octet brut = valeur de carte supposés ; jamais essayé sur une vraie caméra 0x091D / 0x0944
+- `F-MIC-01` Blue VO!CE (P2) — chaîne d'effets (pilote Logitech)
+- `F-MIC-02` Effets (EQ, nettoyage, pitch, ambiance) (P2) — onglets d'effets
+- `F-MIC-03` Directivité (polar pattern), mode (P2) — choix du diagramme polaire
+- `F-MIC-04` Test micro (P2) — enregistrement et lecture
+- `F-MIC-05` Gate / gain automatique (P2) — noise gate, gain automatique
+- `F-MIC-06` Éclairage du micro (P2) — éclairage par état
+- `F-MIC-07` Vumètres (P2) — niveaux en temps réel
 - `F-BAT-01` Niveau et état de batterie (P1) — appareils derrière un récepteur LIGHTSPEED / Unifying (index HID++ 1–6), notifications de batterie de l'appareil, vérification sur une vraie souris sans fil (aucune ici)
 - `F-BAT-02` Minuterie de veille (P1) — la seule fonction connue est Centurion 0x0108 AutoSleep (casques), non implémentée : un appareil qui annoncerait la capacité aurait NOT_SUPPORTED (`HYPOTHESIS`)
 - `F-BAT-03` Notifications de batterie faible (P1) — batterie réelle (aucune souris sans fil ici)
@@ -192,6 +214,9 @@ Rien en cours.
 
 ## Derniers commits
 
+- `cabc535` 2026-11-27 — feat(F-AUD-01,F-AUD-02,F-AUD-03,F-AUD-04,F-AUD-05,F-AUD-06,F-AUD-07,F-AUD-08,F-AUD-09,F-AUD-10,F-AUD-13,F-MIC-
+- `87fa2fa` 2026-11-27 — docs: scores de conformance (98,0 % strict, 100 % avec écarts acceptés)
+- `524f372` 2026-11-27 — docs: statuts F-INT-01, F-INT-02, F-INT-05 ; D-007 limité à Overwolf
 - `1aa3eb0` 2026-11-27 — Merge branch 'wt/int-local' ; les actions OBS passent avant le refus des applets G HUB (test d'appui ajouté)
 - `28d0121` 2026-11-27 — feat(F-INT-01,F-INT-02,F-INT-05): intégrations locales OBS et Counter-Strike
 - `fd556ff` 2026-11-27 — docs: statuts F-ASG-09, F-X-04, F-CRA-01, F-LGT-07, F-PRO-05, F-ASG-17, F-ASG-25
@@ -199,8 +224,5 @@ Rien en cours.
 - `452651a` 2026-11-27 — docs: statuts F-LGT-08, F-LGT-20, F-LGT-21, F-LGT-23, F-LGT-24 ; communauté, compte, dépôts et DFU hors périmè
 - `e0110a3` 2026-11-27 — Merge branch 'wt/lgt-p2b' ; routes hôtes, batterie et éclairage chaînées ensemble
 - `242f852` 2026-11-27 — docs: statuts F-PAI-05, F-PAI-06, F-PAI-09, F-BAT-04 à F-BAT-07
-- `ef72e19` 2026-11-27 — fix(F-PAI-05): « oublier un hôte » seulement sur le simulateur tant que la commande HID++ supposée n'est pas v
-- `80677bd` 2026-11-27 — feat(F-LGT-08,F-LGT-20,F-LGT-21,F-LGT-23,F-LGT-24): animations par images clés, SDK LED, éclairage dynamique W
-- `5b9ea5f` 2026-11-27 — feat(F-BAT-04,F-BAT-05,F-BAT-06,F-BAT-07,F-PAI-05,F-PAI-06,F-PAI-09): hôtes multiples, POWERPLAY, synchro veil
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
