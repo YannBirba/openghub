@@ -138,6 +138,8 @@ enum Route {
     ProfileScript,
     ApplicationsScan,
     OnboardRestoreDefaults,
+    /// F-ONB-07: defragmentation of the onboard memory.
+    OnboardDefragment,
     /// F-ONB-05/06/08: one slot of the onboard memory.
     OnboardSlotOp(SlotOp),
     GivenName,
@@ -288,6 +290,12 @@ const ROUTES: &[(&str, Spec)] = &[
     (
         "/onboard_profiles/%(id)s/restore_defaults",
         spec(Route::OnboardRestoreDefaults, "S"),
+    ),
+    // F-ONB-07 (G HUB renderer: SET_DEFRAGMENT_ONBOARD_MEMORY, payload not
+    // used). SUBSCRIBE: progress broadcasts (Open G HUB extension).
+    (
+        "/onboard_profiles/%(id)s/defragment",
+        spec(Route::OnboardDefragment, "SU"),
     ),
     ("/onboard_profiles/%(id)s/enable_profile", spec(Route::OnboardSlotOp(SlotOp::Enable), "S")),
     ("/onboard_profiles/%(id)s/disable_profile", spec(Route::OnboardSlotOp(SlotOp::Disable), "S")),
@@ -744,6 +752,7 @@ impl Inner {
             | Route::OnboardMode
             | Route::OnboardSave
             | Route::OnboardRestoreDefaults
+            | Route::OnboardDefragment
             | Route::OnboardSlotOp(_)
                 if req.verb != Verb::Get =>
             {
@@ -756,6 +765,7 @@ impl Inner {
                     Route::OnboardActive => self.onboard_active(req, p).await,
                     Route::OnboardMode => self.onboard_mode(req, p).await,
                     Route::OnboardRestoreDefaults => self.onboard_restore_defaults(req, p).await,
+                    Route::OnboardDefragment => self.onboard_defragment(req, p).await,
                     Route::OnboardSlotOp(op) => self.onboard_slot_op(op, req, p).await,
                     _ => self.onboard_save(req, p).await,
                 }
@@ -778,6 +788,7 @@ impl Inner {
             | Route::ProfileScript => self.script_route(s.route.script_op(), req),
             Route::ScriptOutput | Route::OsdDpi => Ok(None),
             Route::OnboardRestoreDefaults => self.onboard_restore_defaults(req, p).await,
+            Route::OnboardDefragment => self.onboard_defragment(req, p).await,
             Route::OnboardSlotOp(op) => self.onboard_slot_op(op, req, p).await,
             Route::MacrosValidate => self.macros_validate(req),
             Route::LightingState => self.lighting_state(req, p).await,
@@ -1933,6 +1944,52 @@ impl Inner {
         dev.worker.call(|d| d.restore_onboard_defaults()).await??;
         let after = dev.worker.call(|d| d.read_onboard_profiles()).await??;
         let dir = crate::devices::convert::onboard_directory(&after);
+        self.publish(&format!("/onboard_profiles/{id}/profiles"), urls::onboard_directory(), &dir);
+        pack(urls::onboard_directory(), &dir)
+    }
+
+    /// F-ONB-07: `SET /onboard_profiles/<id>/defragment` (G HUB renderer:
+    /// SET_DEFRAGMENT_ONBOARD_MEMORY, payload not used; its
+    /// `defragmentingStatus` is `{active: true}` until the answer, then
+    /// `{}`). The profiles in use move to contiguous sectors, see
+    /// `Device::defragment_onboard_memory`. Progress is broadcast on the
+    /// request path as `{active: true, progress}` (0 – 100), then `{}`
+    /// (Open G HUB extension mirroring the renderer's slice; HYPOTHESIS:
+    /// message type, G HUB publishes nothing). Answers with the new slot
+    /// directory, broadcast to `/onboard_profiles/<id>/profiles`.
+    ///
+    /// Safety: rewriting the memory of a real device is not validated, so
+    /// only a simulated device is defragmented; any other answers
+    /// NOT_SUPPORTED without a single HID++ call.
+    async fn onboard_defragment(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        let id = device_id(p)?;
+        let dev = self.devices.get(id)?;
+        require_feature(&dev, ids::ONBOARD_PROFILES)?;
+        if self.devices.sim_handle(id).is_none() {
+            return Err(ApiError::not_supported(
+                "defragmenting the onboard memory is only enabled on the simulator",
+            ));
+        }
+        tracing::info!(id, "onboard memory: defragmentation");
+        let url = TypeUrl::logi("onboard_profiles", "DefragmentStatus");
+        let (bus, path, status) = (self.bus.clone(), req.path.clone(), url.clone());
+        let done = dev
+            .worker
+            .call(move |d| {
+                d.defragment_onboard_memory(&mut |progress| {
+                    let body = serde_json::json!({"active": true, "progress": progress});
+                    if let Ok(p) = AnyPayload::pack(&status, &body) {
+                        bus.publish(Broadcast::new(&path, Some(p)));
+                    }
+                })
+            })
+            .await;
+        self.publish(&req.path, url, &serde_json::json!({}));
+        let report = done??;
+        tracing::info!(id, moves = report.moves.len(), "onboard memory defragmented");
+        let after = dev.worker.call(|d| d.read_onboard_profiles()).await??;
+        let mut dir = onboard_directory(&after);
+        dir.active_profile = format!("PROFILE_{}", self.onboard_slot(&dev, after.active));
         self.publish(&format!("/onboard_profiles/{id}/profiles"), urls::onboard_directory(), &dir);
         pack(urls::onboard_directory(), &dir)
     }

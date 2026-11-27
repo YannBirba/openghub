@@ -721,6 +721,53 @@ fn onboard_slot_enable_rename_and_restore_one() {
     assert_eq!(restored.slots[1].profile, renamed.slots[1].profile);
 }
 
+/// F-ONB-07: the profiles of a fragmented directory end up in sectors 1..n,
+/// unchanged and in the same order; the current profile follows its sector.
+#[test]
+fn onboard_defragmentation_keeps_the_profiles() {
+    let (mut dev, h) = open();
+    for slot in 1..=5u8 {
+        dev.rename_onboard_profile(slot, &format!("P{slot}")).unwrap();
+    }
+    let e = |sector, enabled| DirectoryEntry { sector, enabled };
+    dev.write_profile_directory(&ProfileDirectory { entries: vec![e(4, true), e(2, false), e(5, true)] })
+        .unwrap();
+    dev.set_onboard_mode(OnboardMode::Onboard).unwrap();
+    dev.set_current_profile(5).unwrap();
+    let before = dev.read_onboard_profiles().unwrap();
+    h.with(|d| d.write_log.clear());
+
+    let mut steps = Vec::new();
+    let report = dev.defragment_onboard_memory(&mut |p| steps.push(p)).unwrap();
+    assert_eq!(
+        report.moves,
+        vec![onboard::DefragMove { from: 4, to: 1 }, onboard::DefragMove { from: 5, to: 3 }]
+    );
+    assert_eq!(report.current, Some((5, 3)));
+    assert_eq!(h.with(|d| d.write_log.clone()), vec![1, 3, 0], "copies, then the directory");
+    assert_eq!(steps.first(), Some(&0));
+    assert_eq!(steps.last(), Some(&100));
+    assert!(steps.windows(2).all(|w| w[0] <= w[1]), "{steps:?}");
+
+    let after = dev.read_onboard_profiles().unwrap();
+    assert!(after.directory_valid);
+    let sectors: Vec<u16> = after.slots.iter().map(|s| s.sector).collect();
+    assert_eq!(sectors, vec![1, 2, 3]);
+    for (a, b) in after.slots.iter().zip(&before.slots) {
+        assert_eq!(a.enabled, b.enabled);
+        assert!(!a.from_rom);
+        assert_eq!(a.profile, b.profile, "slot {} kept its profile", a.slot);
+    }
+    assert_eq!(after.slots[0].profile.name.as_deref(), Some("P4"));
+    assert_eq!(dev.current_profile().unwrap(), 3);
+
+    // Already contiguous: nothing is written.
+    h.with(|d| d.write_log.clear());
+    let again = dev.defragment_onboard_memory(&mut |_| {}).unwrap();
+    assert!(again.moves.is_empty() && again.current.is_none());
+    assert!(h.with(|d| d.write_log.is_empty()));
+}
+
 /// F-LGT-14: every zone goes off, then gets back exactly what it showed.
 #[test]
 fn lights_off_and_back() {

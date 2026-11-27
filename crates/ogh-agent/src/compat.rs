@@ -58,6 +58,29 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/wireless/%(id)s/report_rate", "GS"),
     ("/mouse/%(id)s/dpi_corrections", "GU"),
     ("/mouse/%(id)s/dpi_correction", "SR"),
+    // F-DPI-17: hybrid engine (0x2400) and mode status (0x8090).
+    ("/mouse/%(id)s/hybrid_engine", "GS"),
+    ("/mouse/%(id)s/mode_status", "GSU"),
+    // F-DPI-15: sensor calibration (0x2202). Verbs of the renderer:
+    // `SET start {…Dpi.Tuning.Parameters}`, `SET stop`, `SUBSCRIBE
+    // progress|finished`; `factory` / `restore` only appear in G HUB's agent
+    // (HYPOTHESIS: GET and SET).
+    ("/mouse/%(id)s/dpi_tune/start", "S"),
+    ("/mouse/%(id)s/dpi_tune/stop", "S"),
+    ("/mouse/%(id)s/dpi_tune/progress", "U"),
+    ("/mouse/%(id)s/dpi_tune/finished", "U"),
+    ("/mouse/%(id)s/dpi_tune/factory", "GS"),
+    ("/mouse/%(id)s/dpi_tune/restore", "GS"),
+    // F-DPI-14: surface tuning (0x2240). Renderer: `GET surfaces`, `SET
+    // start {name}`, `SET save|active {uid}`, `REMOVE surface {uid}`,
+    // `SUBSCRIBE event`; `abort` only in G HUB's agent (HYPOTHESIS: SET).
+    ("/surface_tuning/%(id)s/surfaces", "G"),
+    ("/surface_tuning/%(id)s/surface", "GR"),
+    ("/surface_tuning/%(id)s/start", "S"),
+    ("/surface_tuning/%(id)s/abort", "S"),
+    ("/surface_tuning/%(id)s/save", "S"),
+    ("/surface_tuning/%(id)s/active", "S"),
+    ("/surface_tuning/%(id)s/event", "U"),
     ("/battery/%(id)s/state", "G"),
     ("/battery/state/changed", "U"),
     ("/gshift", "GSU"),
@@ -73,6 +96,8 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/notifications", "U"),
     ("/uvc/%(id)s/deep/settings", "GSUP"),
     ("/audio/%(id)s/volume", "GSUP"),
+    // F-PAI-07: LIGHTSPEED / aux connection of audio devices.
+    ("/audio/%(id)s/lightspeed_connection", "GU"),
     ("/logging/ghub_backend/trigger", "SP"),
     ("/resources/localized_packages", "GP"),
     ("/applications/all", "GP"),
@@ -508,6 +533,26 @@ impl Inner {
             "/mouse/%(id)s/angle_snapping" => self.angle_snapping(req, p).await,
             "/wireless/%(id)s/report_rate" => self.wireless_report_rate(req, p).await,
             "/mouse/%(id)s/dpi_corrections" | "/mouse/%(id)s/dpi_correction" => self.dpi_corrections(req, p),
+            "/mouse/%(id)s/hybrid_engine" => self.hybrid_engine(req, p),
+            "/mouse/%(id)s/mode_status" => self.mode_status(req, p),
+            // F-DPI-15 / F-DPI-14: the calibration functions of 0x2202 and
+            // the functions of 0x2240 are not public; no protocol is guessed.
+            // A device without the feature answers NO_SUCH_PATH, like G HUB
+            // for the G502 (corpus `get__surface_tuning__*`).
+            t if t.starts_with("/mouse/%(id)s/dpi_tune/") => {
+                let dev = self.devices.get(device_id(p)?)?;
+                require_feature(&dev, ids::EXTENDED_ADJUSTABLE_DPI)?;
+                Err(ApiError::not_supported(
+                    "sensor calibration is not supported: the calibration functions of HID++ 0x2202 are not known",
+                ))
+            }
+            t if t.starts_with("/surface_tuning/") => {
+                let dev = self.devices.get(device_id(p)?)?;
+                require_feature(&dev, ids::SURFACE_TUNING)?;
+                Err(ApiError::not_supported(
+                    "surface tuning is not supported: the functions of HID++ 0x2240 are not known",
+                ))
+            }
 
             // ------------------------------------------- global settings
             "/gshift" => self.stored(req, "gshift", t("devices", "GShift"), json!({})),
@@ -539,6 +584,14 @@ impl Inner {
             "/receivers/state/changed" => Ok(None),
             "/uvc/%(id)s/deep/settings" => self.webcam_deep_settings(req, p).await,
             "/audio/%(id)s/volume" => self.webcam_mic_volume(req, p).await,
+            // F-PAI-07: G HUB reads it from audio devices with an aux mode
+            // (renderer `hasAuxMode()`, payload `{value}`, `false` = aux),
+            // and answers NO_SUCH_PATH for the others (corpus: G502, G213).
+            // No such headset is supported here: every device is refused.
+            "/audio/%(id)s/lightspeed_connection" => {
+                self.devices.get(device_id(p)?)?;
+                Err(ApiError::no_such_path())
+            }
             // F-NOT-07: broadcast only.
             "/notifications" => Ok(None),
             // F-SET-10: GET the current write error (`code` empty if none);
@@ -940,6 +993,100 @@ impl Inner {
             body["receiverLimited"] = json!(true);
         }
         if want.is_some() {
+            self.publish(&req.path, url.clone(), &body);
+        }
+        message(url, body)
+    }
+
+    /// F-DPI-17: `GET|SET /mouse/<id>/hybrid_engine`, G HUB's `{enabled}`
+    /// (renderer: `SET {enabled: bool}`, then `GET`, the payload kept as
+    /// `hybridEngineEnabled`; asked only when the device has a hybrid
+    /// engine). A device without 0x2400 HybridTracking answers
+    /// NO_SUCH_PATH, like G HUB for the G502 (corpus). `false` is omitted
+    /// (proto3). HYPOTHESIS: message type `util.Enable`.
+    ///
+    /// The functions of 0x2400 (`EnableHybridEngine`,
+    /// `IsHybridEngineEnabled` in G HUB's agent) are not known: the choice
+    /// is only kept per device, nothing is sent to it (known gap).
+    fn hybrid_engine(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        let dev = self.devices.get(device_id(p)?)?;
+        require_feature(&dev, ids::HYBRID_TRACKING)?;
+        let url = t("util", "Enable");
+        let key = format!("devices/{}/hybrid_engine", dev.info.device_signature);
+        let body = |on: bool| if on { json!({"enabled": true}) } else { json!({}) };
+        if req.verb == Verb::Set {
+            let v = req.payload.as_ref().ok_or_else(ApiError::wrong_payload)?.to_value();
+            let on = match v.get("enabled") {
+                None | Some(Value::Null) => false,
+                Some(Value::Bool(b)) => *b,
+                Some(_) => return Err(ApiError::invalid_arg("'enabled' is a boolean")),
+            };
+            self.db.write(|c| c.set_setting_value(&key, Value::Bool(on)));
+            self.publish(&req.path, url.clone(), &body(on));
+            return message(url, body(on));
+        }
+        let on = self.db.read(|c| c.settings.get(&key).and_then(Value::as_bool)).unwrap_or(false);
+        message(url, body(on))
+    }
+
+    /// F-DPI-17: `GET|SET|SUBSCRIBE /mouse/<id>/mode_status`, G HUB's
+    /// `mouse.ModeStatus {value, hybridMode, surfaceMode}` (enums as names:
+    /// `LOW_LATENCY` / `POWER_SAVE`, `AUTOMATIC_DETECTION_MODE` /
+    /// `LOD_MODE` / `COMPATIBILITY_MODE`; the renderer sends all three).
+    /// A device without 0x8090 ModeStatus answers NO_SUCH_PATH, like G HUB
+    /// for the G502 (corpus). Default values are omitted (proto3).
+    ///
+    /// The functions of 0x8090 are not known: the state is only kept per
+    /// device and broadcast on a `SET`, nothing is read from or sent to
+    /// the device (known gap). HYPOTHESIS: a `SET` member left out keeps
+    /// its stored value.
+    fn mode_status(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        const HYBRID: [&str; 2] = ["LOW_LATENCY", "POWER_SAVE"];
+        const SURFACE: [&str; 3] = ["AUTOMATIC_DETECTION_MODE", "LOD_MODE", "COMPATIBILITY_MODE"];
+        fn name(v: &Value, names: &[&'static str], what: &str) -> ApiResult<&'static str> {
+            let found = match v {
+                Value::String(s) => names.iter().find(|n| **n == s.as_str()).copied(),
+                Value::Number(n) => n.as_u64().and_then(|i| usize::try_from(i).ok()).and_then(|i| names.get(i).copied()),
+                _ => None,
+            };
+            found.ok_or_else(|| ApiError::invalid_arg(format!("bad {what}: {v}")))
+        }
+        let dev = self.devices.get(device_id(p)?)?;
+        require_feature(&dev, ids::MODE_STATUS)?;
+        let url = t("mouse", "ModeStatus");
+        let key = format!("devices/{}/mode_status", dev.info.device_signature);
+        let stored = self.db.read(|c| c.settings.get(&key).cloned()).unwrap_or_else(|| json!({}));
+        let mut value = stored.get("value").and_then(Value::as_i64).unwrap_or(0);
+        let mut hybrid = name(stored.get("hybridMode").unwrap_or(&json!(0)), &HYBRID, "hybridMode")?;
+        let mut surface = name(stored.get("surfaceMode").unwrap_or(&json!(0)), &SURFACE, "surfaceMode")?;
+        if req.verb == Verb::Set {
+            let v = req.payload.as_ref().ok_or_else(ApiError::wrong_payload)?.to_value();
+            if let Some(x) = v.get("value") {
+                value = x
+                    .as_i64()
+                    .filter(|n| i32::try_from(*n).is_ok())
+                    .ok_or_else(|| ApiError::invalid_arg(format!("bad value: {x}")))?;
+            }
+            if let Some(x) = v.get("hybridMode") {
+                hybrid = name(x, &HYBRID, "hybridMode")?;
+            }
+            if let Some(x) = v.get("surfaceMode") {
+                surface = name(x, &SURFACE, "surfaceMode")?;
+            }
+        }
+        let mut body = Map::new();
+        if value != 0 {
+            body.insert("value".into(), json!(value));
+        }
+        if hybrid != HYBRID[0] {
+            body.insert("hybridMode".into(), json!(hybrid));
+        }
+        if surface != SURFACE[0] {
+            body.insert("surfaceMode".into(), json!(surface));
+        }
+        let body = Value::Object(body);
+        if req.verb == Verb::Set {
+            self.db.write(|c| c.set_setting_value(&key, body.clone()));
             self.publish(&req.path, url.clone(), &body);
         }
         message(url, body)
