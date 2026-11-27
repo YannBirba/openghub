@@ -164,8 +164,13 @@ pub struct SimDevice {
     pub fn_inverted: bool,
     /// 0x40A2 / 0x40A3: factory Fn inversion.
     pub fn_inverted_default: bool,
-    /// 0x1815 / 0x40A3: host in use.
+    /// 0x1814 / 0x1815 / 0x40A3: host in use.
     pub host_index: u8,
+    /// 0x1815 capability mask ([`crate::features::hosts::caps`]).
+    pub host_caps: u8,
+    /// 0x1815 host slots `(paired, bus type byte, name)`; empty: three
+    /// unnamed slots ([`SimDevice::with_hosts`]).
+    pub hosts: Vec<(bool, u8, String)>,
     /// 0x4521: keys that can be disabled (bitmap).
     pub disable_caps: u8,
     /// 0x4521: keys disabled now (bitmap).
@@ -487,6 +492,8 @@ impl SimDevice {
             fn_inverted: false,
             fn_inverted_default: false,
             host_index: 0,
+            host_caps: 0,
+            hosts: Vec::new(),
             disable_caps: 0,
             disabled_keys: 0,
             write: None,
@@ -635,7 +642,8 @@ impl SimDevice {
             ids::LED_SW_CONTROL => self.led_sw(f, p),
             ids::UNIFIED_BATTERY => self.unified_battery(f),
             ids::FN_INVERSION | ids::NEW_FN_INVERSION | ids::MULTI_HOST_FN_INVERSION => self.fn_inversion(id, f, p),
-            ids::HOSTS_INFO => self.hosts_info(f),
+            ids::CHANGE_HOST => self.change_host(f),
+            ids::HOSTS_INFO => self.hosts_info(f, p),
             ids::KEYBOARD_DISABLE_KEYS => self.disable_keys(f, p),
             _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
         }
@@ -938,10 +946,73 @@ impl SimDevice {
         }
     }
 
-    /// 0x1815 HostsInfo fn 0 (`capabilities, -, host count, current host`).
-    fn hosts_info(&mut self, f: u8) -> HResult<Vec<u8>> {
+    /// Makes the device multi-host (0x1814 ChangeHost and 0x1815
+    /// HostsInfo, names readable and writable, hosts removable): `hosts`
+    /// are the slots `(paired, bus type byte, name)`, `current` the one in
+    /// use.
+    #[must_use]
+    pub fn with_hosts(mut self, current: u8, hosts: &[(bool, u8, &str)]) -> Self {
+        use crate::features::hosts::caps;
+        for id in [ids::CHANGE_HOST, ids::HOSTS_INFO] {
+            if self.feature_index(id).is_none() {
+                self.features.push((id, 0, 1));
+            }
+        }
+        self.host_caps = caps::NAMES | caps::SET_NAME | caps::DELETE;
+        self.host_index = current;
+        self.hosts = hosts.iter().map(|(paired, bus, name)| (*paired, *bus, (*name).to_owned())).collect();
+        self
+    }
+
+    fn host_count(&self) -> u8 {
+        if self.hosts.is_empty() {
+            3
+        } else {
+            u8::try_from(self.hosts.len()).unwrap_or(u8::MAX)
+        }
+    }
+
+    /// 0x1814 ChangeHost fn 0 (`host count, current host, flags`).
+    fn change_host(&mut self, f: u8) -> HResult<Vec<u8>> {
         match f {
-            0 => Ok(vec![0x00, 0x00, 3, self.host_index]),
+            0 => Ok(vec![self.host_count(), self.host_index, 0]),
+            _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
+        }
+    }
+
+    /// 0x1815 HostsInfo (see [`crate::features::hosts`]): fn 0 feature
+    /// info, fn 1 host info, fn 3 friendly name, fn 6 delete host.
+    fn hosts_info(&mut self, f: u8, p: &[u8]) -> HResult<Vec<u8>> {
+        use crate::features::hosts::{caps, FN_DELETE_HOST, NAME_CHUNK};
+        if f == 0 {
+            return Ok(vec![self.host_caps, 0x00, self.host_count(), self.host_index]);
+        }
+        let host = p[0];
+        if host >= self.host_count() {
+            return Err(Hidpp20ErrorCode::InvalidArgument);
+        }
+        let slot = self.hosts.get_mut(usize::from(host));
+        match (f, slot) {
+            (1, None) => Ok(vec![host, 0, 0, 0, 0, 0]),
+            (1, Some((paired, bus, name))) => {
+                let len = u8::try_from(name.len()).unwrap_or(u8::MAX);
+                Ok(vec![host, u8::from(*paired), *bus, 1, len, 24])
+            }
+            (3, Some((_, _, name))) => {
+                let from = usize::from(p[1]).min(name.len());
+                let to = (from + usize::from(NAME_CHUNK)).min(name.len());
+                let mut out = vec![host, p[1]];
+                out.extend_from_slice(&name.as_bytes()[from..to]);
+                out.resize(2 + usize::from(NAME_CHUNK), 0);
+                Ok(out)
+            }
+            (FN_DELETE_HOST, _) if self.host_caps & caps::DELETE == 0 => Err(Hidpp20ErrorCode::InvalidFunctionId),
+            (FN_DELETE_HOST, _) if host == self.host_index => Err(Hidpp20ErrorCode::InvalidArgument),
+            (FN_DELETE_HOST, Some(slot)) => {
+                *slot = (false, 0, String::new());
+                Ok(Vec::new())
+            }
+            (FN_DELETE_HOST, None) => Ok(Vec::new()),
             _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
         }
     }
@@ -1573,6 +1644,8 @@ struct ReceiverState {
     /// A device switched on in pairing mode, waiting for an open lock.
     offered: Option<SimDevice>,
     inboxes: Vec<std::sync::Weak<Mutex<VecDeque<Vec<u8>>>>>,
+    /// Product id announced instead of [`SimReceiver::info`]'s.
+    pid: Option<u16>,
 }
 
 impl std::fmt::Debug for SimReceiver {
@@ -1683,6 +1756,24 @@ impl SimReceiver {
         let inbox = Arc::new(Mutex::new(VecDeque::new()));
         self.lock().inboxes.push(Arc::downgrade(&inbox));
         SimReceiverTransport { rx: self.clone(), inbox }
+    }
+
+    /// The receiver announces product id `pid` instead (e.g. 0xC53A, the
+    /// POWERPLAY pad).
+    #[must_use]
+    pub fn with_pid(self, pid: u16) -> Self {
+        self.lock().pid = Some(pid);
+        self
+    }
+
+    /// Enumeration entry of this receiver ([`SimReceiver::info`] with its
+    /// own product id).
+    pub fn hid_info(&self) -> DeviceInfo {
+        let mut info = Self::info();
+        if let Some(pid) = self.lock().pid {
+            info.pid = pid;
+        }
+        info
     }
 
     /// [`DeviceInfo`] of the receiver (a LIGHTSPEED one).

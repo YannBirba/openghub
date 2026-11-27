@@ -78,6 +78,9 @@ pub(crate) struct Inner {
     /// The session is ending and the shutdown effects were shown
     /// (F-LGT-16): the lighting is no longer changed by background tasks.
     pub(crate) pc_shutting_down: std::sync::atomic::AtomicBool,
+    /// Devices darkened while the PC sleeps (F-BAT-07), with what their
+    /// zones showed; empty while the PC is awake.
+    pub(crate) pc_asleep: Mutex<std::collections::HashMap<String, Vec<ogh_hid::device::SavedZone>>>,
     /// Low battery lighting alerts (F-LGT-18).
     pub(crate) low_battery: crate::low_battery::LowBattery,
 }
@@ -299,6 +302,7 @@ impl Agent {
             osd: Mutex::new(None),
             soft_fx: crate::lighting_fx::SoftFx::new(config.capture.clone()),
             pc_shutting_down: std::sync::atomic::AtomicBool::new(false),
+            pc_asleep: Mutex::new(std::collections::HashMap::new()),
             low_battery: crate::low_battery::LowBattery::default(),
             receivers: Mutex::new(Vec::new()),
             scan_hardware: config.scan_hardware,
@@ -1431,7 +1435,7 @@ impl AgentHandle {
         let inner = self.inner.clone();
         let (tx, done) = oneshot::channel();
         self.rt.spawn(async move {
-            let info = ogh_hid::sim::SimReceiver::info();
+            let info = rx.hid_info();
             inner
                 .attach_paired(info, move || Ok(Box::new(rx.open()) as Box<dyn ogh_hid::transport::Transport + Send>))
                 .await;
@@ -1615,6 +1619,31 @@ impl AgentHandle {
     pub fn resumed(&self) {
         let inner = self.inner.clone();
         self.rt.spawn(async move { inner.resumed().await });
+    }
+
+    /// The system is about to sleep (F-BAT-07): the devices with PC-state
+    /// LIGHTSYNC go dark, from any thread outside the agent's runtime.
+    /// Waits at most 3 s (the system sleeps once the caller returns).
+    /// Returns how many devices were darkened.
+    pub fn suspending(&self) -> usize {
+        let inner = self.inner.clone();
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.rt.spawn(async move {
+            let _ = tx.send(crate::power_effects::on_pc_suspend(&inner).await);
+        });
+        rx.recv_timeout(Duration::from_secs(3)).unwrap_or(0)
+    }
+
+    /// The system woke up (F-BAT-07): the devices darkened by
+    /// [`Self::suspending`] show again what they showed, from any thread
+    /// outside the agent's runtime (at most 3 s). Returns how many.
+    pub fn waking(&self) -> usize {
+        let inner = self.inner.clone();
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.rt.spawn(async move {
+            let _ = tx.send(crate::power_effects::on_pc_resume(&inner).await);
+        });
+        rx.recv_timeout(Duration::from_secs(3)).unwrap_or(0)
     }
 
     /// Writes every pending setting now, from any thread (the session is

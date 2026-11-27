@@ -20,6 +20,16 @@
 //! (not persisted) to the effect chosen by [`shutdown_effect`]. The
 //! startup document is only stored: nothing is written to the device's
 //! non-volatile memory.
+//!
+//! F-BAT-07, "PC-state LIGHTSYNC" (`SET_PC_STATE_SYNC`, capability
+//! `lightingSupport.hasPcStateSync`; G HUB: "turn off or sleep your
+//! computer and your lights will shut off too") also follows the system's
+//! sleep: [`on_pc_suspend`] darkens every LED zone of the devices with the
+//! setting on (what they showed is kept in memory, software effects
+//! paused) and [`on_pc_resume`] puts it back on waking. Sleep and wake come
+//! from `ogh_input::session` (Windows `WM_POWERBROADCAST`, Linux logind
+//! `PrepareForSleep`). HYPOTHESIS: G HUB's firmware does the same on its
+//! own; nothing is written to the device's memory here.
 
 use std::sync::atomic::Ordering;
 
@@ -69,7 +79,7 @@ pub(crate) fn color_of(v: &Value) -> Option<Rgb> {
 ///   its last frame is not known, the fixed colour stands for it. Without
 ///   a colour, or black, the lights go off.
 pub(crate) fn shutdown_effect(shutdown: Option<&Value>, pc_shutdown: Option<&Value>) -> Option<LedEffect> {
-    if pc_shutdown.and_then(|v| v.get("value")).and_then(Value::as_bool) == Some(true) {
+    if pc_state_sync(pc_shutdown) {
         return Some(LedEffect::Off);
     }
     let doc = shutdown?;
@@ -84,6 +94,79 @@ pub(crate) fn shutdown_effect(shutdown: Option<&Value>, pc_shutdown: Option<&Val
     let dim = |x: u8| (f64::from(x) * k).round() as u8;
     let c = Rgb::new(dim(c.r), dim(c.g), dim(c.b));
     Some(if c == Rgb::default() { LedEffect::Off } else { LedEffect::Fixed { color: c } })
+}
+
+/// Whether a device's PC-state LIGHTSYNC document is on.
+pub(crate) fn pc_state_sync(pc_shutdown: Option<&Value>) -> bool {
+    pc_shutdown.and_then(|v| v.get("value")).and_then(Value::as_bool) == Some(true)
+}
+
+/// F-BAT-07: the system is about to sleep. The devices with PC-state
+/// LIGHTSYNC go dark, what their zones showed is kept until
+/// [`on_pc_resume`]. Returns how many devices were darkened.
+pub(crate) async fn on_pc_suspend(inner: &Inner) -> usize {
+    if inner.pc_shutting_down.load(Ordering::SeqCst) {
+        return 0;
+    }
+    let devices: Vec<_> = inner
+        .devices
+        .connected_handles()
+        .into_iter()
+        .filter(|d| !d.probe.onboard_mode && !d.probe.zones.is_empty())
+        .filter(|d| {
+            let key = pc_shutdown_key(&d.info.device_signature);
+            inner.db.read(|c| pc_state_sync(c.settings.get(&key)))
+        })
+        .collect();
+    let mut darkened = 0;
+    for dev in devices {
+        let id = dev.info.id.clone();
+        if crate::db::lock(&inner.pc_asleep).contains_key(&id) {
+            continue;
+        }
+        // A running software animation would light the zones again.
+        inner.soft_fx.set_asleep(&id, true);
+        match dev.worker.call(|d| d.lights_off()).await {
+            Ok(Ok(zones)) => {
+                crate::db::lock(&inner.pc_asleep).insert(id, zones);
+                darkened += 1;
+            }
+            Ok(Err(e)) => {
+                inner.soft_fx.set_asleep(&id, false);
+                tracing::warn!(%id, "lights not turned off for sleep: {e}");
+            }
+            Err(e) => {
+                inner.soft_fx.set_asleep(&id, false);
+                tracing::warn!("worker: {e}");
+            }
+        }
+    }
+    if darkened > 0 {
+        tracing::info!(devices = darkened, "lighting off while the PC sleeps");
+    }
+    darkened
+}
+
+/// F-BAT-07: the system woke up. The devices darkened by [`on_pc_suspend`]
+/// show again what they showed (devices gone meanwhile are forgotten).
+/// Returns how many were restored.
+pub(crate) async fn on_pc_resume(inner: &Inner) -> usize {
+    let asleep: Vec<_> = crate::db::lock(&inner.pc_asleep).drain().collect();
+    let mut restored = 0;
+    for (id, zones) in asleep {
+        if let Ok(dev) = inner.devices.get(&id) {
+            match dev.worker.call(move |d| d.restore_lights(&zones)).await {
+                Ok(Ok(())) => restored += 1,
+                Ok(Err(e)) => tracing::warn!(%id, "lights not restored after sleep: {e}"),
+                Err(e) => tracing::warn!("worker: {e}"),
+            }
+        }
+        inner.soft_fx.set_asleep(&id, false);
+    }
+    if restored > 0 {
+        tracing::info!(devices = restored, "lighting back after sleep");
+    }
+    restored
 }
 
 /// Plays the shutdown effect of every connected device (session end).
@@ -125,7 +208,7 @@ pub(crate) async fn on_pc_shutdown(inner: &Inner) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::{color_of, shutdown_effect};
+    use super::{color_of, pc_state_sync, shutdown_effect};
     use ogh_hid::features::color_led::{LedEffect, Rgb};
     use serde_json::json;
 
@@ -159,5 +242,14 @@ mod tests {
         assert_eq!(shutdown_effect(Some(&json!({"enabled": true})), None), Some(LedEffect::Off));
         let black = json!({"enabled": true, "colorOne": {"rgba": {"alpha": 1.0}}});
         assert_eq!(shutdown_effect(Some(&black), None), Some(LedEffect::Off));
+    }
+
+    /// F-BAT-07: only `{value: true}` turns PC-state LIGHTSYNC on.
+    #[test]
+    fn pc_state_sync_document() {
+        assert!(pc_state_sync(Some(&json!({"value": true}))));
+        assert!(!pc_state_sync(Some(&json!({"value": false}))));
+        assert!(!pc_state_sync(Some(&json!({}))), "proto3: absent is false");
+        assert!(!pc_state_sync(None));
     }
 }

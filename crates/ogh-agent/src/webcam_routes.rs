@@ -16,10 +16,11 @@
 //!   `webcamMicrophoneSettings.audioMode` is `MONO` / `STEREO`.
 //! * `/webcam/<id>/orientation` (F-CAM-11): `Webcam.Orientation
 //!   {orientation}`.
-//! * `/dfu/start` (F-CAM-16): G HUB's firmware update (`{entityIds}`).
-//!   Webcam firmware updates are out of scope (Open G HUB never writes a
-//!   camera's firmware): refused with NOT_SUPPORTED; other devices have no
-//!   firmware update here either (NO_SUCH_PATH, as before the route).
+//! * `/dfu/start` (F-CAM-16, F-PAI-09): G HUB's firmware update
+//!   (`{entityIds}`). Webcam and receiver firmware updates are out of
+//!   scope (Open G HUB never writes firmware): refused with NOT_SUPPORTED;
+//!   other devices have no firmware update here either (NO_SUCH_PATH, as
+//!   before the route).
 //!
 //! Every route answers NO_SUCH_PATH for a device that is not a webcam, as
 //! G HUB does for `/uvc/<mouse>/global/settings` (corpus).
@@ -250,6 +251,14 @@ impl Inner {
         let start: Start = payload(req)?;
         if start.entity_ids.iter().any(|id| self.camera(id).is_some()) {
             return Err(ApiError::not_supported("webcam firmware updates are not supported"));
+        }
+        // F-PAI-09: G HUB's "Update receiver firmware" (`SET_FIRMWARE_DEVICE
+        // {receiverId}`, then the same DFU flow): no firmware is written.
+        let receivers = crate::db::lock(&self.receivers);
+        if start.entity_ids.iter().any(|id| receivers.iter().any(|r| r.id == *id)) {
+            return Err(ApiError::not_supported(
+                "receiver firmware updates are not supported: Open G HUB never writes firmware",
+            ));
         }
         Err(ApiError::no_such_path())
     }

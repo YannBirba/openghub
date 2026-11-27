@@ -296,6 +296,8 @@ pub struct Device {
     pub non_interactive: bool,
     /// F-ASG-19 / F-ASG-20: Fn inversion and game mode of a keyboard.
     pub keyboard: crate::keyboard::KeyboardState,
+    /// F-PAI-05: hosts of a multi-host device (`None`: not one).
+    pub hosts: Option<crate::hosts::Hosts>,
 }
 
 /// Assignment layer: memory state (M1…Mn) and the G-Shift layer, which
@@ -854,6 +856,7 @@ impl MockStore {
                 subdevice: false,
                 non_interactive: false,
                 keyboard: Default::default(),
+                hosts: None,
             },
             Device {
                 id: "dev00000001".into(),
@@ -892,6 +895,7 @@ impl MockStore {
                 subdevice: false,
                 non_interactive: false,
                 keyboard: Default::default(),
+                hosts: None,
             },
             Device {
                 id: "dev90000002".into(),
@@ -938,6 +942,7 @@ impl MockStore {
                 subdevice: false,
                 non_interactive: false,
                 keyboard: Default::default(),
+                hosts: None,
             },
             Device {
                 id: "dev90000003".into(),
@@ -982,6 +987,7 @@ impl MockStore {
                 subdevice: false,
                 non_interactive: false,
                 keyboard: Default::default(),
+                hosts: None,
             },
         ];
 

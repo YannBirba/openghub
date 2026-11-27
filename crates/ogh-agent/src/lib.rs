@@ -82,6 +82,8 @@ pub mod types;
 pub mod webcam;
 mod webcam_routes;
 mod keyboard_routes;
+mod hosts_routes;
+mod battery_routes;
 mod ws;
 
 pub use agent::{Agent, AgentHandle};

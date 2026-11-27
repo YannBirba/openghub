@@ -153,7 +153,7 @@ impl Inner {
     }
 
     /// Devices registered behind receiver `r`, by slot.
-    fn paired_of(&self, r: &Receiver) -> Vec<(u8, String)> {
+    pub(crate) fn paired_of(&self, r: &Receiver) -> Vec<(u8, String)> {
         let mut out: Vec<(u8, String)> = (1..=6u8)
             .filter_map(|slot| {
                 let path = crate::devices::paired_path(&r.hid.path, slot);
@@ -203,6 +203,13 @@ impl Inner {
         }
     }
 
+    /// Announces receiver `r` (and the device paired with a POWERPLAY pad,
+    /// F-BAT-05).
+    fn announce(&self, r: &Receiver) {
+        self.publish_receiver(&info(r, "ACTIVE", &self.paired_of(r)));
+        self.publish_charge_pad(r);
+    }
+
     fn publish_receiver(&self, v: &Value) {
         let url = TypeUrl::logi("devices", "Receiver.Info");
         if let Ok(p) = AnyPayload::pack(&url, v) {
@@ -223,14 +230,14 @@ impl Inner {
             r
         };
         tracing::info!(id = %r.id, pid = format!("{:04X}", r.hid.pid), "receiver attached");
-        self.publish_receiver(&info(&r, "ACTIVE", &self.paired_of(&r)));
+        self.announce(&r);
     }
 
     /// Paired devices changed: the receiver's entry is announced again.
     pub(crate) fn receiver_changed(&self, path: &str) {
         let r = crate::db::lock(&self.receivers).iter().find(|r| r.hid.path == path).cloned();
         if let Some(r) = r {
-            self.publish_receiver(&info(&r, "ACTIVE", &self.paired_of(&r)));
+            self.announce(&r);
         }
     }
 
@@ -242,7 +249,7 @@ impl Inner {
             f(r);
             r.clone()
         };
-        self.publish_receiver(&info(&r, "ACTIVE", &self.paired_of(&r)));
+        self.announce(&r);
     }
 
     /// `SET` / `REMOVE /receivers/pair` (F-PAI-04).
@@ -267,16 +274,7 @@ impl Inner {
             return Ok(None);
         }
         if remove {
-            let slot = self
-                .paired_of(&r)
-                .into_iter()
-                .find(|(_, id)| *id == p.device_id)
-                .map(|(slot, _)| slot)
-                .ok_or_else(|| ApiError::invalid_arg(format!("'{}' is not paired to {}", p.device_id, r.id)))?;
-            tracing::info!(receiver = %r.id, slot, device = %p.device_id, "unpairing");
-            run_on(open, move |ch| ogh_hid::receiver::unpair(ch, slot)).await?;
-            self.detach(&p.device_id);
-            self.update_receiver(&r.hid.path, |r| r.pairing = None);
+            self.unpair(&r, open, &p.device_id).await?;
             return Ok(None);
         }
         tracing::info!(receiver = %r.id, "pairing lock opened");
@@ -298,6 +296,22 @@ impl Inner {
             });
         });
         Ok(None)
+    }
+
+    /// Unpairs `device_id` from receiver `r` (F-PAI-04, and F-BAT-05's
+    /// "disconnect" of a POWERPLAY pad) and detaches it.
+    pub(crate) async fn unpair(&self, r: &Receiver, open: Arc<OpenReceiver>, device_id: &str) -> ApiResult<()> {
+        let slot = self
+            .paired_of(r)
+            .into_iter()
+            .find(|(_, id)| id == device_id)
+            .map(|(slot, _)| slot)
+            .ok_or_else(|| ApiError::invalid_arg(format!("'{device_id}' is not paired to {}", r.id)))?;
+        tracing::info!(receiver = %r.id, slot, device = %device_id, "unpairing");
+        run_on(open, move |ch| ogh_hid::receiver::unpair(ch, slot)).await?;
+        self.detach(device_id);
+        self.update_receiver(&r.hid.path, |r| r.pairing = None);
+        Ok(())
     }
 
     fn update_receiver_if(&self, path: &str, cond: impl Fn(&Receiver) -> bool, f: impl FnOnce(&mut Receiver)) {

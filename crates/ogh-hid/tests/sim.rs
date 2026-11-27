@@ -878,3 +878,32 @@ fn keyboard_disable_keys() {
     let (mut mouse, _) = open();
     assert!(matches!(mouse.disabled_keys(), Err(Error::FeatureNotSupported(_))));
 }
+
+/// F-PAI-05: a multi-host mouse lists its host slots with their bus type
+/// and name (names longer than one 14-byte chunk), forgets a paired host
+/// and refuses the host in use before writing.
+#[test]
+fn multi_host_slots_and_removal() {
+    use ogh_hid::features::hosts::{caps, Bus};
+    use ogh_hid::sim::SimDevice;
+    let mouse = SimDevice::g502_hero().with_hosts(0, &[(true, 1, ""), (true, 4, "Living-room laptop"), (false, 0, "")]);
+    let (mut dev, h) = Device::open_simulated_device(mouse).unwrap();
+    let (summary, list) = dev.hosts().unwrap();
+    assert_eq!((summary.count, summary.current), (3, 0));
+    assert_ne!(summary.capabilities & caps::DELETE, 0);
+    assert_eq!(list.len(), 3);
+    assert_eq!((list[0].bus, list[0].paired), (Bus::Equad, true));
+    assert_eq!((list[1].bus, list[1].name.as_str()), (Bus::Ble, "Living-room laptop"));
+    assert!(!list[2].paired);
+
+    let before = h.with(|d| d.request_count);
+    assert!(matches!(dev.delete_host(0), Err(Error::InvalidArgument(_))), "host in use");
+    assert!(matches!(dev.delete_host(7), Err(Error::InvalidArgument(_))), "no such slot");
+    assert_eq!(h.with(|d| d.request_count), before + 2, "only the summary was read");
+    dev.delete_host(1).unwrap();
+    assert!(!h.with(|d| d.hosts[1].0), "forgotten on the device");
+    assert!(!dev.hosts().unwrap().1[1].paired);
+
+    let (mut plain, _) = open();
+    assert!(matches!(plain.hosts(), Err(Error::FeatureNotSupported(_))));
+}

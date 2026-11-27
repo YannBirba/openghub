@@ -311,6 +311,8 @@ pub enum ConfirmAction {
     ImportScript(std::path::PathBuf),
     /// Unpairs `device` from `receiver` (F-PAI-04).
     Unpair { receiver: String, device: String },
+    /// Forgets the Bluetooth host in slot `host` of `device` (F-PAI-05).
+    ForgetHost { device: String, host: u32 },
     /// Factory profile back in one onboard slot `(device id, slot)` (F-ONB-06).
     RestoreOnboardSlot(String, usize),
     /// Webcam preset `card` of `slot`; the slot falls back to `fallback`.
@@ -1233,6 +1235,20 @@ impl OpenGHubApp {
                         ogh_protocol::Verb::Remove,
                         "/receivers/pair".into(),
                         serde_json::json!({ "receiverId": receiver, "deviceId": device }),
+                    )],
+                    cx,
+                );
+                self.refresh_later(std::time::Duration::from_millis(400), cx);
+            }
+            ConfirmAction::ForgetHost { device, host } => {
+                if let Some(h) = self.store.device_mut(&device).and_then(|d| d.hosts.as_mut()) {
+                    h.forgotten();
+                }
+                self.agent_calls(
+                    vec![(
+                        ogh_protocol::Verb::Set,
+                        format!("/hosts_info/{device}/remove"),
+                        crate::hosts::remove_payload(host),
                     )],
                     cx,
                 );

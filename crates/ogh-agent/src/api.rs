@@ -380,6 +380,8 @@ fn router() -> &'static Router<Spec> {
             .iter()
             .chain(crate::webcam_routes::ROUTES)
             .chain(crate::keyboard_routes::ROUTES)
+            .chain(crate::hosts_routes::ROUTES)
+            .chain(crate::battery_routes::ROUTES)
         {
             if let Err(e) = r.insert(tpl, spec(Route::Compat(tpl), verbs)) {
                 tracing::error!("bad route {tpl}: {e}");
@@ -399,6 +401,8 @@ pub fn routes() -> Vec<(&'static str, Vec<Verb>)> {
                 .iter()
                 .chain(crate::webcam_routes::ROUTES)
                 .chain(crate::keyboard_routes::ROUTES)
+                .chain(crate::hosts_routes::ROUTES)
+                .chain(crate::battery_routes::ROUTES)
                 .map(|(t, v)| (*t, spec(Route::Compat(t), v))),
         )
         .map(|(t, s)| {
@@ -699,6 +703,12 @@ impl Inner {
                 return Err(ApiError::no_such_path());
             }
             if let Some(id) = m.params.id() {
+                // F-BAT-05: a POWERPLAY pad is addressed by its receiver id.
+                if matches!(s.route, Route::Compat(t) if crate::battery_routes::is_charge_pad_route(t))
+                    && self.charge_pad(id).is_some()
+                {
+                    return Ok(None);
+                }
                 let dev = self.devices.get(id)?;
                 if s.route == Route::Compat(crate::compat::IPROFILE) && !crate::compat::has_data_sync(&dev.info) {
                     return Err(ApiError::no_such_path());

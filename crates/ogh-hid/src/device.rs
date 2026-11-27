@@ -19,7 +19,7 @@ use crate::features::onboard::{
 };
 use crate::features::reprog::{self, ControlInfo};
 use crate::features::ext_report_rate::{self, ConnectionType};
-use crate::features::{disable_keys, feature_set, fn_inversion, ids, report_rate, root, FeatureEntry};
+use crate::features::{disable_keys, feature_set, fn_inversion, hosts, ids, report_rate, root, FeatureEntry};
 use crate::hidpp::report::DEVICE_INDEX_WIRED;
 use crate::hidpp::{Channel, ProtocolVersion};
 use crate::notify::NotificationListener;
@@ -575,6 +575,47 @@ impl Device {
         }
         disable_keys::set_disabled(&mut self.ch, i, mask)?;
         disable_keys::disabled(&mut self.ch, i)
+    }
+
+    // ---- hosts (0x1814 / 0x1815) ------------------------------------------
+
+    /// Host count, host in use and host slots of a multi-host device
+    /// (F-PAI-05): 0x1815 HostsInfo, else 0x1814 ChangeHost (no slots).
+    pub fn hosts(&mut self) -> Result<(hosts::Summary, Vec<hosts::Host>)> {
+        if let Some(i) = self.feature_index(ids::HOSTS_INFO) {
+            let s = hosts::summary(&mut self.ch, i)?;
+            let names = s.capabilities & hosts::caps::NAMES != 0;
+            let list = (0..s.count)
+                .map(|h| hosts::host(&mut self.ch, i, h, names))
+                .collect::<Result<Vec<_>>>()?;
+            return Ok((s, list));
+        }
+        let i = self.require(ids::CHANGE_HOST)?;
+        Ok((hosts::change_host_summary(&mut self.ch, i)?, Vec::new()))
+    }
+
+    /// 0x1815 capability mask ([`hosts::caps`]).
+    pub fn host_capabilities(&mut self) -> Result<u8> {
+        let i = self.require(ids::HOSTS_INFO)?;
+        Ok(hosts::summary(&mut self.ch, i)?.capabilities)
+    }
+
+    /// Forgets the host paired in slot `host` (F-PAI-05). Refused before
+    /// any write for the host in use, a slot out of range or a device that
+    /// does not announce host removal ([`hosts::caps::DELETE`]).
+    pub fn delete_host(&mut self, host: u8) -> Result<()> {
+        let i = self.require(ids::HOSTS_INFO)?;
+        let s = hosts::summary(&mut self.ch, i)?;
+        if s.capabilities & hosts::caps::DELETE == 0 {
+            return Err(Error::Unsafe("the device does not announce host removal".into()));
+        }
+        if host >= s.count {
+            return Err(Error::InvalidArgument(format!("no host slot {host}")));
+        }
+        if host == s.current {
+            return Err(Error::InvalidArgument("the host in use cannot be forgotten".into()));
+        }
+        hosts::delete(&mut self.ch, i, host)
     }
 
     /// LED zones with capabilities and current effect (see [`EffectSource`]).

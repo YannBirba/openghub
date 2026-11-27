@@ -23,7 +23,8 @@ use crate::widgets::FocusRing;
 use crate::theme::{color, radius, space, text_size};
 use crate::views::lighting::value_row;
 use crate::widgets::{
-    Segment, SliderId, TrackStyle, ghost_button, icon, section, segmented_spring, toggle_row, value_slider,
+    ButtonKind, Segment, SliderId, TrackStyle, button, ghost_button, icon, section, segmented_spring, toggle_row,
+    value_slider,
 };
 
 impl OpenGHubApp {
@@ -1022,6 +1023,52 @@ impl OpenGHubApp {
         ))
     }
 
+    /// F-PAI-05: host in use, Bluetooth host with the names of the paired
+    /// Bluetooth hosts, and G HUB's "forget" button (confirmed first;
+    /// replaced by G HUB's explanation while connected through it).
+    fn hosts_section(&mut self, device: &Device, hosts: &crate::hosts::Hosts, cx: &mut Context<Self>) -> Div {
+        let line = |text: SharedString, muted: bool| {
+            div()
+                .text_size(if muted { text_size::SMALL } else { text_size::BODY })
+                .text_color(if muted { color::text_muted() } else { color::text() })
+                .child(text)
+        };
+        let slot_text = |key: &str, h: crate::hosts::HostSlot| {
+            let number = h.number().to_string();
+            t_args(key, &[("NUMBER", &number), ("CONNECTION", &t(h.bus.label_key()))])
+        };
+        let mut group = section(t("DEVICE_SETTINGS_BLUETOOTH_PAIRING_HEADER"));
+        if let Some(current) = hosts.current {
+            group = group.child(line(slot_text("OGH_HOST_CURRENT", current), false));
+        }
+        let Some(ble) = hosts.paired_ble() else {
+            return group.child(line(t("DEVICE_SETTINGS_BLUETOOTH_UNPAIRED"), true));
+        };
+        group = group
+            .child(line(slot_text("OGH_HOST_BLUETOOTH", ble), false))
+            .children(hosts.names.iter().map(|n| line(n.clone().into(), true)));
+        if !hosts.can_forget() {
+            return group.child(line(t("DEVICE_SETTINGS_UNABLE_TO_FORGET_BLUETOOTH_TOOLTIP"), true));
+        }
+        let (id, name) = (device.id.clone(), device.display_name.to_string());
+        group.child(div().flex().child(button(
+            "forget-bluetooth-host",
+            t("DEVICE_SETTINGS_FORGET_BLUETOOTH_PAIRING_BUTTON"),
+            ButtonKind::Danger,
+            cx.listener(move |this, _, _, cx| {
+                let warning = t_args("DEVICE_SETTINGS_BLUETOOTH_FORGET_DIALOG_WARNING", &[("DEVICE", &name)]);
+                let finish = t_args("DEVICE_SETTINGS_BLUETOOTH_FORGET_DIALOG_DESCRIPTION", &[("DEVICE", &name)]);
+                this.ask_confirm_as(
+                    t("DEVICE_SETTINGS_FORGET_BLUETOOTH_PAIRING_DIALOG_TITLE"),
+                    format!("{warning}\n\n{finish}").into(),
+                    t("DEVICE_SETTINGS_BLUETOOTH_FORGET_DIALOG_BUTTON"),
+                    crate::app::ConfirmAction::ForgetHost { device: id.clone(), host: ble.index },
+                    cx,
+                );
+            }),
+        )))
+    }
+
     /// Onboard memory mode switch (memory panel and device settings, F-DEV-05).
     fn onboard_mode_toggle(id: &'static str, device_id: String, enabled: bool, cx: &mut Context<Self>) -> Div {
         toggle_row(
@@ -1216,6 +1263,11 @@ impl OpenGHubApp {
                 ));
             }
             body = body.child(group);
+        }
+
+        // F-PAI-05: G HUB's "Bluetooth pairing" section, with the host in use.
+        if let Some(hosts) = &device.hosts {
+            body = body.child(self.hosts_section(device, hosts, cx));
         }
 
         // F-DPI-08/09: G HUB's "DPI lighting" switch (`settings-dpi-always-on`).

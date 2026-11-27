@@ -34,6 +34,8 @@ pub struct Probe {
     pub zones: Vec<LightingZone>,
     /// Running from onboard memory.
     pub onboard_mode: bool,
+    /// 0x1815 HostsInfo capability mask, when the device has it (F-PAI-05).
+    pub host_capabilities: Option<u8>,
 }
 
 /// Reads everything the agent needs from a freshly opened device
@@ -64,6 +66,10 @@ pub fn probe(dev: &mut Device) -> Probe {
     };
     let onboard_mode = dev.has_feature(ids::ONBOARD_PROFILES)
         && matches!(dev.onboard_mode(), Ok(OnboardMode::Onboard));
+    let host_capabilities = dev
+        .has_feature(ids::HOSTS_INFO)
+        .then(|| dev.host_capabilities().ok())
+        .flatten();
     Probe {
         identity,
         dpi,
@@ -72,6 +78,7 @@ pub fn probe(dev: &mut Device) -> Probe {
         wireless_report_rate,
         zones,
         onboard_mode,
+        host_capabilities,
     }
 }
 

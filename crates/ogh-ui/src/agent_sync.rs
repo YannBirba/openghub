@@ -96,6 +96,8 @@ pub struct Snapshot {
     /// F-ASG-19 / F-ASG-20: keyboard switches per device id (keyboards
     /// that announce them).
     pub keyboard: HashMap<String, crate::keyboard::KeyboardState>,
+    /// F-PAI-05: hosts per device id (multi-host devices).
+    pub hosts: HashMap<String, crate::hosts::Hosts>,
     /// Overall lighting brightness by device id, percent (F-LGT-15).
     pub overall_brightness: HashMap<String, u8>,
     /// Startup / shutdown effects by device id (F-LGT-16).
@@ -689,6 +691,15 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
             keyboard.insert(d.id.clone(), crate::keyboard::KeyboardState { fn_inverted, game_mode });
         }
     }
+    let mut hosts = HashMap::new();
+    for d in devices.device_infos.iter() {
+        if d.capabilities.extra.get("hostInfos").and_then(Value::as_bool) != Some(true) {
+            continue;
+        }
+        let read = |route: &str| payload::<Value>(&client.get(&format!("/hosts_info/{}/{route}", d.id)));
+        let (current, ble, bluetooth) = (read("current"), read("ble"), read("bluetooth"));
+        hosts.insert(d.id.clone(), crate::hosts::Hosts::of(current.as_ref(), ble.as_ref(), bluetooth.as_ref()));
+    }
     let mut overall_brightness = HashMap::new();
     for d in devices.device_infos.iter().filter(|d| d.capabilities.lighting_support.is_some()) {
         let v = payload::<Value>(&client.get(&format!("/lighting/{}/brightness", d.id)));
@@ -855,6 +866,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         angle_snapping,
         wireless_rate,
         keyboard,
+        hosts,
         overall_brightness,
         power_effects,
         battery,
@@ -991,6 +1003,7 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
         subdevice: info.is_subdevice,
         non_interactive: caps.extra.get("nonInteractive").and_then(Value::as_bool) == Some(true),
         keyboard: Default::default(),
+        hosts: None,
         simulated: info.active_interfaces.iter().any(|i| i.extra.get("path").and_then(Value::as_str).is_some_and(|p| p.starts_with("sim:"))),
     }
 }
@@ -1503,6 +1516,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         d.angle_snapping = snap.angle_snapping.get(&d.id).copied().unwrap_or(false);
         d.wireless_rate = snap.wireless_rate.get(&d.id).cloned();
         d.keyboard = snap.keyboard.get(&d.id).cloned().unwrap_or_default();
+        d.hosts = snap.hosts.get(&d.id).cloned();
         d.notifications = !snap.muted_models.contains(&d.device_model);
         if let Some(&(percent, charging)) = snap.battery.get(&d.id) {
             d.battery = percent;

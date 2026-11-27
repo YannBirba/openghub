@@ -220,6 +220,18 @@ pub fn device_info(id: &str, path: &str, p: &Probe) -> DeviceInfo {
             .extra
             .insert("wirelessSupport".into(), serde_json::json!({ "supports2khz": supports2khz }));
     }
+    // F-PAI-05: multi-host devices (0x1814 / 0x1815, see `hosts_routes`).
+    // Members of G HUB's `Device.Info` (`hasWirelessInterface`, which makes
+    // its renderer read `/hosts_info/<id>/{current,ble}`) and
+    // `Capabilities` (`hostInfos`, `hostRemovalSupport`).
+    if has(ids::HOSTS_INFO) || has(ids::CHANGE_HOST) {
+        info.extra.insert("hasWirelessInterface".into(), true.into());
+        info.capabilities.extra.insert(crate::hosts_routes::CAP_HOST_INFOS.into(), true.into());
+        let removable = p.host_capabilities.is_some_and(|c| c & ogh_hid::features::hosts::caps::DELETE != 0);
+        info.capabilities
+            .extra
+            .insert(crate::hosts_routes::CAP_HOST_REMOVAL.into(), removable.into());
+    }
     let s = |v: &str| serde_json::Value::String(v.to_owned());
     // Members of the observed `Device.Info` not modelled by `DeviceInfo`.
     info.extra.insert("path".into(), s(path));

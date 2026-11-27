@@ -10,8 +10,9 @@
 //! x2201, x8060, x8070, x8100) as mirrored and used by libratbag
 //! (`src/hidpp20.c`) and Solaar (`lib/logitech_receiver/hidpp20.py`). 0x8110
 //! is documented in [`button_spy`], 0x8061 in [`ext_report_rate`], the
-//! keyboard features 0x40A0/0x40A2/0x40A3 in [`fn_inversion`] and 0x4521 in
-//! [`disable_keys`] (Solaar `settings_templates.py`).
+//! keyboard features 0x40A0/0x40A2/0x40A3 in [`fn_inversion`], 0x4521 in
+//! [`disable_keys`] (Solaar `settings_templates.py`) and 0x1814 / 0x1815 in
+//! [`hosts`].
 
 use crate::error::{Error, Result};
 use crate::hidpp::{Channel, Report};
@@ -28,6 +29,7 @@ pub mod dpi_ext;
 pub mod feature_set;
 pub mod fn_inversion;
 pub mod fw_version;
+pub mod hosts;
 pub mod onboard;
 pub mod report_rate;
 pub mod reprog;
@@ -46,8 +48,10 @@ pub mod ids {
     pub const UNIFIED_BATTERY: u16 = 0x1004;
     pub const LED_SW_CONTROL: u16 = 0x1300;
     pub const REPROG_CONTROLS_V4: u16 = 0x1B04;
-    /// Hosts of a multi-host device (Solaar `HOSTS_INFO`; fn 0 byte 3 is
-    /// the current host, used by [`super::fn_inversion`]).
+    /// Host switch of a multi-host device ([`super::hosts`]).
+    pub const CHANGE_HOST: u16 = 0x1814;
+    /// Hosts of a multi-host device ([`super::hosts`]; fn 0 byte 3 is the
+    /// current host, also used by [`super::fn_inversion`]).
     pub const HOSTS_INFO: u16 = 0x1815;
     /// Analog keys (`Feature1B08AnalogKeys` in G HUB's agent:
     /// `/analog/<id>/*`, rapid trigger, actuation points; functions not
@@ -110,6 +114,8 @@ pub fn feature_name(id: u16) -> &'static str {
         0x1000 => "BatteryStatus",
         0x1004 => "UnifiedBattery",
         0x1300 => "LedSwControl",
+        0x1814 => "ChangeHost",
+        0x1815 => "HostsInfo",
         0x1802..=0x18FF => "Internal",
         0x1B04 => "ReprogControlsV4",
         0x1B08 => "AnalogKeys",

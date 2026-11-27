@@ -82,7 +82,8 @@ fn runtime() -> std::io::Result<tokio::runtime::Runtime> {
 /// tray's *Quit agent*. Windows ends a session without a signal: the
 /// settings are then saved and the shutdown effects shown (F-LGT-16)
 /// through [`ogh_input::session::watch`], which also reports sleep
-/// (settings saved) and resume (devices refreshed).
+/// (settings saved, PC-state LIGHTSYNC devices darkened, F-BAT-07) and
+/// resume (their lighting back, devices refreshed).
 ///
 /// Returns `true` when the stop ends the session (SIGTERM / SIGHUP).
 /// HYPOTHESIS: on Linux the session's end (systemd-logind stopping the
@@ -111,8 +112,14 @@ async fn wait_for_stop(agent: &AgentHandle) -> bool {
             SessionEvent::End => {
                 session.session_ending();
             }
-            SessionEvent::Suspend => session.save_now(),
-            SessionEvent::Resume => session.resumed(),
+            SessionEvent::Suspend => {
+                session.save_now();
+                session.suspending();
+            }
+            SessionEvent::Resume => {
+                session.waking();
+                session.resumed();
+            }
         }
     });
     if let Err(e) = watched {

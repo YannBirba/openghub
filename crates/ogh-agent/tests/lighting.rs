@@ -559,6 +559,35 @@ fn session_end_shows_the_shutdown_effect() {
     assert!(written_effects(&a).iter().all(|e| *e == LedEffect::Off));
 }
 
+/// F-BAT-07: with PC-state LIGHTSYNC on, the lights go off when the
+/// system sleeps and show again what they showed when it wakes; off, the
+/// lighting is left alone.
+#[test]
+fn pc_sleep_follows_pc_state_sync() {
+    let cfg = AgentConfig {
+        input: InputBackend::Recording(RecordingSynth::new()),
+        ..AgentConfig::simulated()
+    };
+    let a = Agent::start_in_background(cfg).unwrap();
+    let pc = format!("/lighting/{DEV}/firmware/pc_shutdown");
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    let lit = written_effects(&a);
+    assert!(lit.iter().any(|e| *e != LedEffect::Off));
+
+    assert_eq!(a.suspending(), 0, "setting off: nothing changes");
+    assert_eq!(written_effects(&a), lit);
+    assert_eq!(a.waking(), 0);
+
+    let r = rt.block_on(a.send(Verb::Set, &pc, &json!({"value": true})));
+    assert_eq!(r.code(), ResultCode::Success, "{:?}", r.result);
+    assert_eq!(a.suspending(), 1);
+    assert!(written_effects(&a).iter().all(|e| *e == LedEffect::Off));
+    assert_eq!(a.suspending(), 0, "already dark");
+    assert_eq!(a.waking(), 1);
+    assert_eq!(written_effects(&a), lit, "what the zones showed comes back");
+    assert_eq!(a.waking(), 0, "nothing left to restore");
+}
+
 /// Applies `effects` (one per zone) as the device's firmware lighting card.
 async fn apply_effects(a: &AgentHandle, effects: Value) {
     let card = set(

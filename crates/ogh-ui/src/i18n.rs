@@ -63,6 +63,8 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_SHUTDOWN_EFFECT_NOTHING", "Unchanged", "Inchangé"),
     ("OGH_SHUTDOWN_EFFECT_LIGHTS_OFF", "Lights off", "Éteint"),
     ("OGH_SHUTDOWN_EFFECT_COLOR", "Current colour", "Couleur actuelle"),
+    ("OGH_HOST_CURRENT", "Host {NUMBER} in use: {CONNECTION}", "Hôte {NUMBER} utilisé : {CONNECTION}"),
+    ("OGH_HOST_BLUETOOTH", "Host {NUMBER}: {CONNECTION}", "Hôte {NUMBER} : {CONNECTION}"),
     ("OGH_LIGHTS_OFF_DESCRIPTION", "This device only, without keyboard or mouse input; the lighting comes back at the next input.", "Cet appareil seulement, sans clavier ni souris ; l'éclairage revient à la prochaine action."),
     ("OGH_CAM_PREVIEW_STARTING", "Starting the video…", "Démarrage de la vidéo…"),
     ("OGH_PAIRING_COMPATIBLE", "Compatible:", "Compatibles :"),

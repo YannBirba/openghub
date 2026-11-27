@@ -782,6 +782,10 @@ impl Inner {
             _ if crate::webcam_routes::ROUTES.iter().any(|(t, _)| *t == tpl) => self.webcam_route(tpl, req, p).await,
             // F-ASG-18 – F-ASG-23.
             _ if crate::keyboard_routes::ROUTES.iter().any(|(t, _)| *t == tpl) => self.keyboard_route(tpl, req, p).await,
+            // F-PAI-05.
+            _ if crate::hosts_routes::ROUTES.iter().any(|(t, _)| *t == tpl) => self.hosts_route(tpl, req, p).await,
+            // F-BAT-04 – F-BAT-06, F-PAI-06.
+            _ if crate::battery_routes::ROUTES.iter().any(|(t, _)| *t == tpl) => self.battery_route(tpl, req, p).await,
             _ => Err(ApiError::no_such_path()),
         }
     }
