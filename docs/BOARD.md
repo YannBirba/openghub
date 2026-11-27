@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `35eef2b Merge branch 'wt/hom12-image' ; carrousel indexé sur les cartes affichées (sous-ap`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `b7c8579 Merge branch 'wt/mac12-colors'`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 53 %** `████████████████░░░░░░░░░░░░░░`  
-268 fonctions : 109 testées, 55 partielles, 12 hors périmètre, 92 à faire.
+**Catalogue G HUB complet : 54 %** `████████████████░░░░░░░░░░░░░░`  
+268 fonctions : 109 testées, 57 partielles, 12 hors périmètre, 90 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 70 % | `██████████████░░░░░░` | 41 | 41 | 2 | 6 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 9 % | `██░░░░░░░░░░░░░░░░░░` | 3 | 12 | 10 | 86 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 10 % | `██░░░░░░░░░░░░░░░░░░` | 3 | 14 | 10 | 84 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 109
-    "Partiel" : 55
+    "Partiel" : 57
     "Hors périmètre" : 12
-    "À faire" : 92
+    "À faire" : 90
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 70, 9]
+    bar [99, 70, 10]
 ```
 
 ## Par domaine
@@ -36,8 +36,8 @@ xychart-beta
 | Accueil et appareils | 14 | 81 % | `████████████░░░` |
 | Page appareil (structure commune) | 10 | 89 % | `█████████████░░` |
 | Profils et applications | 20 | 72 % | `███████████░░░░` |
-| Assignations | 24 | 54 % | `████████░░░░░░░` |
-| Macros | 18 | 85 % | `█████████████░░` |
+| Assignations | 24 | 56 % | `████████░░░░░░░` |
+| Macros | 18 | 88 % | `█████████████░░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 62 % | `█████████░░░░░░` |
 | LIGHTSYNC (éclairage) | 24 | 40 % | `██████░░░░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 79 % | `████████████░░░` |
@@ -80,7 +80,6 @@ xychart-beta
 |---|---|---|---|
 | F-LGT-16 | Effets de démarrage et d'arrêt | sous-agent (wt/lgt16-startstop) | développement |
 | F-DPI-11 | Taux de rapport sans fil (HID++ 0x8061) | sous-agent (wt/dpi11-rate) | développement |
-| F-MAC-12 | Couleur de macro + couleur par catégorie (F-ASG-24) | sous-agent (wt/mac12-colors) | développement |
 | F-DPI-12 | DPI avancé X/Y + LOD (HID++ 0x2202) + corrections de DPI (F-DPI-16) | sous-agent (wt/dpi12-xy) | développement |
 | F-LUA-05 | Doc API servie par l'agent, notes de version (F-UPD-04), effet batterie faible (F-LGT-18), ne pas déranger (F-BAT-08) | sous-agent (wt/p2-small) | développement |
 | F-DLK-02 | Liens openghub:// (F-DLK-01/02), présentation d'un nouvel appareil (F-ONG-04), instances d'intégrations (F-INT-07) | sous-agent (wt/p2-ui) | développement |
@@ -113,7 +112,9 @@ xychart-beta
 - `F-ASG-08` Actions éclairage (P1) — LIGHTSYNC on/off des lampes Litra (DEVICE_ASSIGNMENT_NAME_ILLUMINATION_*, pas d'appareil)
 - `F-ASG-13` États M (banques M1…Mn) (P1) — touches M1–M3 d'un clavier (HID++ 0x4100/0x4110, pas de clavier pour tester), GetMKeyState/SetMKeyState Lua reliés
 - `F-ASG-16` Presets d'assignation (P1) — 14 préréglages casque (gain micro, sidetone, basses, aigus, égaliseur, surround, sortie/entrée audio) sans casque à piloter ; G_SHIFT_DEFAULT et luminosité logicielle volontairement masqués
+- `F-ASG-24` Couleur par catégorie de commandes (P2) — écriture dans l'effet COMMAND ; route supposée (`HYPOTHESIS`) ; pas vu à l'écran
 - `F-MAC-08` Étape système (P1) — catégories souris, audio, éclairage, appareil et Open G HUB du sélecteur système de G HUB
+- `F-MAC-12` Couleur de macro (P2) — G HUB propose un sélecteur libre (palette fixe ici) ; pas vu à l'écran
 - `F-DPI-10` OSD de changement de DPI (P1) — affichage non encore observé sur une vraie session (appuyer sur DPI+), macOS ; OSD natif de l'agent : « 3200 DPI » 1,5 s au changement par bouton (pas au DPI shift maintenu), suit les réglages de notifications globaux et par appareil ; Windows fenêtre layered / topmost / click-through dessinée en GDI par le thread du tray, créée au 1er usage, minuterie seulement pendant l'affichage ; Linux notification éphémère (`transient`, `x-canonical-private-synchronous`, `replaces_id`) (osd.rs, test `dpi_buttons_show_the_osd`). Non vu à l'écran
 - `F-DPI-11` Taux de rapport sans fil (P2) — `/wireless/<id>/report_rate`, application à l'appareil, UI, avertissement 2 kHz
 - `F-DPI-13` Angle snapping (P2) — mode logiciel (fonctions de 0x2230 inconnues : valeur seulement gardée), aucun appareil ici ne l'a (G502 : non)
@@ -155,15 +156,15 @@ xychart-beta
 
 ## Derniers commits
 
+- `b7c8579` 2026-11-27 — Merge branch 'wt/mac12-colors'
+- `06e07cd` 2026-11-27 — docs: statuts F-HOM-12, F-HOM-05, tâches en cours
 - `35eef2b` 2026-11-27 — Merge branch 'wt/hom12-image' ; carrousel indexé sur les cartes affichées (sous-appareils masqués)
 - `913648b` 2026-11-27 — fix(F-UPD-08): lecture VmRSS compilée sous Linux seulement (clippy Windows) ; statuts F-UPD-07, F-UPD-08
+- `067716a` 2026-11-27 — feat(F-MAC-12,F-ASG-24): couleur de macro (macro.color {hex}, pastilles « aucune couleur » dans l'éditeur, pas
 - `be702c6` 2026-11-27 — feat(F-HOM-12,F-HOM-05): image d'appareil préférée (variantes splash.colorSelection ou ressources device_image
 - `4da8e05` 2026-11-27 — feat(F-UPD-07,F-UPD-08): réparer / réinitialiser la configuration (GET /updates/repair_configuration : integri
 - `d38f18d` 2026-11-27 — Merge branch 'main' into wt/upd07-repair
 - `3110012` 2026-11-27 — wip(F-UPD-07): réparation/réinitialisation de la configuration et bloc de débogage (en cours)
 - `dc68106` 2026-11-27 — docs: statuts F-DEV-08, F-HOM-11, F-SET-05, F-ONG-07
-- `e81dc0f` 2026-11-27 — Merge branch 'wt/dev08-misc'
-- `5e37458` 2026-11-27 — test(F-PRO-15): attendre le détournement de G4 avant d'appuyer (instable sous charge) ; statuts F-LGT-06, F-LG
-- `1785f54` 2026-11-27 — feat(F-DEV-08,F-HOM-11,F-SET-05,F-ONG-07): notice « appareil non interactif » (capabilities.nonInteractive : h
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
