@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `1aec283 docs(board): 10 tâches en cours`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `ace3bca Merge branch 'wt/not09-osd'`.
 
 ## Vue d'ensemble
 
@@ -78,14 +78,14 @@ xychart-beta
 
 | ID | Fonction | Qui | Où en est |
 |---|---|---|---|
-| F-LGT-06 | Effets logiciels calculés par l'agent + effets personnalisés sauvegardés (F-LGT-22) | sous-agent (wt/lgt06-effects) | développement |
+| F-LGT-06 | Effets logiciels calculés par l'agent + effets personnalisés sauvegardés (F-LGT-22) | sous-agent (wt/lgt06-effects) | en pause (RAM), reprise quand une place se libère |
 | F-LGT-16 | Effets de démarrage et d'arrêt | sous-agent (wt/lgt16-startstop) | développement |
 | F-DPI-11 | Taux de rapport sans fil (HID++ 0x8061) | sous-agent (wt/dpi11-rate) | développement |
 | F-HOM-12 | Image d'appareil préférée + carrousel (F-HOM-05) | sous-agent (wt/hom12-image) | développement |
-| F-NOT-09 | OSD natif (DPI, batterie) + F-DPI-10 | sous-agent (wt/not09-osd) | développement |
-| F-PRO-17 | Glisser un profil + profils par appareil (F-PRO-19) | sous-agent (wt/pro17-profiles) | développement |
+| F-NOT-09 | OSD natif (DPI, batterie) + F-DPI-10 | fusionné dans main | tests agent + clippy Windows avant push |
+| F-PRO-17 | Glisser un profil + profils par appareil (F-PRO-19) | sous-agent (wt/pro17-profiles) | en pause (RAM), reprise quand une place se libère |
 | F-MAC-12 | Couleur de macro + couleur par catégorie (F-ASG-24) | sous-agent (wt/mac12-colors) | développement |
-| F-UPD-07 | Réparer / réinitialiser la configuration + mode débogage (F-UPD-08) | sous-agent (wt/upd07-repair) | développement |
+| F-UPD-07 | Réparer / réinitialiser la configuration + mode débogage (F-UPD-08) | sous-agent (wt/upd07-repair) | en pause (RAM), reprise quand une place se libère |
 | F-DEV-08 | Notice appareil non interactif, sous-appareils (F-HOM-11), tutoriel (F-SET-05), animations d'onboarding (F-ONG-07) | sous-agent (wt/dev08-misc) | développement |
 | F-DPI-12 | DPI avancé X/Y + LOD (HID++ 0x2202) + corrections de DPI (F-DPI-16) | sous-agent (wt/dpi12-xy) | développement |
 
@@ -152,6 +152,9 @@ xychart-beta
 
 ## Derniers commits
 
+- `ace3bca` 2026-11-27 — Merge branch 'wt/not09-osd'
+- `859b597` 2026-11-27 — feat(F-NOT-09,F-DPI-10): OSD natif au changement de DPI par bouton et à la batterie faible : backend OSD injec
+- `6dd32a3` 2026-11-27 — docs(F-DLK-03): transmission de la route vue sous Windows
 - `1aec283` 2026-11-27 — docs(board): 10 tâches en cours
 - `25384b0` 2026-11-27 — fix(F-LGT-12): clippy ; statuts F-LGT-12, F-LGT-15 ; tâches en cours
 - `b922b37` 2026-11-27 — Merge branch 'wt/lgt12-sync' ; carte LIGHTSYNC sans « devices » (format G HUB) = tous les appareils
@@ -159,8 +162,5 @@ xychart-beta
 - `673b39f` 2026-11-27 — docs(board): en cours
 - `6e0e963` 2026-11-27 — docs: statuts F-CRA-07, F-TRY-03, F-DLK-03, F-X-02, F-NOT-06, F-PRO-12, F-ASG-07, F-PRO-14
 - `4f81813` 2026-11-27 — Merge branch 'wt/pro14-locks'
-- `7ec321f` 2026-11-27 — Merge branch 'wt/asg07-audio'
-- `cc2de0f` 2026-11-27 — feat(F-PRO-14): verrou des affectations (ASSIGNMENTS) : cadenas et infobulle PERSISTENT_ASSIGNMENTS_* dans l'e
-- `2c3be57` 2026-11-27 — feat(F-ASG-07): cycle de la sortie / entrée audio par défaut — cartes AUDIO_OUTPUT_CYCLE / AUDIO_INPUT_CYCLE (
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
