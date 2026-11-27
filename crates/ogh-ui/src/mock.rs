@@ -151,6 +151,8 @@ pub struct DpiCaps {
     pub default_dpi: u32,
     pub report_rates: Vec<u32>,
     pub max_levels: usize,
+    /// F-DPI-12: X/Y and LOD columns (`None`: the sensor has no 0x2202).
+    pub advanced: Option<crate::dpi_advanced::AdvancedDpiCaps>,
 }
 
 /// Subset of `capabilities`.
@@ -410,6 +412,8 @@ pub struct MouseSettings {
     pub dpi_levels: Vec<u32>,
     pub default_index: usize,
     pub shift_dpi: u32,
+    /// F-DPI-12: Y / LOD per level, when the sensor offers them.
+    pub advanced: Option<crate::dpi_advanced::AdvancedDpi>,
 }
 
 /// One zone of a `FIRMWARE_LIGHTING_SETTINGS` card.
@@ -676,6 +680,8 @@ impl MockStore {
                         default_dpi: 1000,
                         report_rates: vec![125, 250, 500, 1000],
                         max_levels: 5,
+                        // The real G502 HERO only has 0x2201.
+                        advanced: None,
                     }),
                     lighting_zones: vec![
                         ZoneSpot { zone: ZoneType::Primary, center: (0.5, 0.46), size: (0.16, 0.05) },
@@ -1183,6 +1189,10 @@ pub fn default_config(device: &Device) -> DeviceConfig {
         dpi_levels: vec![800, 1200, 1600, 2400, 3200],
         default_index: 1,
         shift_dpi: 400,
+        advanced: caps.advanced.map(|_| crate::dpi_advanced::AdvancedDpi {
+            enabled: false,
+            rows: vec![crate::dpi_advanced::AdvancedRow::default(); 5],
+        }),
     });
     let lighting = device
         .capabilities
@@ -1256,6 +1266,11 @@ pub fn step_level_unique(levels: &[u32], i: usize, dir: i32, caps: &DpiCaps) -> 
 pub fn sort_levels(m: &mut MouseSettings, selected: &mut usize) {
     let default = m.dpi_levels.get(m.default_index).copied();
     let sel = m.dpi_levels.get(*selected).copied();
+    // The advanced rows (F-DPI-12) move with their level.
+    let mut order: Vec<usize> = (0..m.dpi_levels.len()).collect();
+    order.sort_by_key(|&j| m.dpi_levels[j]);
+    order.dedup_by_key(|j| m.dpi_levels[*j]);
+    crate::dpi_advanced::permute_rows(m, &order);
     m.dpi_levels.sort_unstable();
     m.dpi_levels.dedup();
     if let Some(d) = default.and_then(|d| m.dpi_levels.iter().position(|l| *l == d)) {
@@ -1350,12 +1365,12 @@ mod tests {
 
     #[test]
     fn dpi_steps_skip_used_values_and_levels_stay_sorted() {
-        let caps = DpiCaps { min: 100, max: 25600, step: 50, default_dpi: 800, report_rates: vec![], max_levels: 5 };
+        let caps = DpiCaps { min: 100, max: 25600, step: 50, default_dpi: 800, report_rates: vec![], max_levels: 5, advanced: None };
         let levels = [800, 850, 900, 950];
         assert_eq!(step_level_unique(&levels, 3, -1, &caps), Some(750), "900, 850, 800 are taken");
         assert_eq!(step_level_unique(&levels, 0, 1, &caps), Some(1000));
         assert_eq!(step_level_unique(&[100, 200], 0, -1, &caps), None);
-        let mut m = MouseSettings { report_rate: 1000, dpi_levels: vec![800, 850, 900, 750], default_index: 0, shift_dpi: 800 };
+        let mut m = MouseSettings { report_rate: 1000, dpi_levels: vec![800, 850, 900, 750], default_index: 0, shift_dpi: 800, advanced: None };
         let mut selected = 3;
         sort_levels(&mut m, &mut selected);
         assert_eq!(m.dpi_levels, vec![750, 800, 850, 900]);
@@ -1369,7 +1384,7 @@ mod tests {
 
     #[test]
     fn dpi_snaps_to_step_and_range() {
-        let caps = DpiCaps { min: 100, max: 25600, step: 50, default_dpi: 1000, report_rates: vec![1000], max_levels: 5 };
+        let caps = DpiCaps { min: 100, max: 25600, step: 50, default_dpi: 1000, report_rates: vec![1000], max_levels: 5, advanced: None };
         assert_eq!(snap_dpi(1234.0, &caps), 1250);
         assert_eq!(snap_dpi(10.0, &caps), 100);
         assert_eq!(snap_dpi(99999.0, &caps), 25600);

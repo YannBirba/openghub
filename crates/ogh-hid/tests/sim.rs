@@ -734,3 +734,35 @@ fn lights_off_and_back() {
     let after: Vec<_> = dev.lighting_zones().unwrap().into_iter().map(|z| (z.index, z.current)).collect();
     assert_eq!(after, before);
 }
+
+/// F-DPI-12: 0x2202 on a simulated mouse that announces it: X / Y ranges,
+/// separate values and LOD written and read back; refusals off the grid.
+#[test]
+fn extended_dpi_xy_and_lod() {
+    use ogh_hid::features::dpi_ext::{self, DpiParameters};
+    use ogh_hid::sim::SimDevice;
+    let (mut plain, _) = open();
+    assert!(!plain.has_feature(ids::EXTENDED_ADJUSTABLE_DPI), "the real G502 HERO only has 0x2201");
+    assert!(matches!(plain.dpi_ext(), Err(Error::FeatureNotSupported(0x2202))));
+
+    let (mut dev, h) = Device::open_simulated_device(SimDevice::g502_hero().with_extended_dpi()).unwrap();
+    let st = dev.dpi_ext().unwrap();
+    assert!(st.capabilities.separate_y && st.capabilities.lod);
+    assert_eq!((st.ranges_x.min(), st.ranges_x.max(), st.ranges_x.step()), (Some(100), Some(25600), Some(50)));
+    assert_eq!(st.ranges_y.as_ref().and_then(|l| l.max()), Some(25600));
+    assert_eq!(st.parameters.current, DpiParameters { x: 800, y: 800, lod: 1 });
+    assert_eq!((st.parameters.default_x, st.parameters.default_y), (1000, 1000));
+
+    let want = DpiParameters { x: 1600, y: 800, lod: 2 };
+    assert_eq!(dev.set_dpi_xy(want).unwrap(), want);
+    assert_eq!(h.with(|d| (d.dpi, d.dpi_ext.as_ref().map(|e| (e.dpi_y, e.lod)))), (1600, Some((800, 2))));
+    assert_eq!(dev.dpi_ext().unwrap().parameters.current, want);
+    assert_eq!(dev.dpi().unwrap().current, 1600, "0x2201 sees the X value");
+    assert!(matches!(dev.set_dpi_xy(DpiParameters { x: 1625, y: 800, lod: 0 }), Err(Error::InvalidArgument(_))));
+    assert!(matches!(dev.set_dpi_xy(DpiParameters { x: 800, y: 800, lod: 3 }), Err(Error::InvalidArgument(_))));
+    let i = dev.feature_index(ids::EXTENDED_ADJUSTABLE_DPI).unwrap();
+    assert!(matches!(
+        dpi_ext::set_parameters(dev.channel(), i, 0, DpiParameters { x: 800, y: 30000, lod: 0 }),
+        Err(Error::Hidpp20 { code: Hidpp20ErrorCode::InvalidArgument, .. })
+    ));
+}

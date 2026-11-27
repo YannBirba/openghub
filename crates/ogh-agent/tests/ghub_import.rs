@@ -49,6 +49,7 @@ fn ghub_document() -> GhubSettingsDocument {
                         shift_dpi: 400,
                         active_dpi: 800,
                     },
+                    ..Default::default()
                 },
             )],
             filter: None,

@@ -38,15 +38,15 @@ pub use application::{
     Application, ApplicationCommand, Applications, CategoryColor, DESKTOP_APPLICATION_NAME,
 };
 pub use card::{
-    Card, CardAttribute, CardBody, CardCollection, CardFilter, CenturionEqualizer, CropSettings,
-    DpiTable, Equalizer, EqualizerMeta, MouseSettings, ProEqualizer, ReportRate, WebcamControl,
+    AdvancedDpiEntry, AdvancedDpiTable, Card, CardAttribute, CardBody, CardCollection, CardFilter,
+    CenturionEqualizer, CropSettings, DpiTable, Equalizer, EqualizerMeta, MouseSettings, ProEqualizer, ReportRate, WebcamControl,
     WebcamSettings,
 };
 pub use card_id::{BuiltinCardId, BuiltinCategory, G_SHIFT_DEFAULT_CARD_ID, INVALID_CARD_ID};
 pub use color::{Color, Rgba};
 pub use configuration::Configuration;
-pub use device::{Capabilities, DeviceInfo, DeviceInfoList, DeviceSlot, MouseInfo};
-pub use dpi::{DpiConstraints, MAX_DPI_LEVELS};
+pub use device::{BoolValue, Capabilities, DeviceInfo, DeviceInfoList, DeviceSlot, MouseInfo};
+pub use dpi::{DpiConstraints, DpiCorrection, DpiCorrections, MAX_DPI_LEVELS};
 pub use error::RuleError;
 pub use l10n::is_localization_key;
 pub use lighting::{

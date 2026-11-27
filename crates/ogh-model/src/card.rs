@@ -16,6 +16,9 @@ string_enum! {
         MacroPlayback = "MACRO_PLAYBACK",
         /// DPI table and report rate.
         MouseSettings = "MOUSE_SETTINGS",
+        /// DPI preset of the advanced DPI canvas (same `mouseSettings` body
+        /// with an `advancedDpiTable`).
+        MouseSettingsAdvanced = "MOUSE_SETTINGS_ADVANCED",
         /// On-device lighting.
         FirmwareLightingSettings = "FIRMWARE_LIGHTING_SETTINGS",
         /// LIGHTSYNC (software) lighting.
@@ -69,7 +72,92 @@ pub struct DpiTable {
     pub active_dpi: u32,
 }
 
-/// Body of a `MOUSE_SETTINGS` card.
+/// One level of an [`AdvancedDpiTable`] (G HUB renderer, `DPI_ADVANCED`
+/// canvas: `entries[n].dpi / dpiX / dpiY / asymmetric / lod / disabled`).
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AdvancedDpiEntry {
+    /// Single DPI (used when the advanced mode is off).
+    pub dpi: u32,
+    /// X DPI (advanced mode).
+    #[serde(rename = "dpiX")]
+    pub dpi_x: u32,
+    /// Y DPI (advanced mode; equal to X unless `asymmetric`).
+    #[serde(rename = "dpiY")]
+    pub dpi_y: u32,
+    /// X and Y differ.
+    pub asymmetric: bool,
+    /// Lift-off distance, `1..=3` (`ADVANCED_DPI_CANVAS_ADVANCED_LOD_VALUE_<lod-1>`);
+    /// `0` when not set.
+    pub lod: u32,
+    /// Level switched off (beyond the "slots" count).
+    pub disabled: bool,
+}
+
+impl AdvancedDpiEntry {
+    /// `(x, y)` actually meant by the entry: X/Y in advanced mode (Y falls
+    /// back to X when absent or not asymmetric), `dpi` otherwise.
+    ///
+    /// HYPOTHESIS: a zero `dpiX` (entry written by the simple editor) falls
+    /// back to `dpi`.
+    pub fn xy(&self, advanced: bool) -> (u32, u32) {
+        if !advanced {
+            return (self.dpi, self.dpi);
+        }
+        let x = if self.dpi_x == 0 { self.dpi } else { self.dpi_x };
+        let y = if self.asymmetric && self.dpi_y != 0 { self.dpi_y } else { x };
+        (x, y)
+    }
+}
+
+/// `advancedDpiTable` of [`MouseSettings`] (G HUB's `MOUSE_SETTINGS_ADVANCED`
+/// presets). `entries` is keyed by the 1-based level index (`{"1": …}`),
+/// as the renderer builds it.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AdvancedDpiTable {
+    /// X/Y and LOD columns in use.
+    pub advanced_enabled: bool,
+    /// 1-based default level.
+    pub default_index: u32,
+    /// 1-based DPI-shift level.
+    pub shift_index: u32,
+    /// Levels by 1-based index.
+    pub entries: std::collections::BTreeMap<u32, AdvancedDpiEntry>,
+}
+
+impl AdvancedDpiTable {
+    /// Enabled levels, in index order, with their index.
+    pub fn levels(&self) -> impl Iterator<Item = (u32, &AdvancedDpiEntry)> {
+        self.entries.iter().filter(|(_, e)| !e.disabled).map(|(i, e)| (*i, e))
+    }
+
+    /// The level at 1-based `index` if enabled, else the default level,
+    /// else the first enabled one.
+    pub fn level(&self, index: u32) -> Option<&AdvancedDpiEntry> {
+        let enabled = |i: u32| self.entries.get(&i).filter(|e| !e.disabled);
+        enabled(index)
+            .or_else(|| enabled(self.default_index))
+            .or_else(|| self.levels().next().map(|(_, e)| e))
+    }
+
+    /// Plain [`DpiTable`] equivalent (X values), for code that only knows
+    /// single-axis tables.
+    pub fn to_dpi_table(&self) -> DpiTable {
+        let x = |e: &AdvancedDpiEntry| e.xy(self.advanced_enabled).0;
+        let levels: Vec<u32> = self.levels().map(|(_, e)| x(e)).collect();
+        let default_dpi = self.level(self.default_index).map_or(0, x);
+        DpiTable {
+            levels,
+            default_dpi,
+            shift_dpi: self.level(self.shift_index).map_or(default_dpi, x),
+            active_dpi: default_dpi,
+        }
+    }
+}
+
+/// Body of a `MOUSE_SETTINGS` card (and of G HUB's
+/// `MOUSE_SETTINGS_ADVANCED` presets).
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct MouseSettings {
@@ -77,6 +165,12 @@ pub struct MouseSettings {
     pub report_rate: ReportRate,
     /// DPI levels.
     pub dpi_table: DpiTable,
+    /// Per-level X/Y DPI and LOD (F-DPI-12); absent from plain cards.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub advanced_dpi_table: Option<AdvancedDpiTable>,
+    /// DPI correction applied (F-DPI-16, id of `/mouse/<id>/dpi_corrections`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub correction_id: Option<String>,
 }
 
 /// Fields shared by the three equaliser bodies.
@@ -291,7 +385,7 @@ impl Card {
         use CardAttribute as A;
         match self.attribute {
             A::MacroPlayback => self.macro_.as_ref().map_or(CardBody::None, CardBody::Macro),
-            A::MouseSettings => self
+            A::MouseSettings | A::MouseSettingsAdvanced => self
                 .mouse_settings
                 .as_ref()
                 .map_or(CardBody::None, CardBody::MouseSettings),

@@ -186,6 +186,73 @@ pub fn validate_mouse_settings(
     DpiConstraints::from_mouse_info(info).validate_table(&settings.dpi_table)
 }
 
+/// `tuning` of a [`DpiCorrection`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DpiTuning {
+    /// Correction in 1/1023 of the DPI (the renderer shows
+    /// `dpiCorrection / 1023 * 100` %). HYPOTHESIS: an integer.
+    pub dpi_correction: i32,
+}
+
+/// A named DPI correction (`logi.protocol.mouse.Dpi.Correction`, F-DPI-16),
+/// as the renderer sends it to `SET /mouse/<id>/dpi_correction`
+/// (`{id, name, sourceMouseName, sourceDpi, tuning: {dpiCorrection}, delete}`).
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DpiCorrection {
+    /// UUID chosen by the renderer.
+    pub id: String,
+    /// Unique name.
+    pub name: String,
+    /// Mouse the correction was measured with.
+    pub source_mouse_name: String,
+    /// DPI it was measured at.
+    pub source_dpi: u32,
+    /// Correction value.
+    pub tuning: DpiTuning,
+    /// Request flag (`REMOVE` carries `delete: true`); never stored.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub delete: bool,
+}
+
+/// `GET /mouse/<id>/dpi_corrections` (`logi.protocol.mouse.Dpi.Corrections`):
+/// a map id → correction (the renderer stores `payload.corrections` and
+/// lists `Object.values` of it).
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DpiCorrections {
+    /// Corrections by id.
+    pub corrections: std::collections::BTreeMap<String, DpiCorrection>,
+}
+
+impl DpiCorrections {
+    /// Adds or replaces `c` (by id). Ids and names must be non-empty, and
+    /// names unique (case-insensitive, trimmed) among the other corrections.
+    pub fn upsert(&mut self, mut c: DpiCorrection) -> Result<(), RuleError> {
+        let name = c.name.trim();
+        if c.id.is_empty() || name.is_empty() {
+            return Err(RuleError::DpiCorrectionIncomplete);
+        }
+        let taken = self
+            .corrections
+            .values()
+            .any(|o| o.id != c.id && o.name.trim().eq_ignore_ascii_case(name));
+        if taken {
+            return Err(RuleError::DpiCorrectionNameTaken(name.to_owned()));
+        }
+        c.name = name.to_owned();
+        c.delete = false;
+        self.corrections.insert(c.id.clone(), c);
+        Ok(())
+    }
+
+    /// Removes a correction; `true` when it existed.
+    pub fn remove(&mut self, id: &str) -> bool {
+        self.corrections.remove(id).is_some()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -208,6 +275,7 @@ mod tests {
                     max_levels: 0,
                 },
                 default_dpi: 1000,
+                ..Default::default()
             },
             is_bunny_hopping_supported: false,
         }
@@ -335,6 +403,7 @@ mod tests {
                 shift_dpi: 1200,
                 active_dpi: 2400,
             },
+            ..Default::default()
         };
         assert!(validate_mouse_settings(&s, &info).is_ok());
         s.report_rate.wireless_rate = Some(1000);
@@ -344,5 +413,106 @@ mod tests {
             wireless_rate: Some(0),
         };
         assert!(validate_mouse_settings(&s, &info).is_err());
+    }
+}
+
+#[cfg(test)]
+mod advanced_tests {
+    use super::{DpiCorrection, DpiCorrections, DpiTuning};
+    use crate::card::{AdvancedDpiTable, Card, CardAttribute, CardBody, MouseSettings};
+    use crate::device::MouseInfo;
+    use crate::RuleError;
+    use serde_json::json;
+
+    /// A G HUB `MOUSE_SETTINGS_ADVANCED` preset (shape built by the
+    /// renderer's DPI canvas) parses, keeps X/Y/LOD and serialises back
+    /// to the same JSON.
+    #[test]
+    fn advanced_preset_round_trip() {
+        let v = json!({
+            "id": "p1", "name": "Mine", "attribute": "MOUSE_SETTINGS_ADVANCED", "category": "custom",
+            "mouseSettings": {
+                "reportRate": {"value": 1000},
+                "dpiTable": {"levels": [], "defaultDpi": 0, "shiftDpi": 0, "activeDpi": 0},
+                "advancedDpiTable": {
+                    "advancedEnabled": true, "defaultIndex": 2, "shiftIndex": 1,
+                    "entries": {
+                        "1": {"dpi": 400, "dpiX": 400, "dpiY": 400, "asymmetric": false, "lod": 1, "disabled": false},
+                        "2": {"dpi": 1600, "dpiX": 1600, "dpiY": 800, "asymmetric": true, "lod": 3, "disabled": false},
+                        "3": {"dpi": 3200, "dpiX": 3200, "dpiY": 3200, "asymmetric": false, "lod": 2, "disabled": true}
+                    }
+                },
+                "correctionId": "c-1"
+            }
+        });
+        let card: Card = serde_json::from_value(v.clone()).unwrap();
+        assert_eq!(card.attribute, CardAttribute::MouseSettingsAdvanced);
+        let CardBody::MouseSettings(ms) = card.body() else { panic!("body") };
+        let t = ms.advanced_dpi_table.as_ref().unwrap();
+        assert_eq!(t.levels().count(), 2, "disabled level skipped");
+        assert_eq!(t.level(2).unwrap().xy(true), (1600, 800));
+        assert_eq!(t.level(2).unwrap().xy(false), (1600, 1600));
+        assert_eq!(t.level(3).unwrap().dpi, 1600, "disabled index falls back to the default");
+        let plain = t.to_dpi_table();
+        assert_eq!((plain.levels, plain.default_dpi, plain.shift_dpi), (vec![400, 1600], 1600, 400));
+        assert_eq!(ms.correction_id.as_deref(), Some("c-1"));
+        assert_eq!(serde_json::to_value(&card).unwrap()["mouseSettings"], v["mouseSettings"]);
+    }
+
+    /// Plain G HUB cards stay unchanged: no `advancedDpiTable` / `correctionId`
+    /// is added on the way back.
+    #[test]
+    fn plain_card_is_unchanged() {
+        let v = json!({"reportRate": {"value": 500}, "dpiTable": {"levels": [800], "defaultDpi": 800, "shiftDpi": 400, "activeDpi": 800}});
+        let ms: MouseSettings = serde_json::from_value(v.clone()).unwrap();
+        assert!(ms.advanced_dpi_table.is_none() && ms.correction_id.is_none());
+        assert_eq!(serde_json::to_value(&ms).unwrap(), v);
+        assert_eq!(AdvancedDpiTable::default().level(1), None);
+    }
+
+    /// `dpiInfo.ranges / supportsAsymmetric / supportsLod` as the renderer reads them.
+    #[test]
+    fn mouse_info_advanced_capabilities() {
+        let v = json!({
+            "reportRates": {"rates": [1000]},
+            "dpiInfo": {
+                "range": {"min": 100, "max": 25600, "steps": 50},
+                "defaultDpi": 1000,
+                "ranges": {"rangesX": {"1": {"min": 100, "max": 25600, "steps": 50}}, "rangesY": {"1": {"min": 100, "max": 25600, "steps": 50}}},
+                "supportsAsymmetric": {"value": true},
+                "supportsLod": {"value": true}
+            }
+        });
+        let info: MouseInfo = serde_json::from_value(v).unwrap();
+        assert!(info.dpi_info.asymmetric() && info.dpi_info.lod());
+        assert_eq!(info.dpi_info.ranges.as_ref().unwrap().ranges_y[&1].max, 25600);
+        let back = serde_json::to_value(&info).unwrap();
+        assert_eq!(back["dpiInfo"]["supportsLod"], json!({"value": true}));
+        let plain: MouseInfo = serde_json::from_value(json!({"dpiInfo": {"defaultDpi": 1000}})).unwrap();
+        assert!(!plain.dpi_info.asymmetric() && !plain.dpi_info.lod());
+        assert!(serde_json::to_value(&plain).unwrap()["dpiInfo"].get("ranges").is_none());
+    }
+
+    #[test]
+    fn corrections_names_are_unique() {
+        let c = |id: &str, name: &str| DpiCorrection {
+            id: id.into(),
+            name: name.into(),
+            source_dpi: 800,
+            tuning: DpiTuning { dpi_correction: 12 },
+            ..Default::default()
+        };
+        let mut all = DpiCorrections::default();
+        all.upsert(c("a", " Pad ")).unwrap();
+        assert_eq!(all.corrections["a"].name, "Pad");
+        assert_eq!(all.upsert(c("b", "pad")), Err(RuleError::DpiCorrectionNameTaken("pad".into())));
+        assert_eq!(all.upsert(c("b", "  ")), Err(RuleError::DpiCorrectionIncomplete));
+        all.upsert(c("a", "Pad 2")).unwrap();
+        all.upsert(c("b", "Pad")).unwrap();
+        let v = serde_json::to_value(&all).unwrap();
+        assert_eq!(v["corrections"]["a"]["tuning"]["dpiCorrection"], 12);
+        assert!(v["corrections"]["a"].get("delete").is_none());
+        assert_eq!(serde_json::from_value::<DpiCorrections>(v).unwrap(), all);
+        assert!(all.remove("a") && !all.remove("a"));
     }
 }

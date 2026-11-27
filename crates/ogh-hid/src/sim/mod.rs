@@ -27,6 +27,7 @@ use std::time::Instant;
 use crate::error::{Hidpp20ErrorCode, Result};
 use crate::features::color_led::{effect_id, LedEffect, Rgb};
 use crate::features::dpi::{DpiList, DpiListEntry};
+use crate::features::dpi_ext::{self, DpiParameters, ExtDpiCapabilities, SensorDpiParameters};
 use crate::features::ids;
 use crate::features::onboard::profile::{special, ButtonBinding, OnboardProfile};
 use crate::features::onboard::{
@@ -78,6 +79,16 @@ struct WriteSession {
     buf: Vec<u8>,
 }
 
+/// 0x2202 part of the emulator (Y DPI, LOD, capabilities).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SimDpiExt {
+    pub capabilities: ExtDpiCapabilities,
+    pub dpi_y: u16,
+    pub default_y: u16,
+    /// Wire value (0 low … 2 high).
+    pub lod: u8,
+}
+
 /// Emulated device state. Fields are public so tests / the demo UI can inspect
 /// and tweak them through a [`SimHandle`].
 #[derive(Debug, Clone)]
@@ -91,6 +102,9 @@ pub struct SimDevice {
     pub dpi: u16,
     pub default_dpi: u16,
     pub dpi_list: DpiList,
+    /// 0x2202 state ([`SimDevice::with_extended_dpi`]); X is [`SimDevice::dpi`]
+    /// and both directions use [`SimDevice::dpi_list`].
+    pub dpi_ext: Option<SimDpiExt>,
     pub report_period_ms: u8,
     pub report_bitmap: u8,
     /// 0x8061: rate masks `[wired, wireless]` (bit *n* = 125 Hz << *n*).
@@ -429,6 +443,7 @@ impl SimDevice {
                     step: 50,
                 }],
             },
+            dpi_ext: None,
             report_period_ms: 1,
             report_bitmap: 0x8B,
             ext_rate_masks: [0, 0],
@@ -589,6 +604,7 @@ impl SimDevice {
             ids::DEVICE_FW_VERSION => self.fw(f, p),
             ids::DEVICE_NAME => self.device_name(f, p),
             ids::ADJUSTABLE_DPI => self.adjustable_dpi(f, p),
+            ids::EXTENDED_ADJUSTABLE_DPI => self.extended_dpi(f, p),
             ids::ADJUSTABLE_REPORT_RATE => self.report_rate(f, p),
             ids::EXTENDED_REPORT_RATE => self.ext_report_rate(f, p),
             ids::COLOR_LED_EFFECTS => self.color_led(f, p),
@@ -697,6 +713,69 @@ impl SimDevice {
             }
             _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
         }
+    }
+
+    /// 0x2202 ExtendedAdjustableDPI (see [`dpi_ext`] for the HYPOTHESIS
+    /// on its layout). List pages carry 12 bytes each.
+    fn extended_dpi(&mut self, f: u8, p: &[u8]) -> HResult<Vec<u8>> {
+        const PAGE: usize = 12;
+        let ext = self.dpi_ext.clone().ok_or(Hidpp20ErrorCode::InvalidFeatureIndex)?;
+        if f != 0 && p[0] != 0 {
+            return Err(Hidpp20ErrorCode::InvalidArgument);
+        }
+        match f {
+            0 => Ok(vec![1]),
+            1 => Ok(ext.capabilities.encode(0)),
+            2 => {
+                let (direction, page) = (p[1], usize::from(p[2]));
+                if direction > dpi_ext::DIRECTION_Y || (direction == dpi_ext::DIRECTION_Y && !ext.capabilities.separate_y) {
+                    return Err(Hidpp20ErrorCode::InvalidArgument);
+                }
+                let list = self.dpi_list.encode();
+                let chunk = list.get(page * PAGE..).ok_or(Hidpp20ErrorCode::InvalidArgument)?;
+                let mut v = vec![0, direction, p[2]];
+                v.extend_from_slice(&chunk[..chunk.len().min(PAGE)]);
+                Ok(v)
+            }
+            5 => Ok(SensorDpiParameters {
+                current: DpiParameters { x: self.dpi, y: ext.dpi_y, lod: ext.lod },
+                default_x: self.default_dpi,
+                default_y: ext.default_y,
+            }
+            .encode(0)),
+            6 => {
+                let want = dpi_ext::decode_set(p).map_err(|_| Hidpp20ErrorCode::InvalidArgument)?;
+                let ok = self.dpi_list.contains(want.x)
+                    && self.dpi_list.contains(want.y)
+                    && (ext.capabilities.separate_y || want.x == want.y)
+                    && want.lod <= dpi_ext::LOD_MAX
+                    && (ext.capabilities.lod || want.lod == ext.lod);
+                if !ok {
+                    return Err(Hidpp20ErrorCode::InvalidArgument);
+                }
+                self.dpi = want.x;
+                if let Some(e) = self.dpi_ext.as_mut() {
+                    e.dpi_y = want.y;
+                    e.lod = want.lod;
+                }
+                Ok(dpi_ext::encode_set(0, want))
+            }
+            _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
+        }
+    }
+
+    /// Adds 0x2202 ExtendedAdjustableDPI with separate Y and LOD (the real
+    /// G502 HERO only has 0x2201). Y starts equal to X, LOD medium.
+    #[must_use]
+    pub fn with_extended_dpi(mut self) -> Self {
+        self.features.push((ids::EXTENDED_ADJUSTABLE_DPI, 0, 0));
+        self.dpi_ext = Some(SimDpiExt {
+            capabilities: ExtDpiCapabilities { dpi_levels: 5, separate_y: true, lod: true },
+            dpi_y: self.dpi,
+            default_y: self.default_dpi,
+            lod: 1,
+        });
+        self
     }
 
     /// The device paired at `index` of a receiver, with its wireless

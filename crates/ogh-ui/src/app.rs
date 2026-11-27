@@ -527,6 +527,14 @@ pub struct OpenGHubApp {
     /// Device being renamed on the home page: `(device id, name field)`
     /// (F-HOM-07).
     pub device_rename: Option<(String, Entity<gpui_kit::component::input::InputState>)>,
+    /// F-DPI-12: local sensitivity presets by device model, and the one
+    /// selected (session only).
+    pub dpi_presets: HashMap<String, Vec<crate::dpi_advanced::DpiPreset>>,
+    pub dpi_preset_selected: HashMap<String, usize>,
+    /// F-DPI-12: preset being renamed `(device model, index, name field)`
+    /// and the last refusal.
+    pub dpi_preset_rename: Option<(String, usize, Entity<gpui_kit::component::input::InputState>)>,
+    pub dpi_preset_error: Option<crate::dpi_advanced::PresetNameError>,
     /// Slot legends shown per device model (F-DEV-04; default shown).
     pub legends: HashMap<String, bool>,
     /// Device canvas in full screen: no tool rail, no panel (F-DEV-04).
@@ -671,6 +679,10 @@ impl OpenGHubApp {
             profile_seen: false,
             persistent_features: Default::default(),
             legends: HashMap::new(),
+            dpi_presets: HashMap::new(),
+            dpi_preset_selected: HashMap::new(),
+            dpi_preset_rename: None,
+            dpi_preset_error: None,
             canvas_full: false,
             cam_rename: None,
             onboard_rename: None,

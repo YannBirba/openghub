@@ -769,6 +769,11 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
             r
         },
         max_levels: if m.dpi_info.range.max_levels == 0 { 5 } else { m.dpi_info.range.max_levels as usize },
+        // F-DPI-12: offered only when the agent announces X/Y or LOD (0x2202).
+        advanced: (m.dpi_info.asymmetric() || m.dpi_info.lod()).then_some(crate::dpi_advanced::AdvancedDpiCaps {
+            asymmetric: m.dpi_info.asymmetric(),
+            lod: m.dpi_info.lod(),
+        }),
     });
     let onboard = caps
         .onboard_profiles
@@ -1321,9 +1326,19 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         let Some(config) = store.config_mut(&id) else { continue };
         if let (Some(ms), Some(mouse)) = (ms_card.and_then(|c| c.mouse_settings.as_ref()), config.mouse.as_mut()) {
             let levels: Vec<u32> = ms.dpi_table.levels.iter().copied().filter(|v| *v > 0).collect();
-            if !levels.is_empty() {
+            let advanced = ms.advanced_dpi_table.as_ref().and_then(crate::dpi_advanced::from_card);
+            if let Some((levels, default_index, adv)) = advanced.filter(|_| mouse.advanced.is_some()) {
+                // F-DPI-12: the advanced table is authoritative when the
+                // sensor offers it.
+                mouse.dpi_levels = levels;
+                mouse.default_index = default_index;
+                mouse.advanced = Some(adv);
+            } else if !levels.is_empty() {
                 mouse.default_index = levels.iter().position(|v| *v == ms.dpi_table.default_dpi).unwrap_or(0);
                 mouse.dpi_levels = levels;
+                if let Some(a) = mouse.advanced.as_mut() {
+                    a.fit(mouse.dpi_levels.len());
+                }
             }
             if ms.dpi_table.shift_dpi > 0 {
                 mouse.shift_dpi = ms.dpi_table.shift_dpi;
@@ -1645,18 +1660,20 @@ impl OpenGHubApp {
             if previous.as_ref().and_then(|p| p.mouse.as_ref()) != Some(mouse) {
                 let default = mouse.dpi_levels.get(mouse.default_index).copied().unwrap_or(0);
                 let slot = ogh_model::SlotId::mouse_settings(device.slot_prefix).to_string();
-                cards.push((
-                    slot,
-                    json!({
-                        "name": "OGH_MOUSE_SETTINGS",
-                        "attribute": "MOUSE_SETTINGS",
-                        "profileId": profile,
-                        "mouseSettings": {
-                            "reportRate": { "value": mouse.report_rate },
-                            "dpiTable": { "levels": mouse.dpi_levels, "defaultDpi": default, "shiftDpi": mouse.shift_dpi, "activeDpi": default }
-                        }
-                    }),
-                ));
+                let mut card = json!({
+                    "name": "OGH_MOUSE_SETTINGS",
+                    "attribute": "MOUSE_SETTINGS",
+                    "profileId": profile,
+                    "mouseSettings": {
+                        "reportRate": { "value": mouse.report_rate },
+                        "dpiTable": { "levels": mouse.dpi_levels, "defaultDpi": default, "shiftDpi": mouse.shift_dpi, "activeDpi": default }
+                    }
+                });
+                // F-DPI-12: the X/Y/LOD table goes with the plain one.
+                if let Some(t) = crate::dpi_advanced::advanced_table_json(mouse) {
+                    card["mouseSettings"]["advancedDpiTable"] = t;
+                }
+                cards.push((slot, card));
             }
         }
         if !config.lighting.is_empty() && previous.as_ref().map(|p| &p.lighting) != Some(&config.lighting) {
