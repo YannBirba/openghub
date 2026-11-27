@@ -6,6 +6,7 @@ use gpui_kit::base::{Presence, Transition};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use crate::agent_sync::ReceiverEntry;
 use crate::app::{OpenGHubApp, SettingsTab};
 use crate::i18n::{LANGUAGES, t, t_args};
 use crate::mock::HomeLayout;
@@ -59,6 +60,199 @@ fn card() -> Div {
         .bg(color::surface())
         .border_1()
         .border_color(color::border())
+}
+
+/// F-PAI-01: kind of device the pairing tool pairs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PairKind {
+    Mouse,
+    Keyboard,
+}
+
+impl PairKind {
+    pub const ALL: [PairKind; 2] = [PairKind::Mouse, PairKind::Keyboard];
+
+    /// Part of G HUB's `PAIRING_TOOL_*` keys.
+    fn key(self) -> &'static str {
+        match self {
+            PairKind::Mouse => "MOUSE",
+            PairKind::Keyboard => "KEYBOARD",
+        }
+    }
+
+    fn icon(self) -> IconName {
+        match self {
+            PairKind::Mouse => IconName::Mouse,
+            PairKind::Keyboard => IconName::Keyboard,
+        }
+    }
+
+    /// Kind of devices a receiver takes (anything but a keyboard receiver
+    /// is a mouse receiver).
+    fn of(receiver: &ReceiverEntry) -> Self {
+        if receiver.device_type == "KEYBOARD" { PairKind::Keyboard } else { PairKind::Mouse }
+    }
+}
+
+/// F-PAI-01: choices made so far in the step-by-step pairing tool.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PairingWizard {
+    /// The tool replaces the receiver list.
+    pub open: bool,
+    pub kind: Option<PairKind>,
+    /// Id of the chosen receiver.
+    pub receiver: Option<String>,
+    /// Pairing was asked of the agent.
+    pub launched: bool,
+    /// Bumped on every step change, so each step animates in.
+    pub transitions: u64,
+}
+
+/// Outcome of a pairing attempt, from the agent's `pairingState`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PairingOutcome {
+    Searching,
+    Success,
+    Timeout,
+    Failed,
+}
+
+impl PairingOutcome {
+    pub fn of(state: &str) -> Self {
+        match state {
+            // Empty until the agent reports the attempt.
+            "" | "BEGIN_PAIRING" | "IN_PROGRESS" => PairingOutcome::Searching,
+            "SUCCESS" => PairingOutcome::Success,
+            "FAILURE_TIMEOUT" => PairingOutcome::Timeout,
+            _ => PairingOutcome::Failed,
+        }
+    }
+
+    fn icon(self) -> IconName {
+        match self {
+            PairingOutcome::Searching => IconName::LoaderCircle,
+            PairingOutcome::Success => IconName::Check,
+            PairingOutcome::Timeout | PairingOutcome::Failed => IconName::TriangleAlert,
+        }
+    }
+}
+
+/// The step the pairing tool shows.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PairingStep {
+    Closed,
+    DeviceType,
+    Receiver(PairKind),
+    Instructions { kind: PairKind, receiver: String },
+    Progress { kind: PairKind, receiver: String, outcome: PairingOutcome },
+}
+
+impl PairingStep {
+    /// 1-based position, 0 when closed.
+    fn index(&self) -> usize {
+        match self {
+            PairingStep::Closed => 0,
+            PairingStep::DeviceType => 1,
+            PairingStep::Receiver(_) => 2,
+            PairingStep::Instructions { .. } => 3,
+            PairingStep::Progress { .. } => 4,
+        }
+    }
+}
+
+/// Receivers taking devices of `kind`.
+fn receivers_for(kind: PairKind, receivers: &[ReceiverEntry]) -> impl Iterator<Item = &ReceiverEntry> {
+    receivers.iter().filter(move |r| PairKind::of(r) == kind)
+}
+
+/// F-PAI-03: the gesture a receiver's models need to pair (G HUB's
+/// `pairingAction`), when they all agree; power cycling otherwise.
+fn pairing_action(receiver: &ReceiverEntry) -> &str {
+    match receiver.compatible.first().map(|(_, a)| a.as_str()) {
+        Some(a) if !a.is_empty() && receiver.compatible.iter().all(|(_, b)| b == a) => a,
+        _ => "ACTION_POWER_CYCLE",
+    }
+}
+
+/// The step to show: a choice that no longer holds (receiver unplugged,
+/// or of another kind) sends back to where it is made.
+pub fn pairing_step(wizard: &PairingWizard, receivers: &[ReceiverEntry]) -> PairingStep {
+    if !wizard.open {
+        return PairingStep::Closed;
+    }
+    let Some(kind) = wizard.kind else {
+        return PairingStep::DeviceType;
+    };
+    let chosen = wizard.receiver.as_deref().and_then(|id| receivers_for(kind, receivers).find(|r| r.id == id));
+    let Some(r) = chosen else {
+        return PairingStep::Receiver(kind);
+    };
+    if wizard.launched {
+        PairingStep::Progress { kind, receiver: r.id.clone(), outcome: PairingOutcome::of(&r.pairing_state) }
+    } else {
+        PairingStep::Instructions { kind, receiver: r.id.clone() }
+    }
+}
+
+/// The choices one step before `step` (closing from the first one).
+pub fn pairing_back(wizard: &PairingWizard, step: &PairingStep) -> PairingWizard {
+    let w = wizard.clone();
+    match step {
+        PairingStep::Closed | PairingStep::DeviceType => PairingWizard { transitions: w.transitions, ..Default::default() },
+        PairingStep::Receiver(_) => PairingWizard { kind: None, receiver: None, launched: false, ..w },
+        PairingStep::Instructions { .. } => PairingWizard { receiver: None, launched: false, ..w },
+        PairingStep::Progress { .. } => PairingWizard { launched: false, ..w },
+    }
+}
+
+fn muted(text: SharedString) -> Div {
+    div().text_size(text_size::SMALL).text_color(color::text_muted()).child(text)
+}
+
+fn step_title(text: SharedString) -> Div {
+    div().text_size(text_size::BODY).font_weight(FontWeight::SEMIBOLD).child(text)
+}
+
+/// Position in the pairing tool: four dots, the current one wide.
+fn step_dots(current: usize) -> Div {
+    div().flex().items_center().gap(px(6.)).children((1..=4).map(|i| {
+        div()
+            .h(px(6.))
+            .w(px(if i == current { 18. } else { 6. }))
+            .rounded(radius::PILL)
+            .bg(if i <= current { color::accent() } else { color::border_strong() })
+    }))
+}
+
+/// A selectable tile: icon, title and a muted line.
+fn choice_tile(id: ElementId, glyph: IconName, title: SharedString, subtitle: SharedString, enabled: bool) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .items_center()
+        .gap(space::MD)
+        .px(space::LG)
+        .py(space::MD)
+        .rounded(radius::MD)
+        .border_1()
+        .border_color(color::border())
+        .bg(color::bg_raised())
+        .when(enabled, |d| {
+            d.cursor_pointer()
+                .focus_ring()
+                .hover(|s| s.border_color(color::accent().opacity(0.5)).bg(color::accent_soft()))
+        })
+        .when(!enabled, |d| d.opacity(0.5))
+        .child(icon(glyph, px(22.), if enabled { color::accent() } else { color::text_muted() }))
+        .child(
+            div()
+                .flex_1()
+                .flex()
+                .flex_col()
+                .gap(px(2.))
+                .child(div().text_size(text_size::BODY).font_weight(FontWeight::SEMIBOLD).child(title))
+                .child(muted(subtitle)),
+        )
 }
 
 impl OpenGHubApp {
@@ -117,7 +311,7 @@ impl OpenGHubApp {
         .progress;
         let content = match current {
             SettingsTab::General => self.settings_general(cx),
-            SettingsTab::MyGear => self.settings_my_gear(cx),
+            SettingsTab::MyGear => self.settings_my_gear(window, cx),
             SettingsTab::About => self.settings_about(),
         };
 
@@ -150,7 +344,7 @@ impl OpenGHubApp {
     }
 
     /// F-SET-09: every device, opening on its settings.
-    fn settings_my_gear(&mut self, cx: &mut Context<Self>) -> Div {
+    fn settings_my_gear(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let rows = self.store.devices.iter().enumerate().map(|(i, d)| {
             let id = d.id.clone();
             let ready = d.is_ready();
@@ -226,119 +420,282 @@ impl OpenGHubApp {
                     })
                     .children(rows),
             )
-            .when(!self.receivers.is_empty(), |d| d.child(self.settings_pairing(cx)))
+            .when(!self.receivers.is_empty(), |d| d.child(self.settings_pairing(window, cx)))
             .when(!known.is_empty(), |d| d.child(card().child(caption(t("OGH_KNOWN_DEVICES"))).children(known)))
     }
 
-    /// F-PAI-01/04: each receiver, its paired devices (unpair with
-    /// confirmation) and a pairing button with the progress of the attempt.
-    fn settings_pairing(&mut self, cx: &mut Context<Self>) -> Div {
-        let receivers = self.receivers.clone();
-        card().child(caption(t("PAIRING_TOOL_TITLE_DEVICE_SELECT"))).children(receivers.into_iter().enumerate().map(|(ri, r)| {
-            let searching = matches!(r.pairing_state.as_str(), "BEGIN_PAIRING" | "IN_PROGRESS");
-            // F-PAI-03: keyboard or mouse receiver, and the gesture its
-            // models need (G HUB's texts).
-            let kind = if r.device_type == "KEYBOARD" { "KEYBOARD" } else { "MOUSE" };
-            let action = match r.compatible.first().map(|(_, a)| a.as_str()) {
-                Some(a) if !a.is_empty() && r.compatible.iter().all(|(_, b)| b == a) => a.to_owned(),
-                _ => "ACTION_POWER_CYCLE".to_owned(),
-            };
-            let compatible_names = r.compatible.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>().join(", ");
-            let status: Option<(SharedString, Hsla)> = match r.pairing_state.as_str() {
-                "BEGIN_PAIRING" | "IN_PROGRESS" => Some((
-                    SharedString::from(format!(
-                        "{} {}",
-                        t(&format!("PAIRING_TOOL_RECEIVER_STATE_SEARCHING_FOR_{kind}")),
-                        t(&format!("PAIRING_TOOL_MESSAGE_INSTRUCTIONS_{kind}_{action}"))
-                    )),
-                    color::accent(),
-                )),
-                "SUCCESS" => Some((t("PAIRING_TOOL_PAIRING_SUCCESS"), color::success())),
-                "FAILURE_TIMEOUT" => Some((t(&format!("PAIRING_TOOL_MESSAGE_DEVICE_TIMEOUT_{kind}_WARNING")), color::warning())),
-                "" => None,
-                _ => Some((t("PAIRING_TOOL_PAIRING_FAIL_INCOMPATIBLE"), color::warning())),
-            };
-            let devices: Vec<String> = r.paired_devices.values().cloned().collect();
-            let receiver_name = r.display_name.clone();
-            let rows = devices.into_iter().enumerate().map(|(di, id)| {
-                let name = self.store.devices.iter().find(|d| d.id == id).map_or_else(|| id.clone(), |d| d.display_name.to_string());
-                let (rid, rname, dname) = (r.id.clone(), receiver_name.clone(), name.clone());
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(space::MD)
-                    .px(space::MD)
-                    .py(px(6.))
-                    .child(icon(IconName::Mouse, px(18.), color::text_muted()))
-                    .child(div().flex_1().text_size(text_size::BODY).child(name))
-                    .child(button(
-                        ElementId::NamedInteger("unpair".into(), (ri * 8 + di) as u64),
-                        t("PAIRING_TOOL_UNPAIR_BUTTON"),
-                        ButtonKind::Ghost,
-                        cx.listener(move |this, _, _, cx| {
-                            this.ask_confirm_as(
-                                t("PAIRING_TOOL_UNPAIR_CONFIRMATION_TITLE"),
-                                t_args("PAIRING_TOOL_UNPAIR_CONFIRMATION_MESSAGE", &[("DEVICE", &dname), ("RECEIVER", &rname)]),
-                                t("PAIRING_TOOL_UNPAIR_BUTTON"),
-                                crate::app::ConfirmAction::Unpair { receiver: rid.clone(), device: id.clone() },
-                                cx,
-                            );
-                        }),
-                    ))
-            });
-            let rid = r.id.clone();
+    /// F-PAI-01/04: each receiver and its paired devices (unpair with
+    /// confirmation); "begin pairing" turns the card into the step-by-step
+    /// pairing tool (device type, receiver, instructions, progress).
+    fn settings_pairing(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
+        let step = pairing_step(&self.pairing_wizard, &self.receivers);
+        let header = div()
+            .flex()
+            .items_center()
+            .gap(space::MD)
+            .child(div().flex_1().child(caption(t("PAIRING_TOOL_TITLE_DEVICE_SELECT"))))
+            .when(step == PairingStep::Closed, |d| {
+                d.child(button(
+                    "pairing-begin",
+                    t("PAIRING_TOOL_BEGIN_PAIRING"),
+                    ButtonKind::Primary,
+                    cx.listener(|this, _, _, cx| {
+                        let next = PairingWizard { open: true, ..Default::default() };
+                        this.pairing_go(next, cx);
+                    }),
+                ))
+            })
+            .when(step != PairingStep::Closed, |d| d.child(step_dots(step.index())));
+        if step == PairingStep::Closed {
+            return card().child(header).children(self.pairing_receiver_list(cx));
+        }
+        // Each step slides in and fades (a fresh key per transition).
+        let p = Presence::new(SharedString::from(format!("pairing-step-{}", self.pairing_wizard.transitions)), true)
+            .transition(Transition::new(motion::OVERLAY))
+            .sample(window, cx)
+            .progress;
+        let body = match step.clone() {
+            PairingStep::Closed | PairingStep::DeviceType => self.pairing_kind_step(cx),
+            PairingStep::Receiver(kind) => self.pairing_receiver_step(kind, cx),
+            PairingStep::Instructions { kind, receiver } => self.pairing_instructions_step(kind, &receiver, cx),
+            PairingStep::Progress { kind, receiver, outcome } => self.pairing_progress_step(kind, &receiver, outcome, cx),
+        };
+        // Back (cancel on the first step), except once paired.
+        let show_back = !matches!(step, PairingStep::Progress { outcome: PairingOutcome::Success, .. });
+        let back_label = if step == PairingStep::DeviceType { t("BUTTON_CANCEL") } else { t("BACK") };
+        let back_step = step.clone();
+        card().child(header).child(
             div()
+                .ml(px((1.0 - p) * 16.0))
+                .opacity(p)
                 .flex()
                 .flex_col()
-                .gap(space::SM)
-                .child(
+                .gap(space::MD)
+                .child(body)
+                .when(show_back, |d| {
+                    d.child(
+                        div().flex().child(button(
+                            "pairing-back",
+                            back_label,
+                            ButtonKind::Ghost,
+                            cx.listener(move |this, _, _, cx| {
+                                let next = pairing_back(&this.pairing_wizard, &back_step);
+                                this.pairing_go(next, cx);
+                            }),
+                        )),
+                    )
+                }),
+        )
+    }
+
+    /// Moves the pairing tool to `next`, animating the new step.
+    fn pairing_go(&mut self, next: PairingWizard, cx: &mut Context<Self>) {
+        let transitions = self.pairing_wizard.transitions.wrapping_add(1);
+        self.pairing_wizard = PairingWizard { transitions, ..next };
+        cx.notify();
+    }
+
+    /// Starts (or restarts) pairing on `receiver` and shows its progress.
+    fn launch_pairing(&mut self, receiver: String, cx: &mut Context<Self>) {
+        if let Some(r) = self.receivers.iter_mut().find(|r| r.id == receiver) {
+            r.pairing_state = "BEGIN_PAIRING".into();
+        }
+        self.agent_calls(
+            vec![(
+                ogh_protocol::Verb::Set,
+                "/receivers/pair".into(),
+                serde_json::json!({ "receiverId": receiver, "method": 1 }),
+            )],
+            cx,
+        );
+        let next = PairingWizard { launched: true, ..self.pairing_wizard.clone() };
+        self.pairing_go(next, cx);
+    }
+
+    /// Receivers with their paired devices, when the pairing tool is closed.
+    fn pairing_receiver_list(&mut self, cx: &mut Context<Self>) -> Vec<Div> {
+        let receivers = self.receivers.clone();
+        receivers
+            .into_iter()
+            .enumerate()
+            .map(|(ri, r)| {
+                let kind = PairKind::of(&r);
+                let compatible_names = r.compatible.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>().join(", ");
+                let devices: Vec<String> = r.paired_devices.values().cloned().collect();
+                let receiver_name = r.display_name.clone();
+                let rows = devices.into_iter().enumerate().map(|(di, id)| {
+                    let name = self.store.devices.iter().find(|d| d.id == id).map_or_else(|| id.clone(), |d| d.display_name.to_string());
+                    let (rid, rname, dname) = (r.id.clone(), receiver_name.clone(), name.clone());
                     div()
                         .flex()
                         .items_center()
                         .gap(space::MD)
-                        .child(div().flex_1().text_size(text_size::BODY).font_weight(FontWeight::SEMIBOLD).child(r.display_name.clone()))
-                        .child(
-                            button(
-                                ElementId::NamedInteger("pair".into(), ri as u64),
-                                t("PAIRING_TOOL_BEGIN_PAIRING"),
-                                ButtonKind::Primary,
-                                cx.listener(move |this, _, _, cx| {
-                                    if let Some(r) = this.receivers.iter_mut().find(|r| r.id == rid) {
-                                        r.pairing_state = "BEGIN_PAIRING".into();
-                                    }
-                                    this.agent_calls(
-                                        vec![(
-                                            ogh_protocol::Verb::Set,
-                                            "/receivers/pair".into(),
-                                            serde_json::json!({ "receiverId": rid, "method": 1 }),
-                                        )],
-                                        cx,
-                                    );
-                                    cx.notify();
-                                }),
-                            )
-                            .when(searching, |b| b.opacity(0.5)),
-                        ),
-                )
-                .when(r.paired_devices.is_empty(), |d| {
-                    d.child(
-                        div()
-                            .text_size(text_size::SMALL)
-                            .text_color(color::text_muted())
-                            .child(t("PAIRING_TOOL_RECEIVER_STATE_NO_DEVICE_PAIRED")),
-                    )
+                        .px(space::MD)
+                        .py(px(6.))
+                        .child(icon(kind.icon(), px(18.), color::text_muted()))
+                        .child(div().flex_1().text_size(text_size::BODY).child(name))
+                        .child(button(
+                            ElementId::NamedInteger("unpair".into(), (ri * 8 + di) as u64),
+                            t("PAIRING_TOOL_UNPAIR_BUTTON"),
+                            ButtonKind::Ghost,
+                            cx.listener(move |this, _, _, cx| {
+                                this.ask_confirm_as(
+                                    t("PAIRING_TOOL_UNPAIR_CONFIRMATION_TITLE"),
+                                    t_args("PAIRING_TOOL_UNPAIR_CONFIRMATION_MESSAGE", &[("DEVICE", &dname), ("RECEIVER", &rname)]),
+                                    t("PAIRING_TOOL_UNPAIR_BUTTON"),
+                                    crate::app::ConfirmAction::Unpair { receiver: rid.clone(), device: id.clone() },
+                                    cx,
+                                );
+                            }),
+                        ))
+                });
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(space::SM)
+                    .child(div().text_size(text_size::BODY).font_weight(FontWeight::SEMIBOLD).child(r.display_name.clone()))
+                    .when(r.paired_devices.is_empty(), |d| d.child(muted(t("PAIRING_TOOL_RECEIVER_STATE_NO_DEVICE_PAIRED"))))
+                    .children(rows)
+                    .when(!compatible_names.is_empty(), |d| {
+                        d.child(
+                            div()
+                                .text_size(text_size::CAPTION)
+                                .text_color(color::text_muted())
+                                .child(SharedString::from(format!("{} {compatible_names}", t("OGH_PAIRING_COMPATIBLE")))),
+                        )
+                    })
+            })
+            .collect()
+    }
+
+    /// Step 1: mouse or keyboard (a kind without a receiver is disabled).
+    fn pairing_kind_step(&mut self, cx: &mut Context<Self>) -> Div {
+        let tiles = PairKind::ALL.into_iter().enumerate().map(|(i, kind)| {
+            let available = receivers_for(kind, &self.receivers).next().is_some();
+            let subtitle = if available {
+                t(&format!("PAIRING_TOOL_PAIR_{}_RECEIVER", kind.key()))
+            } else {
+                t(&format!("PAIRING_TOOL_NO_{}_RECEIVER_CONNECTED", kind.key()))
+            };
+            choice_tile(ElementId::NamedInteger("pairing-kind".into(), i as u64), kind.icon(), t(&format!("PAIRING_TOOL_PAIR_{}", kind.key())), subtitle, available)
+                .flex_1()
+                .when(available, |d| {
+                    d.on_click(cx.listener(move |this, _, _, cx| {
+                        let next = PairingWizard { kind: Some(kind), ..this.pairing_wizard.clone() };
+                        this.pairing_go(next, cx);
+                    }))
                 })
-                .children(rows)
-                .when(!compatible_names.is_empty(), |d| {
-                    d.child(
-                        div()
-                            .text_size(text_size::CAPTION)
-                            .text_color(color::text_muted())
-                            .child(SharedString::from(format!("{} {compatible_names}", t("OGH_PAIRING_COMPATIBLE")))),
-                    )
-                })
-                .when_some(status, |d, (text, c)| d.child(div().text_size(text_size::SMALL).text_color(c).child(text)))
-        }))
+        });
+        div().flex().gap(space::MD).children(tiles)
+    }
+
+    /// Step 2: the receivers of the chosen kind.
+    fn pairing_receiver_step(&mut self, kind: PairKind, cx: &mut Context<Self>) -> Div {
+        let receivers: Vec<_> = receivers_for(kind, &self.receivers).cloned().collect();
+        let empty = receivers.is_empty();
+        let tiles = receivers.into_iter().enumerate().map(|(i, r)| {
+            let state = if r.paired_devices.is_empty() {
+                t(&format!("PAIRING_TOOL_RECEIVER_STATE_NO_{}_PAIRED", kind.key()))
+            } else {
+                t("PAIRING_TOOL_RECEIVER_STATE_PAIRED")
+            };
+            let names = r.compatible.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>().join(", ");
+            let subtitle: SharedString = if names.is_empty() {
+                state
+            } else {
+                format!("{state} · {} {names}", t("OGH_PAIRING_COMPATIBLE")).into()
+            };
+            let rid = r.id.clone();
+            choice_tile(ElementId::NamedInteger("pairing-receiver".into(), i as u64), IconName::Usb, r.display_name.clone().into(), subtitle, true)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    let next = PairingWizard { receiver: Some(rid.clone()), ..this.pairing_wizard.clone() };
+                    this.pairing_go(next, cx);
+                }))
+        });
+        div()
+            .flex()
+            .flex_col()
+            .gap(space::SM)
+            .child(step_title(t("PAIRING_TOOL_TITLE_RECEIVER_SELECT")))
+            .when(empty, |d| d.child(muted(t(&format!("PAIRING_TOOL_NO_{}_RECEIVER_CONNECTED", kind.key())))))
+            .children(tiles)
+    }
+
+    /// Step 3: the gesture the receiver's models need, then "pair".
+    fn pairing_instructions_step(&mut self, kind: PairKind, receiver: &str, cx: &mut Context<Self>) -> Div {
+        let r = self.receivers.iter().find(|r| r.id == receiver);
+        let action = r.map_or("ACTION_POWER_CYCLE", pairing_action);
+        let name = r.map(|r| r.display_name.clone()).unwrap_or_default();
+        let rid = receiver.to_owned();
+        div()
+            .flex()
+            .flex_col()
+            .gap(space::SM)
+            .child(step_title(t(&format!("PAIRING_TOOL_PAIRING_{}_ENABLE", kind.key()))))
+            .child(muted(name.into()))
+            .child(div().text_size(text_size::BODY).child(t(&format!("PAIRING_TOOL_MESSAGE_INSTRUCTIONS_{}_{action}", kind.key()))))
+            .child(div().flex().child(button(
+                "pairing-launch",
+                t("PAIRING_TOOL_PAIR"),
+                ButtonKind::Primary,
+                cx.listener(move |this, _, _, cx| this.launch_pairing(rid.clone(), cx)),
+            )))
+    }
+
+    /// Step 4: searching, then the outcome (done, or try again).
+    fn pairing_progress_step(&mut self, kind: PairKind, receiver: &str, outcome: PairingOutcome, cx: &mut Context<Self>) -> Div {
+        let action = self.receivers.iter().find(|r| r.id == receiver).map_or("ACTION_POWER_CYCLE", pairing_action);
+        let (title, message, tint): (SharedString, Option<SharedString>, Hsla) = match outcome {
+            PairingOutcome::Searching => (
+                t(&format!("PAIRING_TOOL_RECEIVER_STATE_SEARCHING_FOR_{}", kind.key())),
+                Some(t(&format!("PAIRING_TOOL_MESSAGE_INSTRUCTIONS_{}_{action}", kind.key()))),
+                color::accent(),
+            ),
+            PairingOutcome::Success => (t("PAIRING_TOOL_PAIRING_SUCCESS"), None, color::success()),
+            PairingOutcome::Timeout => (
+                t("PAIRING_TOOL_PAIRING_FAIL_INCOMPATIBLE"),
+                Some(t(&format!("PAIRING_TOOL_MESSAGE_DEVICE_TIMEOUT_{}_WARNING", kind.key()))),
+                color::warning(),
+            ),
+            PairingOutcome::Failed => (
+                t("PAIRING_TOOL_PAIRING_FAIL_INCOMPATIBLE"),
+                Some(t("PAIRING_TOOL_MESSAGE_TOOLTIP_TRY_FIRMWARE_UPDATE")),
+                color::warning(),
+            ),
+        };
+        let rid = receiver.to_owned();
+        let action_button = match outcome {
+            PairingOutcome::Searching => None,
+            PairingOutcome::Success => Some(button(
+                "pairing-done",
+                t("PAIRING_TOOL_PAIRING_DONE"),
+                ButtonKind::Primary,
+                cx.listener(|this, _, _, cx| {
+                    this.pairing_go(PairingWizard::default(), cx);
+                    this.refresh_later(std::time::Duration::from_millis(400), cx);
+                }),
+            )),
+            PairingOutcome::Timeout | PairingOutcome::Failed => Some(button(
+                "pairing-retry",
+                t("OGH_PAIRING_RETRY"),
+                ButtonKind::Primary,
+                cx.listener(move |this, _, _, cx| this.launch_pairing(rid.clone(), cx)),
+            )),
+        };
+        div()
+            .flex()
+            .flex_col()
+            .gap(space::SM)
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(space::SM)
+                    .child(icon(outcome.icon(), px(18.), tint))
+                    .child(step_title(title).text_color(tint)),
+            )
+            .when_some(message, |d, m| d.child(div().text_size(text_size::BODY).child(m)))
+            .when_some(action_button, |d, b| d.child(div().flex().child(b)))
     }
 
     fn settings_general(&mut self, cx: &mut Context<Self>) -> Div {
@@ -706,7 +1063,64 @@ impl OpenGHubApp {
 
 #[cfg(test)]
 mod tests {
-    use super::{SettingsTab, sentence_case};
+    use super::{
+        PairKind, PairingOutcome, PairingStep, PairingWizard, ReceiverEntry, SettingsTab, pairing_action, pairing_back,
+        pairing_step, sentence_case,
+    };
+
+    fn receiver(id: &str, kind: &str, state: &str) -> ReceiverEntry {
+        ReceiverEntry { id: id.into(), device_type: kind.into(), pairing_state: state.into(), ..Default::default() }
+    }
+
+    /// F-PAI-01: device type, receiver of that type, instructions, then the
+    /// outcome; going back undoes one choice at a time.
+    #[test]
+    fn pairing_steps() {
+        let receivers = [receiver("m", "MOUSE", ""), receiver("k", "KEYBOARD", "FAILURE_TIMEOUT")];
+        let mut w = PairingWizard::default();
+        assert_eq!(pairing_step(&w, &receivers), PairingStep::Closed);
+        w.open = true;
+        assert_eq!(pairing_step(&w, &receivers), PairingStep::DeviceType);
+        w.kind = Some(PairKind::Mouse);
+        assert_eq!(pairing_step(&w, &receivers), PairingStep::Receiver(PairKind::Mouse));
+        // A keyboard receiver does not take a mouse.
+        w.receiver = Some("k".into());
+        assert_eq!(pairing_step(&w, &receivers), PairingStep::Receiver(PairKind::Mouse));
+        w.receiver = Some("m".into());
+        let instructions = PairingStep::Instructions { kind: PairKind::Mouse, receiver: "m".into() };
+        assert_eq!(pairing_step(&w, &receivers), instructions);
+        w.launched = true;
+        let progress = pairing_step(&w, &receivers);
+        assert_eq!(progress, PairingStep::Progress { kind: PairKind::Mouse, receiver: "m".into(), outcome: PairingOutcome::Searching });
+        // Unplugged receiver: back to the receiver choice.
+        assert_eq!(pairing_step(&w, &receivers[1..]), PairingStep::Receiver(PairKind::Mouse));
+
+        let back = pairing_back(&w, &progress);
+        assert_eq!(pairing_step(&back, &receivers), instructions);
+        let back = pairing_back(&back, &instructions);
+        assert_eq!(pairing_step(&back, &receivers), PairingStep::Receiver(PairKind::Mouse));
+        let back = pairing_back(&back, &PairingStep::Receiver(PairKind::Mouse));
+        assert_eq!(pairing_step(&back, &receivers), PairingStep::DeviceType);
+        let back = pairing_back(&back, &PairingStep::DeviceType);
+        assert_eq!(pairing_step(&back, &receivers), PairingStep::Closed);
+    }
+
+    #[test]
+    fn pairing_outcomes_and_actions() {
+        assert_eq!(PairingOutcome::of("BEGIN_PAIRING"), PairingOutcome::Searching);
+        assert_eq!(PairingOutcome::of("IN_PROGRESS"), PairingOutcome::Searching);
+        assert_eq!(PairingOutcome::of("SUCCESS"), PairingOutcome::Success);
+        assert_eq!(PairingOutcome::of("FAILURE_TIMEOUT"), PairingOutcome::Timeout);
+        assert_eq!(PairingOutcome::of("FAILURE_INCOMPATIBLE"), PairingOutcome::Failed);
+        assert_eq!(PairingOutcome::of("FAILURE_UNKNOWN"), PairingOutcome::Failed);
+
+        let mut r = receiver("m", "MOUSE", "");
+        assert_eq!(pairing_action(&r), "ACTION_POWER_CYCLE");
+        r.compatible = vec![("A".into(), "ACTION_LONG_PRESS_LIGHTSPEED".into()), ("B".into(), "ACTION_LONG_PRESS_LIGHTSPEED".into())];
+        assert_eq!(pairing_action(&r), "ACTION_LONG_PRESS_LIGHTSPEED");
+        r.compatible.push(("C".into(), "ACTION_LONG_PRESS_CONNECTIVITY".into()));
+        assert_eq!(pairing_action(&r), "ACTION_POWER_CYCLE");
+    }
 
     /// F-SET-01: General, My gear, About (no cloud updates, no analytics).
     #[test]
