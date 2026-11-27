@@ -258,7 +258,8 @@ impl Agent {
         let (shutdown, _) = watch::channel(false);
         let (buttons, spy_rx) = Buttons::new(config.remap_buttons, config.input.clone());
         let bus = Bus::new();
-        let scripts_host = crate::script_runtime::ScriptHost::new(config.input.clone(), bus.sender());
+        let (script_tx, mut script_rx) = tokio::sync::mpsc::unbounded_channel();
+        let scripts_host = crate::script_runtime::ScriptHost::new(config.input.clone(), bus.sender(), script_tx);
         let inner = Arc::new(Inner {
             db: db.clone(),
             devices: DeviceManager::default(),
@@ -287,6 +288,18 @@ impl Agent {
         tokio::spawn(flusher(db, inner.bus.clone(), dirty_rx, inner.shutdown.subscribe()));
         tokio::spawn(crate::battery::poll_task(inner.clone(), inner.shutdown.subscribe()));
         tokio::spawn(crate::lighting_sleep::task(inner.clone(), inner.shutdown.subscribe()));
+        // F-LUA-04: requests of the profile script.
+        {
+            let weak = Arc::downgrade(&inner);
+            tokio::spawn(async move {
+                while let Some(req) = script_rx.recv().await {
+                    let Some(inner) = weak.upgrade() else { break };
+                    match req {
+                        crate::script_runtime::ScriptRequest::Dpi { levels, index } => inner.script_dpi(levels, index).await,
+                    }
+                }
+            });
+        }
         tokio::spawn(crate::buttons::event_task(
             inner.clone(),
             spy_rx,

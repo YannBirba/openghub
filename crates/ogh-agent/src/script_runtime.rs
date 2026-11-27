@@ -53,6 +53,13 @@ enum Msg {
 }
 
 /// The agent's handle on the script thread.
+/// What a script asks of the agent (handled on the agent's runtime).
+#[derive(Debug)]
+pub(crate) enum ScriptRequest {
+    /// `SetMouseDPITable(levels, index)` / `SetMouseDPITableIndex(index)`.
+    Dpi { levels: Option<Vec<u16>>, index: Option<usize> },
+}
+
 pub(crate) struct ScriptHost {
     tx: Mutex<Option<mpsc::Sender<Msg>>>,
     abort: Arc<AtomicBool>,
@@ -63,14 +70,21 @@ pub(crate) struct ScriptHost {
     loaded: Mutex<Option<(String, String)>>,
     backend: InputBackend,
     out: broadcast::Sender<Broadcast>,
+    /// Requests to the agent (DPI…).
+    requests: tokio::sync::mpsc::UnboundedSender<ScriptRequest>,
 }
 
 impl ScriptHost {
-    pub(crate) fn new(backend: InputBackend, out: broadcast::Sender<Broadcast>) -> Self {
+    pub(crate) fn new(
+        backend: InputBackend,
+        out: broadcast::Sender<Broadcast>,
+        requests: tokio::sync::mpsc::UnboundedSender<ScriptRequest>,
+    ) -> Self {
         Self {
             tx: Mutex::new(None),
             abort: Arc::new(AtomicBool::new(false)),
             generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
+            requests,
             loaded: Mutex::new(None),
             backend,
             out,
@@ -85,10 +99,11 @@ impl ScriptHost {
             let generation = self.generation.clone();
             let backend = self.backend.clone();
             let out = self.out.clone();
+            let requests = self.requests.clone();
             let spawned = std::thread::Builder::new()
                 .name("ogh-script".into())
                 .stack_size(1024 * 1024)
-                .spawn(move || run(rx, abort, generation, backend, out));
+                .spawn(move || run(rx, abort, generation, backend, out, requests));
             if let Err(e) = spawned {
                 tracing::warn!("script thread not started: {e}");
                 return None;
@@ -151,6 +166,7 @@ struct Shared {
     /// Player of `PlayMacro` / `PressMacro`, opened on first use.
     player: Option<ogh_input::MacroPlayer>,
     backend: InputBackend,
+    requests: tokio::sync::mpsc::UnboundedSender<ScriptRequest>,
 }
 
 fn run(
@@ -159,6 +175,7 @@ fn run(
     generation: Arc<std::sync::atomic::AtomicU64>,
     backend: InputBackend,
     out: broadcast::Sender<Broadcast>,
+    requests: tokio::sync::mpsc::UnboundedSender<ScriptRequest>,
 ) {
     let synth: Box<dyn InputSynth> = match backend.clone() {
         InputBackend::Platform => ogh_input::platform_synth(),
@@ -172,6 +189,7 @@ fn run(
         macros: std::collections::HashMap::new(),
         player: None,
         backend: backend.clone(),
+        requests,
     }));
     let mut current: Option<(Lua, String)> = None;
     while let Ok(msg) = rx.recv() {
@@ -350,8 +368,6 @@ fn mouse_button(n: i64) -> Option<MouseButton> {
 /// G HUB functions not provided here: they log once per call.
 const UNSUPPORTED: &[&str] = &[
     "SetBacklightColor",
-    "SetMouseDPITable",
-    "SetMouseDPITableIndex",
 ];
 
 fn new_state(
@@ -560,6 +576,31 @@ fn new_state(
             })?,
         )?;
     }
+    // F-LUA-04: DPI levels of the mice (handled by the agent).
+    {
+        let shared = shared.clone();
+        g.set(
+            "SetMouseDPITable",
+            lua.create_function(move |_, (levels, index): (Vec<i64>, Option<i64>)| {
+                let levels = levels.into_iter().filter_map(|v| u16::try_from(v).ok()).filter(|&v| v > 0).collect();
+                let index = index.and_then(|i| usize::try_from(i).ok());
+                let s = shared.lock().unwrap_or_else(|e| e.into_inner());
+                let _ = s.requests.send(ScriptRequest::Dpi { levels: Some(levels), index });
+                Ok(())
+            })?,
+        )?;
+    }
+    {
+        let shared = shared.clone();
+        g.set(
+            "SetMouseDPITableIndex",
+            lua.create_function(move |_, index: i64| {
+                let s = shared.lock().unwrap_or_else(|e| e.into_inner());
+                let _ = s.requests.send(ScriptRequest::Dpi { levels: None, index: usize::try_from(index).ok() });
+                Ok(())
+            })?,
+        )?;
+    }
     // F-LUA-04: absolute pointer moves (0–65535 on each axis).
     for (fname, all_screens) in [("MoveMouseTo", false), ("MoveMouseToVirtual", true)] {
         let send = send.clone();
@@ -681,6 +722,7 @@ mod tests {
             macros: Default::default(),
             player: None,
             backend: crate::config::InputBackend::Disabled,
+            requests: tokio::sync::mpsc::unbounded_channel().0,
         }));
         let (out, _rx) = tokio::sync::broadcast::channel(16);
         let lua = super::new_state("", "t", Arc::new(AtomicBool::new(false)), shared, out).unwrap();

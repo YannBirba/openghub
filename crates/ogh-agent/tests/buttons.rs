@@ -710,3 +710,39 @@ end"#}),
     assert_eq!(rec.events()[1], InputEvent::key(0x06, true));
     a.shutdown().await;
 }
+
+/// F-LUA-04: `SetMouseDPITableIndex` selects a DPI level of the profile
+/// (1-based) and `SetMouseDPITable` replaces the levels.
+#[cfg(feature = "lua")]
+#[tokio::test]
+async fn script_sets_the_dpi_level() {
+    let (a, _) = agent().await;
+    let mut console = a.subscribe("/script/editor/output").unwrap();
+    let script = set(&a, "/script/new", json!({"name": "Dpi"})).await;
+    let id = script["scriptId"].as_str().unwrap().to_owned();
+    set(
+        &a,
+        "/script/editor/content",
+        json!({"scriptId": id, "content": r#"
+function OnEvent(event, arg)
+    if event == "PROFILE_ACTIVATED" then
+        SetMouseDPITableIndex(4)
+        OutputLogMessage("index set\n")
+    elseif event == "MOUSE_BUTTON_PRESSED" and arg == 4 then
+        SetMouseDPITable({800, 1600}, 2)
+    end
+end"#}),
+    )
+    .await;
+    assign(&a, "g502hero_g4_m1", NO_ACTION).await;
+    let profile = a.get("/profile/active").await.payload.unwrap().to_value()["id"].as_str().unwrap().to_owned();
+    set(&a, "/profile/script_id", json!({"id": profile, "scriptId": id})).await;
+    let mut lines = String::new();
+    read_until(&mut console, &mut lines, "index set").await;
+    until("level 4", || dpi(&a) == 6400).await;
+    let sim = a.sim_handle(DEV).unwrap();
+    sim.press_button(3);
+    sim.release_button(3);
+    until("new table", || dpi(&a) == 1600).await;
+    a.shutdown().await;
+}

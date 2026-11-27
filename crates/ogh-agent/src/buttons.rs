@@ -885,6 +885,35 @@ impl Inner {
         }
     }
 
+    /// F-LUA-04: `SetMouseDPITable(levels, index)` / `SetMouseDPITableIndex`:
+    /// replaces the DPI levels (until the profile is applied again) and/or
+    /// selects one (1-based), on every mouse with DPI levels.
+    pub(crate) async fn script_dpi(&self, levels: Option<Vec<u16>>, index: Option<usize>) {
+        let ids: Vec<String> = lock(&self.buttons.devices).keys().cloned().collect();
+        for id in ids {
+            let Ok(dev) = self.devices.get(&id) else { continue };
+            let target = {
+                let mut devs = lock(&self.buttons.devices);
+                let Some(st) = devs.get_mut(&id) else { continue };
+                let c = &mut st.dpi;
+                if let Some(l) = &levels {
+                    c.levels.clone_from(l);
+                    c.index = c.index.min(l.len().saturating_sub(1));
+                }
+                if let Some(i) = index {
+                    if i == 0 || i > c.levels.len() {
+                        continue;
+                    }
+                    c.index = i - 1;
+                }
+                c.current()
+            };
+            if let Some(v) = target {
+                self.write_dpi(&dev, v).await;
+            }
+        }
+    }
+
     async fn dpi_action(&self, dev: &Connected, action: &MouseAction) {
         let target = {
             let mut devs = lock(&self.buttons.devices);

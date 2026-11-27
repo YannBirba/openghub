@@ -356,7 +356,11 @@ fn interruptible_simple_sequence_restarts() {
         ..Default::default()
     });
     p.press("g11", &m).unwrap();
-    sleep(Duration::from_millis(20));
+    // The first run is inside its delay (A down) before the second press.
+    let t0 = std::time::Instant::now();
+    while rec.events().is_empty() && t0.elapsed() < Duration::from_secs(5) {
+        sleep(Duration::from_millis(1));
+    }
     p.press("g11", &m).unwrap();
     assert!(p.wait_idle(Duration::from_secs(5)));
     // First run aborted (A released), second ran fully.
