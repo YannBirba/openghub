@@ -77,6 +77,9 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/resources/localized_packages", "GP"),
     ("/applications/all", "GP"),
     ("/integration_manager/settings/led_sdk_enabled", "GSU"),
+    // F-INT-07: running integrations (none in Open G HUB).
+    ("/api/v1/integrations/active/instances", "GU"),
+    ("/api/v1/integrations/states", "G"),
     ("/accounts/get_account", "G"),
     ("/updates/channel", "GSU"),
     ("/updates/periodic_check", "GSU"),
@@ -136,6 +139,17 @@ struct DeviceIdPayload {
 #[serde(default)]
 struct IdPayload {
     id: String,
+}
+
+/// `integrations.IntegrationIDs` (`{guids}`), the request of
+/// `/api/v1/integrations/states`. HYPOTHESIS: only the error of a GET
+/// without payload was observed; the request type comes from G HUB's
+/// protocol descriptors.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct IntegrationIds {
+    #[allow(dead_code)]
+    guids: Vec<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -591,6 +605,18 @@ impl Inner {
                 t("integrations", "IntegrationManagerSettings"),
                 json!({"allowLedSdk": true}),
             ),
+            // F-INT-07: Open G HUB runs no integration. G HUB answers an
+            // empty `ActiveIntegrations` (map `integrations`: guid →
+            // `IntegrationInstances`) when none runs (corpus).
+            "/api/v1/integrations/active/instances" => empty(t("integrations", "ActiveIntegrations")),
+            // `IntegrationStates` (map `integrations`: guid →
+            // `{installed}`): none is installed, so the map stays empty
+            // whatever is asked. A GET without payload is `INVALID_ARG
+            // "Wrong payload format!"` (corpus).
+            "/api/v1/integrations/states" => {
+                let IntegrationIds { .. } = payload(req)?;
+                empty(t("integrations", "IntegrationStates"))
+            }
 
             // -------------------------------------- cloud-less defaults
             // No Logitech account: an empty account (signed out).

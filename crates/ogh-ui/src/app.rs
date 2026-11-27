@@ -566,6 +566,20 @@ pub struct OpenGHubApp {
     pub onboarding: crate::views::onboarding::Onboarding,
     /// F-UPD-04: release notes shown once after an update.
     pub release_notes: crate::views::release_notes::ReleaseNotesScreen,
+    /// F-ONG-04: presentation of a newly connected model, if up.
+    pub device_splash: Option<crate::device_splash::DeviceSplash>,
+    /// F-ONG-04: models presented (or skipped) during this session, so a
+    /// snapshot read before the agent stored `deviceSplashShown` does not
+    /// present them again.
+    pub device_splash_done: std::collections::HashSet<String>,
+    /// F-ONG-04: devices whose `persistentData` marks the presentation as
+    /// seen (`deviceSplashShown` or `knownDevice`).
+    pub device_splash_seen: std::collections::HashSet<String>,
+    /// F-ONG-04: start of this UI session (ms since the epoch): a model
+    /// first seen long before it is not new.
+    pub session_start_ms: i64,
+    /// F-DLK-02: device link waiting for its device to become active.
+    pub pending_link: Option<String>,
     /// F-DEV-08: "non-interactive device" notice.
     pub non_interactive: crate::views::non_interactive::NonInteractiveNotice,
     /// F-LGT-14: lighting off after inactivity.
@@ -672,6 +686,11 @@ impl OpenGHubApp {
             seen_coach_marks: Vec::new(),
             onboarding: Default::default(),
             release_notes: Default::default(),
+            device_splash: None,
+            device_splash_done: Default::default(),
+            device_splash_seen: Default::default(),
+            session_start_ms: crate::device_splash::now_ms(),
+            pending_link: None,
             non_interactive: Default::default(),
             lighting_sleep: false,
             cam_preview: None,
@@ -793,11 +812,26 @@ impl OpenGHubApp {
             }
             Some("grid") => self.store.configuration.home_layout = crate::mock::HomeLayout::Grid,
             Some("list") => self.store.configuration.home_layout = crate::mock::HomeLayout::List,
+            Some("home") => self.route = Route::Home,
             Some("device") => {
                 let Some(id) = parts.next().map(str::to_string) else {
                     return;
                 };
-                let Some(model) = self.store.device(&id).map(|d| d.model_id) else {
+                // F-DLK-02: only an active device opens; a known one that is
+                // not active yet keeps the link until it is (G HUB keeps
+                // its link until the device list changes).
+                match device_link_step(self.store.device(&id).map(|d| d.is_ready())) {
+                    LinkStep::Open => self.pending_link = None,
+                    LinkStep::Wait => {
+                        self.pending_link = Some(start.to_owned());
+                        return;
+                    }
+                    LinkStep::Drop => {
+                        self.pending_link = None;
+                        return;
+                    }
+                }
+                let Some((model, device_type)) = self.store.device(&id).map(|d| (d.model_id, d.device_type)) else {
                     return;
                 };
                 let tool = match parts.next() {
@@ -807,7 +841,7 @@ impl OpenGHubApp {
                     Some("onboard") => Some(Tool::Onboard),
                     Some("camera") => Some(Tool::Camera),
                     Some("settings") => Some(Tool::Settings),
-                    _ => self.tools_for(&id).first().copied(),
+                    _ => default_link_tool(device_type, &self.tools_for(&id)),
                 };
                 let next = parts.next();
                 let light_tab = match next {
@@ -1278,7 +1312,7 @@ impl OpenGHubApp {
 
     /// What covers the window right now (F-NOT-06).
     pub fn banner_cover(&self) -> BannerCover {
-        BannerCover { splash: self.startup.splash_shown(), onboarding: self.onboarding.open }
+        BannerCover { splash: self.startup.splash_shown(), onboarding: self.onboarding.open || self.device_splash_shown_now() }
     }
 
     pub fn push_toast(&mut self, text: SharedString, kind: NoticeKind, cx: &mut Context<Self>) {
@@ -1556,6 +1590,8 @@ impl OpenGHubApp {
             self.skip_onboarding(cx);
         } else if self.release_notes_shown() {
             self.close_release_notes(cx);
+        } else if self.device_splash_shown_now() {
+            self.finish_device_splash(cx);
         } else if self.non_interactive_notice_shown() {
             self.close_non_interactive_notice(cx);
         } else if self.apps.adding {
@@ -1675,6 +1711,10 @@ impl Render for OpenGHubApp {
         if self.start_route_pending && self.agent_answered_or_offline() {
             self.start_route_pending = false;
             self.apply_start_route(window, cx);
+        }
+        // F-DLK-02: a device link waiting for its device.
+        if let Some(link) = self.pending_link.clone() {
+            self.open_route(&link, window, cx);
         }
         // Page transitions: the leaving page keeps rendering until it faded out.
         self.sync_configs(cx);
@@ -1929,6 +1969,36 @@ mod confirm_tests {
 /// The rail's tools for a device (F-DEV-02). Order follows G HUB's menu
 /// builder: a mouse leads with DPI, then assignments and lighting; other
 /// devices list DPI last. Settings always comes last.
+/// F-DLK-02: what becomes of a device link, by the state of its device
+/// (`Some(active)`, `None` when unknown).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LinkStep {
+    /// Open the device.
+    Open,
+    /// Known but not active yet: keep the link.
+    Wait,
+    /// Unknown device: forget the link.
+    Drop,
+}
+
+pub fn device_link_step(ready: Option<bool>) -> LinkStep {
+    match ready {
+        Some(true) => LinkStep::Open,
+        Some(false) => LinkStep::Wait,
+        None => LinkStep::Drop,
+    }
+}
+
+/// F-DLK-02: the menu a link opens when it names none: the webcam menu of
+/// a camera (G HUB sets `activeDeviceMenu-<model>` to WEBCAM), else the
+/// first menu of the device.
+pub fn default_link_tool(device_type: crate::mock::DeviceType, tools: &[Tool]) -> Option<Tool> {
+    if device_type == crate::mock::DeviceType::Camera && tools.contains(&Tool::Camera) {
+        return Some(Tool::Camera);
+    }
+    tools.first().copied()
+}
+
 pub fn tools_for_device(d: &crate::mock::Device) -> Vec<Tool> {
     let caps = &d.capabilities;
     let mut tools = Vec::new();
@@ -1957,8 +2027,23 @@ pub fn tools_for_device(d: &crate::mock::Device) -> Vec<Tool> {
 
 #[cfg(test)]
 mod tools_tests {
-    use super::{tools_for_device, Tool};
+    use super::{default_link_tool, device_link_step, tools_for_device, LinkStep, Tool};
     use crate::mock::{Device, DeviceType, MockStore};
+
+    /// F-DLK-02: a link opens an active device, waits for a known one and
+    /// is dropped for an unknown one; without a menu, a camera opens on its
+    /// webcam menu, other devices on their first menu.
+    #[test]
+    fn device_links_wait_for_an_active_device() {
+        assert_eq!(device_link_step(Some(true)), LinkStep::Open);
+        assert_eq!(device_link_step(Some(false)), LinkStep::Wait);
+        assert_eq!(device_link_step(None), LinkStep::Drop);
+        let cam = [Tool::Lighting, Tool::Camera, Tool::Settings];
+        assert_eq!(default_link_tool(DeviceType::Camera, &cam), Some(Tool::Camera));
+        assert_eq!(default_link_tool(DeviceType::Mouse, &cam), Some(Tool::Lighting));
+        assert_eq!(default_link_tool(DeviceType::Camera, &[Tool::Settings]), Some(Tool::Settings));
+        assert_eq!(default_link_tool(DeviceType::Mouse, &[]), None);
+    }
 
     fn sample(id: &str) -> Device {
         let mut d = MockStore::new("en-US".into()).devices.remove(0);

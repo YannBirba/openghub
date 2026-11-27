@@ -3,10 +3,10 @@
 //! * `OpenGHUB-setup.exe` installs (or updates) for the current user, no
 //!   administrator rights: `%LOCALAPPDATA%\Programs\OpenGHUB`, a Start menu
 //!   shortcut, an entry in Settings › Apps (with this installer kept as
-//!   `uninstall.exe`), then starts Open G HUB. `/S`: silently, without
-//!   starting it.
+//!   `uninstall.exe`), the `openghub://` links (F-DLK-01), then starts
+//!   Open G HUB. `/S`: silently, without starting it.
 //! * `uninstall.exe --uninstall` (what Settings › Apps runs) removes the
-//!   program, shortcut, entry and start-with-Windows value. The settings
+//!   program, shortcut, entry, links and start-with-Windows value. The settings
 //!   (`%LOCALAPPDATA%\OpenGHUB`) are kept, and G HUB's are never touched.
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
@@ -16,6 +16,24 @@ mod archive;
 /// The packed program (see build.rs).
 #[cfg_attr(not(windows), allow(dead_code))]
 static PAYLOAD: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/payload.bin"));
+
+/// F-DLK-01: per-user registration of the `openghub://` links (removed
+/// with the program).
+#[cfg_attr(not(windows), allow(dead_code))]
+const SCHEME_KEY: &str = r"Software\Classes\openghub";
+
+/// F-DLK-01: `(key, value name, data)` registering the `openghub` URL
+/// scheme for `exe` (empty name: the key's default value). Windows starts
+/// `exe` with the link as its argument, as for G HUB's `lghubapp`.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn url_scheme_entries(exe: &str) -> Vec<(String, &'static str, String)> {
+    vec![
+        (SCHEME_KEY.to_owned(), "", "URL:Open G HUB".to_owned()),
+        (SCHEME_KEY.to_owned(), "URL Protocol", String::new()),
+        (format!(r"{SCHEME_KEY}\DefaultIcon"), "", format!("\"{exe}\",0")),
+        (format!(r"{SCHEME_KEY}\shell\open\command"), "", format!("\"{exe}\" \"%1\"")),
+    ]
+}
 
 /// What the command line asks for.
 #[derive(Debug, PartialEq, Eq)]
@@ -122,11 +140,11 @@ mod win {
         unsafe { RegSetValueExW(key, n.as_ptr(), 0, REG_DWORD, (&value as *const u32).cast(), 4) == ERROR_SUCCESS }
     }
 
-    /// Settings › Apps entry (per user).
-    fn register(dir: &Path, size_kb: u32) -> Result<(), String> {
-        let path = wide(UNINSTALL_KEY);
+    /// Creates (or opens) `HKCU\<path>` for writing; the caller closes it.
+    fn create_key(path: &str) -> Result<HKEY, String> {
+        let path = wide(path);
         let mut key: HKEY = std::ptr::null_mut();
-        // SAFETY: out-pointer to a key handle closed below.
+        // SAFETY: out-pointer to a key handle closed by the caller.
         let r = unsafe {
             RegCreateKeyExW(
                 HKEY_CURRENT_USER,
@@ -140,9 +158,27 @@ mod win {
                 std::ptr::null_mut(),
             )
         };
-        if r != ERROR_SUCCESS {
-            return Err(format!("registry error {r}"));
+        if r == ERROR_SUCCESS { Ok(key) } else { Err(format!("registry error {r}")) }
+    }
+
+    /// F-DLK-01: the `openghub://` links open Open G HUB.
+    fn register_scheme(dir: &Path) -> Result<(), String> {
+        let exe = dir.join("ogh-ui.exe").display().to_string();
+        for (path, name, value) in super::url_scheme_entries(&exe) {
+            let key = create_key(&path)?;
+            let ok = set_string(key, name, &value);
+            // SAFETY: the key opened above.
+            unsafe { RegCloseKey(key) };
+            if !ok {
+                return Err("cannot register the openghub:// links".into());
+            }
         }
+        Ok(())
+    }
+
+    /// Settings › Apps entry (per user).
+    fn register(dir: &Path, size_kb: u32) -> Result<(), String> {
+        let key = create_key(UNINSTALL_KEY)?;
         let uninstall = dir.join("uninstall.exe");
         let ok = set_string(key, "DisplayName", NAME)
             && set_string(key, "DisplayVersion", env!("CARGO_PKG_VERSION"))
@@ -162,9 +198,11 @@ mod win {
 
     fn unregister() {
         let (k, run, v) = (wide(UNINSTALL_KEY), wide(RUN_KEY), wide(NAME));
+        let scheme = wide(super::SCHEME_KEY);
         // SAFETY: NUL-terminated paths; missing keys / values are fine.
         unsafe {
             RegDeleteTreeW(HKEY_CURRENT_USER, k.as_ptr());
+            RegDeleteTreeW(HKEY_CURRENT_USER, scheme.as_ptr());
             RegDeleteKeyValueW(HKEY_CURRENT_USER, run.as_ptr(), v.as_ptr());
         }
     }
@@ -209,6 +247,7 @@ mod win {
             create_shortcut(&dir.join("ogh-ui.exe"), &dir, &lnk).map_err(|e| format!("shortcut: {e}"))?;
         }
         register(&dir, u32::try_from(total / 1024).unwrap_or(u32::MAX))?;
+        register_scheme(&dir)?;
         if !silent {
             let _ = Command::new(dir.join("ogh-ui.exe")).current_dir(&dir).spawn();
         }
@@ -309,6 +348,24 @@ mod tests {
         assert_eq!(
             action(&args(&["--uninstall-from", r"C:\x"])),
             Action::UninstallFrom { dir: r"C:\x".into(), silent: false }
+        );
+    }
+
+    /// F-DLK-01: the scheme key is a URL protocol whose open command
+    /// passes the link to the UI.
+    #[test]
+    fn url_scheme_registration() {
+        let e = url_scheme_entries(r"C:\Open G HUB\ogh-ui.exe");
+        assert_eq!(e[0], (r"Software\Classes\openghub".to_owned(), "", "URL:Open G HUB".to_owned()));
+        assert_eq!(e[1], (r"Software\Classes\openghub".to_owned(), "URL Protocol", String::new()));
+        assert_eq!(e[2].0, r"Software\Classes\openghub\DefaultIcon");
+        assert_eq!(
+            e[3],
+            (
+                r"Software\Classes\openghub\shell\open\command".to_owned(),
+                "",
+                r#""C:\Open G HUB\ogh-ui.exe" "%1""#.to_owned()
+            )
         );
     }
 

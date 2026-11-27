@@ -1,6 +1,6 @@
 //! One UI per user (F-DLK-03): a second launch brings the running window
 //! to the front, hands it its start route (`--start device/<id>/lighting`,
-//! or `OGH_START`) and exits.
+//! an `openghub://…` link (F-DLK-01), or `OGH_START`) and exits.
 //!
 //! * Windows: a named mutex in the session namespace (`Local\…`); the
 //!   second instance sends its route through a named pipe served by the
@@ -34,7 +34,8 @@ pub fn exempt() -> bool {
 }
 
 /// The start route of this launch: `--start <route>` / `--start=<route>`
-/// on the command line, else `OGH_START`.
+/// or an `openghub://…` link (F-DLK-01) on the command line, else
+/// `OGH_START`.
 pub fn start_route() -> Option<String> {
     start_route_from(std::env::args().skip(1), std::env::var("OGH_START").ok())
 }
@@ -46,9 +47,72 @@ fn start_route_from(mut args: impl Iterator<Item = String>, env: Option<String>)
             found = args.next();
         } else if let Some(r) = a.strip_prefix("--start=") {
             found = Some(r.to_owned());
+        } else if let Some(r) = route_from_link(&a) {
+            found = Some(r);
         }
     }
     found.or(env).filter(|r| !r.is_empty())
+}
+
+/// F-DLK-01: URL scheme of Open G HUB links. G HUB registers `lghubapp`,
+/// which belongs to Logitech: Open G HUB uses its own. The installer
+/// registers it (Windows: `HKCU\Software\Classes\openghub`; Linux: the
+/// launcher's `x-scheme-handler/openghub`), and the system starts the UI
+/// with the link as an argument, as G HUB's main process receives
+/// `lghubapp://…` in its arguments.
+pub const URL_SCHEME: &str = "openghub";
+
+/// F-DLK-01/02: the start route of an `openghub://…` link, `None` when
+/// `arg` is not one or names nothing the UI opens:
+/// * `openghub://device/<id>[/<menu>…]` → `device/<id>[/<menu>…]` (G HUB's
+///   renderer takes `device/<deviceUnitId>` from its links);
+/// * `openghub://settings[/gear]`, `openghub://apps[/…]`,
+///   `openghub://home`.
+///
+/// The query and fragment are ignored, `%XX` escapes decoded; the first
+/// segment (a URL host for browsers) is case-insensitive.
+pub fn route_from_link(arg: &str) -> Option<String> {
+    let (scheme, rest) = arg.trim().split_once(':')?;
+    if !scheme.eq_ignore_ascii_case(URL_SCHEME) {
+        return None;
+    }
+    let rest = rest.trim_start_matches('/');
+    let rest = rest.split(['?', '#']).next().unwrap_or_default();
+    let decoded = percent_decode(rest)?;
+    let mut segments: Vec<String> = decoded.split('/').filter(|s| !s.is_empty()).map(str::to_owned).collect();
+    if segments.iter().any(|s| s == "." || s == ".." || s.chars().any(char::is_control)) {
+        return None;
+    }
+    let count = segments.len();
+    let first = segments.first_mut()?;
+    *first = first.to_ascii_lowercase();
+    match (first.as_str(), count) {
+        ("device", 2..) | ("settings" | "apps" | "home", _) => {}
+        _ => return None,
+    }
+    let route = segments.join("/");
+    (route.len() <= MAX_ROUTE).then_some(route)
+}
+
+/// Decodes `%XX` escapes (UTF-8); `None` on a broken escape.
+fn percent_decode(s: &str) -> Option<String> {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            let hex = bytes.get(i + 1..i + 3)?;
+            if !hex.iter().all(u8::is_ascii_hexdigit) {
+                return None;
+            }
+            out.push(u8::from_str_radix(std::str::from_utf8(hex).ok()?, 16).ok()?);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
 }
 
 /// Decodes a route sent by another launch (empty: none; bounded, UTF-8).
@@ -308,7 +372,7 @@ pub(crate) mod unix {
 
 #[cfg(test)]
 mod tests {
-    use super::{decode_route, start_route_from, MAX_ROUTE};
+    use super::{decode_route, route_from_link, start_route_from, MAX_ROUTE};
 
     fn args(a: &[&str]) -> impl Iterator<Item = String> {
         a.iter().map(|s| s.to_string()).collect::<Vec<_>>().into_iter()
@@ -333,5 +397,32 @@ mod tests {
         assert_eq!(decode_route(b"a\x1bb"), None);
         assert_eq!(decode_route(&[0xff, 0xfe]), None);
         assert_eq!(decode_route(&vec![b'a'; MAX_ROUTE + 1]), None);
+    }
+
+    /// F-DLK-01/02: `openghub://` links become start routes; anything else
+    /// (G HUB's own scheme, unknown pages, traversal, broken escapes) is
+    /// not a link.
+    #[test]
+    fn links_become_routes() {
+        assert_eq!(route_from_link("openghub://device/dev00000000"), Some("device/dev00000000".into()));
+        assert_eq!(route_from_link("OpenGHUB://Device/dev00000000/lighting/"), Some("device/dev00000000/lighting".into()));
+        assert_eq!(route_from_link("openghub:device/a%20b?x=1#top"), Some("device/a b".into()));
+        assert_eq!(route_from_link("openghub://settings"), Some("settings".into()));
+        assert_eq!(route_from_link("openghub://settings/gear"), Some("settings/gear".into()));
+        assert_eq!(route_from_link("openghub://home/"), Some("home".into()));
+        assert_eq!(route_from_link("openghub://device"), None);
+        assert_eq!(route_from_link("openghub://macro/record"), None);
+        assert_eq!(route_from_link("openghub://device/../settings"), None);
+        assert_eq!(route_from_link("openghub://device/%zz"), None);
+        assert_eq!(route_from_link("openghub://device/%0a"), None);
+        assert_eq!(route_from_link("lghubapp://device/dev00000000"), None);
+        assert_eq!(route_from_link("--start"), None);
+        assert_eq!(route_from_link(&format!("openghub://device/{}", "x".repeat(MAX_ROUTE))), None);
+        // A link on the command line is the launch's start route.
+        assert_eq!(
+            start_route_from(args(&["openghub://device/d/dpi"]), Some("grid".into())),
+            Some("device/d/dpi".into())
+        );
+        assert_eq!(start_route_from(args(&["lghubapp://device/d"]), None), None);
     }
 }

@@ -13,6 +13,7 @@ mod config_sync;
 mod assets;
 mod depot;
 mod dpi_advanced;
+mod device_splash;
 mod fonts;
 mod ghub_check;
 mod i18n;

@@ -112,6 +112,9 @@ pub struct Snapshot {
     pub preferred_images: HashMap<String, PreferredImage>,
     /// F-UPD-04: notes of the running version (`GET /resources/release_notes`).
     pub release_notes: Option<crate::views::release_notes::ReleaseNotes>,
+    /// F-ONG-04: devices whose presentation is marked seen in their
+    /// `persistent_data`.
+    pub splash_seen: HashSet<String>,
 }
 
 /// F-HOM-12: G HUB's `preferredImage` (the chosen `colorSelection` entry):
@@ -549,10 +552,14 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         }
     }
     let mut preferred_images = HashMap::new();
+    let mut splash_seen = HashSet::new();
     for d in &devices.device_infos {
         let v = payload::<Value>(&client.get(&format!("/devices/{}/persistent_data", d.id)));
         if let Some(p) = v.as_ref().and_then(preferred_image_of) {
             preferred_images.insert(d.id.clone(), p);
+        }
+        if v.as_ref().is_some_and(crate::device_splash::seen_in) {
+            splash_seen.insert(d.id.clone());
         }
     }
     let mut power_effects = HashMap::new();
@@ -667,6 +674,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
     Ok(Snapshot {
         preferred_images,
         release_notes,
+        splash_seen,
         muted_models,
         lighting_sleep,
         verbose_logging,
@@ -1157,6 +1165,28 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     let greetings = crate::app::device_greetings(devices.iter().filter(|d| !known.contains(&d.id)), low_battery);
     for notice in greetings {
         app.push_notice(notice);
+    }
+    // F-ONG-04: a new model is presented once (seen marks written by this
+    // UI count before the agent's next answer).
+    app.device_splash_seen.extend(snap.splash_seen.iter().cloned());
+    if app.device_splash.is_none() {
+        let candidates = devices.iter().map(|d| crate::device_splash::Candidate {
+            id: &d.id,
+            model: &d.device_model,
+            ready: d.is_ready(),
+            simulated: d.simulated,
+        });
+        let pick = crate::device_splash::to_present(
+            candidates,
+            &app.device_splash_seen,
+            &app.device_splash_done,
+            &snap.known,
+            app.session_start_ms,
+        )
+        .map(|c| c.id.to_owned());
+        if let Some(d) = pick.and_then(|id| devices.iter().find(|d| d.id == id)) {
+            app.device_splash = crate::device_splash::DeviceSplash::new(&d.id, &d.device_model, &d.display_name);
+        }
     }
     // Cards the assignments name: user macros (from G HUB or the editor)
     // and built-ins outside the panel's list (key combinations like

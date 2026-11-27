@@ -122,13 +122,13 @@ impl OpenGHubApp {
 #[cfg(test)]
 mod tests {
     use super::{pending, reset_tutorial, Route, Tool, MARKS};
-    use crate::views::onboarding::{next, Onboarding};
+    use crate::views::onboarding::{next_in, Onboarding, SLIDES};
 
     #[test]
     fn watching_the_tutorial_again_resets_hints_and_onboarding() {
         let mut o = Onboarding::default();
         o.restart();
-        while !o.go(next(o.slide)) {}
+        while !o.go(next_in(o.slide, SLIDES.len())) {}
         assert!(!o.open);
         let mut seen = vec!["APPLICATION_BAR_PROFILE".to_string(), "DPI_CHANGE".to_string()];
         let before = o.transitions;

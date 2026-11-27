@@ -1179,3 +1179,21 @@ async fn do_not_disturb_is_not_a_mouse_state() {
     assert_ne!(r.code(), ResultCode::Success, "{:?}", r.result);
     a.shutdown().await;
 }
+
+/// F-INT-07: no integration runs in Open G HUB: the active instances and
+/// the states answer G HUB's empty messages; `states` without payload is
+/// G HUB's `INVALID_ARG` (corpus).
+#[tokio::test]
+async fn integration_instances_and_states_are_empty() {
+    let a = agent().await;
+    let v = get(&a, "/api/v1/integrations/active/instances").await;
+    assert_eq!(v, json!({"@type": "type.googleapis.com/logi.protocol.integrations.ActiveIntegrations"}));
+    let r = a.get("/api/v1/integrations/states").await;
+    assert_eq!(r.code(), ResultCode::InvalidArg);
+    assert_eq!(r.result.unwrap().what, "Wrong payload format!");
+    let r = a.send(Verb::Get, "/api/v1/integrations/states", &json!({"guids": ["3776b8da1238dc5"]})).await;
+    assert_eq!(
+        ok(&r),
+        json!({"@type": "type.googleapis.com/logi.protocol.integrations.IntegrationStates"})
+    );
+}
