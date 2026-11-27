@@ -82,6 +82,7 @@ impl OpenGHubApp {
                         d.child(icon_button(
                             "nav-back",
                             IconName::ArrowLeft,
+                            t("OGH_NAV_BACK"),
                             false,
                             cx.listener(|this, _, _, cx| this.back(cx)),
                         ))
@@ -169,6 +170,7 @@ impl OpenGHubApp {
                             .child(icon_button(
                                 "notifications",
                                 IconName::Bell,
+                                t("SETTINGS_NOTIFICATIONS_HEADER"),
                                 self.notifications_open,
                                 cx.listener(|this, _, _, cx| {
                                     this.notifications_open = !this.notifications_open;
@@ -201,6 +203,7 @@ impl OpenGHubApp {
                     .child(icon_button(
                         "app-settings",
                         IconName::Settings,
+                        t("SETTINGS"),
                         self.route == Route::Settings,
                         cx.listener(|this, _, _, cx| this.navigate(Route::Settings, cx)),
                     )),
