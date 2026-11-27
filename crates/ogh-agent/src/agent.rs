@@ -71,6 +71,8 @@ pub(crate) struct Inner {
     pub onboard_reading: Mutex<std::collections::HashSet<String>>,
     /// Test hook: user idle time used instead of the system's (F-LGT-17).
     pub(crate) idle_override: Mutex<Option<Duration>>,
+    /// Draws the on-screen display (F-NOT-09); `None`: no OSD.
+    pub(crate) osd: Mutex<Option<Arc<dyn crate::osd::OsdBackend>>>,
 }
 
 /// A device the agent sees but cannot use, and why (G HUB's blocker types).
@@ -281,6 +283,7 @@ impl Agent {
             battery_poke: tokio::sync::Notify::new(),
             battery_levels: Mutex::new(std::collections::HashMap::new()),
             idle_override: Mutex::new(None),
+            osd: Mutex::new(None),
             receivers: Mutex::new(Vec::new()),
             scan_hardware: config.scan_hardware,
         });
@@ -1471,6 +1474,12 @@ impl AgentHandle {
     #[cfg(feature = "tray")]
     pub(crate) fn parts(&self) -> (Arc<Inner>, tokio::runtime::Handle) {
         (self.inner.clone(), self.rt.clone())
+    }
+
+    /// Installs the on-screen display backend (F-NOT-09; the tray does it
+    /// on Windows; tests install a recorder). `None` removes it.
+    pub fn set_osd_backend(&self, backend: Option<Arc<dyn crate::osd::OsdBackend>>) {
+        self.inner.set_osd_backend(backend);
     }
 
     /// Recent host-mode button events (`GET /input_tracker/events`).

@@ -63,6 +63,7 @@ mod locale;
 pub mod logs;
 mod pairing;
 mod notify;
+pub mod osd;
 mod lighting_sleep;
 #[cfg(feature = "tray")]
 pub mod tray;

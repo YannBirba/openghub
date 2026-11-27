@@ -19,7 +19,7 @@ use ogh_model::DESKTOP_APPLICATION_NAME;
 use crate::agent::Inner;
 use crate::db::lock;
 use crate::keys;
-use crate::locale::{self, tr, Table};
+use crate::locale::{tr, Table};
 
 const ID_OPEN: u32 = 1;
 const ID_PAUSE: u32 = 2;
@@ -122,18 +122,12 @@ impl Model {
     /// Catalogue of the language shared with the UI (`language` setting),
     /// else of the OS display language.
     fn table(&self) -> std::sync::Arc<Table> {
-        let code = self
-            .inner
-            .db
-            .read(|c| c.setting::<String>("language"))
-            .filter(|l| !l.is_empty())
-            .unwrap_or_else(locale::system_language);
-        locale::table(&code)
+        self.inner.ui_table()
     }
 
     /// The "notifications" setting (on unless switched off).
     fn notifications_enabled(&self) -> bool {
-        self.inner.db.read(|c| c.setting::<bool>("notifications_enabled")).unwrap_or(true)
+        self.inner.notifications_enabled()
     }
 
     /// `(application label, [(profile id, label)], active id)`.
@@ -345,6 +339,9 @@ pub(crate) fn start(inner: Arc<Inner>) -> Tray {
     let weak = handle.as_ref().map(Arc::downgrade);
     if let Some(w) = &weak {
         let _ = m.handle.set(w.clone());
+        // F-NOT-09: the tray thread draws the OSD (Windows).
+        #[cfg(windows)]
+        inner.set_osd_backend(Some(Arc::new(TrayOsd(w.clone()))));
     }
     // Linux shows OSD notifications over D-Bus, tray icon or not.
     if handle.is_none() && !cfg!(target_os = "linux") {
@@ -373,6 +370,11 @@ pub(crate) fn start(inner: Arc<Inner>) -> Tray {
                     // low battery…) as OS notifications.
                     if let Some(b) = b.as_ref().filter(|b| b.path == crate::notify::PATH) {
                         let body = b.payload.as_ref().map(ogh_protocol::AnyPayload::to_value).unwrap_or_default();
+                        // Shown by the OSD instead (see `crate::osd`).
+                        let osd = body["messageKey"].as_str().is_some_and(crate::osd::is_osd_key);
+                        if osd && m.inner.has_osd_backend() {
+                            continue;
+                        }
                         let text = Some(crate::notify::text(&m.table(), &body))
                             .filter(|t| !t.is_empty() && m.notifications_enabled());
                         if let Some(text) = text {
@@ -407,6 +409,19 @@ pub(crate) fn start(inner: Arc<Inner>) -> Tray {
         }
     });
     Tray { handle }
+}
+
+/// OSD drawn by the tray thread (Windows).
+#[cfg(windows)]
+struct TrayOsd(Weak<TrayHandle>);
+
+#[cfg(windows)]
+impl crate::osd::OsdBackend for TrayOsd {
+    fn show(&self, req: &crate::osd::OsdRequest) {
+        if let Some(h) = self.0.upgrade() {
+            h.osd(&req.headline, &req.caption, req.duration);
+        }
+    }
 }
 
 /// Device entries of the menu: `name` submenu with its connection, its
