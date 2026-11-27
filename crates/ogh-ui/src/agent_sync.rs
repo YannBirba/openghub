@@ -101,6 +101,36 @@ pub struct Snapshot {
     /// F-NOT-08: device models whose desktop notifications are off
     /// (`deviceNotificationSettings` of `GET /notifications/config`).
     pub muted_models: HashSet<String>,
+    /// F-HOM-12: preferred image per device id
+    /// (`persistentData.preferredImage` of `/devices/<id>/persistent_data`).
+    pub preferred_images: HashMap<String, PreferredImage>,
+}
+
+/// F-HOM-12: G HUB's `preferredImage` (the chosen `colorSelection` entry):
+/// manifest resource keys of the device image and of its picker thumbnail.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PreferredImage {
+    pub image_key: String,
+    pub thumb_key: String,
+}
+
+/// F-HOM-12: the preferred image of a `/devices/<id>/persistent_data`
+/// answer, if one with an image key is stored.
+pub fn preferred_image_of(persistent: &Value) -> Option<PreferredImage> {
+    let p = &persistent["preferredImage"];
+    let image_key = p["imageKey"].as_str().filter(|k| !k.is_empty())?.to_owned();
+    let thumb_key = p["thumbKey"].as_str().unwrap_or_default().to_owned();
+    Some(PreferredImage { image_key, thumb_key })
+}
+
+/// F-HOM-12: `SET /devices/<id>/persistent_data` body of G HUB's
+/// `SET_PREFERRED_DEVICE_IMAGE` (the choice also marks the colour splash
+/// as seen).
+pub fn preferred_image_payload(p: &PreferredImage) -> Value {
+    json!({
+        "preferredImage": {"imageKey": p.image_key, "thumbKey": p.thumb_key},
+        "deviceSplashShown": {"value": true},
+    })
 }
 
 /// F-LGT-17: the lights-off delay of a `firmware_lighting.Power.Saving`
@@ -504,6 +534,13 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
             overall_brightness.insert(d.id.clone(), pct);
         }
     }
+    let mut preferred_images = HashMap::new();
+    for d in &devices.device_infos {
+        let v = payload::<Value>(&client.get(&format!("/devices/{}/persistent_data", d.id)));
+        if let Some(p) = v.as_ref().and_then(preferred_image_of) {
+            preferred_images.insert(d.id.clone(), p);
+        }
+    }
     let mut onboard_active = HashMap::new();
     for d in &devices.device_infos {
         let path = format!("/onboard_profiles/{}/active_profile", d.id);
@@ -597,6 +634,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         .is_some_and(|v| v["enabled"] == true);
     let muted_models = payload::<Value>(&client.get("/notifications/config")).map(|v| muted_models(&v)).unwrap_or_default();
     Ok(Snapshot {
+        preferred_images,
         muted_models,
         lighting_sleep,
         verbose_logging,
@@ -926,6 +964,8 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             from_backup = c.extra.get("settingsLoadedFromBackup").and_then(Value::as_bool) == Some(true);
             app.onboard_dialog_hidden = c.extra.get("showOnBoardMemoryDialog").and_then(Value::as_bool) == Some(false);
             app.legends = crate::app::model_flags_of(&c.extra, crate::app::SHOW_LEGENDS);
+            // F-HOM-05: the carousel's selected device.
+            app.carousel_selected = crate::views::home::carousel_saved(&c.extra);
             // F-HOM-04, unless a test start route chose the layout.
             if !std::env::var("OGH_START").is_ok_and(|r| r == "grid" || r == "list") {
                 cfg.home_layout = crate::mock::HomeLayout::parse(&c.home_layout);
@@ -943,6 +983,9 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             }
         }
     }
+    // F-HOM-12: the art cache is keyed by the preferred image, so a change
+    // (here or from G HUB) loads the matching art.
+    app.preferred_images.clone_from(&snap.preferred_images);
     let templates = app.templates.clone();
     let mut devices: Vec<Device> = snap
         .devices
@@ -1539,6 +1582,22 @@ impl OpenGHubApp {
 
 #[cfg(test)]
 mod tests {
+
+    /// F-HOM-12: the choice goes to `persistent_data` as G HUB's
+    /// `{preferredImage: {imageKey, thumbKey}, deviceSplashShown}` and is
+    /// read back from it.
+    #[test]
+    fn preferred_image_round_trip() {
+        use super::{PreferredImage, preferred_image_of, preferred_image_payload};
+        use serde_json::json;
+        let p = PreferredImage { image_key: "device_image_white".into(), thumb_key: "thumb_white".into() };
+        let body = preferred_image_payload(&p);
+        assert_eq!(body["preferredImage"]["imageKey"], "device_image_white");
+        assert_eq!(body["deviceSplashShown"]["value"], true);
+        assert_eq!(preferred_image_of(&body), Some(p));
+        assert_eq!(preferred_image_of(&json!({})), None);
+        assert_eq!(preferred_image_of(&json!({"preferredImage": {"value": "white"}})), None);
+    }
 
     /// F-LGT-05: the user's palette goes to the agent as G HUB's
     /// `{colors: [{hex}]}` and comes back as the same colours.

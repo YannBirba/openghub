@@ -35,6 +35,28 @@ mod tests {
         assert_eq!(device_px_for(400.0, 1.0), 1100);
         assert_eq!(device_px_for(5000.0, 2.0), 2000);
     }
+
+    #[test]
+    fn art_follows_the_preferred_image() {
+        use super::art_key;
+        assert_eq!(art_key("g502_x", None), "g502_x");
+        assert_eq!(art_key("g502_x", Some("device_image")), "g502_x");
+        assert_eq!(art_key("g502_x", Some("")), "g502_x");
+        assert_eq!(art_key("g502_x", Some("device_image_white")), "g502_x#device_image_white");
+    }
+
+    #[test]
+    fn picker_selects_the_preferred_variant() {
+        use super::selected_variant;
+        use crate::depot::ImageVariant;
+        let v = |k: &str| ImageVariant { image_key: k.into(), thumb_key: k.into(), thumb: k.into() };
+        let variants = [v("device_image"), v("device_image_white")];
+        assert_eq!(selected_variant(&variants, Some("device_image_white")), Some(1));
+        assert_eq!(selected_variant(&variants, None), Some(0));
+        // A stored key G HUB no longer offers: the first variant.
+        assert_eq!(selected_variant(&variants[1..], Some("gone")), Some(0));
+        assert_eq!(selected_variant(&[], None), None);
+    }
 }
 
 pub fn device_px_for(logical_px: f32, scale: f32) -> u32 {
@@ -112,19 +134,29 @@ pub struct ArtCache {
 
 impl OpenGHubApp {
     /// Art of a device's model, starting the lookup on first use.
+    /// F-HOM-12: every view (home cards, list, device page) follows the
+    /// device's preferred image, so the art is cached per (model, image).
     pub fn model_art(&mut self, device: &Device, cx: &mut Context<Self>) -> Option<Arc<ModelArt>> {
         let model = device.model_id.to_string();
-        if let Some(art) = self.art.models.get(&model) {
+        let image_key = self.preferred_images.get(&device.id).map(|p| p.image_key.clone());
+        let key = art_key(&model, image_key.as_deref());
+        if let Some(art) = self.art.models.get(&key) {
             return Some(art.clone());
         }
-        if self.art.pending_models.insert(model.clone()) {
+        if self.art.pending_models.insert(key.clone()) {
             let thumb_url = device.thumbnail.clone();
+            let front = image_key.unwrap_or_else(|| depot::DEFAULT_IMAGE_KEY.to_owned());
             cx.spawn(async move |this, cx| {
                 let m = model.clone();
                 let art = cx
                     .background_spawn(async move {
-                        let views = depot::device_views(&m);
-                        let thumbnail = depot::thumbnail(&m, thumb_url.as_deref())
+                        let views = depot::device_views(&m, &front);
+                        // A chosen variant replaces the generic thumbnail.
+                        let variant = (front != depot::DEFAULT_IMAGE_KEY)
+                            .then(|| depot::resource_path(&m, &front))
+                            .flatten();
+                        let thumbnail = variant
+                            .or_else(|| depot::thumbnail(&m, thumb_url.as_deref()))
                             .or_else(|| views.as_ref().and_then(|v| v.views.first()).map(|v| v.path.clone()))
                             .and_then(|p| depot::load(&p, THUMB_PX));
                         let thumb_zones = thumbnail
@@ -135,14 +167,68 @@ impl OpenGHubApp {
                     })
                     .await;
                 let _ = this.update(cx, |this, cx| {
-                    this.art.pending_models.remove(&model);
-                    this.art.models.insert(model, Arc::new(art));
+                    this.art.pending_models.remove(&key);
+                    this.art.models.insert(key, Arc::new(art));
                     cx.notify();
                 });
             })
             .detach();
         }
         None
+    }
+
+    /// F-HOM-12: opens the image picker of `device`, listing its variants
+    /// and decoding their small thumbnails in the background. They are
+    /// owned by the picker and freed when it closes.
+    pub fn open_image_picker(&mut self, device: &Device, cx: &mut Context<Self>) {
+        if self.image_picker.as_ref().is_some_and(|p| p.device_id == device.id) {
+            return;
+        }
+        self.image_picker = Some(ImagePicker { device_id: device.id.clone(), variants: None, thumbs: HashMap::new() });
+        let model = device.model_id.to_string();
+        let device_id = device.id.clone();
+        cx.spawn(async move |this, cx| {
+            let loaded = cx
+                .background_spawn(async move {
+                    let variants = depot::image_variants(&model);
+                    let thumbs: HashMap<String, Arc<RenderImage>> = variants
+                        .iter()
+                        .filter_map(|v| Some((v.image_key.clone(), depot::decode(&v.thumb, PICKER_PX)?)))
+                        .collect();
+                    (variants, thumbs)
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if let Some(p) = this.image_picker.as_mut().filter(|p| p.device_id == device_id) {
+                    p.variants = Some(loaded.0);
+                    p.thumbs = loaded.1;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// F-HOM-12: G HUB's `SET_PREFERRED_DEVICE_IMAGE`: saves the variant in
+    /// the device's agent `persistent_data`; the art follows at once.
+    pub fn set_preferred_image(&mut self, device: &Device, variant: &depot::ImageVariant, cx: &mut Context<Self>) {
+        let chosen = crate::agent_sync::PreferredImage {
+            image_key: variant.image_key.clone(),
+            thumb_key: variant.thumb_key.clone(),
+        };
+        let previous = self.preferred_images.insert(device.id.clone(), chosen.clone());
+        if previous.as_ref() == Some(&chosen) {
+            return;
+        }
+        // The previous art of this device is not shown any more.
+        let model = device.model_id.to_string();
+        let old = art_key(&model, previous.as_ref().map(|p| p.image_key.as_str()));
+        if !self.preferred_images.iter().any(|(id, p)| *id != device.id && art_key(&model, Some(&p.image_key)) == old) {
+            self.art.models.remove(&old);
+        }
+        let path = format!("/devices/{}/persistent_data", device.id);
+        self.agent_call(ogh_protocol::Verb::Set, path, crate::agent_sync::preferred_image_payload(&chosen), cx);
+        cx.notify();
     }
 
     /// A decoded image (downscaled to `max_px`), loading it on first use.
@@ -190,4 +276,31 @@ impl OpenGHubApp {
         }
         None
     }
+}
+
+/// Longest side of the picker thumbnails.
+pub const PICKER_PX: u32 = 96;
+
+/// F-HOM-12: the open image picker of one device.
+pub struct ImagePicker {
+    pub device_id: String,
+    /// `None` while the variants are being read.
+    pub variants: Option<Vec<depot::ImageVariant>>,
+    /// Decoded thumbnails by image key.
+    pub thumbs: HashMap<String, Arc<RenderImage>>,
+}
+
+/// Art cache key: the model, plus the preferred image when it is not the
+/// default one (so devices of one model share their default art).
+pub fn art_key(model: &str, image_key: Option<&str>) -> String {
+    match image_key.filter(|k| !k.is_empty() && *k != depot::DEFAULT_IMAGE_KEY) {
+        Some(k) => format!("{model}#{k}"),
+        None => model.to_owned(),
+    }
+}
+
+/// The variant shown as selected: the preferred image, else the default.
+pub fn selected_variant(variants: &[depot::ImageVariant], preferred: Option<&str>) -> Option<usize> {
+    let key = preferred.filter(|k| !k.is_empty()).unwrap_or(depot::DEFAULT_IMAGE_KEY);
+    variants.iter().position(|v| v.image_key == key).or((!variants.is_empty()).then_some(0))
 }

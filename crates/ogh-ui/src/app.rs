@@ -448,6 +448,13 @@ pub struct OpenGHubApp {
     pub history: Vec<Route>,
     pub device_ui: HashMap<&'static str, DeviceUi>,
     pub home_focus: usize,
+    /// F-HOM-05: device id selected in the home carousel, saved as the
+    /// configuration's `carouselItemSelected_home`.
+    pub carousel_selected: Option<String>,
+    /// F-HOM-12: preferred image per device id (agent `persistent_data`).
+    pub preferred_images: HashMap<String, crate::agent_sync::PreferredImage>,
+    /// F-HOM-12: the open image-variant picker, if any (owns its thumbnails).
+    pub image_picker: Option<crate::views::official_art::ImagePicker>,
     pub settings_tab: SettingsTab,
     pub hovered_card: Option<usize>,
     pub hovered_hotspot: Option<&'static str>,
@@ -580,6 +587,9 @@ impl OpenGHubApp {
             history: Vec::new(),
             device_ui: HashMap::new(),
             home_focus: 0,
+            carousel_selected: None,
+            preferred_images: HashMap::new(),
+            image_picker: None,
             settings_tab: SettingsTab::General,
             hovered_card: None,
             hovered_hotspot: None,
@@ -1553,6 +1563,10 @@ impl OpenGHubApp {
     // ── rendering ───────────────────────────────────────────────────────────
 
     fn render_route(&mut self, route: &Route, seq: u64, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        // F-HOM-12: the image picker only lives on a device page.
+        if !matches!(self.route, Route::Device(_)) {
+            self.image_picker = None;
+        }
         match route {
             Route::Home => self.render_home(seq, window, cx),
             Route::Device(id) => self.render_device(id.clone(), seq, window, cx),
