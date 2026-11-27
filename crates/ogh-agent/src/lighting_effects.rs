@@ -23,6 +23,8 @@ use ogh_protocol::{AnyPayload, Request, TypeUrl, Verb};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
+use ogh_model::LightingEffect;
+
 use crate::agent::Inner;
 use crate::api::payload;
 use crate::error::{ApiError, ApiResult};
@@ -80,6 +82,40 @@ fn listed(saved: &Value) -> Value {
 }
 
 impl Inner {
+    /// F-MAC-09: a macro's lighting step: applies the saved effect `id` to
+    /// every connected device with RGB zones, on the zones the effect names
+    /// (others are left as they are). Software lighting, like
+    /// `SET /lighting/<id>/state`: the profile is not changed.
+    ///
+    /// HYPOTHESIS: only effects saved by Open G HUB's UI (`info.effects`)
+    /// can be played; G HUB's own `info` and the built-in prefabs carry no
+    /// zone effects and are skipped with a log.
+    pub(crate) async fn apply_saved_effect(&self, id: &str) {
+        let effects: Vec<LightingEffect> = self
+            .saved_effects()
+            .iter()
+            .find(|s| id_of(s) == id)
+            .and_then(|s| s.pointer("/info/effects"))
+            .and_then(|v| serde_json::from_value(v.clone()).ok())
+            .unwrap_or_default();
+        if effects.is_empty() {
+            tracing::info!(effect = %id, "lighting effect step not played: no zone effects saved");
+            return;
+        }
+        for dev in self.devices.connected_handles() {
+            if crate::api::require_feature(&dev, ogh_hid::features::ids::COLOR_LED_EFFECTS).is_err() {
+                continue;
+            }
+            let zones = effects.iter().filter(|e| {
+                dev.probe.zones.iter().any(|z| crate::devices::convert::zone_type(z.location) == e.zone_type)
+            });
+            match crate::api::write_zone_effects(&dev, zones).await {
+                Ok(()) => tracing::info!(effect = %id, device = %dev.info.id, "lighting effect applied by a macro"),
+                Err(e) => tracing::warn!(effect = %id, device = %dev.info.id, "lighting effect step failed: {e}"),
+            }
+        }
+    }
+
     fn saved_effects(&self) -> Vec<Value> {
         self.db.read(|c| c.setting::<Vec<Value>>(KEY)).unwrap_or_default()
     }

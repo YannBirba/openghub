@@ -235,6 +235,16 @@ pub enum Step {
     /// Editing / OS shortcut of [`crate::cards::system_shortcuts`] (its
     /// name key).
     Shortcut(&'static str),
+    /// F-MAC-09: applies the saved lighting effect `id` (F-LGT-22), shown
+    /// with its `name`.
+    Effect { id: String, name: String },
+}
+
+/// F-MAC-09: the saved effect after `id` in `effects` (`(id, name)`),
+/// wrapping around; the first one when `id` is not listed.
+pub fn next_effect<'a>(effects: &'a [(String, String)], id: &str) -> Option<&'a (String, String)> {
+    let next = effects.iter().position(|e| e.0 == id).map_or(0, |i| i + 1);
+    effects.get(next % effects.len().max(1))
 }
 
 /// A macro (draft or saved). Steps carry their lane.

@@ -206,6 +206,24 @@ const fn spec(route: Route, verbs: &str) -> Spec {
     s
 }
 
+/// F-PRO-18: unified profiles / activities. Paths of G HUB's renderer
+/// (`app.asar`): `GET /unified_profiles/{activities, activities/active,
+/// activity/persistent, statuses}` (also subscribed), `SET|REMOVE
+/// /unified_profiles/activity`, `SET /unified_profiles/activity/{manual,
+/// deactivate}`, `SET /unified_profiles/assignment`. The G HUB 2025.3 agent
+/// answers `NO_SUCH_PATH` (corpus `get__unified_profiles__*`): they are
+/// deliberately absent from this table, so every verb answers the same.
+pub const UNIFIED_PROFILES_PATHS: &[&str] = &[
+    "/unified_profiles/activities",
+    "/unified_profiles/activities/active",
+    "/unified_profiles/activity",
+    "/unified_profiles/activity/persistent",
+    "/unified_profiles/activity/manual",
+    "/unified_profiles/activity/deactivate",
+    "/unified_profiles/statuses",
+    "/unified_profiles/assignment",
+];
+
 /// `(template, spec)`; verbs: G = GET, S = SET, R = REMOVE, U = SUBSCRIBE;
 /// P = payload required whatever the verb.
 const ROUTES: &[(&str, Spec)] = &[
@@ -539,6 +557,35 @@ pub(crate) fn require_feature(dev: &Connected, feature: u16) -> ApiResult<()> {
     }
 }
 
+/// Writes one effect per zone of `dev` (software lighting, not saved to
+/// the device). Every zone must exist and every effect be playable.
+pub(crate) async fn write_zone_effects<'a>(
+    dev: &Connected,
+    effects: impl Iterator<Item = &'a LightingEffect>,
+) -> ApiResult<()> {
+    let mut writes = Vec::new();
+    for e in effects {
+        let zone = dev
+            .probe
+            .zones
+            .iter()
+            .find(|z| zone_type(z.location) == e.zone_type)
+            .ok_or_else(|| ApiError::invalid_arg(format!("no zone {}", e.zone_type)))?;
+        let fx = crate::devices::convert::led_effect(e)
+            .ok_or_else(|| ApiError::not_supported(format!("effect {}", e.id)))?;
+        writes.push((zone.index, fx));
+    }
+    dev.worker
+        .call(move |d| -> ogh_hid::Result<()> {
+            for (z, fx) in &writes {
+                d.set_zone_effect(*z, fx, false)?;
+            }
+            Ok(())
+        })
+        .await??;
+    Ok(())
+}
+
 /// Original palettes (Open G HUB colours, not G HUB's).
 fn static_palette(name: &str) -> Vec<&'static str> {
     match name {
@@ -652,7 +699,10 @@ impl Inner {
                 return Err(ApiError::no_such_path());
             }
             if let Some(id) = m.params.id() {
-                self.devices.get(id)?;
+                let dev = self.devices.get(id)?;
+                if s.route == Route::Compat(crate::compat::IPROFILE) && !crate::compat::has_data_sync(&dev.info) {
+                    return Err(ApiError::no_such_path());
+                }
             }
             return Ok(None);
         }
@@ -2097,26 +2147,7 @@ impl Inner {
                     })
                     .collect()
             };
-            let mut writes = Vec::new();
-            for e in &effects {
-                let zone = dev
-                    .probe
-                    .zones
-                    .iter()
-                    .find(|z| zone_type(z.location) == e.zone_type)
-                    .ok_or_else(|| ApiError::invalid_arg(format!("no zone {}", e.zone_type)))?;
-                let fx = crate::devices::convert::led_effect(e)
-                    .ok_or_else(|| ApiError::not_supported(format!("effect {}", e.id)))?;
-                writes.push((zone.index, fx));
-            }
-            dev.worker
-                .call(move |d| -> ogh_hid::Result<()> {
-                    for (z, fx) in &writes {
-                        d.set_zone_effect(*z, fx, false)?;
-                    }
-                    Ok(())
-                })
-                .await??;
+            write_zone_effects(&dev, effects.iter()).await?;
         }
         let zones = dev.worker.call(|d| d.lighting_zones()).await??;
         let st = lighting_state(

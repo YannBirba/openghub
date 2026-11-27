@@ -137,6 +137,7 @@ fn step_icon(step: &Step) -> IconName {
         Step::Launch(_) => IconName::Rocket,
         Step::Shortcut(_) => IconName::Command,
         Step::Wheel(..) => IconName::MousePointer2,
+        Step::Effect { .. } => IconName::Sun,
     }
 }
 
@@ -155,6 +156,7 @@ fn row_label(steps: &[&Step]) -> SharedString {
         [Step::Shortcut(k)] => t(k),
         [Step::Wheel(d, n)] => format!("{} × {n}", t(d.label_key())).into(),
         [Step::Launch(p)] => t_args("MACRO_EDITOR_LAUNCH_APPLICATION_NAME", &[("APP_NAME", p)]),
+        [Step::Effect { name, .. }] => format!("{} · {name}", t("OGH_STEP_LIGHTING_EFFECT")).into(),
         _ => SharedString::default(),
     }
 }
@@ -1018,7 +1020,15 @@ impl OpenGHubApp {
             .child(chip("add-system", IconName::Command, t("MACRO_EDITOR_SYSTEM"), Box::new(|this, _, cx| {
                 this.edit_draft(cx, |ed| Self::push_step(ed, Step::Shortcut(crate::cards::system_shortcuts()[0].0)))
             }), cx))
-            .child(chip("add-launch", IconName::Rocket, t("MACRO_EDITOR_LAUNCH_APPLICATION"), Box::new(|this, w, cx| this.open_composer(Composer::Launch, w, cx)), cx));
+            .child(chip("add-launch", IconName::Rocket, t("MACRO_EDITOR_LAUNCH_APPLICATION"), Box::new(|this, w, cx| this.open_composer(Composer::Launch, w, cx)), cx))
+            // F-MAC-09: a saved lighting effect (F-LGT-22); offered once one
+            // exists, the step's label cycles through them.
+            .when_some(self.store.saved_effects.first().map(|e| (e.id.clone(), e.name.clone())), |d, (id, name)| {
+                d.child(chip("add-effect", IconName::Sun, t("OGH_STEP_LIGHTING_EFFECT"), Box::new(move |this, _, cx| {
+                    let step = Step::Effect { id: id.clone(), name: name.clone() };
+                    this.edit_draft(cx, |ed| Self::push_step(ed, step))
+                }), cx))
+            });
 
         let composer_el = composer.zip(composer_input).map(|(kind, input)| {
             let label = match kind {
@@ -1145,7 +1155,10 @@ impl OpenGHubApp {
             let is_delay = matches!(refs[0], Step::Delay(_));
             let delay_value = if let Step::Delay(ms) = refs[0] { *ms } else { 0 };
             let wheel_ticks = if let Step::Wheel(_, n) = refs[0] { Some(*n) } else { None };
-            let cyclable = matches!(refs[0], Step::MouseDown(_) | Step::MouseUp(_) | Step::Media(_) | Step::Shortcut(_) | Step::Wheel(..));
+            let cyclable = matches!(
+                refs[0],
+                Step::MouseDown(_) | Step::MouseUp(_) | Step::Media(_) | Step::Shortcut(_) | Step::Wheel(..) | Step::Effect { .. }
+            );
             let indices = row.steps.clone();
             let del = indices.clone();
             let cyc = indices.clone();
@@ -1212,6 +1225,8 @@ impl OpenGHubApp {
                                             return;
                                         }
                                         let cyc = cyc.clone();
+                                        let effects: Vec<(String, String)> =
+                                            this.store.saved_effects.iter().map(|e| (e.id.clone(), e.name.clone())).collect();
                                         this.edit_draft(cx, |ed| {
                                             for i in &cyc {
                                                 if let Some((_, s)) = ed.draft.steps.get_mut(*i) {
@@ -1221,6 +1236,10 @@ impl OpenGHubApp {
                                                         Step::Media(m) => Step::Media(next_media(*m)),
                                                         Step::Shortcut(k) => Step::Shortcut(next_shortcut(k)),
                                                         Step::Wheel(d, n) => Step::Wheel(next_wheel(*d), *n),
+                                                        Step::Effect { id, name } => {
+                                                            let (id, name) = macros::next_effect(&effects, id).map_or((id, name), |e| (&e.0, &e.1));
+                                                            Step::Effect { id: id.clone(), name: name.clone() }
+                                                        }
                                                         other => other.clone(),
                                                     };
                                                     *s = next;

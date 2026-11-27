@@ -142,6 +142,49 @@ pub struct LightingMacro {
     pub action: String,
     /// Handled by the device firmware.
     pub firmware_lighting_action: bool,
+    /// Saved lighting effect (F-LGT-22) applied by an
+    /// [`LightingMacro::APPLY_SAVED_EFFECT`] macro step (F-MAC-09, Open G HUB
+    /// extension: G HUB has no such step). Absent otherwise.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub effect_id: String,
+}
+
+impl LightingMacro {
+    /// `action` of the macro step that applies a saved lighting effect.
+    ///
+    /// HYPOTHESIS: G HUB's macro editor has no lighting-effect step (its
+    /// "effect" step is a microphone effect, see [`KeptStep::MicEffect`]);
+    /// this action is Open G HUB's own. G HUB shows such a step as a system
+    /// step named after the effect and does not play it.
+    pub const APPLY_SAVED_EFFECT: &'static str = "APPLY_SAVED_EFFECT";
+
+    /// The saved effect this step applies, if it is such a step.
+    pub fn saved_effect(&self) -> Option<&str> {
+        (self.action == Self::APPLY_SAVED_EFFECT && !self.effect_id.is_empty()).then_some(self.effect_id.as_str())
+    }
+}
+
+/// Steps of G HUB's macro editor that Open G HUB keeps as they are (round
+/// trip) but does not play (F-MAC-09). Forms from G HUB's renderer
+/// (`app.asar`, `editPresetEvent` / `editEffectEvent` / `editSampleEvent`):
+/// the step is the chosen card's macro without `onboardable`, `actionName`
+/// and `icon`, named after the element.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeptStep {
+    /// Integration action (`START_EDITING_MACRO_ACTION`):
+    /// `{type: ACTION, name, action: {integrationId, actionId…}}`.
+    IntegrationAction,
+    /// Blue VO!CE preset (`START_EDITING_MACRO_PRESET`):
+    /// `{type: AUDIO_SETTINGS, name, audioSettings: {type: BLUEVOICE_2,
+    /// cardId}}`; needs a Blue VO!CE microphone or headset.
+    BlueVoicePreset,
+    /// Microphone voice effect (`START_EDITING_MACRO_EFFECT`):
+    /// `{type: AUDIO_SETTINGS, name, audioSettings: {type: EFFECT, cardId}}`.
+    MicEffect,
+    /// Sound sample (`START_EDITING_MACRO_SAMPLE`):
+    /// `{type: AUDIO_SAMPLE, name, audioSample: {category…}}`; played by
+    /// G HUB's sampler on an audio device.
+    AudioSample,
 }
 
 /// F-ASG-15: whether `m` (`None`: no card) may be assigned to `slot_id`.
@@ -277,6 +320,10 @@ pub struct SequenceComponent {
     /// Application to start (`{name, app}`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub app: Option<AppLaunch>,
+    /// Lighting step: a G HUB lighting card's macro (`{type: LIGHTING,
+    /// name, lighting}`), or a saved effect to apply (F-MAC-09).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lighting: Option<LightingMacro>,
     /// `MOUSE` for mouse components, `INVALID` otherwise.
     #[serde(rename = "type")]
     pub component_type: MacroType,
@@ -308,6 +355,10 @@ pub enum ComponentKind<'a> {
     Media(&'a MediaMacro),
     /// Application to start.
     Launch(&'a AppLaunch),
+    /// Lighting action or saved effect.
+    Lighting(&'a LightingMacro),
+    /// G HUB step kept but not played.
+    Kept(KeptStep),
     /// Not recognised.
     Unknown,
 }
@@ -355,8 +406,42 @@ impl SequenceComponent {
             ComponentKind::Media(m)
         } else if let Some(a) = &self.app {
             ComponentKind::Launch(a)
+        } else if let Some(l) = &self.lighting {
+            ComponentKind::Lighting(l)
+        } else if let Some(k) = self.kept_step() {
+            ComponentKind::Kept(k)
         } else {
             ComponentKind::Unknown
+        }
+    }
+
+    /// The G HUB step kept in `extra`, if any (see [`KeptStep`]).
+    fn kept_step(&self) -> Option<KeptStep> {
+        if self.extra.contains_key("action") {
+            return Some(KeptStep::IntegrationAction);
+        }
+        if self.extra.contains_key("audioSample") {
+            return Some(KeptStep::AudioSample);
+        }
+        match self.extra.get("audioSettings")?.get("type").and_then(Value::as_str) {
+            Some("BLUEVOICE_2") => Some(KeptStep::BlueVoicePreset),
+            Some("EFFECT") => Some(KeptStep::MicEffect),
+            _ => None,
+        }
+    }
+
+    /// Step applying the saved lighting effect `effect_id` (F-MAC-09), named
+    /// after the effect.
+    pub fn lighting_effect(effect_id: impl Into<String>, name: impl Into<String>) -> Self {
+        Self {
+            lighting: Some(LightingMacro {
+                action: LightingMacro::APPLY_SAVED_EFFECT.to_owned(),
+                firmware_lighting_action: false,
+                effect_id: effect_id.into(),
+            }),
+            component_type: MacroType::Lighting,
+            name: name.into(),
+            ..Default::default()
         }
     }
 
@@ -715,5 +800,48 @@ mod scroll_tests {
         assert!(!allowed_on_slot(up, Some(&mouse(MouseAction::DpiUp))));
         assert!(!allowed_on_slot(up, Some(&seq)), "no macro");
         assert!(allowed_on_slot("g502hero_g4_m1", Some(&seq)), "other slots: anything");
+    }
+}
+
+#[cfg(test)]
+mod step_tests {
+    use super::{ComponentKind, KeptStep, LightingMacro, Sequence, SequenceComponent};
+    use serde_json::json;
+
+    /// F-MAC-09: G HUB's action / preset / effect / sample steps (forms of
+    /// its renderer) are recognised and written back unchanged; the
+    /// saved-effect lighting step round-trips too.
+    #[test]
+    fn editor_steps_round_trip() {
+        let steps = json!([
+            {"type": "ACTION", "name": "Mute", "action": {"integrationId": "g", "actionId": "a"}},
+            {"type": "AUDIO_SETTINGS", "name": "Broadcaster 1",
+             "audioSettings": {"type": "BLUEVOICE_2", "cardId": "c1"}},
+            {"type": "AUDIO_SETTINGS", "name": "Robot", "audioSettings": {"type": "EFFECT", "cardId": "c2"}},
+            {"type": "AUDIO_SAMPLE", "name": "Airhorn", "audioSample": {"category": "PRESET_LOGI_G"}},
+            {"type": "LIGHTING", "name": "Fire",
+             "lighting": {"action": "APPLY_SAVED_EFFECT", "firmwareLightingAction": false, "effectId": "e1"}},
+            {"type": "LIGHTING", "name": "CYCLE_FIRMWARE_BRIGHTNESS",
+             "lighting": {"action": "CYCLE_FIRMWARE_BRIGHTNESS", "firmwareLightingAction": true}}
+        ]);
+        let seq: Sequence =
+            serde_json::from_value(json!({"simpleSequence": {"components": steps.clone()}})).unwrap();
+        let kinds: Vec<_> = seq.simple_sequence.components.iter().map(SequenceComponent::kind).collect();
+        assert_eq!(kinds[0], ComponentKind::Kept(KeptStep::IntegrationAction));
+        assert_eq!(kinds[1], ComponentKind::Kept(KeptStep::BlueVoicePreset));
+        assert_eq!(kinds[2], ComponentKind::Kept(KeptStep::MicEffect));
+        assert_eq!(kinds[3], ComponentKind::Kept(KeptStep::AudioSample));
+        let ComponentKind::Lighting(l) = kinds[4] else { panic!("lighting step") };
+        assert_eq!(l.saved_effect(), Some("e1"));
+        let ComponentKind::Lighting(l) = kinds[5] else { panic!("lighting step") };
+        assert_eq!(l.saved_effect(), None);
+        assert!(!seq.onboardable());
+        let back = serde_json::to_value(&seq).unwrap();
+        assert_eq!(back["simpleSequence"]["components"], steps);
+        assert_eq!(
+            serde_json::to_value(SequenceComponent::lighting_effect("e1", "Fire")).unwrap(),
+            steps[4]
+        );
+        assert_eq!(LightingMacro::APPLY_SAVED_EFFECT, "APPLY_SAVED_EFFECT");
     }
 }

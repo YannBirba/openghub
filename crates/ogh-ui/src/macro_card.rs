@@ -10,7 +10,10 @@
 //! A mouse click is one `MOUSE` component, so a down step is a click and an
 //! up step adds nothing. Text, media and launch steps take G HUB's forms
 //! (renderer: `textBlock: {text}`, the preset macro `{type: MEDIA, name,
-//! media}`, `{name, app}`).
+//! media}`, `{name, app}`). A lighting-effect step is Open G HUB's own
+//! `{type: LIGHTING, name, lighting: {action: APPLY_SAVED_EFFECT, effectId}}`
+//! (F-MAC-09). Macros with G HUB's action / preset / effect / sample steps
+//! stay read-only, so those steps are never altered.
 
 use ogh_model::macros::{
     AppLaunch, Keystroke, MouseEvent, WheelEvent, DelayEvent, KeyboardEvent, MediaMacro, TextBlock, MacroType, MouseAction, MouseMacro, Sequence, SequenceBlock, SequenceComponent,
@@ -107,6 +110,7 @@ fn block(def: &MacroDef, lane: Lane) -> Result<SequenceBlock, CardError> {
                 text_block: Some(TextBlock { text: text.clone() }),
                 ..Default::default()
             }),
+            Step::Effect { id, name } => components.push(SequenceComponent::lighting_effect(id.clone(), name.clone())),
             Step::Launch(path) => components.push(SequenceComponent {
                 app: Some(AppLaunch { executable_path: path.clone(), argument_list: Vec::new() }),
                 component_type: MacroType::LaunchApplication,
@@ -209,6 +213,11 @@ fn steps_of(block: &SequenceBlock, lane: Lane, out: &mut Vec<(Lane, Step)>) -> O
             out.push((lane, Step::Text(t.text.clone())));
         } else if let Some(m) = &c.media {
             out.push((lane, Step::Media(MediaKey::from_usage(&m.usage)?)));
+        } else if let Some(l) = &c.lighting {
+            // F-MAC-09: only saved-effect steps; G HUB's lighting actions
+            // keep the macro read-only.
+            let id = l.saved_effect()?.to_owned();
+            out.push((lane, Step::Effect { id, name: c.name.clone() }));
         } else {
             let a = c.app.as_ref().filter(|a| a.argument_list.is_empty())?;
             out.push((lane, Step::Launch(a.executable_path.clone())));
@@ -452,5 +461,53 @@ mod color_tests {
         // The application id is set on the card by the caller, not here.
         let back = def_from_card(&c).unwrap();
         assert_eq!((back.color, back.steps, back.name), (None, def.steps, def.name));
+    }
+}
+
+#[cfg(test)]
+mod effect_step_tests {
+    use super::{card, def_from_card};
+    use crate::macros::{next_effect, Lane, MacroDef, RepeatMode, Step};
+
+    /// F-MAC-09: a lighting-effect step is saved as
+    /// `{type: LIGHTING, name, lighting: {action: APPLY_SAVED_EFFECT,
+    /// effectId}}` and comes back editable; a macro holding one of G HUB's
+    /// preset / voice-effect / sample steps stays read-only (unchanged).
+    #[test]
+    fn effect_step_round_trips_and_gh_steps_stay_read_only() {
+        let mut d = MacroDef::new("mac-fx".into(), "app".into());
+        d.name = "Alerte".into();
+        d.mode = RepeatMode::NoRepeat;
+        d.steps = vec![
+            (Lane::Press, Step::KeyDown("A".into())),
+            (Lane::Press, Step::KeyUp("A".into())),
+            (Lane::Press, Step::Effect { id: "fx-1".into(), name: "Rouge".into() }),
+        ];
+        let c = card(&d).unwrap();
+        let v = serde_json::to_value(&c).unwrap();
+        let step = &v["macro"]["sequence"]["simpleSequence"]["components"][2];
+        assert_eq!(
+            *step,
+            serde_json::json!({"type": "LIGHTING", "name": "Rouge",
+                               "lighting": {"action": "APPLY_SAVED_EFFECT", "firmwareLightingAction": false,
+                                            "effectId": "fx-1"}})
+        );
+        assert_eq!(v["macro"]["onboardable"], false);
+        assert_eq!(def_from_card(&c).expect("editable").steps, d.steps);
+
+        let mut gh = v.clone();
+        gh["macro"]["sequence"]["simpleSequence"]["components"][2] = serde_json::json!(
+            {"type": "AUDIO_SETTINGS", "name": "Robot", "audioSettings": {"type": "EFFECT", "cardId": "c"}});
+        let gh: ogh_model::Card = serde_json::from_value(gh).unwrap();
+        assert!(def_from_card(&gh).is_none(), "G HUB voice effect: read-only");
+    }
+
+    #[test]
+    fn effects_cycle() {
+        let fx = vec![("a".to_owned(), "A".to_owned()), ("b".to_owned(), "B".to_owned())];
+        assert_eq!(next_effect(&fx, "a").map(|e| e.0.as_str()), Some("b"));
+        assert_eq!(next_effect(&fx, "b").map(|e| e.0.as_str()), Some("a"));
+        assert_eq!(next_effect(&fx, "gone").map(|e| e.0.as_str()), Some("a"));
+        assert_eq!(next_effect(&[], "a"), None);
     }
 }

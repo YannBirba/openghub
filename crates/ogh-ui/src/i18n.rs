@@ -253,6 +253,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_KEY_UNKNOWN", "Unknown key: {KEY}", "Touche inconnue : {KEY}"),
     ("OGH_STEP_KEYSTROKE", "KEYSTROKE", "FRAPPE"),
     ("OGH_STEP_WHEEL", "WHEEL", "MOLETTE"),
+    ("OGH_STEP_LIGHTING_EFFECT", "LIGHTING EFFECT", "EFFET D'ÉCLAIRAGE"),
     ("OGH_WHEEL_TICKS", "Notches (1–999)", "Crans (1 à 999)"),
     ("OGH_STEP_COUNT", "{N} actions", "{N} actions"),
     ("OGH_STEP_COUNT_ONE", "1 action", "1 action"),

@@ -322,6 +322,7 @@ pub fn builtin_card(id: &BuiltinCardId) -> Option<Card> {
                 m.lighting = Some(LightingMacro {
                     action: action.into(),
                     firmware_lighting_action: action.contains("FIRMWARE"),
+                    effect_id: String::new(),
                 });
                 "Lighting"
             }
