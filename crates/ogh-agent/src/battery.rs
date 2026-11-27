@@ -85,7 +85,11 @@ pub(crate) async fn poll_task(inner: Arc<Inner>, mut stop: tokio::sync::watch::R
                     let before = alerted.get(&dev.info.id).copied();
                     let worse = alert.is_some() && alert != before && before != Some("OSD_BATTERY_CRITICAL");
                     if worse && low_battery_notifications(&inner) {
-                        inner.notify(alert.unwrap_or_default(), &[("DEVICE", dev.info.display_name.clone())]);
+                        inner.notify_device(
+                            &dev.info.device_model,
+                            alert.unwrap_or_default(),
+                            &[("DEVICE", dev.info.display_name.clone())],
+                        );
                     }
                     match alert {
                         Some(a) if worse => {

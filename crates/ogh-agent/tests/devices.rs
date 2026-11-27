@@ -377,3 +377,41 @@ async fn low_battery_is_notified_once() {
     assert!(tokio::time::timeout(std::time::Duration::from_millis(2500), notes.recv()).await.is_err(), "notified twice");
     a.shutdown().await;
 }
+
+/// F-NOT-08: G HUB's per-device settings (`/notifications/devices/config`)
+/// are kept per model, and a device whose desktop notifications are off
+/// gets no low battery notification.
+#[tokio::test]
+async fn muted_device_gets_no_notification() {
+    use ogh_hid::sim::{SimDevice, SimReceiver};
+    let a = Agent::start(AgentConfig { simulate_g502: false, ..AgentConfig::simulated() }).await.unwrap();
+    let path = "/notifications/devices/config";
+    // Defaults: everything on.
+    let r = a.send(Verb::Get, path, &json!({ "deviceModel": "g502_wireless" })).await;
+    assert_eq!(r.code(), ResultCode::Success, "{:?}", r.result);
+    let s = r.payload.unwrap().to_value()["deviceNotificationSettings"].clone();
+    assert_eq!(s["deviceModel"], "g502_wireless");
+    assert_eq!(s["desktopNotifications"]["disabled"], false);
+    assert_eq!(s["audioPromptNotifications"]["batteryDisabled"], false);
+    // No model: G HUB's error.
+    assert_eq!(a.send(Verb::Get, path, &json!({})).await.code(), ResultCode::InvalidArg);
+    // The renderer sends the whole settings object back.
+    let mut off = s.clone();
+    off["desktopNotifications"]["disabled"] = json!(true);
+    let r = a.send(Verb::Set, path, &off).await;
+    assert_eq!(r.code(), ResultCode::Success, "{:?}", r.result);
+    let r = a.send(Verb::Get, path, &json!({ "deviceModel": "g502_wireless" })).await;
+    let s = r.payload.unwrap().to_value()["deviceNotificationSettings"].clone();
+    assert_eq!(s["desktopNotifications"]["disabled"], true);
+    assert_eq!(s["desktopNotifications"]["equalizerDisabled"], false);
+    // Also listed by `/notifications/config`.
+    let all = get(&a, "/notifications/config").await;
+    assert_eq!(all["deviceNotificationSettings"]["g502_wireless"]["desktopNotifications"]["disabled"], true);
+
+    let mut notes = a.subscribe("/notifications").unwrap();
+    a.attach_simulated_receiver(SimReceiver::new(vec![SimDevice::g502_hero().paired(1, 0x407F).with_unified_battery(10, 0)])).await;
+    let list = get(&a, "/devices/list").await;
+    assert_eq!(list["deviceInfos"][0]["deviceModel"], "g502_wireless");
+    assert!(tokio::time::timeout(std::time::Duration::from_secs(3), notes.recv()).await.is_err(), "muted device notified");
+    a.shutdown().await;
+}

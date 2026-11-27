@@ -92,6 +92,22 @@ pub struct Snapshot {
     pub verbose_logging: bool,
     /// F-LGT-14: lighting off after inactivity.
     pub lighting_sleep: bool,
+    /// F-NOT-08: device models whose desktop notifications are off
+    /// (`deviceNotificationSettings` of `GET /notifications/config`).
+    pub muted_models: HashSet<String>,
+}
+
+/// F-NOT-08: models whose desktop notifications are off, from a
+/// `/notifications/config` answer (`deviceNotificationSettings`, a map of
+/// G HUB's per-device settings).
+pub fn muted_models(config: &Value) -> HashSet<String> {
+    config["deviceNotificationSettings"]
+        .as_object()
+        .into_iter()
+        .flat_map(|m| m.values())
+        .filter(|s| s["desktopNotifications"]["disabled"] == true)
+        .filter_map(|s| s["deviceModel"].as_str().map(str::to_owned))
+        .collect()
 }
 
 /// One receiver of `GET /receivers/list`.
@@ -530,7 +546,9 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         .is_some_and(|v| v["enabledByUser"] == true);
     let lighting_sleep = payload::<Value>(&client.get("/lighting/turn_off_for_inactivity"))
         .is_some_and(|v| v["enabled"] == true);
+    let muted_models = payload::<Value>(&client.get("/notifications/config")).map(|v| muted_models(&v)).unwrap_or_default();
     Ok(Snapshot {
+        muted_models,
         lighting_sleep,
         verbose_logging,
         receivers,
@@ -669,6 +687,8 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
         onboard_storage: 0,
         angle_snapping: false,
         dpi_always_on: false,
+        device_model: model.clone(),
+        notifications: true,
         sleep_minutes: 0,
         thumbnail: (!info.thumbnail.is_empty()).then(|| info.thumbnail.clone()),
         state: info.state.clone(),
@@ -869,6 +889,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             d.onboard_active = *slot;
         }
         d.dpi_always_on = snap.dpi_always_on.get(&d.id).copied().unwrap_or(false);
+        d.notifications = !snap.muted_models.contains(&d.device_model);
         if let Some(&(percent, charging)) = snap.battery.get(&d.id) {
             d.battery = percent;
             d.charging = charging;

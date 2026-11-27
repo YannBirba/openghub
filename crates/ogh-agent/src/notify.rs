@@ -62,7 +62,74 @@ pub(crate) fn battery_alert(b: &Battery) -> Option<&'static str> {
     }
 }
 
+/// Settings key of a device model's notification preferences (F-NOT-08).
+pub(crate) fn device_settings_key(model: &str) -> String {
+    format!("notifications/devices/{model}")
+}
+
+/// G HUB's per-device notification settings of `model`, everything on
+/// (the renderer's own default when `/notifications/devices/config`
+/// answers nothing).
+pub(crate) fn device_settings_default(model: &str) -> Value {
+    json!({
+        "deviceModel": model,
+        "desktopNotifications": {
+            "disabled": false,
+            "equalizerDisabled": false,
+            "surroundSoundDisabled": false,
+            "firmwareUpdateDisabled": false,
+            "quarantineDisabled": false,
+        },
+        "audioPromptNotifications": { "disabled": false, "batteryDisabled": false },
+    })
+}
+
+/// `stored` overlaid on `base`, member by member, objects merged deeply.
+pub(crate) fn merge(base: &mut Value, stored: &Value) {
+    match (base, stored) {
+        (Value::Object(b), Value::Object(s)) => {
+            for (k, v) in s {
+                match b.get_mut(k) {
+                    Some(slot) if slot.is_object() && v.is_object() => merge(slot, v),
+                    _ => {
+                        b.insert(k.clone(), v.clone());
+                    }
+                }
+            }
+        }
+        (b, s) => *b = s.clone(),
+    }
+}
+
 impl Inner {
+    /// Per-device notification settings of `model` (defaults overlaid
+    /// with what was stored).
+    pub(crate) fn device_notification_settings(&self, model: &str) -> Value {
+        let mut doc = device_settings_default(model);
+        if let Some(saved) = self.db.read(|c| c.settings.get(&device_settings_key(model)).cloned()) {
+            merge(&mut doc, &saved);
+        }
+        doc["deviceModel"] = json!(model);
+        doc
+    }
+
+    /// Whether desktop notifications are allowed for device `model`
+    /// (G HUB's `desktopNotifications.disabled`, F-NOT-08).
+    pub(crate) fn device_notifications_enabled(&self, model: &str) -> bool {
+        let saved = self.db.read(|c| c.settings.get(&device_settings_key(model)).cloned());
+        !saved.is_some_and(|v| v["desktopNotifications"]["disabled"].as_bool() == Some(true))
+    }
+
+    /// Broadcasts notification `key` about device `model`, unless its
+    /// notifications are turned off.
+    pub(crate) fn notify_device(&self, model: &str, key: &str, data: &[(&str, String)]) {
+        if self.device_notifications_enabled(model) {
+            self.notify(key, data);
+        } else {
+            tracing::debug!(key, model, "notification muted for this device");
+        }
+    }
+
     /// Broadcasts notification `key` with its `data`.
     pub(crate) fn notify(&self, key: &str, data: &[(&str, String)]) {
         tracing::info!(key, "notification");
