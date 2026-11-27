@@ -1,22 +1,22 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `b4d4889 Merge branch 'wt/set-misc'`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `7ea5147 Merge branch 'wt/lua03-syntax'`.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 50 %** `███████████████░░░░░░░░░░░░░░░`  
-268 fonctions : 101 testées, 52 partielles, 12 hors périmètre, 103 à faire.
+268 fonctions : 102 testées, 51 partielles, 12 hors périmètre, 103 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 66 % | `█████████████░░░░░░░` | 36 | 44 | 2 | 8 |
+| **P1** | courant / utile au plus grand nombre | 66 % | `█████████████░░░░░░░` | 37 | 43 | 2 | 8 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 101
-    "Partiel" : 52
+    "Testé" : 102
+    "Partiel" : 51
     "Hors périmètre" : 12
     "À faire" : 103
 ```
@@ -48,7 +48,7 @@ xychart-beta
 | Batterie, veille et alimentation | 8 | 12 % | `██░░░░░░░░░░░░░` |
 | Appairage, LIGHTSPEED et récepteurs | 9 | 39 % | `██████░░░░░░░░░` |
 | Mises à jour logicielles et firmware (DFU) | 9 | 0 % | `░░░░░░░░░░░░░░░` |
-| Scripts Lua | 5 | 60 % | `█████████░░░░░░` |
+| Scripts Lua | 5 | 70 % | `██████████░░░░░` |
 | Intégrations et applets | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Notifications | 9 | 67 % | `██████████░░░░░` |
 | Paramètres de l'application | 14 | 79 % | `████████████░░░` |
@@ -79,8 +79,11 @@ xychart-beta
 | ID | Fonction | Qui | Où en est |
 |---|---|---|---|
 | F-LGT-17 | Extinction des LED configurable par appareil (`/lighting/<id>/power_saving`) | sous-agent (branche wt/lgt17-power) | développement |
-| F-LUA-03 | Coloration syntaxique de l'éditeur Lua | sous-agent (wt/lua03-syntax) | développement |
 | F-DPI-13 | Angle snapping relié à l'agent | sous-agent (wt/dpi13-angle) | développement |
+| F-LGT-12 | Synchro LIGHTSYNC écrite par l'UI + luminosité globale (F-LGT-15) | sous-agent (wt/lgt12-sync) | développement |
+| F-PRO-14 | Verrous persistants : affectations, webcam | sous-agent (wt/pro14-locks) | développement |
+| F-CRA-07 | Rotation du journal 10 Mo, fermer/quitter (F-TRY-03), lien vers l'instance unique (F-DLK-03) | sous-agent (wt/cra-try-dlk) | développement |
+| F-X-02 | Accessibilité : libellés des boutons icône | sous-agent (wt/x02-a11y) | développement |
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -128,7 +131,6 @@ xychart-beta
 - `F-PAI-01` Outil d'appairage (P1) — assistant pas encore vu à l'écran, vrai récepteur
 - `F-PAI-04` Appairer / désappairer (P1) — vérification sur un vrai récepteur LIGHTSPEED / Unifying (aucun ici ; disposition du registre 0xB2 d'après Solaar et la spécification Unifying)
 - `F-PAI-08` Type de connexion affiché (P0) — vérification sur un vrai récepteur et une vraie souris Bluetooth (aucun ici)
-- `F-LUA-03` Éditeur de code (P1) — coloration syntaxique
 - `F-LUA-04` API Lua G-series (P1) — (journalisés « not supported ») : SetBacklightColor ; événements G_/M_ des claviers ; faits : `IsModifierPressed` (Windows `GetAsyncKeyState`), `IsKeyLockOn` (Windows `GetKeyState`, Linux voyants `/sys/class/leds/*::capslock`), `GetMousePosition` (Windows, 0–65535) ; sous Wayland modificateurs et position inconnus (false / 0,0, journalisé) (script_runtime.rs `state_functions`) ; `PlayMacro` / `PressMacro` / `ReleaseMacro` / `AbortMacro` : macro jouée par son nom (jeu du profil actif d'abord), lecteur propre au fil du script, nom inconnu signalé dans la console (tests/buttons.rs `script_plays_a_macro_by_name`) ; `MoveMouseTo` / `MoveMouseToVirtual` : position absolue 0–65535 (Windows `SendInput` ABSOLUTE / VIRTUALDESK ; Linux second périphérique uinput `EV_ABS` créé au premier usage ; macOS écran principal) ; `Get/Set/Increment/DecrementMouseSpeed` : vitesse du pointeur Windows (`SPI_GET/SETMOUSESPEED`, non enregistrée dans le profil utilisateur), ailleurs journalisé (tests/buttons.rs `profile_script_runs_on_button_events`). Pointeur absolu Linux pas essayé sur une vraie session ; `SetMouseDPITableIndex` / `SetMouseDPITable` : requête du fil du script vers l'agent, niveau écrit sur chaque souris (tests/buttons.rs `script_sets_the_dpi_level`)
 - `F-NOT-05` Notification de progression (P1) — progression chiffrée (aucune opération ne donne d'avancement ; pas de DFU), bandeau pas encore vu à l'écran (l'archivage de démo est instantané)
 - `F-NOT-06` Masquage contextuel (P1) — onboarding et visite de l'appareil (pas d'onboarding dans Open G HUB), pas de test automatique
@@ -150,6 +152,9 @@ xychart-beta
 
 ## Derniers commits
 
+- `7ea5147` 2026-11-27 — Merge branch 'wt/lua03-syntax'
+- `96aaecd` 2026-11-27 — docs: statuts F-ONG-02, F-LGT-17, F-LUA-04, F-SET-06/08/09
+- `8e6c201` 2026-11-27 — feat(F-LUA-03): coloration syntaxique Lua de l'éditeur de scripts (lexer maison branché via InputHighlighter d
 - `b4d4889` 2026-11-27 — Merge branch 'wt/set-misc'
 - `8a39c97` 2026-11-27 — feat(F-LUA-04): SetMouseDPITable, SetMouseDPITableIndex (requêtes du script vers l'agent) ; test du lecteur de
 - `0f04802` 2026-11-27 — feat(F-SET-06,F-SET-08,F-SET-09): lien d'assistance de l'appareil (recherche support.logi.com par nom de modèl
@@ -157,8 +162,5 @@ xychart-beta
 - `d3918ed` 2026-11-27 — feat(F-LGT-17): minuterie d'extinction des LED par appareil (sleep.seconds de /lighting/<id>/power_saving au f
 - `a64c157` 2026-11-27 — docs(board): tâches en cours
 - `356b2a5` 2026-11-27 — build: scripts/check-macos.sh (crates sans SDK Apple, arm64 + x86_64)
-- `d62213d` 2026-11-27 — Merge branch 'wt/ong02-onboarding'
-- `b13e3be` 2026-11-27 — feat(F-LUA-04): MoveMouseTo, MoveMouseToVirtual (pointeur absolu Windows / Linux uinput / macOS), Get/Set/Incr
-- `d485683` 2026-11-27 — feat(F-ONG-02): onboarding du premier lancement (diapositives G HUB après le splash tant que onboardingShown e
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
