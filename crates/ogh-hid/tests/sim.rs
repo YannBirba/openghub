@@ -813,3 +813,28 @@ fn extended_dpi_xy_and_lod() {
         Err(Error::Hidpp20 { code: Hidpp20ErrorCode::InvalidArgument, .. })
     ));
 }
+
+/// F-LGT-19: LED effects written into a user profile are read back from
+/// the onboard memory and shown by the mouse in onboard mode.
+#[test]
+fn onboard_lighting_read_back_from_memory() {
+    let (mut dev, h) = Device::open_simulated().unwrap();
+    let all = dev.read_onboard_profiles().unwrap();
+    let slot = all.slots.iter().find(|s| !s.from_rom).unwrap();
+    let (sector, mut profile) = (slot.sector, slot.profile.clone());
+    let red = LedEffect::Fixed { color: Rgb::new(255, 0, 0) };
+    let pulse = LedEffect::Breathing { color: Rgb::new(0, 0, 255), period_ms: 2500, waveform: 0, intensity: 80 };
+    profile.set_led(0, red).unwrap();
+    profile.set_led(1, pulse).unwrap();
+    dev.write_onboard_profile(sector, &profile).unwrap();
+
+    let back = dev.read_onboard_profiles().unwrap();
+    let stored = back.slots.iter().find(|s| s.sector == sector).unwrap();
+    assert_eq!(stored.profile.leds, [red, pulse]);
+
+    dev.set_onboard_mode(OnboardMode::Onboard).unwrap();
+    dev.set_current_profile(sector).unwrap();
+    let shown: Vec<_> = dev.lighting_zones().unwrap().into_iter().map(|z| z.current).collect();
+    assert_eq!(shown, [Some(red), Some(pulse)]);
+    assert!(h.with(|d| d.onboard_mode == 1));
+}

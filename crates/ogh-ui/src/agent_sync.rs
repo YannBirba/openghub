@@ -19,6 +19,7 @@ use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
 
 use gpui_kit::*;
+use ogh_model::lighting::custom_effect;
 use ogh_model::{Application as AgentApp, Card as AgentCard, DeviceInfo, DeviceInfoList, MouseInfo, Profile as AgentProfile};
 use ogh_protocol::{Response, Verb};
 use serde_json::{Value, json};
@@ -82,6 +83,10 @@ pub struct Snapshot {
     pub dpi_always_on: HashMap<String, bool>,
     /// F-LGT-17: lights-off delay set per device id, minutes (`0`: never).
     pub lights_off: HashMap<String, u32>,
+    /// F-LGT-17: power-saving effect per device id, `(minutes, brightness %)`.
+    pub dim_after: HashMap<String, (u32, u8)>,
+    /// F-BAT-02: sleep timer per device id (devices that announce one).
+    pub sleep_timers: HashMap<String, crate::sleep_timer::SleepTimer>,
     /// F-DPI-13: angle snapping per device id (devices that announce it).
     pub angle_snapping: HashMap<String, bool>,
     /// F-DPI-11: wireless report rate per device id.
@@ -150,6 +155,23 @@ pub fn lights_off_minutes(power_saving: &Value) -> Option<u32> {
     let sleep = power_saving.get("sleep")?;
     let seconds = sleep.get("seconds").and_then(Value::as_u64).unwrap_or(0);
     Some(u32::try_from(seconds / 60).unwrap_or(u32::MAX))
+}
+
+/// F-ONB-11: the effect a failed save refused for lack of room, from G
+/// HUB's `software_lighting.DeviceSave.Event` (`state: FAILED`, `error:
+/// NOT_ENOUGH_MEMORY`), shown as `PROGRESS_EFFECT_ERROR`.
+pub fn effect_too_large(event: &Value) -> Option<&str> {
+    (event["state"] == "FAILED" && event["error"] == "NOT_ENOUGH_MEMORY")
+        .then(|| event["effectUid"].as_str())
+        .flatten()
+}
+
+/// F-LGT-17: the power-saving effect of a `Power.Saving` answer: `(minutes
+/// idle before it, 0 = never; brightness percent)` (proto3: absent is 0).
+pub fn dim_after(power_saving: &Value) -> (u32, u8) {
+    let seconds = power_saving.pointer("/inactivity/seconds").and_then(Value::as_u64).unwrap_or(0);
+    let brightness = power_saving.get("brightness").and_then(Value::as_f64).unwrap_or(0.0);
+    (u32::try_from(seconds / 60).unwrap_or(u32::MAX), (brightness.clamp(0.0, 1.0) * 100.0).round() as u8)
 }
 
 /// F-NOT-08: models whose desktop notifications are off, from a
@@ -527,9 +549,22 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         }
     }
     let mut lights_off = HashMap::new();
+    let mut dim_after_of = HashMap::new();
     for d in devices.device_infos.iter().filter(|d| d.capabilities.lighting_support.is_some()) {
-        if let Some(m) = payload::<Value>(&client.get(&format!("/lighting/{}/power_saving", d.id))).and_then(|v| lights_off_minutes(&v)) {
-            lights_off.insert(d.id.clone(), m);
+        if let Some(v) = payload::<Value>(&client.get(&format!("/lighting/{}/power_saving", d.id))) {
+            if let Some(m) = lights_off_minutes(&v) {
+                lights_off.insert(d.id.clone(), m);
+            }
+            dim_after_of.insert(d.id.clone(), dim_after(&v));
+        }
+    }
+    let mut sleep_timers = HashMap::new();
+    for d in devices.device_infos.iter() {
+        if crate::sleep_timer::Kind::of(&d.capabilities.extra) == crate::sleep_timer::Kind::None {
+            continue;
+        }
+        if let Some(v) = payload::<Value>(&client.get(&format!("/battery/{}/sleep_timer", d.id))) {
+            sleep_timers.insert(d.id.clone(), crate::sleep_timer::SleepTimer::of(&v));
         }
     }
     let mut angle_snapping = HashMap::new();
@@ -700,6 +735,8 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         onboard_active,
         dpi_always_on,
         lights_off,
+        dim_after: dim_after_of,
+        sleep_timers,
         angle_snapping,
         wireless_rate,
         overall_brightness,
@@ -815,7 +852,7 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
             mstates: info.mstate_count().min(u8::MAX as u32) as u8,
             webcam: caps.webcam_support.is_some() || kind == DeviceType::Camera,
             angle_snapping: caps.angle_snapping,
-            sleep_timer: false,
+            sleep_timer: crate::sleep_timer::Kind::of(&caps.extra),
             dpi_lighting: caps.dpi_lighting,
         },
         hotspots,
@@ -828,7 +865,9 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
         dpi_always_on: false,
         device_model: model.clone(),
         notifications: true,
-        sleep_minutes: 0,
+        sleep_timer: crate::sleep_timer::SleepTimer::default(),
+        dim_after_minutes: 0,
+        dim_brightness: 50,
         lights_off_minutes: None,
         thumbnail: (!info.thumbnail.is_empty()).then(|| info.thumbnail.clone()),
         state: info.state.clone(),
@@ -963,6 +1002,15 @@ pub fn lighting_effects(zones: &[ZoneLighting]) -> Value {
                     "id": "COLORWAVE", "zoneType": zone,
                     "colorwaveParams": { "periodInMs": z.period_ms, "intensity": z.brightness, "saturation": 255 }
                 }),
+                // F-LGT-19: intensity 0–1, as G HUB's renderer.
+                Effect::Custom => json!({
+                    "id": custom_effect::ID, "zoneType": zone,
+                    (custom_effect::PARAMS): {
+                        "slot": z.custom.slot,
+                        "frameRate": z.custom.frame_rate,
+                        "intensity": f64::from(z.brightness) / 100.0,
+                    }
+                }),
             }
         })
         .collect();
@@ -1035,6 +1083,18 @@ pub fn zones_from_effects(effects: &[Value], base: &[ZoneLighting]) -> Vec<ZoneL
                 "CYCLE" => Effect::Cycle,
                 "BREATHING" => Effect::Breathing,
                 "COLORWAVE" | "COLORWAVE_S" => Effect::Colorwave,
+                custom_effect::ID => {
+                    // F-LGT-19: `customParams {slot, frameRate, intensity 0–1}`.
+                    let p = e.get(custom_effect::PARAMS);
+                    let num = |k: &str| p.and_then(|p| p.get(k)).and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok());
+                    z.custom = crate::mock::CustomEffect {
+                        slot: num("slot").unwrap_or(0),
+                        frame_rate: num("frameRate").unwrap_or(custom_effect::BASE_FRAME_RATE),
+                    };
+                    let intensity = p.and_then(|p| p.get("intensity")).and_then(Value::as_f64).unwrap_or(1.0);
+                    z.brightness = (intensity.clamp(0.01, 1.0) * 100.0).round() as u8;
+                    Effect::Custom
+                }
                 _ => return z,
             };
             if let Some(p) = params {
@@ -1131,6 +1191,13 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         }
         d.dpi_always_on = snap.dpi_always_on.get(&d.id).copied().unwrap_or(false);
         d.lights_off_minutes = snap.lights_off.get(&d.id).copied();
+        if let Some(&(minutes, brightness)) = snap.dim_after.get(&d.id) {
+            d.dim_after_minutes = minutes;
+            d.dim_brightness = brightness;
+        }
+        if let Some(t) = snap.sleep_timers.get(&d.id) {
+            d.sleep_timer = *t;
+        }
         d.angle_snapping = snap.angle_snapping.get(&d.id).copied().unwrap_or(false);
         d.wireless_rate = snap.wireless_rate.get(&d.id).cloned();
         d.notifications = !snap.muted_models.contains(&d.device_model);
@@ -2056,7 +2123,7 @@ mod tests {
         let card_id = card.payload.as_ref().and_then(|p| p.fields.get("id")).and_then(|v| v.as_str()).expect("id").to_string();
         let slot = ogh_model::SlotId::mouse_settings(&dev.slot_prefix).to_string();
         ok(client.request(Verb::Set, "/assignment", Some(json!({"profileId": profile, "slotId": slot, "cardId": card_id}))));
-        let zones = vec![ZoneLighting { zone: ZoneType::Primary, effect: Effect::Cycle, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 80 }];
+        let zones = vec![ZoneLighting { zone: ZoneType::Primary, effect: Effect::Cycle, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 80, custom: crate::mock::CustomEffect::default() }];
         let mut light = json!({"name": "OGH_LIGHTING", "attribute": "FIRMWARE_LIGHTING_SETTINGS", "profileId": profile});
         light["firmwareLightingSettings"] = lighting_effects(&zones);
         ok(client.request(Verb::Set, "/card", Some(light)));
@@ -2079,8 +2146,8 @@ mod tests {
     #[test]
     fn lighting_round_trip() {
         let zones = vec![
-            ZoneLighting { zone: ZoneType::Primary, effect: Effect::Fixed, hue: 172.0, sat: 0.85, lum: 0.55, period_ms: 6000, brightness: 100 },
-            ZoneLighting { zone: ZoneType::Branding, effect: Effect::Breathing, hue: 20.0, sat: 0.9, lum: 0.5, period_ms: 4000, brightness: 60 },
+            ZoneLighting { zone: ZoneType::Primary, effect: Effect::Fixed, hue: 172.0, sat: 0.85, lum: 0.55, period_ms: 6000, brightness: 100, custom: crate::mock::CustomEffect::default() },
+            ZoneLighting { zone: ZoneType::Branding, effect: Effect::Breathing, hue: 20.0, sat: 0.9, lum: 0.5, period_ms: 4000, brightness: 60, custom: crate::mock::CustomEffect::default() },
         ];
         let card = ogh_model::Card {
             firmware_lighting_settings: serde_json::from_value(lighting_effects(&zones)).ok(),
@@ -2137,7 +2204,7 @@ mod saved_effect_tests {
     use serde_json::{json, Value};
 
     fn zone(zone: ZoneType, effect: Effect) -> ZoneLighting {
-        ZoneLighting { zone, effect, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 70 }
+        ZoneLighting { zone, effect, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 70, custom: crate::mock::CustomEffect::default() }
     }
 
     /// F-LGT-06: COLORWAVE goes out as G HUB's `colorwaveParams` and comes
@@ -2181,5 +2248,47 @@ mod saved_effect_tests {
         assert_eq!(new_effect_name("Mon effet", &[]), "Mon effet");
         let taken = |n: &str| SavedEffect { id: n.into(), name: n.into(), effects: Vec::new() };
         assert_eq!(new_effect_name("Mon effet", &[taken("Mon effet"), taken("Mon effet 2")]), "Mon effet 3");
+    }
+}
+
+#[cfg(test)]
+mod onboard_lighting_tests {
+    use super::{effect_too_large, lighting_effects, zones_from_effects};
+    use crate::mock::{CustomEffect, Effect, ZoneLighting, ZoneType};
+    use serde_json::json;
+
+    /// F-LGT-19: a `CUSTOM` effect keeps its slot, frame rate and
+    /// intensity (0–1) through the view model.
+    #[test]
+    fn custom_effect_round_trip() {
+        let base = vec![ZoneLighting {
+            zone: ZoneType::Primary,
+            effect: Effect::Fixed,
+            hue: 0.0,
+            sat: 0.8,
+            lum: 0.5,
+            period_ms: 5000,
+            brightness: 100,
+            custom: CustomEffect::default(),
+        }];
+        let read = json!({"id": "CUSTOM", "zoneType": "ZONE_PRIMARY",
+            "customParams": {"slot": 2, "frameRate": 40, "intensity": 0.6}});
+        let zones = zones_from_effects(std::slice::from_ref(&read), &base);
+        assert_eq!(zones[0].effect, Effect::Custom);
+        assert_eq!((zones[0].custom, zones[0].brightness), (CustomEffect { slot: 2, frame_rate: 40 }, 60));
+        assert_eq!(lighting_effects(&zones)["effects"][0], read);
+        assert!(!Effect::ALL.contains(&Effect::Custom), "never offered");
+        // proto3: no frame rate is G HUB's default 32.
+        let bare = zones_from_effects(&[json!({"id": "CUSTOM", "zoneType": "ZONE_PRIMARY"})], &base);
+        assert_eq!((bare[0].custom.frame_rate, bare[0].brightness), (32, 100));
+    }
+
+    /// F-ONB-11: G HUB's failed download event names the effect.
+    #[test]
+    fn effect_too_large_event() {
+        let event = json!({"deviceId": "dev00000000", "effectUid": "card-1", "state": "FAILED", "error": "NOT_ENOUGH_MEMORY"});
+        assert_eq!(effect_too_large(&event), Some("card-1"));
+        assert_eq!(effect_too_large(&json!({"state": "FAILED", "error": "DEVICE_TIMEOUT", "effectUid": "x"})), None);
+        assert_eq!(effect_too_large(&json!({})), None);
     }
 }

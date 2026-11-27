@@ -26,6 +26,7 @@ mod macros;
 mod maintenance;
 mod mock;
 mod power_effects;
+mod sleep_timer;
 mod theme;
 mod validate;
 mod views;

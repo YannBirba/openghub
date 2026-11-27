@@ -23,7 +23,7 @@ use crate::widgets::FocusRing;
 use crate::theme::{color, radius, space, text_size};
 use crate::views::lighting::value_row;
 use crate::widgets::{
-    Segment, SliderId, TrackStyle, ghost_button, icon, section, segmented, toggle_row, value_slider,
+    Segment, SliderId, TrackStyle, ghost_button, icon, section, segmented_spring, toggle_row, value_slider,
 };
 
 impl OpenGHubApp {
@@ -472,11 +472,17 @@ impl OpenGHubApp {
                         cx,
                     );
                 } else {
-                    this.push_toast(
-                        t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", resp.code().as_str())]),
-                        crate::app::NoticeKind::Warning,
-                        cx,
-                    );
+                    // F-ONB-11: G HUB's message for an effect that does not
+                    // fit, named after its card.
+                    let event = resp.payload.as_ref().map(|p| p.to_value()).unwrap_or_default();
+                    let message = match crate::agent_sync::effect_too_large(&event) {
+                        Some(uid) => {
+                            let name = this.store.cards.iter().find(|c| c.id == uid).map(|c| t(&c.name).to_string());
+                            t_args("PROGRESS_EFFECT_ERROR", &[("ERROR", name.as_deref().unwrap_or(uid))])
+                        }
+                        None => t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", resp.code().as_str())]),
+                    };
+                    this.push_toast(message, crate::app::NoticeKind::Warning, cx);
                 }
                 this.refresh_from_agent(cx);
             });
@@ -982,24 +988,45 @@ impl OpenGHubApp {
             );
         }
 
-        if caps.sleep_timer {
-            let segments = [1u32, 5, 10, 30]
-                .into_iter()
-                .map(|m| {
+        // F-BAT-02: G HUB's sleep timer (`sleepTimer` / `powerOffTimer`),
+        // written to `/battery/<id>/sleep_timer` with `shutdown` changed.
+        if caps.sleep_timer != crate::sleep_timer::Kind::None {
+            let kind = caps.sleep_timer;
+            let current = device.sleep_timer;
+            let segments = kind
+                .options()
+                .iter()
+                .map(|&m| {
                     let id = device.id.clone();
                     Segment {
-                        label: t_args("OGH_MINUTES", &[("N", &m.to_string())]),
-                        selected: device.sleep_minutes == m,
+                        label: crate::sleep_timer::option_label(m),
+                        selected: current.shutdown == m,
                         on_click: Box::new(cx.listener(move |this, _, _, cx| {
                             if let Some(d) = this.store.device_mut(&id) {
-                                d.sleep_minutes = m;
+                                d.sleep_timer.shutdown = m;
                             }
+                            let path = format!("/battery/{id}/sleep_timer");
+                            this.agent_call(Verb::Set, path, current.payload(m), cx);
                             cx.notify();
                         })),
                     }
                 })
                 .collect();
-            body = body.child(section(t("DEVICE_SETTINGS_SLEEP_AFTER")).child(segmented("sleep", segments)));
+            let caption = |key: &str| {
+                div().text_size(text_size::SMALL).text_color(color::text_muted()).child(t(key))
+            };
+            let mut timer = section(t("DEVICE_SETTINGS_SLEEP_TIMER_HEADER"))
+                .child(caption(kind.title_key()))
+                .child(segmented_spring("sleep-timer", segments, window, cx));
+            if kind == crate::sleep_timer::Kind::Advanced {
+                timer = timer.child(caption("DEVICE_SETTINGS_SLEEP_TIMER_AUDIO_DEVICES_ACTION"));
+                if current.shutdown != 0 {
+                    timer = timer
+                        .child(caption("DEVICE_SETTINGS_SLEEP_TIMER_AUDIO_DEVICES_HARD_SLEEP"))
+                        .child(caption("DEVICE_SETTINGS_SLEEP_TIMER_AUDIO_DEVICES_HARD_SLEEP_ACTION"));
+                }
+            }
+            body = body.child(timer);
         }
 
         // F-DEV-06: factory reset of the onboard memory, after confirmation.

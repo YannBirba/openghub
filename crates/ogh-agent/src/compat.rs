@@ -32,6 +32,11 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/lighting/%(id)s/mode", "GU"),
     ("/lighting/%(id)s/brightness", "GSU"),
     ("/lighting/%(id)s/power_saving", "GS"),
+    // F-ONB-11: G HUB's effect download progress (`DeviceSave.Event`),
+    // published when an effect does not fit in the onboard memory.
+    // HYPOTHESIS: only the SUBSCRIBE side; G HUB's custom effect download
+    // (`SET`) is not implemented.
+    ("/lighting/%(id)s/custom/effect/save", "U"),
     ("/lighting/%(id)s/firmware/startup", "GS"),
     ("/lighting/%(id)s/firmware/shutdown", "GS"),
     ("/lighting/%(id)s/firmware/pc_shutdown", "GS"),
@@ -82,6 +87,8 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/surface_tuning/%(id)s/active", "S"),
     ("/surface_tuning/%(id)s/event", "U"),
     ("/battery/%(id)s/state", "G"),
+    // F-BAT-02, see `crate::battery::SleepTimer`.
+    ("/battery/%(id)s/sleep_timer", "GS"),
     ("/battery/state/changed", "U"),
     ("/gshift", "GSU"),
     ("/notifications/config", "GSU"),
@@ -519,7 +526,21 @@ impl Inner {
                 let b = crate::battery::read(&dev).await?.ok_or_else(ApiError::no_such_path)?;
                 message(t("wireless", "Battery"), crate::battery::payload(&dev.info.id, &b))
             }
-            "/battery/state/changed" => Ok(None),
+            "/battery/state/changed" | "/lighting/%(id)s/custom/effect/save" => Ok(None),
+            // F-BAT-02: without the capability, G HUB's answer for the
+            // G502 (conformance corpus). HYPOTHESIS: a device announcing it
+            // (Open G HUB announces none) is refused, the Centurion 0x0108
+            // feature behind it not being implemented.
+            "/battery/%(id)s/sleep_timer" => {
+                let dev = self.devices.get(device_id(p)?)?;
+                if !crate::battery::has_sleep_timer(&dev.info.capabilities) {
+                    return Err(ApiError::no_such_path());
+                }
+                if req.verb == Verb::Set {
+                    let _: crate::battery::SleepTimer = payload(req)?;
+                }
+                Err(ApiError::not_supported("sleep timer: Centurion feature 0x0108 is not implemented"))
+            }
             "/mouse/%(id)s/dpi_always_on" => {
                 let dev = self.devices.get(device_id(p)?)?;
                 // F-DPI-08/09: the DPI LEDs' NV config (0x1300) when the

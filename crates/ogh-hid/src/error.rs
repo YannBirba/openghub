@@ -190,6 +190,11 @@ pub enum Error {
     /// Device or path not found.
     #[error("device not found: {0}")]
     NotFound(String),
+
+    /// The data does not fit in the onboard memory (refused before any
+    /// write, nothing is stored partially).
+    #[error("does not fit in the onboard memory: {0}")]
+    TooLarge(String),
 }
 
 /// Convenience alias.

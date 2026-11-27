@@ -42,7 +42,10 @@ pub fn zone_color(z: &ZoneLighting, phase: f32) -> Option<Hsla> {
             let b = 0.15 + 0.85 * (0.5 - 0.5 * (phase * std::f32::consts::TAU).cos());
             Some(hsla(z.hue / 360.0, z.sat, z.lum, level * b))
         }
-        Effect::Cycle | Effect::Colorwave => Some(hsla(((z.hue / 360.0) + phase).fract(), z.sat.max(0.6), z.lum, level)),
+        // CUSTOM plays an animation stored in the device: shown as a cycle.
+        Effect::Cycle | Effect::Colorwave | Effect::Custom => {
+            Some(hsla(((z.hue / 360.0) + phase).fract(), z.sat.max(0.6), z.lum, level))
+        }
     }
 }
 

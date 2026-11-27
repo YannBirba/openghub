@@ -13,7 +13,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use ogh_hid::features::battery::{Battery, Charge};
+use ogh_model::device::Capabilities;
 use ogh_protocol::{AnyPayload, Broadcast, TypeUrl};
+use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::agent::Inner;
@@ -24,6 +26,39 @@ use crate::error::ApiResult;
 pub(crate) const PATH_CHANGED: &str = "/battery/state/changed";
 /// Polling period.
 const POLL: Duration = Duration::from_secs(60);
+
+/// F-BAT-02: body of `/battery/<id>/sleep_timer`, G HUB's
+/// `logi.protocol.devices.SleepTimer` (descriptor in lghub_agent.exe:
+/// `shutdown` = 1, `shallow` = 2, `deep` = 3, all uint32), in minutes
+/// ("Backing up shutdown timer value of %d minutes"). G HUB's renderer
+/// (`SET_SLEEP_TIMER`) sends the whole message back with `shutdown` changed;
+/// its simple mode offers 0 (never) / 5 / 15 / 30 / 60 min, its advanced mode
+/// 0 / 1 / 2 / 5 / 10 / 15 / 30.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub(crate) struct SleepTimer {
+    pub shutdown: u32,
+    pub shallow: u32,
+    pub deep: u32,
+}
+
+/// Capabilities under which G HUB's renderer shows a sleep timer
+/// (`capabilities.sleepTimer || powerOffTimer`, with `advancedSleepTimer` /
+/// `autoSleep` choosing the option list).
+const SLEEP_TIMER_CAPABILITIES: [&str; 4] = ["sleepTimer", "advancedSleepTimer", "powerOffTimer", "autoSleep"];
+
+/// `true` when the device announces a sleep timer.
+///
+/// G HUB drives it through the Centurion feature 0x0108 AutoSleep
+/// (`feature_c0108_auto_sleep`: getSleepTimer / setSleepTimer /
+/// getSleepState), which only Centurion devices (headsets) have; no HID++ 2.0
+/// feature of the devices Open G HUB drives carries a sleep timer, so Open G
+/// HUB announces none of these capabilities.
+pub(crate) fn has_sleep_timer(caps: &Capabilities) -> bool {
+    SLEEP_TIMER_CAPABILITIES
+        .iter()
+        .any(|k| caps.extra.get(*k).and_then(Value::as_bool) == Some(true))
+}
 
 /// Reads the battery of `dev` (`None`: no battery).
 pub(crate) async fn read(dev: &Connected) -> ApiResult<Option<Battery>> {
@@ -123,6 +158,20 @@ pub(crate) async fn poll_task(inner: Arc<Inner>, mut stop: tokio::sync::watch::R
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// F-BAT-02: G HUB's `SleepTimer` (proto3: zero members omitted) and
+    /// the capabilities that announce it.
+    #[test]
+    fn sleep_timer_format_and_capability() {
+        let t: SleepTimer = serde_json::from_value(json!({"shutdown": 15, "deep": 30})).unwrap();
+        assert_eq!(t, SleepTimer { shutdown: 15, shallow: 0, deep: 30 });
+        let mut caps = Capabilities::default();
+        assert!(!has_sleep_timer(&caps));
+        caps.extra.insert("sleepTimer".into(), json!(false));
+        assert!(!has_sleep_timer(&caps), "G502 HERO: announced false");
+        caps.extra.insert("powerOffTimer".into(), json!(true));
+        assert!(has_sleep_timer(&caps));
+    }
 
     #[test]
     fn payload_like_g_hub() {

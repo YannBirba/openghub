@@ -109,6 +109,29 @@ async fn one_bank_devices_have_no_mstate() {
     a.shutdown().await;
 }
 
+/// F-BAT-02: no device Open G HUB drives has a sleep timer (G HUB drives
+/// it through the Centurion feature 0x0108 of headsets): the route answers
+/// NO_SUCH_PATH with G HUB's wording, whatever the payload, also for a
+/// wireless mouse.
+#[tokio::test]
+async fn sleep_timer_needs_the_capability() {
+    use ogh_hid::sim::SimDevice;
+    let a = Agent::start(AgentConfig { simulate_g502: false, ..AgentConfig::simulated() }).await.unwrap();
+    let wired = a.attach_simulated_device(SimDevice::g502_hero()).await.unwrap();
+    let wireless = a.attach_simulated_device(SimDevice::g502_hero().with_unified_battery(64, 0)).await.unwrap();
+    for info in [&wired, &wireless] {
+        assert_eq!(info.capabilities.extra.get("sleepTimer"), Some(&json!(false)), "not announced");
+        let path = format!("/battery/{}/sleep_timer", info.id);
+        for (verb, body) in [(Verb::Get, json!({})), (Verb::Set, json!({"shutdown": 5})), (Verb::Set, json!({"shutdown": "x"}))] {
+            let label = format!("{verb:?} {body}");
+            let r = a.send(verb, &path, &body).await;
+            assert_eq!(r.code(), ResultCode::NoSuchPath, "{label}");
+            assert_eq!(r.result.unwrap().what, format!("message path '{path}' not found."));
+        }
+    }
+    a.shutdown().await;
+}
+
 /// F-BAT-01: a wireless device's battery is served in G HUB's form and
 /// announced on change; the wired G502 answers NO_SUCH_PATH like G HUB.
 #[tokio::test]

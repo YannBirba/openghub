@@ -34,6 +34,8 @@ pub enum SliderId {
     CamMic,
     /// Overall lighting brightness of the device (F-LGT-15).
     OverallBrightness,
+    /// Frame rate of an onboard `CUSTOM` effect (F-LGT-19).
+    FrameRate,
 }
 
 impl SliderId {
@@ -50,6 +52,7 @@ impl SliderId {
             Self::CamSaturation => 8,
             Self::CamMic => 9,
             Self::OverallBrightness => 10,
+            Self::FrameRate => 11,
             Self::CamControl(n) => 100 + u64::from(n),
         }
     }

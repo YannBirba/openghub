@@ -116,6 +116,20 @@ pub fn brightness_of_frac(f: f32) -> u8 {
 /// Maximum colours kept in the custom palette.
 pub const CUSTOM_MAX: usize = 8;
 
+/// F-LGT-19: `frameRate` of a `CUSTOM` effect for a slider position
+/// (G HUB's 50–100 %, step 2).
+pub fn frame_rate_of_frac(f: f32) -> u32 {
+    use ogh_model::lighting::custom_effect::{MAX_PERCENT, MIN_PERCENT, frame_rate_of_percent};
+    let span = (MAX_PERCENT - MIN_PERCENT) as f32;
+    frame_rate_of_percent(MIN_PERCENT + (f.clamp(0.0, 1.0) * span).round() as u32)
+}
+
+/// Slider position of a `frameRate`.
+pub fn frac_of_frame_rate(frame_rate: u32) -> f32 {
+    use ogh_model::lighting::custom_effect::{MAX_PERCENT, MIN_PERCENT, percent_of_frame_rate};
+    (percent_of_frame_rate(frame_rate) - MIN_PERCENT) as f32 / (MAX_PERCENT - MIN_PERCENT) as f32
+}
+
 /// Adds a colour to the custom palette (most recent first, no duplicates,
 /// oldest dropped beyond [`CUSTOM_MAX`]).
 pub fn add_custom(palette: &mut Vec<Hsl>, color: Hsl) {
@@ -181,5 +195,21 @@ mod tests {
         add_custom(&mut custom, c(160.0, 0.8, 0.5));
         assert_eq!(custom.len(), CUSTOM_MAX, "re-adding moves to front");
         assert_eq!(custom[0].h, 160.0);
+    }
+}
+
+#[cfg(test)]
+mod frame_rate_tests {
+    use super::{frac_of_frame_rate, frame_rate_of_frac};
+
+    /// F-LGT-19: the slider spans G HUB's 50–100 % (`frameRate` 64–32).
+    #[test]
+    fn frame_rate_slider() {
+        assert_eq!(frame_rate_of_frac(0.0), 64);
+        assert_eq!(frame_rate_of_frac(1.0), 32);
+        assert_eq!(frame_rate_of_frac(-1.0), 64);
+        assert_eq!(frac_of_frame_rate(32), 1.0);
+        assert_eq!(frac_of_frame_rate(64), 0.0);
+        assert_eq!(frame_rate_of_frac(frac_of_frame_rate(40)), 40);
     }
 }
