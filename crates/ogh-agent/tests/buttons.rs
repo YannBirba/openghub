@@ -333,6 +333,51 @@ async fn dpi_buttons_drive_the_sensor() {
     a.shutdown().await;
 }
 
+/// Records the OSD requests instead of drawing them.
+#[derive(Default)]
+struct OsdRecorder(std::sync::Mutex<Vec<ogh_agent::osd::OsdRequest>>);
+
+impl ogh_agent::osd::OsdBackend for OsdRecorder {
+    fn show(&self, req: &ogh_agent::osd::OsdRequest) {
+        self.0.lock().unwrap().push(req.clone());
+    }
+}
+
+impl OsdRecorder {
+    fn headlines(&self) -> Vec<String> {
+        self.0.lock().unwrap().iter().map(|r| r.headline.clone()).collect()
+    }
+}
+
+/// F-NOT-09 / F-DPI-10: a DPI change by button shows the OSD, the held DPI
+/// shift does not, and nothing shows once notifications are turned off.
+#[tokio::test]
+async fn dpi_buttons_show_the_osd() {
+    let (a, _) = agent().await;
+    let rec = std::sync::Arc::new(OsdRecorder::default());
+    a.set_osd_backend(Some(rec.clone()));
+    let sim = a.sim_handle(DEV).unwrap();
+    sim.press_button(5); // G6 DPI shift
+    until("shift", || dpi(&a) == 1200).await;
+    sim.release_button(5);
+    until("unshift", || dpi(&a) == 2400).await;
+    assert!(rec.headlines().is_empty(), "the DPI shift shows no OSD");
+    sim.press_button(7); // G8 DPI up
+    sim.release_button(7);
+    until("OSD", || !rec.headlines().is_empty()).await;
+    assert_eq!(rec.headlines(), ["3200 DPI"]);
+    let r = rec.0.lock().unwrap()[0].clone();
+    assert!(r.caption.contains("3200"), "{}", r.caption);
+    assert_eq!(r.duration, ogh_agent::osd::DURATION);
+    set(&a, "/configuration", json!({"notificationsEnabled": false})).await;
+    sim.press_button(7);
+    sim.release_button(7);
+    until("up", || dpi(&a) == 6400).await;
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(rec.headlines().len(), 1, "notifications off: no OSD");
+    a.shutdown().await;
+}
+
 #[tokio::test]
 async fn g_shift_layer_and_wheel_tilt() {
     let (a, rec) = agent().await;
@@ -524,6 +569,7 @@ async fn ghub_profile_cycle_card_wraps_around() {
         .unwrap()
         .to_owned();
     assign(&a, "g502hero_g4_m1", CYCLE_GHUB_PROFILE).await;
+    until("G4 diverted", || mapping(&a)[3] == 0).await;
     let sim = a.sim_handle(DEV).unwrap();
     for expected in [&second, &first] {
         sim.press_button(3);
@@ -537,7 +583,10 @@ async fn ghub_profile_cycle_card_wraps_around() {
         assert_eq!(&now, expected);
         // The second profile copies no assignment: G4 must keep cycling.
         if expected == &second {
+            // Its profile applied first (G4 back to native), then assigned.
+            until("G4 native on the second profile", || mapping(&a)[3] != 0).await;
             assign(&a, "g502hero_g4_m1", CYCLE_GHUB_PROFILE).await;
+            until("G4 diverted on the second profile", || mapping(&a)[3] == 0).await;
         }
     }
     a.shutdown().await;

@@ -159,6 +159,32 @@ impl Inner {
         out
     }
 
+    /// F-HOM-11, `GET /devices/subdevices/list {id}`: the renderer stores
+    /// `payload.subdevicesInfo` as the parent's `globalSettings.subDevices`
+    /// and reads `id` (and `type` as a fallback name) of each entry. A
+    /// device without children answers the bare `Subdevice.List` (corpus,
+    /// G502 / StreamCam). HYPOTHESIS: a receiver id lists the devices
+    /// paired behind it as `{id, type, parentId}` (no receiver nor wheel on
+    /// the recording machine, the entry form is inferred from the renderer).
+    pub(crate) fn subdevices_of(&self, id: &str) -> Value {
+        let Some(r) = crate::db::lock(&self.receivers).iter().find(|r| r.id == id).cloned() else {
+            return json!({});
+        };
+        let list: Vec<Value> = self
+            .paired_of(&r)
+            .into_iter()
+            .filter_map(|(_, dev)| {
+                let c = self.devices.get(&dev).ok()?;
+                Some(json!({ "id": dev, "type": c.info.device_type, "parentId": r.id }))
+            })
+            .collect();
+        if list.is_empty() {
+            json!({})
+        } else {
+            json!({ "subdevicesInfo": list })
+        }
+    }
+
     /// `Receiver.Info.List` of the connected receivers.
     pub(crate) fn receivers_list(&self) -> Value {
         let list: Vec<Value> = crate::db::lock(&self.receivers)

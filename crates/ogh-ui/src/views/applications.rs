@@ -49,6 +49,55 @@ pub struct AppsUi {
     /// Tab of the application panel (F-PRO-08), kept across applications
     /// like G HUB's active sub-menu.
     pub tab: AppTab,
+    /// Application card under a dragged profile (F-PRO-17).
+    pub drop_target: Option<usize>,
+}
+
+/// Payload of a profile dragged onto an application card (F-PRO-17, G HUB's
+/// `SET_DRAG_PROFILE`): dropping it copies the profile into that
+/// application.
+#[derive(Clone)]
+pub struct DraggedProfile {
+    pub profile_id: String,
+    pub name: SharedString,
+}
+
+impl Render for DraggedProfile {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(space::SM)
+            .px(space::MD)
+            .py(px(7.))
+            .rounded(radius::MD)
+            .bg(color::surface_2())
+            .border_1()
+            .border_color(color::accent().opacity(0.7))
+            .shadow(glow(color::accent(), 0.35))
+            .font_family(crate::fonts::ui_family())
+            .text_size(text_size::SMALL)
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(color::text())
+            .child(icon(IconName::Copy, px(14.), color::accent()))
+            .child(self.name.clone())
+    }
+}
+
+/// Name of a profile copied by drag and drop into an application whose
+/// profiles are named `taken`: G HUB keeps the source name; here it is
+/// made unique in the target application, like the other profile names.
+pub fn dropped_profile_name(source: &str, taken: &[String]) -> String {
+    validate::unique_name(source, taken.iter().map(String::as_str), PROFILE_NAME_MAX)
+}
+
+/// Drop target after a drag move over card `index`, `inside` its bounds.
+pub fn next_drop_target(current: Option<usize>, index: usize, inside: bool) -> Option<usize> {
+    match (inside, current) {
+        (true, _) => Some(index),
+        (false, Some(i)) if i == index => None,
+        (false, other) => other,
+    }
 }
 
 /// Tabs of the application panel (G HUB: PROFILES, MACROS, INTEGRATIONS,
@@ -89,6 +138,7 @@ impl Default for AppsUi {
             inputs: None,
             scanning: false,
             tab: AppTab::Profiles,
+            drop_target: None,
         }
     }
 }
@@ -388,6 +438,25 @@ impl OpenGHubApp {
         let name = validate::unique_name(&base, taken.iter().map(String::as_str), PROFILE_NAME_MAX);
         if let Some(id) = self.store.duplicate_profile(&profile_id, name) {
             self.push_profile(&id, cx);
+        }
+        cx.notify();
+    }
+
+    /// F-PRO-17: a profile dropped on an application card is copied into
+    /// that application (G HUB: `duplicateProfile(application, profile)`,
+    /// then `SET /profile` without id and `activeForApplication: false`).
+    pub fn drop_profile_on_app(&mut self, profile_id: String, app_index: usize, cx: &mut Context<Self>) {
+        self.apps.drop_target = None;
+        let Some(app) = self.store.applications.get(app_index).cloned() else { return };
+        let taken: Vec<String> = self.store.profiles_of(&app.id).map(|p| t(&p.name).to_string()).collect();
+        let name = dropped_profile_name(&self.display_name(&profile_id), &taken);
+        if let Some(id) = self.store.copy_profile_to(&profile_id, &app.id, name.clone()) {
+            self.push_profile(&id, cx);
+            self.push_toast(
+                t_args("OGH_PROFILE_COPIED_TO", &[("PROFILE", &name), ("NAME", &t(&app.name))]),
+                NoticeKind::Success,
+                cx,
+            );
         }
         cx.notify();
     }
@@ -743,6 +812,16 @@ impl OpenGHubApp {
             window,
             cx,
         );
+        // F-PRO-17: lift and glow while a dragged profile is over the card.
+        let dragging = cx.has_active_drag();
+        let armed = dragging && self.apps.drop_target == Some(index);
+        let drop = spring(
+            ElementId::NamedInteger("app-drop".into(), index as u64),
+            if armed { 1.0 } else { 0.0 },
+            motion::spring_card(),
+            window,
+            cx,
+        );
         let id = app.id.clone();
         div()
             .id(ElementId::NamedInteger("app-card".into(), index as u64))
@@ -750,7 +829,7 @@ impl OpenGHubApp {
             .flex()
             .flex_col()
             .gap(px(8.))
-            .pt(px(10.0 - 4.0 * hover + (1.0 - enter) * 14.0))
+            .pt(px(10.0 - 4.0 * hover - 6.0 * drop + (1.0 - enter) * 14.0))
             .opacity(enter)
             .cursor_pointer()
             .focus_ring()
@@ -767,12 +846,29 @@ impl OpenGHubApp {
                 this.apps.renaming = None;
                 cx.notify();
             }))
+            .on_drag_move(cx.listener(move |this, e: &DragMoveEvent<DraggedProfile>, _, cx| {
+                let next = next_drop_target(this.apps.drop_target, index, e.bounds.contains(&e.event.position));
+                if next != this.apps.drop_target {
+                    this.apps.drop_target = next;
+                    cx.notify();
+                }
+            }))
+            .on_drop(cx.listener(move |this, p: &DraggedProfile, _, cx| {
+                this.drop_profile_on_app(p.profile_id.clone(), index, cx)
+            }))
             .child(
                 div()
                     .rounded(radius::LG)
                     .border_2()
-                    .border_color(if selected { color::accent() } else { transparent_black() })
-                    .when(selected, |d| d.shadow(glow(color::accent(), 0.5)))
+                    .border_color(if armed || selected {
+                        color::accent()
+                    } else if dragging {
+                        color::accent().opacity(0.3)
+                    } else {
+                        transparent_black()
+                    })
+                    .when(dragging && !armed && !selected, |d| d.border_dashed())
+                    .when(selected || drop > 0.01, |d| d.shadow(glow(color::accent(), 0.5 + 0.5 * drop)))
                     .child(self.poster_or_art(&app, &name, CARD_W - 4.0, POSTER_H, hover, cx).when(app.disabled, |p| p.opacity(0.45))),
             )
             .child(
@@ -902,8 +998,10 @@ impl OpenGHubApp {
             let dup_id = pid.clone();
             let del_id = pid.clone();
             let del_name = pname.clone();
+            let dragged = DraggedProfile { profile_id: pid.clone(), name: pname.clone().into() };
             div()
                 .id(ElementId::NamedInteger("profile-row".into(), i as u64))
+                .on_drag(dragged, |p, _, _, cx| cx.new(|_| p.clone()))
                 .group("profile-row")
                 .flex()
                 .items_center()
@@ -1288,6 +1386,58 @@ impl OpenGHubApp {
                 )
                 .into_any_element(),
         )
+    }
+}
+
+#[cfg(test)]
+mod drag_tests {
+    use super::{dropped_profile_name, next_drop_target};
+    use crate::mock::MockStore;
+
+    /// F-PRO-17: the copy keeps the source name unless the target
+    /// application already has it.
+    #[test]
+    fn dropped_profile_keeps_its_name_when_free() {
+        assert_eq!(dropped_profile_name("Racing", &["Default".into()]), "Racing");
+        assert_eq!(dropped_profile_name("Racing", &["racing".into()]), "Racing 2");
+    }
+
+    /// The armed card follows the pointer; leaving another card does not
+    /// disarm the current one.
+    #[test]
+    fn drop_target_follows_the_pointer() {
+        assert_eq!(next_drop_target(None, 3, true), Some(3));
+        assert_eq!(next_drop_target(Some(3), 4, true), Some(4));
+        assert_eq!(next_drop_target(Some(4), 3, false), Some(4));
+        assert_eq!(next_drop_target(Some(4), 4, false), None);
+        assert_eq!(next_drop_target(None, 4, false), None);
+    }
+
+    /// The copy lands in the target application, inactive, with the
+    /// source's assignments and device settings; the source is untouched.
+    #[test]
+    fn copy_profile_to_another_application() {
+        let mut store = MockStore::new("en-US".into());
+        let source = store.profiles[0].clone();
+        let target = store
+            .applications
+            .iter()
+            .find(|a| a.id != source.application_id)
+            .map(|a| a.id.clone())
+            .expect("a second application");
+        let configs = store.configs.keys().filter(|(p, _)| *p == source.id).count();
+        let id = store.copy_profile_to(&source.id, &target, "Copy".into()).unwrap();
+        let copy = store.profiles.iter().find(|p| p.id == id).unwrap();
+        assert_eq!(copy.application_id, target);
+        assert!(!copy.active_for_application);
+        let pairs = |p: &crate::mock::Profile| -> Vec<(String, String)> {
+            p.assignments.iter().map(|a| (a.slot_id.clone(), a.card_id.clone())).collect()
+        };
+        assert_eq!(pairs(copy), pairs(&source));
+        assert_eq!(store.configs.keys().filter(|(p, _)| *p == id).count(), configs);
+        assert_eq!(store.profiles.iter().find(|p| p.id == source.id).unwrap().application_id, source.application_id);
+        assert!(store.copy_profile_to(&source.id, "no-such-app", "x".into()).is_none());
+        assert!(store.copy_profile_to("no-such-profile", &target, "x".into()).is_none());
     }
 }
 

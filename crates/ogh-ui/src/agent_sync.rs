@@ -55,6 +55,8 @@ pub struct Snapshot {
     pub language: String,
     /// F-LGT-05: the user's palette (`GET /lighting/palette/custom`).
     pub custom_palette: Vec<Hsl>,
+    /// F-LGT-22: the user's saved lighting effects.
+    pub saved_effects: Vec<crate::mock::SavedEffect>,
     /// The agent finished its first device scan (the device list is final).
     pub scan_done: bool,
     /// A device's onboard slot list was still being read: refresh again.
@@ -569,6 +571,13 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
     let custom_palette = payload::<Value>(&client.get("/lighting/palette/custom"))
         .map(|v| palette_of(&v))
         .unwrap_or_default();
+    let saved_effects = payload::<Value>(&client.get("/lighting/effect/prefabs"))
+        .map(|v| {
+            saved_effects_of(&v, |id| {
+                payload::<Value>(&client.request(Verb::Get, "/lighting/effect/info", Some(json!({ "id": id }))))
+            })
+        })
+        .unwrap_or_default();
     #[derive(serde::Deserialize, Default)]
     #[serde(default, rename_all = "camelCase")]
     struct Receivers {
@@ -606,6 +615,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         scan_done,
         onboard_pending,
         custom_palette,
+        saved_effects,
         language,
         configuration,
         persistent_features,
@@ -746,6 +756,8 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
         thumbnail: (!info.thumbnail.is_empty()).then(|| info.thumbnail.clone()),
         state: info.state.clone(),
         blocker: None,
+        subdevice: info.is_subdevice,
+        non_interactive: caps.extra.get("nonInteractive").and_then(Value::as_bool) == Some(true),
         simulated: info.active_interfaces.iter().any(|i| i.extra.get("path").and_then(Value::as_str).is_some_and(|p| p.starts_with("sim:"))),
     }
 }
@@ -847,6 +859,11 @@ pub fn lighting_effects(zones: &[ZoneLighting]) -> Value {
                     "id": "BREATHING", "zoneType": zone,
                     "breathingParams": { "color": color, "periodInMs": z.period_ms, "intensity": z.brightness }
                 }),
+                // F-LGT-06: G HUB's `colorwaveParams` (saturation 0–255).
+                Effect::Colorwave => json!({
+                    "id": "COLORWAVE", "zoneType": zone,
+                    "colorwaveParams": { "periodInMs": z.period_ms, "intensity": z.brightness, "saturation": 255 }
+                }),
             }
         })
         .collect();
@@ -860,6 +877,50 @@ pub fn zones_from_card(card: &AgentCard, base: &[ZoneLighting]) -> Vec<ZoneLight
     };
     let v = serde_json::to_value(fls).unwrap_or_default();
     let effects = v.get("effects").and_then(Value::as_array).cloned().unwrap_or_default();
+    zones_from_effects(&effects, base)
+}
+
+/// `SET /lighting/effect/save` body (F-LGT-22): G HUB's `{prefab, info}`;
+/// `info` holds the zones' effects (Open G HUB's own shape). `id`: the
+/// effect to replace, `None` for a new one.
+pub fn saved_effect_payload(id: Option<&str>, name: &str, zones: &[ZoneLighting]) -> Value {
+    let mut prefab = json!({ "name": name, "type": "CUSTOM", "deviceSupport": ["MOUSE_RGB_ZONAL"] });
+    if let Some(id) = id {
+        prefab["id"] = json!(id);
+    }
+    json!({ "prefab": prefab, "info": lighting_effects(zones) })
+}
+
+/// The user's effects among `GET /lighting/effect/prefabs` (`readOnly`
+/// false), with their `info` from `info_of(id)`.
+pub fn saved_effects_of(prefabs: &Value, info_of: impl Fn(&str) -> Option<Value>) -> Vec<crate::mock::SavedEffect> {
+    prefabs["list"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|p| p["readOnly"] != true)
+        .filter_map(|p| {
+            let id = p["id"].as_str()?.to_owned();
+            let effects = info_of(&id)
+                .and_then(|v| v.pointer("/info/effects").and_then(Value::as_array).cloned())
+                .unwrap_or_default();
+            Some(crate::mock::SavedEffect { name: p["name"].as_str().unwrap_or_default().to_owned(), id, effects })
+        })
+        .collect()
+}
+
+/// A name for a new saved effect: `base`, then `base 2`, `base 3`… not
+/// already taken.
+pub fn new_effect_name(base: &str, saved: &[crate::mock::SavedEffect]) -> String {
+    let taken = |n: &str| saved.iter().any(|s| s.name == n);
+    if !taken(base) {
+        return base.to_owned();
+    }
+    (2..).map(|i| format!("{base} {i}")).find(|n| !taken(n)).unwrap_or_default()
+}
+
+/// Zones with the effects of `effects` (by `zoneType`; others unchanged).
+pub fn zones_from_effects(effects: &[Value], base: &[ZoneLighting]) -> Vec<ZoneLighting> {
     base.iter()
         .map(|z| {
             let mut z = z.clone();
@@ -867,12 +928,14 @@ pub fn zones_from_card(card: &AgentCard, base: &[ZoneLighting]) -> Vec<ZoneLight
                 return z;
             };
             let id = e.get("id").and_then(Value::as_str).unwrap_or("");
-            let params = ["fixedParams", "cycleParams", "breathingParams"].iter().find_map(|k| e.get(*k));
+            let params =
+                ["fixedParams", "cycleParams", "breathingParams", "colorwaveParams"].iter().find_map(|k| e.get(*k));
             z.effect = match id {
                 "OFF" => Effect::Off,
                 "FIXED" => Effect::Fixed,
                 "CYCLE" => Effect::Cycle,
                 "BREATHING" => Effect::Breathing,
+                "COLORWAVE" | "COLORWAVE_S" => Effect::Colorwave,
                 _ => return z,
             };
             if let Some(p) = params {
@@ -912,6 +975,8 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     // The saved language wins over the OS one, once: later snapshots must
     // not undo a choice still on its way to the agent.
     let mut from_backup = false;
+    // F-LGT-22: the agent keeps the saved effects.
+    app.store.saved_effects.clone_from(&snap.saved_effects);
     if !app.language_synced {
         app.language_synced = true;
         // Saved preferences (the toggles used to be lost at restart).
@@ -922,6 +987,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             cfg.low_battery_notifications_enabled = c.low_battery_notifications_enabled;
             cfg.lock_notifications_enabled = c.lock_notifications_enabled;
             app.seen_coach_marks.clone_from(&c.seen_coach_marks);
+            app.non_interactive.prompted = crate::views::non_interactive::prompted_of(&c.extra);
             app.saved_menus = crate::app::saved_menus_of(&c.extra);
             from_backup = c.extra.get("settingsLoadedFromBackup").and_then(Value::as_bool) == Some(true);
             app.onboard_dialog_hidden = c.extra.get("showOnBoardMemoryDialog").and_then(Value::as_bool) == Some(false);
@@ -1394,6 +1460,24 @@ impl OpenGHubApp {
         .detach();
     }
 
+    /// F-LGT-22: saves (`SET /lighting/effect/save`) or deletes (`REMOVE
+    /// /lighting/effect/delete`) a lighting effect, then reads the list
+    /// back from the agent.
+    pub fn write_saved_effect(&mut self, verb: Verb, payload: Value, cx: &mut Context<Self>) {
+        let Some(client) = self.agent.clone() else { return };
+        let path = if verb == Verb::Remove { "/lighting/effect/delete" } else { "/lighting/effect/save" };
+        cx.spawn(async move |this, cx| {
+            let resp = cx.background_spawn(async move { client.request(verb, path, Some(payload)) }).await;
+            let _ = this.update(cx, |this, cx| {
+                if !resp.code().is_success() {
+                    this.push_toast(t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", resp.code().as_str())]), NoticeKind::Warning, cx);
+                }
+                this.refresh_from_agent(cx);
+            });
+        })
+        .detach();
+    }
+
     /// Sends one webcam control: a slider position (`frac`, manual mode) or
     /// an automatic mode switch (`auto`).
     pub fn push_camera(&mut self, device_id: &str, name: &str, frac: Option<f32>, auto: Option<bool>, cx: &mut Context<Self>) {
@@ -1859,5 +1943,59 @@ mod profile_tests {
             body["assignments"],
             json!([{"slotId": "g502hero_mouse_settings", "cardId": "card-1"}])
         );
+    }
+}
+
+#[cfg(test)]
+mod saved_effect_tests {
+    use super::{lighting_effects, new_effect_name, saved_effect_payload, saved_effects_of, zones_from_effects};
+    use crate::mock::{Effect, SavedEffect, ZoneLighting, ZoneType};
+    use serde_json::{json, Value};
+
+    fn zone(zone: ZoneType, effect: Effect) -> ZoneLighting {
+        ZoneLighting { zone, effect, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 70 }
+    }
+
+    /// F-LGT-06: COLORWAVE goes out as G HUB's `colorwaveParams` and comes
+    /// back.
+    #[test]
+    fn colorwave_round_trip() {
+        let zones = vec![zone(ZoneType::Primary, Effect::Colorwave)];
+        let v = lighting_effects(&zones);
+        assert_eq!(v["effects"][0]["id"], "COLORWAVE");
+        assert_eq!(v["effects"][0]["colorwaveParams"]["periodInMs"], 5000);
+        let mut base = zones.clone();
+        base[0].effect = Effect::Off;
+        base[0].period_ms = 1000;
+        let effects = v["effects"].as_array().unwrap().clone();
+        let back = zones_from_effects(&effects, &base);
+        assert_eq!((back[0].effect, back[0].period_ms, back[0].brightness), (Effect::Colorwave, 5000, 70));
+        assert!(Effect::Colorwave.is_animated() && !Effect::Fixed.is_animated());
+    }
+
+    /// F-LGT-22: G HUB's `{prefab, info}` body; only the user's prefabs are
+    /// listed, with their zones; new names do not clash.
+    #[test]
+    fn saved_effects() {
+        let zones = vec![zone(ZoneType::Primary, Effect::Cycle), zone(ZoneType::Branding, Effect::Off)];
+        let body = saved_effect_payload(None, "Mon effet", &zones);
+        assert_eq!(body["prefab"]["name"], "Mon effet");
+        assert!(body["prefab"].get("id").is_none(), "new effect: the agent picks the id");
+        assert_eq!(body["info"]["effects"].as_array().unwrap().len(), 2);
+        assert_eq!(saved_effect_payload(Some("x"), "n", &zones)["prefab"]["id"], "x");
+
+        let prefabs = json!({"list": [
+            {"id": "b", "name": "SOLID", "readOnly": true},
+            {"id": "u", "name": "Mon effet", "readOnly": false}]});
+        let info = body["info"].clone();
+        let list = saved_effects_of(&prefabs, |id| (id == "u").then(|| json!({ "info": info.clone() })));
+        assert_eq!(list.len(), 1);
+        assert_eq!((list[0].id.as_str(), list[0].name.as_str(), list[0].effects.len()), ("u", "Mon effet", 2));
+        let none: Vec<Value> = Vec::new();
+        assert_eq!(zones_from_effects(&none, &zones), zones, "nothing saved: unchanged");
+
+        assert_eq!(new_effect_name("Mon effet", &[]), "Mon effet");
+        let taken = |n: &str| SavedEffect { id: n.into(), name: n.into(), effects: Vec::new() };
+        assert_eq!(new_effect_name("Mon effet", &[taken("Mon effet"), taken("Mon effet 2")]), "Mon effet 3");
     }
 }

@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `b922b37 Merge branch 'wt/lgt12-sync' ; carte LIGHTSYNC sans « devices » (format G HUB) = t`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `e81dc0f Merge branch 'wt/dev08-misc'`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 50 %** `███████████████░░░░░░░░░░░░░░░`  
-268 fonctions : 105 testées, 48 partielles, 12 hors périmètre, 103 à faire.
+**Catalogue G HUB complet : 53 %** `████████████████░░░░░░░░░░░░░░`  
+268 fonctions : 108 testées, 54 partielles, 12 hors périmètre, 94 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 68 % | `██████████████░░░░░░` | 40 | 40 | 2 | 8 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
+| **P1** | courant / utile au plus grand nombre | 70 % | `██████████████░░░░░░` | 41 | 41 | 2 | 6 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 7 % | `█░░░░░░░░░░░░░░░░░░░` | 2 | 11 | 10 | 88 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 105
-    "Partiel" : 48
+    "Testé" : 108
+    "Partiel" : 54
     "Hors périmètre" : 12
-    "À faire" : 103
+    "À faire" : 94
 ```
 
 ```mermaid
@@ -26,20 +26,20 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 68, 3]
+    bar [99, 70, 7]
 ```
 
 ## Par domaine
 
 | Domaine | Fonctions | Avancement | |
 |---|---|---|---|
-| Accueil et appareils | 14 | 73 % | `███████████░░░░` |
-| Page appareil (structure commune) | 10 | 83 % | `████████████░░░` |
-| Profils et applications | 20 | 65 % | `██████████░░░░░` |
+| Accueil et appareils | 14 | 77 % | `████████████░░░` |
+| Page appareil (structure commune) | 10 | 89 % | `█████████████░░` |
+| Profils et applications | 20 | 72 % | `███████████░░░░` |
 | Assignations | 24 | 54 % | `████████░░░░░░░` |
 | Macros | 18 | 85 % | `█████████████░░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 62 % | `█████████░░░░░░` |
-| LIGHTSYNC (éclairage) | 24 | 35 % | `█████░░░░░░░░░░` |
+| LIGHTSYNC (éclairage) | 24 | 40 % | `██████░░░░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 79 % | `████████████░░░` |
 | Audio (casques, haut-parleurs, écouteurs) | 13 | 0 % | `░░░░░░░░░░░░░░░` |
 | Webcam (StreamCam) | 18 | 47 % | `███████░░░░░░░░` |
@@ -50,11 +50,11 @@ xychart-beta
 | Mises à jour logicielles et firmware (DFU) | 9 | 0 % | `░░░░░░░░░░░░░░░` |
 | Scripts Lua | 5 | 70 % | `██████████░░░░░` |
 | Intégrations et applets | 7 | 0 % | `░░░░░░░░░░░░░░░` |
-| Notifications | 9 | 67 % | `██████████░░░░░` |
-| Paramètres de l'application | 14 | 79 % | `████████████░░░` |
-| Onboarding, visites guidées et coach marks | 7 | 42 % | `██████░░░░░░░░░` |
+| Notifications | 9 | 72 % | `███████████░░░░` |
+| Paramètres de l'application | 14 | 86 % | `█████████████░░` |
+| Onboarding, visites guidées et coach marks | 7 | 50 % | `████████░░░░░░░` |
 | Rapports de plantage et analytique | 6 | 100 % | `███████████████` |
-| Liens profonds (deeplinks) | 2 | 25 % | `████░░░░░░░░░░░` |
+| Liens profonds (deeplinks) | 2 | 50 % | `████████░░░░░░░` |
 | Zone de notification (tray) et cycle de vie | 5 | 80 % | `████████████░░░` |
 | Transverse : localisation, accessibilité, chaînes | 3 | 50 % | `████████░░░░░░░` |
 
@@ -78,17 +78,16 @@ xychart-beta
 
 | ID | Fonction | Qui | Où en est |
 |---|---|---|---|
-| F-LGT-06 | Effets logiciels calculés par l'agent + effets personnalisés sauvegardés (F-LGT-22) | sous-agent (wt/lgt06-effects) | développement |
 | F-LGT-16 | Effets de démarrage et d'arrêt | sous-agent (wt/lgt16-startstop) | développement |
 | F-DPI-11 | Taux de rapport sans fil (HID++ 0x8061) | sous-agent (wt/dpi11-rate) | développement |
 | F-HOM-12 | Image d'appareil préférée + carrousel (F-HOM-05) | sous-agent (wt/hom12-image) | développement |
-| F-DLK-03 | Essai réel de la transmission à l'instance ouverte (Windows) | moi | après le paquet |
+| F-MAC-12 | Couleur de macro + couleur par catégorie (F-ASG-24) | sous-agent (wt/mac12-colors) | développement |
+| F-UPD-07 | Réparer / réinitialiser la configuration + mode débogage (F-UPD-08) | sous-agent (wt/upd07-repair) | développement |
+| F-DPI-12 | DPI avancé X/Y + LOD (HID++ 0x2202) + corrections de DPI (F-DPI-16) | sous-agent (wt/dpi12-xy) | développement |
 
 ## Prochaines fonctions (ordre du catalogue)
 
-- [ ] `F-LGT-06` Effets logiciels (P1)
 - [ ] `F-LGT-16` Effets de démarrage et d'arrêt (P1)
-- [ ] `F-LGT-22` Effets personnalisés sauvegardés (P1)
 - [ ] `F-ONB-11` Effet trop volumineux (P1)
 - [ ] `F-CAM-08` Champ de vision (P1)
 - [ ] `F-CAM-11` Orientation (portrait) (P1)
@@ -100,26 +99,31 @@ xychart-beta
 - `F-HOM-05` Carrousel horizontal (ancien) (P2) — élément sélectionné non persisté, pas de test du carrousel
 - `F-HOM-06` Infobulles de carte (P1) — heures restantes (aucun appareil ne les fournit encore), PowerPlay, volume, état DFU. Seuils 10/30/90 % choisis par Open G HUB (ceux de G HUB ne sont pas connus)
 - `F-HOM-09` Pilote bloqué / bloqueurs (P2) — `/devices/<id>/blocker/resolve`, résolution assistée
+- `F-HOM-11` Sous-appareils (P2) — forme des entrées déduite du renderer (pas de capture), vrai récepteur
 - `F-HOM-12` Image d'appareil préférée (P2) — sélecteur de variante dans l'UI, `preferredImage` jamais lu
 - `F-HOM-14` Assistance appareil / redémarrage (P1) — mode Aux, récepteur à mettre à jour (aucun appareil ne les signale ici)
 - `F-DEV-06` Réinitialisation d'usine (P1) — voir la preuve dans le fichier d'état
+- `F-DEV-08` Notice « appareil non interactif » (P2) — condition exacte de G HUB déduite du renderer, pas observée ; pas vue à l'écran
 - `F-PRO-06` Jaquettes de jeux (P2) — affiches servies par l'agent (rien sans G HUB installé), test du chargement
 - `F-PRO-12` Notification d'activation de profil (P1) — la confirmation « continuer de configurer l'ancien profil » (G HUB édite un profil autre que l'actif ; l'UI d'Open G HUB édite toujours le profil actif) ; sur une page d'appareil, dialogue d'information G HUB au changement de profil par l'agent au lieu du bandeau (`switch_dialog_wanted` testé) ; « continuer sur l'ancien profil » non fait : l'UI suit le profil actif partout
 - `F-PRO-14` Fonctionnalités persistantes (verrous par domaine) (P1) — verrous des affectations, de la webcam (déjà par instance), audio ; verrou des affectations (cadenas + infobulle `PERSISTENT_ASSIGNMENTS_*`) : slots `_g` / `_scroll` du profil maître déduits si la requête n'en nomme pas (`locked_assignments_follow_the_master_profile`) ; WEBCAM générique côté agent ; MICROPHONE stocké seulement
 - `F-PRO-16` Script Lua lié au profil (P1) — coloration syntaxique (tree-sitter-lua non activé) ; événements des boutons non détournés (clic gauche/droit natifs) ; G_/M_ (claviers)
+- `F-PRO-19` Profils de configuration par appareil (P2) — aucun appareil ici ne l'a (volants, bases)
 - `F-ASG-07` Actions audio (P1) — gain micro, sidetone, graves, aigus, surround, égaliseur, cycle des sorties/entrées (casque Logitech ou API Windows non documentée) ; Linux non testé sur une vraie machine ; cartes « Cycle de la sortie / de l'entrée audio » (`AUDIO_OUTPUT_CYCLE` / `AUDIO_INPUT_CYCLE`) : Windows `IPolicyConfig::SetDefaultEndpoint` (3 rôles), Linux `pactl` (`.monitor` ignorés) sinon `wpctl` ; tests sans toucher au son réel (cycle pur, commandes générées, agent simulé). Non essayé sur une vraie machine
 - `F-ASG-08` Actions éclairage (P1) — LIGHTSYNC on/off des lampes Litra (DEVICE_ASSIGNMENT_NAME_ILLUMINATION_*, pas d'appareil)
 - `F-ASG-13` États M (banques M1…Mn) (P1) — touches M1–M3 d'un clavier (HID++ 0x4100/0x4110, pas de clavier pour tester), GetMKeyState/SetMKeyState Lua reliés
 - `F-ASG-16` Presets d'assignation (P1) — 14 préréglages casque (gain micro, sidetone, basses, aigus, égaliseur, surround, sortie/entrée audio) sans casque à piloter ; G_SHIFT_DEFAULT et luminosité logicielle volontairement masqués
 - `F-MAC-08` Étape système (P1) — catégories souris, audio, éclairage, appareil et Open G HUB du sélecteur système de G HUB
-- `F-DPI-10` OSD de changement de DPI (P1) — affichage non encore observé sur une vraie session (appuyer sur DPI+), macOS
+- `F-DPI-10` OSD de changement de DPI (P1) — affichage non encore observé sur une vraie session (appuyer sur DPI+), macOS ; OSD natif de l'agent : « 3200 DPI » 1,5 s au changement par bouton (pas au DPI shift maintenu), suit les réglages de notifications globaux et par appareil ; Windows fenêtre layered / topmost / click-through dessinée en GDI par le thread du tray, créée au 1er usage, minuterie seulement pendant l'affichage ; Linux notification éphémère (`transient`, `x-canonical-private-synchronous`, `replaces_id`) (osd.rs, test `dpi_buttons_show_the_osd`). Non vu à l'écran
 - `F-DPI-11` Taux de rapport sans fil (P2) — `/wireless/<id>/report_rate`, application à l'appareil, UI, avertissement 2 kHz
 - `F-DPI-13` Angle snapping (P2) — mode logiciel (fonctions de 0x2230 inconnues : valeur seulement gardée), aucun appareil ici ne l'a (G502 : non)
+- `F-LGT-06` Effets logiciels (P1) — RIPPLE, KITT, DECOMPOSITION ; cadence et forme des ondes de G HUB non mesurées ; pas vu sur la vraie G502
 - `F-LGT-13` Aperçu sur le canvas (P1) — `/lighting/viewer/state` (erreur), décomposition, test
 - `F-LGT-14` Extinction après inactivité (P1) — essai sur la vraie G502 et sous Linux
 - `F-LGT-15` Luminosité globale de l'appareil (P1) — luminosité globale appliquée, préréglages 75/50/25/0, UI ; luminosité générale `SET /lighting/<id>/brightness {value: 0–1}` appliquée aux couleurs envoyées (× carte de luminosité), curseur 1–100 % « Luminosité générale » dans le panneau éclairage, écrit au relâchement (test simulateur) ; G HUB n'a pas de préréglage. Non fait : `firmwareLightingSettings.brightness`, essai sur la vraie G502
 - `F-LGT-17` Économie d'énergie / extinction des LED (P1) — luminosité réduite à l'inactivité, `firmwareEffects`, essai sur la vraie G502
 - `F-LGT-19` Éclairage en mémoire intégrée (P1) — test de l'éclairage relu, réglage de fréquence 50–100 %
+- `F-LGT-22` Effets personnalisés sauvegardés (P1) — `/lighting/<id>/custom/effect/save`, les 42 prefabs G HUB (non disponibles en clair : 3 prefabs intégrés seulement)
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
 - `F-CAM-07` Anti-scintillement et stabilisation (P1) — réapplication fiable au démarrage d'un flux, stabilisation vidéo
 - `F-CAM-09` Micro de la webcam (P1) — mode mono / stéréo, activation du micro (`/uvc/<id>/microphone/enable`, redémarre la caméra)
@@ -134,12 +138,13 @@ xychart-beta
 - `F-NOT-06` Masquage contextuel (P1) — onboarding et visite de l'appareil (pas d'onboarding dans Open G HUB), pas de test automatique ; bandeaux cachés pendant le démarrage et l'onboarding sauf alertes (classe `danger` de G HUB) ; bandeau déjà affiché caché puis réaffiché (`banner_hidden` testé)
 - `F-NOT-07` Notifications système (OS) (P1) — affichage pas encore observé sur une vraie session (DPI+ sur la G502, souris sans fil réelle)
 - `F-NOT-08` Réglages des notifications (P1) — préférences par appareil (`/notifications/devices/config` en erreur), interrupteur « verrouillage » sans notification émise ; par appareil : route G HUB `/notifications/devices/config` GET/SET (`deviceNotificationSettings` : `desktopNotifications`, `audioPromptNotifications`), stockée par modèle et reprise dans `/notifications/config`, respectée par les notifications batterie et DPI ; interrupteur dans les réglages de l'appareil (tests/devices.rs `muted_device_gets_no_notification`). Non appliqués : sous-réglages EQ, surround, firmware, invites vocales
+- `F-NOT-09` OSD (affichage à l'écran) (P2) — entrée / sortie audio, DFU, cycle d'EQ ; affichage pas encore vu
 - `F-SET-02` Démarrage avec la session (P1) — macOS, test de l'écriture
 - `F-SET-06` Support (P1) — lien vers le manuel de l'appareil ; bouton « Assistance technique » dans les réglages de l'appareil → recherche publique `support.logi.com/hc/search?query=<modèle>` (aucune URL de manuel par appareil dans les données G HUB en clair)
 - `F-SET-08` À propos (P1) — liens EULA / confidentialité, test du contenu ; liens code source, licence Apache-2.0, licence Lucide (`about_links` testé)
 - `F-SET-09` Mon matériel (P1) — voir la preuve dans le fichier d'état
 - `F-ONG-06` Coach marks (P1) — les autres bulles de G HUB (éclairage, macros, Litra…)
-- `F-DLK-03` Instance unique (P1) — transmission d'un lien (pas de schéma de liens, F-DLK-01/02 en P2) ; la seconde instance transmet sa route de démarrage (`--start` / `OGH_START`) à la première, qui l'ouvre : socket Unix (test `second_instance_wakes_the_first` étendu), Windows tube nommé par utilisateur (compilé, pas encore essayé)
+- `F-ONG-07` Animations de transition d'onboarding (P2) — pas vu à l'écran
 - `F-TRY-01` Application de zone de notification (P1) — démarrage de session sous macOS, test
 - `F-TRY-02` Menu du tray (P1) — mixage audio (casques), menu vu sur une vraie session
 - `F-X-01` Chaînes servies par l'agent (P1) — chaînes servies par l'agent, paquets par appareil
@@ -148,15 +153,15 @@ xychart-beta
 
 ## Derniers commits
 
-- `b922b37` 2026-11-27 — Merge branch 'wt/lgt12-sync' ; carte LIGHTSYNC sans « devices » (format G HUB) = tous les appareils
-- `411bbfd` 2026-11-27 — feat(F-LGT-12,F-LGT-15): interrupteur LIGHTSYNC écrit la carte de synchro comme le renderer G HUB (SET /assign
-- `673b39f` 2026-11-27 — docs(board): en cours
-- `6e0e963` 2026-11-27 — docs: statuts F-CRA-07, F-TRY-03, F-DLK-03, F-X-02, F-NOT-06, F-PRO-12, F-ASG-07, F-PRO-14
-- `4f81813` 2026-11-27 — Merge branch 'wt/pro14-locks'
-- `7ec321f` 2026-11-27 — Merge branch 'wt/asg07-audio'
-- `cc2de0f` 2026-11-27 — feat(F-PRO-14): verrou des affectations (ASSIGNMENTS) : cadenas et infobulle PERSISTENT_ASSIGNMENTS_* dans l'e
-- `2c3be57` 2026-11-27 — feat(F-ASG-07): cycle de la sortie / entrée audio par défaut — cartes AUDIO_OUTPUT_CYCLE / AUDIO_INPUT_CYCLE (
-- `b1482ac` 2026-11-27 — Merge branch 'wt/not06-pro12'
-- `9d52a61` 2026-11-27 — Merge branch 'wt/x02-a11y'
+- `e81dc0f` 2026-11-27 — Merge branch 'wt/dev08-misc'
+- `5e37458` 2026-11-27 — test(F-PRO-15): attendre le détournement de G4 avant d'appuyer (instable sous charge) ; statuts F-LGT-06, F-LG
+- `1785f54` 2026-11-27 — feat(F-DEV-08,F-HOM-11,F-SET-05,F-ONG-07): notice « appareil non interactif » (capabilities.nonInteractive : h
+- `238c04b` 2026-11-27 — Merge branch 'wt/lgt06-effects'
+- `d4a895d` 2026-11-27 — wip(F-LGT-06): UI — effet COLORWAVE (colorwaveParams) dans le panneau éclairage, effets sauvegardés (liste lue
+- `eb9440f` 2026-11-27 — feat(board): tableau de bord en direct (scripts/board-live.py, SSE, sans rafraîchir) : carte du catalogue par 
+- `16150cf` 2026-11-27 — docs: statuts F-PRO-17, F-PRO-19
+- `21823c5` 2026-11-27 — Merge branch 'wt/pro17-profiles'
+- `2e308be` 2026-11-27 — wip(F-PRO-17): glisser un profil sur une application = copie (DraggedProfile, on_drag/on_drop, ressort de cibl
+- `1f10f24` 2026-11-27 — fix(F-MAC-03): une séquence interrompue relâche ses touches avant que la nouvelle démarre ; statuts F-NOT-09, 
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

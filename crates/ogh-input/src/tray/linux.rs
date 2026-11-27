@@ -183,8 +183,16 @@ impl Notifier {
     pub async fn show(&self, summary: &str, body: &str) -> Result<()> {
         use std::sync::atomic::Ordering;
         use zbus::zvariant::Value;
-        let hints: std::collections::HashMap<&str, Value<'_>> =
-            [("transient", Value::Bool(true)), ("urgency", Value::U8(0))].into_iter().collect();
+        // `x-canonical-private-synchronous`: OSD-style bubble that replaces
+        // the previous one at once (Ubuntu / notify-osd, also honoured by
+        // dunst, mako and others); servers that do not know it ignore it.
+        let hints: std::collections::HashMap<&str, Value<'_>> = [
+            ("transient", Value::Bool(true)),
+            ("urgency", Value::U8(0)),
+            ("x-canonical-private-synchronous", Value::from("open-g-hub-osd")),
+        ]
+        .into_iter()
+        .collect();
         let replaces = self.last.load(Ordering::Relaxed);
         let actions: Vec<&str> = Vec::new();
         let reply = self

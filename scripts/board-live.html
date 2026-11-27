@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open G HUB, avancement</title>
+<style>
+:root{
+  --bg:#131417;--s1:#1A1B1F;--s2:#212227;--line:rgba(236,237,240,.08);
+  --t1:#ECEDF0;--t2:#A4A6AE;--t3:#6C6E77;
+  --done:#19E3C9;--part:#D9A84A;--todo:#2B2D33;--out:#3B3D44;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --mono:"Cascadia Mono","Cascadia Code",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--t1);font:14px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--done);outline-offset:2px;border-radius:4px}
+
+/* Top bar */
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:24px;height:56px;padding:0 32px;background:rgba(19,20,23,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{font-weight:600;font-size:15px}
+.top nav{display:flex;gap:4px}
+.top nav a{padding:6px 10px;border-radius:8px;color:var(--t2);text-decoration:none;font-size:13px;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.top nav a:hover{background:var(--s2);color:var(--t1)}
+.status{margin-left:auto;display:flex;align-items:center;gap:20px;font-size:12px;color:var(--t3)}
+.status b{color:var(--t2);font-weight:500}
+.status .warn{color:var(--part)}
+.led{display:inline-flex;align-items:center;gap:8px;color:var(--t2)}
+.led i{width:7px;height:7px;border-radius:50%;background:var(--done)}
+.led.off i{background:#E5655F}
+.led.on i{animation:led 2.4s var(--ease) infinite}
+@keyframes led{0%,100%{opacity:1}50%{opacity:.35}}
+
+main{max-width:1480px;margin:0 auto;padding:32px 32px 64px}
+section{scroll-margin-top:72px}
+h2{font-size:16px;font-weight:600;margin:0 0 4px}
+.sub{color:var(--t3);font-size:12px;margin:0 0 16px}
+
+/* Overview */
+.overview{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:end;padding-bottom:32px;border-bottom:1px solid var(--line)}
+.pct{font:600 56px/1 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.02em}
+.pct span{font-size:15px;font-weight:400;color:var(--t2);letter-spacing:0;margin-left:12px}
+.bar{display:flex;height:8px;margin-top:20px;border-radius:4px;overflow:hidden;background:var(--todo)}
+.bar i{display:block;height:100%;transition:width .8s var(--ease)}
+.bar .d{background:var(--done)}.bar .p{background:var(--part)}.bar .o{background:var(--out)}
+.counts{display:flex;gap:24px;margin-top:12px;font-size:13px;color:var(--t2)}
+.counts b{color:var(--t1);font-weight:600;margin-right:4px}
+.key{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:0}
+.note{margin-top:12px;font-size:12px;color:var(--t3)}
+.pris{display:grid;gap:16px}
+.pri{display:grid;grid-template-columns:36px minmax(0,1fr) 52px;gap:4px 16px;align-items:center}
+.pri .name{font-weight:600}
+.pri .what{grid-column:2/4;color:var(--t3);font-size:12px;margin-top:-2px}
+.pri .bar{margin:0;height:6px}
+.pri .v{text-align:right;font-weight:600}
+
+/* Catalogue map: the one rich element */
+.map{margin-top:40px}
+.maphead{display:flex;align-items:flex-end;gap:16px;margin-bottom:16px}
+.maphead .sub{margin:0}
+.filters{margin-left:auto;display:flex;gap:8px;align-items:center}
+.filters input{width:240px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--s1);color:var(--t1);font:inherit;font-size:13px}
+.filters input::placeholder{color:var(--t3)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{height:30px;padding:0 12px;border:0;background:transparent;color:var(--t2);font:inherit;font-size:12px;cursor:pointer;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.seg button[aria-pressed=true]{background:var(--s2);color:var(--t1)}
+#doms{display:grid;grid-template-columns:1fr 1fr;column-gap:48px}
+.dom{display:grid;grid-template-columns:200px minmax(0,1fr) 84px;gap:16px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.dom .dn{font-size:13px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dom .dv{text-align:right;font-size:12px;color:var(--t3)}
+.dom .dv b{color:var(--t1);font-weight:600;margin-right:6px}
+.cells{display:flex;flex-wrap:wrap;gap:4px}
+.c{position:relative;width:18px;height:18px;border-radius:4px;border:0;padding:0;cursor:pointer;background:var(--todo);transition:opacity .2s var(--ease),transform .12s var(--ease)}
+.c.T{background:var(--done)}.c.P{background:var(--part)}.c.O{background:repeating-linear-gradient(135deg,var(--out) 0 2px,var(--todo) 2px 4px)}
+.c:hover{transform:scale(1.25);z-index:1}
+.c.dim{opacity:.15}
+.c.sel{outline:2px solid var(--t1);outline-offset:1px}
+.c.live::after{content:"";position:absolute;inset:-3px;border-radius:5px;border:1.5px solid var(--done);animation:live 1.6s var(--ease) infinite}
+@keyframes live{0%{opacity:1;transform:scale(.85)}100%{opacity:0;transform:scale(1.35)}}
+.detail{margin-top:16px;min-height:76px;padding:16px 20px;border-radius:12px;background:var(--s1);border:1px solid var(--line)}
+.detail .h{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.detail .id{font-family:var(--mono);font-size:12px;color:var(--t2)}
+.detail .nm{font-weight:600}
+.detail .tag{font-size:12px;color:var(--t3)}
+.detail p{margin:8px 0 0;color:var(--t2);font-size:13px;max-width:110ch}
+.detail .hint{color:var(--t3);font-size:13px}
+
+/* Two columns */
+.cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px;margin-top:48px}
+.list{list-style:none;margin:0;padding:0}
+.list li{border-top:1px solid var(--line)}
+
+/* Workstations */
+.lane{position:relative;display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:2px 16px;padding:12px 0;overflow:hidden}
+.lane .id{font-family:var(--mono);font-size:12px;color:var(--t3);padding-top:2px}
+.lane .title{font-weight:500}
+.lane .st{font-size:12px;color:var(--t3);text-align:right;white-space:nowrap;display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.lane .act{grid-column:2/4;font-size:12px;color:var(--t2)}
+.lane .meta{grid-column:2/4;font-size:12px;color:var(--t3)}
+.lane.build .st,.lane.test .st{color:var(--done)}
+.lane.build .st::before,.lane.test .st::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--done);animation:led 1.2s var(--ease) infinite}
+.lane.ready .st{color:var(--t1)}
+.lane.paused .st{color:var(--part)}
+.lane.free{display:none}
+.lane.build::after{content:"";position:absolute;bottom:0;left:0;width:30%;height:1px;background:var(--done);animation:scan 1.8s linear infinite}
+@keyframes scan{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+.lane.changed{animation:flash 1.6s var(--ease)}
+@keyframes flash{from{background:rgba(25,227,201,.08)}to{background:transparent}}
+
+/* Journal */
+.ev{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:8px 0;font-size:13px}
+.ev time{color:var(--t3);font-size:12px;padding-top:1px}
+.ev .k{color:var(--t3);font-size:12px}
+.ev.note .tx{color:var(--done)}
+.ev.new{animation:flash 2s var(--ease)}
+
+/* Remaining work */
+.next li,.part li{display:grid;grid-template-columns:88px minmax(0,1fr) 28px;gap:2px 16px;padding:10px 0}
+.next .id,.part .id{font-family:var(--mono);font-size:12px;color:var(--t3);padding-top:2px}
+.next .p,.part .p{font-size:12px;color:var(--t3);text-align:right}
+.part .r{grid-column:2/4;font-size:12px;color:var(--t2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.part .live-tag,.next .live-tag{color:var(--done);font-size:12px;margin-left:8px}
+.empty{color:var(--t3);font-size:13px;padding:12px 0}
+
+/* Platforms */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-weight:500;color:var(--t3);text-align:left;padding:8px 16px 8px 0;font-size:12px}
+td{padding:10px 16px 10px 0;border-top:1px solid var(--line);vertical-align:top}
+td.ok{color:var(--t1)}td.warn{color:var(--part)}td.no{color:var(--t3)}
+td .m{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:0}
+td.ok .m{background:var(--done)}td.warn .m{background:var(--part)}td.no .m{background:var(--out)}
+
+@media (max-width:1200px){#doms{grid-template-columns:1fr}}
+@media (max-width:1000px){.overview,.cols{grid-template-columns:1fr}.dom{grid-template-columns:1fr 72px}.dom .cells{grid-column:1/3;order:3}.top nav{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head><body>
+<header class="top">
+  <span class="brand">Open G HUB</span>
+  <nav aria-label="Sections"><a href="#vue">Vue d'ensemble</a><a href="#catalogue">Catalogue</a><a href="#atelier">En cours</a><a href="#reste">Reste à faire</a><a href="#plateformes">Plateformes</a></nav>
+  <div class="status"><span id="mach"></span><span class="led" id="led"><i></i><span id="clock">Connexion</span></span></div>
+</header>
+<main>
+<section id="vue" class="overview">
+  <div>
+    <div class="pct" id="pct">0 %<span>du catalogue G HUB remplacé</span></div>
+    <div class="bar"><i class="d" id="bd"></i><i class="p" id="bp"></i><i class="o" id="bo"></i></div>
+    <div class="counts" id="counts"></div>
+    <p class="note">Une fonction testée compte pour 1, une partielle pour ½. Les fonctions hors périmètre (services Logitech) sont exclues.</p>
+  </div>
+  <div class="pris" id="pris"></div>
+</section>
+
+<section id="catalogue" class="map">
+  <div class="maphead">
+    <div><h2>Catalogue</h2><p class="sub" id="mapsub">Une case par fonction de G HUB. Clique une case pour voir sa preuve ou ce qui manque.</p></div>
+    <div class="filters">
+      <div class="seg" role="group" aria-label="Priorité" id="prif">
+        <button aria-pressed="true" data-p="">Toutes</button><button aria-pressed="false" data-p="P0">P0</button><button aria-pressed="false" data-p="P1">P1</button><button aria-pressed="false" data-p="P2">P2</button>
+      </div>
+      <input id="q" type="search" placeholder="Chercher une fonction" aria-label="Chercher une fonction">
+    </div>
+  </div>
+  <div id="doms"></div>
+  <div class="detail" id="detail" aria-live="polite"><span class="hint">Aucune fonction choisie</span></div>
+</section>
+
+<div class="cols">
+  <section id="atelier">
+    <h2>En cours</h2>
+    <p class="sub" id="atsub">Ce qui tourne sur chaque copie de travail, lu sur la machine toutes les 2 s</p>
+    <ul class="list" id="lanes"></ul>
+  </section>
+  <section>
+    <h2>Journal</h2>
+    <p class="sub">Commits et notes, le plus récent en haut</p>
+    <ul class="list" id="feed"></ul>
+  </section>
+</div>
+
+<div class="cols" id="reste">
+  <section>
+    <h2>Partielles, ce qui reste</h2>
+    <p class="sub" id="partsub"></p>
+    <ul class="list part" id="part"></ul>
+  </section>
+  <section>
+    <h2>Prochaines fonctions</h2>
+    <p class="sub">À faire en P0 et P1, dans l'ordre du catalogue</p>
+    <ul class="list next" id="next"></ul>
+  </section>
+</div>
+
+<section id="plateformes" style="margin-top:48px">
+  <h2>Plateformes</h2>
+  <p class="sub">Ce qui a réellement tourné, pas ce qui est seulement écrit</p>
+  <table id="plat"></table>
+</section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/`/g,"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const stateName={T:"Testée",P:"Partielle",N:"À faire",O:"Hors périmètre"};
+const laneName={build:"Compilation",test:"Tests",ready:"Prête à fusionner",paused:"En pause",editing:"Modifiée",idle:"En attente",free:"Libre"};
+const pl=(n,one,many)=>`${n} ${n>1?many:one}`;
+const score=fs=>{const c=fs.filter(f=>f.state!=="O");return c.length?100*c.reduce((a,f)=>a+(f.state==="T"?1:f.state==="P"?.5:0),0)/c.length:100};
+let cat=null,live={active:{},lanes:[],events:[]},sel=null,pri="",query="",prevLanes={},seen=new Set(),firstLive=true;
+
+function matches(f){
+  if(pri&&f.pri!==pri)return false;
+  if(!query)return true;
+  const q=query.toLowerCase();
+  return (f.id+" "+f.name+" "+f.dom).toLowerCase().includes(q);
+}
+
+function renderCatalog(){
+  if(!cat)return;
+  const fs=cat.features,n=k=>fs.filter(f=>f.state===k).length,tot=fs.length;
+  const pct=score(fs);
+  $("pct").firstChild.nodeValue=Math.round(pct)+" %";
+  $("bd").style.width=100*n("T")/tot+"%";$("bp").style.width=100*n("P")/tot+"%";$("bo").style.width=100*n("O")/tot+"%";
+  $("counts").innerHTML=`<span><i class="key" style="background:var(--done)"></i><b>${n("T")}</b>testées</span><span><i class="key" style="background:var(--part)"></i><b>${n("P")}</b>partielles</span><span><i class="key" style="background:var(--todo);outline:1px solid var(--line)"></i><b>${n("N")}</b>à faire</span><span><i class="key" style="background:var(--out)"></i><b>${n("O")}</b>hors périmètre</span>`;
+  $("pris").innerHTML=["P0","P1","P2"].map(p=>{const s=fs.filter(f=>f.pri===p),c=k=>s.filter(f=>f.state===k).length,t=s.length||1;
+    return `<div class="pri"><span class="name">${p}</span><div class="bar"><i class="d" style="width:${100*c("T")/t}%"></i><i class="p" style="width:${100*c("P")/t}%"></i><i class="o" style="width:${100*c("O")/t}%"></i></div><span class="v">${Math.round(score(s))} %</span>
+    <span class="what">${esc(cat.meaning[p])}. ${pl(c("T"),"testée","testées")}, ${pl(c("P"),"partielle","partielles")}, ${c("N")} à faire</span></div>`}).join("");
+  const doms=[];for(const f of fs)if(!doms.includes(f.dom))doms.push(f.dom);
+  $("doms").innerHTML=doms.map(d=>{const s=fs.filter(f=>f.dom===d);
+    return `<div class="dom"><span class="dn" title="${esc(d)}">${esc(d)}</span><div class="cells">${s.map(f=>
+      `<button class="c ${f.state}" data-id="${f.id}" aria-label="${esc(f.id+" "+f.name+", "+stateName[f.state])}" title="${esc(f.id+"  "+f.name)}"></button>`).join("")}</div>
+      <span class="dv"><b>${Math.round(score(s))} %</b>${s.filter(f=>f.state==="T").length}/${s.length}</span></div>`}).join("");
+  const parts=fs.filter(f=>f.state==="P");
+  $("partsub").textContent=`${parts.length} fonctions commencées, avec ce qu'il leur manque`;
+  $("plat").innerHTML="<tr><th>Élément</th><th>Windows</th><th>Linux</th><th>macOS</th></tr>"+cat.platforms.map(r=>"<tr><td>"+esc(r[0])+"</td>"+r.slice(1).map(v=>{
+    const k=v.startsWith("✅")?"ok":v.startsWith("🟡")?"warn":"no",t=v.replace(/^(✅|🟡|⬜)\s*/,"")||(k==="ok"?"Vérifié":k==="warn"?"Écrit, pas vérifié":"Pas fait");
+    return `<td class="${k}"><span class="m"></span>${esc(t)}</td>`}).join("")+"</tr>").join("");
+  applyFilter();renderLists();renderDetail();
+}
+
+function applyFilter(){
+  if(!cat)return;
+  const byId=Object.fromEntries(cat.features.map(f=>[f.id,f]));
+  for(const b of document.querySelectorAll(".c")){const f=byId[b.dataset.id];
+    b.classList.toggle("dim",!matches(f));b.classList.toggle("live",!!live.active[f.id]);b.classList.toggle("sel",sel===f.id)}
+}
+
+function renderLists(){
+  if(!cat)return;
+  const fs=cat.features.filter(matches),on=id=>live.active[id]?`<span class="live-tag">en cours</span>`:"";
+  const parts=fs.filter(f=>f.state==="P");
+  $("part").innerHTML=parts.length?parts.map(f=>`<li><span class="id">${f.id}</span><span>${esc(f.name)}${on(f.id)}</span><span class="p">${f.pri}</span><span class="r" title="${esc(f.rest)}">${esc(f.rest)}</span></li>`).join(""):`<li class="empty">Aucune fonction partielle pour ce filtre</li>`;
+  const next=fs.filter(f=>f.state==="N"&&(pri||f.pri!=="P2")).slice(0,14);
+  $("next").innerHTML=next.length?next.map(f=>`<li><span class="id">${f.id}</span><span>${esc(f.name)}${on(f.id)}</span><span class="p">${f.pri}</span></li>`).join(""):`<li class="empty">Rien à faire pour ce filtre</li>`;
+}
+
+function renderDetail(){
+  const f=cat&&cat.features.find(x=>x.id===sel);
+  if(!f){$("detail").innerHTML=`<span class="hint">Aucune fonction choisie</span>`;return}
+  const body=f.state==="P"?`<p>Reste : ${esc(f.rest)}</p><p>${esc(f.proof)}</p>`:f.proof?`<p>${esc(f.proof)}</p>`:`<p>Pas encore commencée.</p>`;
+  $("detail").innerHTML=`<div class="h"><span class="id">${f.id}</span><span class="nm">${esc(f.name)}</span><span class="tag">${stateName[f.state]}, ${f.pri}, ${esc(f.dom)}${live.active[f.id]?", en cours":""}</span></div>${body}`;
+}
+
+function renderLive(){
+  const active=live.lanes.filter(l=>l.state!=="free");
+  $("atsub").textContent=`${active.filter(l=>l.state==="build"||l.state==="test").length} en compilation ou en tests, sur ${active.length} copies de travail`;
+  $("lanes").innerHTML=active.map(l=>{const key=l.branch||l.title,ch=!firstLive&&prevLanes[key]&&prevLanes[key]!==l.state;
+    const meta=l.main?l.note:[l.ahead?`${l.ahead} commit${l.ahead>1?"s":""} sur ${l.branch}`:l.branch,l.dirty?`${l.dirty} fichier${l.dirty>1?"s":""} modifié${l.dirty>1?"s":""}`:""].filter(Boolean).join(", ");
+    const act=l.detail?l.detail.charAt(0).toUpperCase()+l.detail.slice(1):(!l.main&&l.note?l.note.charAt(0).toUpperCase()+l.note.slice(1):"");
+    return `<li class="lane ${l.state}${ch?" changed":""}"><span class="id">${esc(l.id)}</span><span class="title">${esc(l.title)}</span><span class="st">${laneName[l.state]||l.state}</span>${act?`<span class="act">${esc(act)}</span>`:""}<span class="meta">${esc(meta)}</span></li>`}).join("");
+  prevLanes=Object.fromEntries(live.lanes.map(l=>[l.branch||l.title,l.state]));
+  const short=t=>{const c=t.split(" ; ")[0];return c.length>120?c.slice(0,117)+"…":c};
+  const hm=t=>new Date(t*1000).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  $("feed").innerHTML=live.events.slice(0,18).map(e=>{const k=e.t+e.text,nw=!firstLive&&!seen.has(k);seen.add(k);
+    return `<li class="ev ${e.kind}${nw?" new":""}"><time>${hm(e.t)}</time><span class="tx" title="${esc(e.text)}">${esc(short(e.text))}</span></li>`}).join("");
+  const m=live.machine;
+  if(m)$("mach").innerHTML=`Processeur <b class="${m.load>m.cpus*2?"warn":""}">${m.load}</b> pour ${m.cpus} cœurs <span style="margin-left:16px">RAM libre <b class="${m.memAvail<3?"warn":""}">${m.memAvail} Go</b></span>`;
+  firstLive=false;applyFilter();renderLists();if(sel)renderDetail();
+}
+
+$("doms").addEventListener("click",e=>{const b=e.target.closest(".c");if(!b)return;sel=sel===b.dataset.id?null:b.dataset.id;applyFilter();renderDetail()});
+$("prif").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;pri=b.dataset.p;for(const x of $("prif").children)x.setAttribute("aria-pressed",x===b);applyFilter();renderLists()});
+$("q").addEventListener("input",e=>{query=e.target.value.trim();applyFilter();renderLists()});
+
+function connect(){
+  const es=new EventSource("/events");
+  es.addEventListener("catalog",e=>{cat=JSON.parse(e.data);renderCatalog()});
+  es.addEventListener("live",e=>{live=JSON.parse(e.data);$("led").className="led on";$("clock").textContent="En direct, "+new Date().toLocaleTimeString("fr-FR");renderLive()});
+  es.onerror=()=>{$("led").className="led off";$("clock").textContent="Hors ligne, nouvel essai"};
+}
+connect();
+</script></body></html>

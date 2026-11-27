@@ -292,6 +292,7 @@ impl Inner {
     pub(crate) async fn apply_to(&self, dev: &Connected) -> ApiResult<Applied> {
         let mut applied = Applied::default();
         if dev.probe.onboard_mode {
+            self.soft_fx.stop(&dev.info.id);
             tracing::debug!(device = %dev.info.id, "onboard mode: profile not applied");
             self.configure_buttons(dev, None).await;
             return Ok(applied);
@@ -394,19 +395,32 @@ impl Inner {
                 .map(|fl| fl.effects)
         });
         if let Some(effects) = light_effects {
-            let writes: Vec<_> = effects
-                .iter()
-                .filter_map(|e| {
-                    let zone = dev
-                        .probe
-                        .zones
-                        .iter()
-                        .find(|z| zone_type(z.location) == e.zone_type)?;
-                    Some((zone.index, crate::devices::convert::dimmed(led_effect(e)?, brightness)))
-                })
-                .collect();
+            // F-LGT-06: effects the zone's firmware cannot run are animated
+            // by the agent; the others are written once.
+            let mut soft = Vec::new();
+            let mut writes = Vec::new();
+            for e in &effects {
+                let Some(zone) = dev.probe.zones.iter().find(|z| zone_type(z.location) == e.zone_type) else {
+                    continue;
+                };
+                match crate::lighting_fx::soft_effect(e, &zone.supported_effect_ids()) {
+                    Some(_) if brightness == 0 => writes.push((zone.index, ogh_hid::features::color_led::LedEffect::Off)),
+                    Some(fx) => soft.push((zone.index, fx)),
+                    None => {
+                        if let Some(effect) = led_effect(e) {
+                            writes.push((zone.index, crate::devices::convert::dimmed(effect, brightness)));
+                        }
+                    }
+                }
+            }
+            let animation = crate::lighting_fx::Animation::new(&soft, brightness);
+            self.soft_fx.play(&dev.info.id, &dev.worker, animation, self.shutdown_signal());
+            applied.zones += soft.len();
+            if !soft.is_empty() {
+                mark(&light_slot);
+            }
             if !writes.is_empty() {
-                applied.zones = dev
+                applied.zones += dev
                     .worker
                     .call(move |h| -> ogh_hid::Result<usize> {
                         for (zone, effect) in &writes {
@@ -417,6 +431,8 @@ impl Inner {
                     .await??;
                 mark(&light_slot);
             }
+        } else {
+            self.soft_fx.stop(&dev.info.id);
         }
         self.configure_buttons(dev, applied.dpi).await;
         tracing::debug!(device = %dev.info.id, ?applied, "profile applied");

@@ -50,6 +50,7 @@ pub mod buttons;
 mod compat;
 pub mod config;
 mod config_io;
+mod config_profiles;
 mod db;
 pub mod devices;
 mod engine;
@@ -64,6 +65,9 @@ mod locale;
 pub mod logs;
 mod pairing;
 mod notify;
+pub mod osd;
+mod lighting_effects;
+mod lighting_fx;
 mod lighting_sleep;
 #[cfg(feature = "tray")]
 pub mod tray;

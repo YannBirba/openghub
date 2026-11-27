@@ -19,6 +19,9 @@ pub mod icon;
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
+pub mod osd;
+#[cfg(windows)]
+mod win_osd;
 #[cfg(windows)]
 mod windows;
 
@@ -103,6 +106,17 @@ impl TrayHandle {
     pub fn notify(&self, title: &str, text: &str) {
         #[cfg(windows)]
         self.inner.notify(title, text);
+    }
+
+    /// On-screen display (Windows): `headline` in large type over
+    /// `caption`, centred at the bottom of the primary screen, click-through,
+    /// fading in and out over `duration`; a newer one replaces it. The
+    /// window is created on first use by the tray thread. Other OSes: no-op
+    /// (Linux uses `Notifier`; macOS has no OSD).
+    #[allow(unused_variables)]
+    pub fn osd(&self, headline: &str, caption: &str, duration: std::time::Duration) {
+        #[cfg(windows)]
+        self.inner.osd(headline, caption, duration);
     }
 }
 
