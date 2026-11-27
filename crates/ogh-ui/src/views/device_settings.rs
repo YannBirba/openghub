@@ -301,11 +301,38 @@ impl OpenGHubApp {
         if self.cam_preview.as_ref().is_none_or(|p| p.device_id != device_id) {
             let name = self.store.device(device_id).map(|d| d.display_name.to_string()).unwrap_or_default();
             self.cam_preview = Some(crate::camera_preview::Preview::start(device_id, &name));
+            self.cam_orientation = None;
+            // F-CAM-11: the orientation is asked about once a second while
+            // the camera reports one.
+            let mut client = self.agent.clone();
+            let orientation_path = format!("/webcam/{device_id}/orientation");
             // Repaints while frames come; ends with the preview.
             cx.spawn(async move |this, cx| {
                 let mut seen = 0;
+                let mut tick = 0u64;
                 loop {
                     cx.background_executor().timer(std::time::Duration::from_millis(1000 / crate::camera_preview::FPS)).await;
+                    tick += 1;
+                    if let Some(c) = client.as_ref().filter(|_| tick % crate::camera_preview::FPS == 1).cloned() {
+                        let path = orientation_path.clone();
+                        let resp = cx.background_spawn(async move { c.get(&path) }).await;
+                        if !resp.code().is_success() {
+                            client = None;
+                        }
+                        let mode = resp
+                            .payload
+                            .as_ref()
+                            .and_then(|p| p.to_value()["orientation"].as_str().map(str::to_owned));
+                        let _ = this.update(cx, |this, cx| {
+                            if this.cam_orientation != mode {
+                                if let Some(p) = this.cam_preview.as_ref() {
+                                    p.set_quarter_turns(mode.as_deref().map_or(0, crate::camera_preview::quarter_turns));
+                                }
+                                this.cam_orientation = mode;
+                                cx.notify();
+                            }
+                        });
+                    }
                     let alive = this.update(cx, |this, cx| match this.cam_preview.as_ref() {
                         Some(p) => {
                             let (n, _) = p.latest();
@@ -325,7 +352,8 @@ impl OpenGHubApp {
             .detach();
         }
         let (frame, error) = self.cam_preview.as_ref().map_or((None, None), |p| (p.latest().1, p.error()));
-        div()
+        let portrait = self.cam_orientation.as_deref().is_some_and(|o| o.starts_with("PORTRAIT"));
+        let video = div()
             .flex()
             .items_center()
             .justify_center()
@@ -343,6 +371,15 @@ impl OpenGHubApp {
                     .text_color(color::text_muted())
                     .child(if error.is_some() { t("WEBCAM_ERROR_TITLE") } else { t("OGH_CAM_PREVIEW_STARTING") })
                     .into_any_element(),
+            });
+        // F-CAM-11: G HUB's note on portrait video.
+        div()
+            .flex()
+            .flex_col()
+            .gap(space::SM)
+            .child(video)
+            .when(portrait, |d| {
+                d.child(div().text_size(text_size::SMALL).text_color(color::text_muted()).child(t("WEBCAM_ORIENTATION_TEXT")))
             })
             .into_any_element()
     }
@@ -598,6 +635,24 @@ impl OpenGHubApp {
     ) -> AnyElement {
         let drag = self.drag;
         let mut body = div().flex().flex_col().gap(space::LG).child(self.camera_preview_view(device_id, cx));
+        // F-CAM-12: in broadcast mode the camera is left to other software:
+        // its settings fade out on a spring and take no input.
+        let broadcast = self.cam_broadcast.get(device_id).copied().unwrap_or(false);
+        if self.cam_broadcast.contains_key(device_id) {
+            let dev = device_id.to_owned();
+            body = body.child(toggle_row(
+                "cam-broadcast",
+                t("OGH_CAM_BROADCAST_MODE"),
+                Some(t("WEBCAM_BROADCAST_MODE_CONFIG_TEXT")),
+                broadcast,
+                cx.listener(move |this, checked: &bool, _, cx| {
+                    this.cam_broadcast.insert(dev.clone(), *checked);
+                    this.agent_call(Verb::Set, format!("/uvc/{dev}/global/settings"), json!({ "value": *checked }), cx);
+                    cx.notify();
+                }),
+            ));
+        }
+        let mut settings = div().flex().flex_col().gap(space::LG);
         // F-CAM-02: presets of each setting group; choosing one assigns its
         // card to the camera's slot and the agent applies it.
         let groups = self.cam_presets.get(device_id).cloned().unwrap_or_default();
@@ -704,7 +759,7 @@ impl OpenGHubApp {
                     div().flex().flex_wrap().gap(space::SM).child(dup).children(ren).children(del)
                 }
             };
-            body = body.child(
+            settings = settings.child(
                 section(t(group.title))
                     .child(div().flex().flex_wrap().gap(px(6.)).children(chips))
                     .child(actions),
@@ -712,6 +767,29 @@ impl OpenGHubApp {
         }
         for (i, c) in controls.iter().enumerate() {
             let Ok(n) = u8::try_from(i) else { break };
+            // F-CAM-08 / F-CAM-09: Logitech extension controls.
+            match c.name.as_str() {
+                "fov" => {
+                    // The two choices the agent offers (`min`, `max`).
+                    let options = [c.min, c.max]
+                        .into_iter()
+                        .take(if c.max == c.min { 1 } else { 2 })
+                        .map(|v| (v, t_args("WEBCAM_FOV_VALUE", &[("VALUE", &v.to_string())])))
+                        .collect();
+                    settings = settings.child(self.camera_choice(device_id, c, "WEBCAM_CAMERA_FOV", options, window, cx));
+                    continue;
+                }
+                "audioMode" => {
+                    let options = vec![(1, t("MONO")), (2, t("STEREO"))];
+                    settings = settings.child(self.camera_choice(device_id, c, "WEBCAM_AUDIO_MODE", options, window, cx));
+                    continue;
+                }
+                "microphoneEnabled" => {
+                    settings = settings.child(self.camera_microphone_switch(device_id, c.value != 0, cx));
+                    continue;
+                }
+                _ => {}
+            }
             // F-CAM-07: the power line frequency is not offered: the
             // StreamCam reads its writes back unchanged (see webcam.rs).
             if c.name == "powerLineFrequency" {
@@ -728,7 +806,7 @@ impl OpenGHubApp {
                     let (label, _) = camera_labels(&c.name);
                     (label, label, None)
                 };
-                body = body.child(section(t(title)).child(toggle_row(
+                settings = settings.child(section(t(title)).child(toggle_row(
                     ElementId::NamedInteger("cam-switch".into(), i as u64),
                     t(label),
                     help,
@@ -781,7 +859,7 @@ impl OpenGHubApp {
             );
             let row = value_row(slider, c.display());
             sec = sec.child(div().when(auto, |d| d.opacity(0.4).occlude()).child(row));
-            body = body.child(sec);
+            settings = settings.child(sec);
         }
         // F-CAM-09: the microphone's input gain (system volume of the
         // camera's capture device).
@@ -799,7 +877,7 @@ impl OpenGHubApp {
                 window,
                 cx,
             );
-            body = body.child(
+            settings = settings.child(
                 section(t("WEBCAM_INPUT_GAIN"))
                     .child(
                         div()
@@ -810,7 +888,75 @@ impl OpenGHubApp {
                     .child(value_row(slider, format!("{} %", (g * 100.0).round()))),
             );
         }
-        body.into_any_element()
+        let dim = spring(
+            ElementId::Name(format!("cam-broadcast-{device_id}").into()),
+            if broadcast { 0.35 } else { 1.0 },
+            motion::spring_control(),
+            window,
+            cx,
+        );
+        body.child(settings.opacity(dim.clamp(0.0, 1.0)).when(broadcast, |d| d.occlude()))
+            .into_any_element()
+    }
+
+    /// A webcam control with a few values (`options`: value, label), as a
+    /// segmented choice whose selection slides on a spring.
+    fn camera_choice(
+        &mut self,
+        device_id: &str,
+        control: &crate::agent_sync::WebcamControl,
+        title: &'static str,
+        options: Vec<(i32, SharedString)>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let segments = options
+            .into_iter()
+            .map(|(value, label)| {
+                let dev = device_id.to_owned();
+                let name = control.name.clone();
+                Segment {
+                    label,
+                    selected: control.value == value,
+                    on_click: Box::new(cx.listener(move |this, _, _, cx| {
+                        if let Some(c) = this.cam_controls.get_mut(&dev).and_then(|cs| cs.iter_mut().find(|c| c.name == name)) {
+                            c.value = value;
+                        }
+                        let body = json!({ "name": name, "value": value });
+                        this.agent_call(Verb::Set, format!("/webcam/{dev}/controls"), body, cx);
+                        cx.notify();
+                    })),
+                }
+            })
+            .collect();
+        let id = format!("cam-{}-{device_id}", control.name);
+        section(t(title)).child(crate::widgets::segmented_spring(id, segments, window, cx))
+    }
+
+    /// F-CAM-09: the built-in microphone switch; the camera restarts to
+    /// apply it, so the change is confirmed first (G HUB's dialog).
+    fn camera_microphone_switch(&mut self, device_id: &str, on: bool, cx: &mut Context<Self>) -> Div {
+        let dev = device_id.to_owned();
+        section(t("TOOLTIP_WEBCAM_MICROPHONE")).child(toggle_row(
+            "cam-microphone",
+            t("WEBCAM_MICROPHONE_ENABLED"),
+            Some(t("WEBCAM_MICROPHONE_ENABLED_TOOLTIP")),
+            on,
+            cx.listener(move |this, checked: &bool, _, cx| {
+                let (title, text) = if *checked {
+                    ("WEBCAM_MICROPHONE_DISABLED_REBOOT_TITLE", "WEBCAM_MICROPHONE_DISABLED_REBOOT_DESCRIPTION")
+                } else {
+                    ("WEBCAM_MICROPHONE_ENABLED_REBOOT_TITLE", "WEBCAM_MICROPHONE_ENABLED_REBOOT_DESCRIPTION")
+                };
+                this.ask_confirm_as(
+                    t(title),
+                    t(text),
+                    t("WEBCAM_MICROPHONE_REBOOT_BUTTON"),
+                    crate::app::ConfirmAction::CameraMicrophone { device: dev.clone(), on: *checked },
+                    cx,
+                );
+            }),
+        ))
     }
 
     /// Onboard memory mode switch (memory panel and device settings, F-DEV-05).

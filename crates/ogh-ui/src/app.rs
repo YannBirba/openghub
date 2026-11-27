@@ -315,6 +315,8 @@ pub enum ConfirmAction {
     RestoreOnboardSlot(String, usize),
     /// Webcam preset `card` of `slot`; the slot falls back to `fallback`.
     DeleteCameraPreset { slot: String, card: String, fallback: Option<String> },
+    /// F-CAM-09: switches the webcam's built-in microphone (it restarts).
+    CameraMicrophone { device: String, on: bool },
     /// Save the macro despite validation warnings.
     SaveMacro,
     /// Leave the macro editor without saving.
@@ -520,6 +522,11 @@ pub struct OpenGHubApp {
     pub cam_controls: HashMap<String, Vec<crate::agent_sync::WebcamControl>>,
     /// F-CAM-09: webcam microphone gain (0 – 1) by device id.
     pub cam_mic: HashMap<String, f32>,
+    /// F-CAM-12: webcams in broadcast mode (left to other software).
+    pub cam_broadcast: HashMap<String, bool>,
+    /// F-CAM-11: orientation of the previewed webcam (G HUB's
+    /// `Webcam.Orientation.Mode`), `None` when it does not report one.
+    pub cam_orientation: Option<String>,
     /// Webcam preset being renamed: `(card id, name field)` (F-CAM-02).
     pub cam_rename: Option<(String, Entity<gpui_kit::component::input::InputState>)>,
     /// F-ONB-08: name field of onboard slot `(device id, slot 1-based)`.
@@ -669,6 +676,8 @@ impl OpenGHubApp {
             category_color_open: None,
             cam_controls: HashMap::new(),
             cam_mic: HashMap::new(),
+            cam_broadcast: HashMap::new(),
+            cam_orientation: None,
             onboard_saving: Default::default(),
             cam_presets: HashMap::new(),
             cam_cards: Vec::new(),
@@ -1263,6 +1272,11 @@ impl OpenGHubApp {
                 self.agent_calls(calls, cx);
                 self.refresh_later(std::time::Duration::from_millis(400), cx);
             }
+            ConfirmAction::CameraMicrophone { device, on } => {
+                self.push_camera(&device, "microphoneEnabled", Some(if on { 1.0 } else { 0.0 }), None, cx);
+                // The camera restarts: its controls are read again after.
+                self.refresh_later(std::time::Duration::from_secs(3), cx);
+            }
             ConfirmAction::SaveMacro => self.commit_macro(window, cx),
             ConfirmAction::OfferGhubImport | ConfirmAction::ImportGhub => self.import_ghub(true, cx),
             ConfirmAction::ImportConfig(path) => self.import_config_file(path, cx),
@@ -1766,6 +1780,7 @@ impl Render for OpenGHubApp {
             if self.device_ui(id).and_then(|u| u.tool) == Some(Tool::Camera));
         if !camera_open {
             self.cam_preview = None;
+            self.cam_orientation = None;
         }
         let toasts = self.render_toasts(window, cx);
         let coach = self.render_coach_mark(window, cx);

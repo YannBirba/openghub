@@ -14,15 +14,17 @@ use serde_json::Value;
 use crate::webcam::{Control, SetControl};
 
 /// The card attributes mapped to UVC controls, with their control names
-/// (card member name = UVC control name).
-pub(crate) const ATTRIBUTES: [(&str, &[&str]); 4] = [
-    ("CROP_SETTINGS", &["zoom", "pan", "tilt"]),
+/// (card member name = UVC control name). `fov` (F-CAM-08) and `audioMode`
+/// (F-CAM-09) are Logitech extension controls (`crate::webcam::Feature`).
+pub(crate) const ATTRIBUTES: [(&str, &[&str]); 5] = [
+    ("CROP_SETTINGS", &["zoom", "pan", "tilt", "fov"]),
     (
         "IMAGE_SETTINGS",
         &["brightness", "contrast", "saturation", "sharpness", "whiteBalance"],
     ),
     ("EXPOSURE_SETTINGS", &["exposure", "gain", "exposurePriority", "backlightCompensation"]),
     ("FOCUS_SETTINGS", &["focus"]),
+    ("WEBCAM_MICROPHONE_SETTINGS", &["audioMode"]),
 ];
 
 /// Card value of `name` → camera value. G HUB's cards keep exposure as a
@@ -89,8 +91,15 @@ pub(crate) fn card_controls(card: &Card) -> Vec<(&'static str, WebcamControl)> {
                     "zoom" => crop.zoom.clone(),
                     "pan" => crop.pan.clone(),
                     "tilt" => crop.tilt.clone(),
+                    // G HUB keeps the field of view in degrees, 0 = unset.
+                    "fov" if crop.fov != 0 => WebcamControl { value: crop.fov, mode: "MANUAL".into() },
                     _ => return None,
                 },
+                // `MONO` / `STEREO` (or their numbers).
+                CardBody::Webcam(s) if *name == "audioMode" => {
+                    let mode = crate::webcam::audio_mode_value(s.0.get("audioMode")?)?;
+                    WebcamControl { value: i64::from(mode), mode: "MANUAL".into() }
+                }
                 // G HUB keeps the priority as `priority` (F-CAM-04).
                 CardBody::Webcam(s) if *name == "exposurePriority" => {
                     let p = s.0.get("priority")?.as_str()?;
@@ -149,7 +158,17 @@ pub(crate) fn record(card: &mut Card, set: &SetControl) {
                 "zoom" => crop.zoom = control,
                 "pan" => crop.pan = control,
                 "tilt" => crop.tilt = control,
+                "fov" => crop.fov = control.value,
                 _ => {}
+            }
+        }
+        CardAttribute::WebcamMicrophoneSettings => {
+            let mode = u32::try_from(set.value).ok().and_then(crate::webcam::audio_mode_name);
+            if let (true, Some(mode)) = (set.name == "audioMode", mode) {
+                card.webcam_microphone_settings
+                    .get_or_insert_with(WebcamSettings::default)
+                    .0
+                    .insert("audioMode".into(), Value::String(mode.into()));
             }
         }
         _ => {
@@ -176,7 +195,7 @@ pub(crate) fn record(card: &mut Card, set: &SetControl) {
 /// `model_signature` (`CAMERA.streamcam`), starting from `base` (the card
 /// currently in the slot) when there is one.
 pub(crate) fn manual_card(id: String, attribute: &str, model_signature: &str, base: Option<&Card>) -> Card {
-    let short = attribute.trim_end_matches("_SETTINGS");
+    let short = attribute.trim_end_matches("_SETTINGS").trim_start_matches("WEBCAM_");
     let mut card = base.cloned().unwrap_or_default();
     card.id = id;
     card.name = format!("WEBCAM_{short}_MANUAL_ADJUSTMENT");
@@ -310,6 +329,37 @@ mod tests {
                 ("backlightCompensation", WebcamControl { value: 0, mode: "MANUAL".into() }),
             ]
         );
+    }
+
+    /// F-CAM-08 / F-CAM-09: the field of view (degrees, `cropSettings.fov`)
+    /// and the audio mode (`webcamMicrophoneSettings.audioMode`) are card
+    /// settings like the others, in both directions.
+    #[test]
+    fn fov_and_audio_mode_cards() {
+        let crop = card(json!({"id": "c", "attribute": "CROP_SETTINGS",
+            "cropSettings": {"zoom": {"mode": "MANUAL", "value": 100}, "fov": 78}}));
+        let mic = card(json!({"id": "m", "attribute": "WEBCAM_MICROPHONE_SETTINGS",
+            "webcamMicrophoneSettings": {"audioMode": "MONO", "volume": {"gain": 0.5}}}));
+        let camera = [cam("zoom", 100, 400, false), cam("fov", 78, 90, false), cam("audioMode", 1, 2, false)];
+        let writes: Vec<(String, i32)> = [&crop, &mic]
+            .into_iter()
+            .flat_map(|c| plan(&card_controls(c), &camera))
+            .map(|w| (w.name, w.value))
+            .collect();
+        assert_eq!(writes, [("zoom".into(), 100), ("fov".into(), 78), ("audioMode".into(), 1)]);
+        let unset = card(json!({"id": "c", "attribute": "CROP_SETTINGS", "cropSettings": {}}));
+        assert!(card_controls(&unset).iter().all(|(n, _)| *n != "fov"), "fov 0: left as is");
+
+        let mut crop = crop;
+        record(&mut crop, &SetControl { name: "fov".into(), value: 90, auto: None });
+        assert_eq!(crop.crop_settings.as_ref().map(|c| c.fov), Some(90));
+        let mut mic = mic;
+        record(&mut mic, &SetControl { name: "audioMode".into(), value: 2, auto: None });
+        let body = &mic.webcam_microphone_settings.as_ref().unwrap().0;
+        assert_eq!((body["audioMode"].as_str(), body["volume"]["gain"].as_f64()), (Some("STEREO"), Some(0.5)));
+        assert_eq!(attribute_of("audioMode"), Some("WEBCAM_MICROPHONE_SETTINGS"));
+        let manual = manual_card("n".into(), "WEBCAM_MICROPHONE_SETTINGS", "CAMERA.streamcam", Some(&mic));
+        assert_eq!(manual.name, "WEBCAM_MICROPHONE_MANUAL_ADJUSTMENT");
     }
 
     /// G HUB's value maps (device depot): exposure 1/s ↔ UVC, ISO ↔ raw.

@@ -758,6 +758,8 @@ impl Inner {
             "/configuration_profile/%(id)s/info"
             | "/configuration_profile/%(id)s/active_profile"
             | "/configuration_profile/%(id)s/profile_names" => self.configuration_profile(tpl, req, p),
+            // F-CAM-09, F-CAM-11, F-CAM-12.
+            _ if crate::webcam_routes::ROUTES.iter().any(|(t, _)| *t == tpl) => self.webcam_route(tpl, req, p).await,
             _ => Err(ApiError::no_such_path()),
         }
     }

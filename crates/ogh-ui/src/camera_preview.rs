@@ -7,8 +7,11 @@
 //!
 //! * Windows: Media Foundation source reader, RGB32 output.
 //! * Linux: V4L2 capture node (`/dev/videoN`), YUYV, memory-mapped buffers.
+//!
+//! F-CAM-11: frames are turned by quarter turns to follow the camera's
+//! orientation ([`quarter_turns`]).
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -23,6 +26,8 @@ pub const FPS: u64 = 15;
 struct Shared {
     stop: AtomicBool,
     seq: AtomicU64,
+    /// Clockwise quarter turns applied to the frames.
+    turns: AtomicU8,
     frame: Mutex<Option<Arc<RenderImage>>>,
     error: Mutex<Option<String>>,
 }
@@ -56,6 +61,11 @@ impl Preview {
         (self.shared.seq.load(Ordering::Acquire), frame)
     }
 
+    /// F-CAM-11: turns the next frames clockwise by `turns` quarter turns.
+    pub fn set_quarter_turns(&self, turns: u8) {
+        self.shared.turns.store(turns % 4, Ordering::Relaxed);
+    }
+
     /// Why there is no video, if the capture failed.
     pub fn error(&self) -> Option<String> {
         self.shared.error.lock().unwrap_or_else(|e| e.into_inner()).clone()
@@ -74,10 +84,50 @@ fn frame_period() -> Duration {
 
 /// A BGRA texture of `width` × `height` pixels (`bgra` top-down).
 fn publish(shared: &Shared, width: u32, height: u32, bgra: Vec<u8>) {
+    let (width, height, bgra) = rotate(bgra, width, height, shared.turns.load(Ordering::Relaxed));
     let Some(img) = image::RgbaImage::from_raw(width, height, bgra) else { return };
     let frame = Arc::new(RenderImage::new(vec![image::Frame::new(img)]));
     *shared.frame.lock().unwrap_or_else(|e| e.into_inner()) = Some(frame);
     shared.seq.fetch_add(1, Ordering::Release);
+}
+
+/// Clockwise quarter turns that show a camera upright, from its G HUB
+/// orientation (`Webcam.Orientation.Mode`). HYPOTHESIS: the camera keeps
+/// sending landscape frames when turned, and `LANDSCAPE_RIGHT` (its
+/// preview status 0) is the upright position; the turn direction of the
+/// two portrait positions is not observed.
+pub fn quarter_turns(orientation: &str) -> u8 {
+    match orientation {
+        "PORTRAIT_UP" => 1,
+        "LANDSCAPE_LEFT" => 2,
+        "PORTRAIT_DOWN" => 3,
+        _ => 0,
+    }
+}
+
+/// `bgra` (`width` × `height`) turned clockwise by `turns` quarter turns,
+/// with its new size. A half turn reuses the buffer.
+fn rotate(mut bgra: Vec<u8>, width: u32, height: u32, turns: u8) -> (u32, u32, Vec<u8>) {
+    let (w, h) = (width as usize, height as usize);
+    let turns = turns % 4;
+    if turns == 0 || bgra.len() != w * h * 4 {
+        return (width, height, bgra);
+    }
+    if turns == 2 {
+        bgra.as_chunks_mut::<4>().0.reverse();
+        return (width, height, bgra);
+    }
+    let mut out = vec![0u8; bgra.len()];
+    let src = bgra.as_chunks::<4>().0;
+    let dst = out.as_chunks_mut::<4>().0;
+    for (y, row) in src.chunks_exact(w).enumerate() {
+        for (x, px) in row.iter().enumerate() {
+            // The turned image is `h` wide.
+            let (nx, ny) = if turns == 1 { (h - 1 - y, x) } else { (y, w - 1 - x) };
+            dst[ny * h + nx] = *px;
+        }
+    }
+    (height, width, out)
 }
 
 /// YUYV (4:2:2) to BGRA, BT.601 limited range.
@@ -428,7 +478,33 @@ mod imp {
 
 #[cfg(test)]
 mod tests {
-    use super::yuyv_to_bgra;
+    use super::{quarter_turns, rotate, yuyv_to_bgra};
+
+    /// A 3 × 2 image, pixels numbered row by row, turned each way.
+    #[test]
+    fn frames_turn() {
+        let img: Vec<u8> = (1..=6u8).flat_map(|p| [p, 0, 0, 255]).collect();
+        let ids = |v: &[u8]| v.chunks(4).map(|p| p[0]).collect::<Vec<_>>();
+        let (w, h, v) = rotate(img.clone(), 3, 2, 1);
+        assert_eq!((w, h, ids(&v)), (2, 3, vec![4, 1, 5, 2, 6, 3]));
+        let (w, h, v) = rotate(img.clone(), 3, 2, 2);
+        assert_eq!((w, h, ids(&v)), (3, 2, vec![6, 5, 4, 3, 2, 1]));
+        let (w, h, v) = rotate(img.clone(), 3, 2, 3);
+        assert_eq!((w, h, ids(&v)), (2, 3, vec![3, 6, 2, 5, 1, 4]));
+        let (_, _, v) = rotate(img.clone(), 3, 2, 4);
+        assert_eq!(v, img);
+        let (w, _, _) = rotate(vec![0; 5], 3, 2, 1);
+        assert_eq!(w, 3, "a short buffer is left as is");
+    }
+
+    #[test]
+    fn orientation_turns() {
+        let turns: Vec<_> = ["LANDSCAPE_RIGHT", "PORTRAIT_UP", "LANDSCAPE_LEFT", "PORTRAIT_DOWN", "INVALID_ORIENTATION"]
+            .into_iter()
+            .map(quarter_turns)
+            .collect();
+        assert_eq!(turns, [0, 1, 2, 3, 0]);
+    }
 
     #[test]
     fn yuyv_colours() {

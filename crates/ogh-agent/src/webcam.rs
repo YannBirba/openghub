@@ -121,14 +121,273 @@ pub fn enumerate() -> Vec<CameraInfo> {
     }
 }
 
-/// Controls of the webcam at `path`.
+/// Controls of the webcam at `path`: the standard UVC ones, then those of
+/// Logitech's extension units the model has ([`Feature`]).
 pub fn read_controls(path: &str) -> Result<Vec<Control>, String> {
-    imp::read_controls(path)
+    let mut out = imp::read_controls(path)?;
+    let Some(pid) = imp::usb_pid(path) else { return Ok(out) };
+    let features = [Feature::Fov, Feature::AudioMode, Feature::Microphone];
+    if !features.iter().any(|f| f.xu(pid).is_some()) {
+        return Ok(out);
+    }
+    let mut port = match imp::XuPort::open(path) {
+        Ok(p) => p,
+        Err(e) => {
+            tracing::debug!("webcam extension units not reachable: {e}");
+            return Ok(out);
+        }
+    };
+    for f in features {
+        let Some(xu) = f.xu(pid) else { continue };
+        let mut buf = [0u8; XU_MAX_LEN];
+        let data = &mut buf[..xu.len];
+        match port.query(xu.unit, xu.selector, None, data) {
+            Ok(()) => out.extend(f.control(data)),
+            Err(e) => tracing::debug!(control = f.name(), "webcam extension control not read: {e}"),
+        }
+    }
+    Ok(out)
 }
 
 /// Changes one control of the webcam at `path`.
 pub fn set_control(path: &str, set: &SetControl) -> Result<(), String> {
-    imp::set_control(path, set)
+    let Some(f) = Feature::by_name(&set.name) else { return imp::set_control(path, set) };
+    let pid = imp::usb_pid(path).ok_or("webcam product id unknown")?;
+    let xu = f.xu(pid).ok_or_else(|| format!("control '{}' not available", set.name))?;
+    let mut buf = [0u8; XU_MAX_LEN];
+    let data = &mut buf[..xu.len];
+    f.encode(set.value, data).ok_or_else(|| format!("{} {} is not supported", set.name, set.value))?;
+    let mut port = imp::XuPort::open(path)?;
+    let mut scratch = [0u8; XU_MAX_LEN];
+    port.query(xu.unit, xu.selector, Some(data), &mut scratch[..xu.len])
+}
+
+/// One extension control of the webcam at `path`; `None` when the model
+/// does not have it.
+pub fn read_extension(path: &str, f: Feature) -> Result<Option<Control>, String> {
+    let Some(xu) = imp::usb_pid(path).and_then(|pid| f.xu(pid)) else { return Ok(None) };
+    let mut buf = [0u8; XU_MAX_LEN];
+    let data = &mut buf[..xu.len];
+    imp::XuPort::open(path)?.query(xu.unit, xu.selector, None, data)?;
+    Ok(f.control(data))
+}
+
+/// F-CAM-11: orientation of the webcam at `path`, as G HUB's
+/// `Webcam.Orientation.Mode` name; `None` when the model does not report it.
+pub fn read_orientation(path: &str) -> Result<Option<&'static str>, String> {
+    let Some(xu) = imp::usb_pid(path).and_then(|pid| Feature::PreviewStatus.xu(pid)) else { return Ok(None) };
+    let mut buf = [0u8; XU_MAX_LEN];
+    let data = &mut buf[..xu.len];
+    imp::XuPort::open(path)?.query(xu.unit, xu.selector, None, data)?;
+    Ok(Some(orientation_of(data[1])))
+}
+
+/// Logitech's "Videopipe Control" extension unit (G HUB `VideoPipeUnit`).
+pub const XU_VIDEO_PIPE: u128 = 0x49e4_0215_f434_47fe_b158_0e88_5023_e51b;
+/// Logitech's "Peripheral Control" extension unit (G HUB `PeripheralUnit`).
+pub const XU_PERIPHERAL: u128 = 0xffe5_2d21_8030_4e2c_82d9_f587_d005_40bd;
+/// Longest extension control used (the audio mode's 18 bytes).
+const XU_MAX_LEN: usize = 18;
+
+/// One extension unit control: unit GUID, selector, data length.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Xu {
+    pub unit: u128,
+    pub selector: u8,
+    pub len: usize,
+}
+
+/// Webcam settings that go through Logitech extension units. Which model
+/// has which, and their selectors, are G HUB's per-product tables
+/// (`ExtensionControlsHolder<VideoPipeUnit::ControlID>` and the peripheral
+/// unit's), decoded from its agent; value layouts from its unit getters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Feature {
+    /// F-CAM-08: field of view, 1 byte: 0 = 90°, 1 = 78°, 2 = 65°.
+    Fov,
+    /// F-CAM-11: "preview status" (orientation), 2 bytes, state in byte 1.
+    PreviewStatus,
+    /// F-CAM-09: audio mode, 18 bytes, u16 LE at byte 2: 0 mono, 1 stereo.
+    AudioMode,
+    /// F-CAM-09: built-in microphone on (≠ 0) or off, 1 byte.
+    Microphone,
+}
+
+/// The models with a field of view choice (BRIO, Brio 100 / 300 / 500).
+const FOV_PIDS: [u16; 5] = [0x085E, 0x086B, 0x0919, 0x0943, 0x0946];
+/// The models that can switch their microphone off.
+const MICROPHONE_PIDS: [u16; 6] = [0x085E, 0x0919, 0x0943, 0x0946, 0x0944, 0x091D];
+
+/// F-CAM-08: field of view choices offered (MP §4.6 `fov: 78 | 90`).
+pub const FOV_CHOICES: [u32; 2] = [78, 90];
+/// Field of view of each raw value of the video pipe control.
+const FOV_DEGREES: [u32; 3] = [90, 78, 65];
+
+impl Feature {
+    /// Control name in `/webcam/<id>/controls`.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Fov => "fov",
+            Self::PreviewStatus => "previewStatus",
+            Self::AudioMode => "audioMode",
+            Self::Microphone => "microphoneEnabled",
+        }
+    }
+
+    fn by_name(name: &str) -> Option<Self> {
+        [Self::Fov, Self::AudioMode, Self::Microphone].into_iter().find(|f| f.name() == name)
+    }
+
+    /// The extension control of this feature on product `pid`.
+    pub fn xu(self, pid: u16) -> Option<Xu> {
+        let (unit, selector, len) = match self {
+            Self::Fov if FOV_PIDS.contains(&pid) => (XU_VIDEO_PIPE, 5, 1),
+            // 0x0893 StreamCam.
+            Self::PreviewStatus if pid == 0x0893 => (XU_VIDEO_PIPE, 5, 2),
+            // 0x0948: model not named in G HUB's tables.
+            Self::AudioMode if matches!(pid, 0x0893 | 0x0948) => (XU_PERIPHERAL, 0x0F, 18),
+            Self::Microphone if MICROPHONE_PIDS.contains(&pid) => (XU_PERIPHERAL, 0x10, 1),
+            _ => return None,
+        };
+        Some(Xu { unit, selector, len })
+    }
+
+    /// The control read from `data`, `None` for an unknown value.
+    fn control(self, data: &[u8]) -> Option<Control> {
+        let (min, max, value, default) = match self {
+            Self::Fov => {
+                let deg = *FOV_DEGREES.get(usize::from(*data.first()?))?;
+                (FOV_CHOICES[0], FOV_CHOICES[FOV_CHOICES.len() - 1], deg, 90)
+            }
+            Self::AudioMode => {
+                let raw = u16::from_le_bytes([*data.get(2)?, *data.get(3)?]);
+                (AUDIO_MONO, AUDIO_STEREO, audio_mode_of(raw)?, AUDIO_STEREO)
+            }
+            Self::Microphone => (0, 1, u32::from(*data.first()? != 0), 1),
+            Self::PreviewStatus => return None,
+        };
+        let int = |v: u32| i32::try_from(v).unwrap_or(i32::MAX);
+        Some(Control {
+            name: self.name().into(),
+            min: int(min),
+            max: int(max),
+            step: int(max - min).max(1),
+            default: int(default),
+            value: int(value),
+            auto_supported: false,
+            auto: false,
+        })
+    }
+
+    /// Writes `value` (control units) into `data`; `None` if not allowed.
+    fn encode(self, value: i32, data: &mut [u8]) -> Option<()> {
+        match self {
+            Self::Fov => {
+                let deg = u32::try_from(value).ok().filter(|d| FOV_CHOICES.contains(d))?;
+                *data.first_mut()? = fov_raw(deg)?;
+            }
+            // As G HUB: the rest of the 18 bytes stays zero.
+            Self::AudioMode => *data.get_mut(2)? = audio_raw(u32::try_from(value).ok()?)?,
+            Self::Microphone => *data.first_mut()? = u8::from(value != 0),
+            Self::PreviewStatus => return None,
+        }
+        Some(())
+    }
+}
+
+/// Raw field of view value of `degrees`.
+pub fn fov_raw(degrees: u32) -> Option<u8> {
+    FOV_DEGREES.iter().position(|d| *d == degrees).and_then(|i| u8::try_from(i).ok())
+}
+
+/// G HUB's `Webcam.AudioMode` values (`MONO`, `STEREO`).
+pub const AUDIO_MONO: u32 = 1;
+pub const AUDIO_STEREO: u32 = 2;
+
+/// `Webcam.AudioMode` of the peripheral unit's raw audio mode.
+fn audio_mode_of(raw: u16) -> Option<u32> {
+    match raw {
+        0 => Some(AUDIO_MONO),
+        1 => Some(AUDIO_STEREO),
+        _ => None,
+    }
+}
+
+/// Raw audio mode of a `Webcam.AudioMode` value.
+fn audio_raw(mode: u32) -> Option<u8> {
+    match mode {
+        AUDIO_MONO => Some(0),
+        AUDIO_STEREO => Some(1),
+        _ => None,
+    }
+}
+
+/// G HUB's audio mode name (`audioMode` of `webcamMicrophoneSettings`).
+pub fn audio_mode_name(mode: u32) -> Option<&'static str> {
+    match mode {
+        AUDIO_MONO => Some("MONO"),
+        AUDIO_STEREO => Some("STEREO"),
+        _ => None,
+    }
+}
+
+/// `Webcam.AudioMode` value of a name or number, as G HUB's JSON accepts.
+pub fn audio_mode_value(v: &serde_json::Value) -> Option<u32> {
+    match v {
+        serde_json::Value::String(s) if s == "MONO" => Some(AUDIO_MONO),
+        serde_json::Value::String(s) if s == "STEREO" => Some(AUDIO_STEREO),
+        serde_json::Value::Number(n) => n.as_u64().and_then(|n| u32::try_from(n).ok()).filter(|n| audio_raw(*n).is_some()),
+        _ => None,
+    }
+}
+
+/// `Webcam.Orientation.Mode` of a preview status (G HUB's mapping).
+pub fn orientation_of(status: u8) -> &'static str {
+    match status {
+        0 => "LANDSCAPE_RIGHT",
+        1 => "LANDSCAPE_LEFT",
+        2 => "PORTRAIT_UP",
+        3 => "PORTRAIT_DOWN",
+        _ => "INVALID_ORIENTATION",
+    }
+}
+
+/// Bytes of a GUID as USB descriptors and Windows store it (first three
+/// fields little-endian).
+#[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
+fn guid_bytes(guid: u128) -> [u8; 16] {
+    let b = guid.to_be_bytes();
+    [b[3], b[2], b[1], b[0], b[5], b[4], b[7], b[6], b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]]
+}
+
+/// Unit id of the extension unit `guid` in a USB device's raw descriptors
+/// (sysfs `descriptors`): a UVC `VC_EXTENSION_UNIT` of a video control
+/// interface.
+#[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
+fn xu_unit_id(descriptors: &[u8], guid: u128) -> Option<u8> {
+    const INTERFACE: u8 = 0x04;
+    const CS_INTERFACE: u8 = 0x24;
+    const VC_EXTENSION_UNIT: u8 = 0x06;
+    let want = guid_bytes(guid);
+    let mut video_control = false;
+    let mut rest = descriptors;
+    while let [len, kind, ..] = *rest {
+        let len = usize::from(len);
+        if len < 2 || len > rest.len() {
+            break;
+        }
+        let d = &rest[..len];
+        match kind {
+            // bInterfaceClass video (0x0E), subclass video control (0x01).
+            INTERFACE => video_control = d.len() >= 7 && d[5] == 0x0E && d[6] == 0x01,
+            CS_INTERFACE if video_control && d.len() >= 20 && d[2] == VC_EXTENSION_UNIT && d[4..20] == want => {
+                return Some(d[3]);
+            }
+            _ => {}
+        }
+        rest = &rest[len..];
+    }
+    None
 }
 
 /// `(name, interface, property id)`: `true` = `IAMCameraControl` (whose
@@ -209,7 +468,7 @@ mod imp {
     use windows::Win32::Media::DirectShow::{IAMCameraControl, IAMVideoProcAmp, ICreateDevEnum};
     use windows::Win32::Media::KernelStreaming::{
         IKsControl, KSIDENTIFIER, KSIDENTIFIER_0, KSIDENTIFIER_0_0, KSPROPERTY_CAMERACONTROL_AUTO_EXPOSURE_PRIORITY,
-        IKsTopologyInfo, KSNODETYPE_VIDEO_PROCESSING, KSPROPERTY_CAMERACONTROL_S, KSPROPERTY_TYPE_GET, KSPROPERTY_TYPE_SET,
+        IKsTopologyInfo, KSNODETYPE_DEV_SPECIFIC, KSNODETYPE_VIDEO_PROCESSING, KSPROPERTY_CAMERACONTROL_S, KSPROPERTY_TYPE_GET, KSPROPERTY_TYPE_SET,
         KSPROPERTY_TYPE_TOPOLOGY, KSPROPERTY_VIDEOPROCAMP_NODE_S, KSPROPERTY_VIDEOPROCAMP_POWERLINE_FREQUENCY, KSP_NODE,
         PROPSETID_VIDCAP_CAMERACONTROL, PROPSETID_VIDCAP_VIDEOPROCAMP,
     };
@@ -456,6 +715,93 @@ mod imp {
         Ok(data.Value)
     }
 
+    /// USB product id of the camera at `path` (in its device path).
+    pub fn usb_pid(path: &str) -> Option<u16> {
+        super::usb_ids(path).map(|(_, pid)| pid)
+    }
+
+    /// Logitech extension units of a camera, through kernel streaming:
+    /// an extension unit is a `KSNODETYPE_DEV_SPECIFIC` node whose property
+    /// set is the unit's GUID and property ids its selectors.
+    pub struct XuPort {
+        ks: IKsControl,
+        /// Device-specific nodes, each with the unit found there (0 =
+        /// not tried yet).
+        nodes: Vec<(u32, u128)>,
+    }
+
+    impl XuPort {
+        pub fn open(path: &str) -> Result<Self, String> {
+            let (amp, cam) = open(path)?;
+            let ks = amp
+                .as_ref()
+                .and_then(|a| a.cast::<IKsControl>().ok())
+                .or_else(|| cam.as_ref().and_then(|c| c.cast::<IKsControl>().ok()))
+                .ok_or("no kernel-streaming control")?;
+            let topo = ks.cast::<IKsTopologyInfo>().map_err(err)?;
+            // SAFETY: plain calls on a live interface.
+            let nodes = unsafe {
+                let n = topo.NumNodes().map_err(err)?;
+                (0..n)
+                    .filter(|i| topo.get_NodeType(*i).is_ok_and(|t| t == KSNODETYPE_DEV_SPECIFIC))
+                    .map(|i| (i, 0))
+                    .collect()
+            };
+            Ok(Self { ks, nodes })
+        }
+
+        /// Reads (`set: None`, into `buf`) or writes extension control
+        /// `selector` of unit `unit`. The unit's node is searched once.
+        pub fn query(&mut self, unit: u128, selector: u8, set: Option<&[u8]>, buf: &mut [u8]) -> Result<(), String> {
+            if let Some(data) = set {
+                buf.copy_from_slice(data);
+            }
+            if let Some(&(node, _)) = self.nodes.iter().find(|(_, u)| *u == unit) {
+                return self.property(node, unit, selector, set.is_some(), buf).map_err(err);
+            }
+            let mut last = String::from("extension unit not found");
+            for i in 0..self.nodes.len() {
+                let (node, found) = self.nodes[i];
+                if found != 0 {
+                    continue;
+                }
+                match self.property(node, unit, selector, set.is_some(), buf) {
+                    Ok(()) => {
+                        self.nodes[i].1 = unit;
+                        return Ok(());
+                    }
+                    Err(e) => last = e.message(),
+                }
+            }
+            Err(last)
+        }
+
+        fn property(&self, node: u32, unit: u128, selector: u8, set: bool, buf: &mut [u8]) -> windows::core::Result<()> {
+            let flags = if set { KSPROPERTY_TYPE_SET } else { KSPROPERTY_TYPE_GET } | KSPROPERTY_TYPE_TOPOLOGY;
+            let prop = KSP_NODE {
+                Property: KSIDENTIFIER {
+                    Anonymous: KSIDENTIFIER_0 {
+                        Anonymous: KSIDENTIFIER_0_0 { Set: GUID::from_u128(unit), Id: u32::from(selector), Flags: flags },
+                    },
+                },
+                NodeId: node,
+                Reserved: 0,
+            };
+            let mut returned = 0u32;
+            // SAFETY: `prop` is a live KSP_NODE of the stated size and `buf`
+            // a live buffer of the stated length.
+            unsafe {
+                self.ks.KsProperty(
+                    &raw const prop.Property,
+                    std::mem::size_of::<KSP_NODE>() as u32,
+                    buf.as_mut_ptr().cast(),
+                    buf.len() as u32,
+                    &mut returned,
+                )
+            }
+        }
+    }
+
     pub fn read_controls(path: &str) -> Result<Vec<Control>, String> {
         let (amp, cam) = open(path)?;
         let mut out = Vec::new();
@@ -685,6 +1031,75 @@ mod imp {
         (VIDIOC_G_CTRL, VIDIOC_S_CTRL, VIDIOC_QUERYCTRL)
     }
 
+    /// sysfs directory of the USB device owning node `path` (`/dev/videoN`).
+    fn usb_dir(path: &str) -> Option<std::path::PathBuf> {
+        let dev = Path::new(path).file_name()?.to_str()?;
+        let intf = fs::canonicalize(Path::new("/sys/class/video4linux").join(dev).join("device")).ok()?;
+        intf.parent().map(Path::to_path_buf)
+    }
+
+    /// USB product id of the camera at `path`.
+    pub fn usb_pid(path: &str) -> Option<u16> {
+        hex(&usb_dir(path)?.join("idProduct"))
+    }
+
+    /// `struct uvc_xu_control_query`.
+    #[repr(C)]
+    struct XuQuery {
+        unit: u8,
+        selector: u8,
+        query: u8,
+        size: u16,
+        data: *mut u8,
+    }
+
+    /// `UVCIOC_CTRL_QUERY` (`_IOWR('u', 0x21, struct uvc_xu_control_query)`).
+    const UVCIOC_CTRL_QUERY: u64 =
+        (3 << 30) | ((std::mem::size_of::<XuQuery>() as u64) << 16) | ((b'u' as u64) << 8) | 0x21;
+    const UVC_SET_CUR: u8 = 0x01;
+    const UVC_GET_CUR: u8 = 0x81;
+
+    #[cfg(test)]
+    pub(super) fn xu_ioctl() -> u64 {
+        UVCIOC_CTRL_QUERY
+    }
+
+    /// Logitech extension units of a camera, through `uvcvideo`'s
+    /// `UVCIOC_CTRL_QUERY` (unit ids from the USB descriptors).
+    pub struct XuPort {
+        file: File,
+        descriptors: Vec<u8>,
+    }
+
+    impl XuPort {
+        pub fn open(path: &str) -> Result<Self, String> {
+            let descriptors = usb_dir(path)
+                .and_then(|d| fs::read(d.join("descriptors")).ok())
+                .ok_or("USB descriptors not readable")?;
+            Ok(Self { file: open(path)?, descriptors })
+        }
+
+        /// Reads (`set: None`, into `buf`) or writes extension control
+        /// `selector` of unit `unit`.
+        pub fn query(&mut self, unit: u128, selector: u8, set: Option<&[u8]>, buf: &mut [u8]) -> Result<(), String> {
+            let id = super::xu_unit_id(&self.descriptors, unit).ok_or("extension unit not found")?;
+            if let Some(data) = set {
+                buf.copy_from_slice(data);
+            }
+            let mut q = XuQuery {
+                unit: id,
+                selector,
+                query: if set.is_some() { UVC_SET_CUR } else { UVC_GET_CUR },
+                size: u16::try_from(buf.len()).map_err(|e| e.to_string())?,
+                data: buf.as_mut_ptr(),
+            };
+            // SAFETY: the query points at `buf`, live for the call, of the
+            // stated size.
+            let r = unsafe { libc::ioctl(self.file.as_raw_fd(), UVCIOC_CTRL_QUERY as _, &mut q) };
+            if r == 0 { Ok(()) } else { Err(std::io::Error::last_os_error().to_string()) }
+        }
+    }
+
     fn is_auto(id: u32, v: i32) -> bool {
         if id == EXPOSURE_AUTO { v != EXPOSURE_MANUAL } else { v != 0 }
     }
@@ -749,6 +1164,22 @@ mod imp {
     pub fn set_control(_path: &str, _set: &SetControl) -> Result<(), String> {
         Err("webcam controls are not implemented on this platform".into())
     }
+
+    pub fn usb_pid(_path: &str) -> Option<u16> {
+        None
+    }
+
+    pub struct XuPort;
+
+    impl XuPort {
+        pub fn open(_path: &str) -> Result<Self, String> {
+            Err("webcam controls are not implemented on this platform".into())
+        }
+
+        pub fn query(&mut self, _unit: u128, _selector: u8, _set: Option<&[u8]>, _buf: &mut [u8]) -> Result<(), String> {
+            Err("webcam controls are not implemented on this platform".into())
+        }
+    }
 }
 
 #[cfg(test)]
@@ -790,6 +1221,107 @@ mod tests {
     fn anti_flicker_values() {
         assert_eq!((anti_flicker_hz(1), anti_flicker_hz(2), anti_flicker_hz(0)), (Some(50), Some(60), None));
         assert_eq!((power_line_value(50), power_line_value(60), power_line_value(55)), (Some(1), Some(2), None));
+    }
+
+    /// GUIDs are laid out as in USB descriptors (`guidExtensionCode`).
+    #[test]
+    fn guid_layout() {
+        assert_eq!(
+            guid_bytes(XU_VIDEO_PIPE),
+            [0x15, 0x02, 0xE4, 0x49, 0x34, 0xF4, 0xFE, 0x47, 0xB1, 0x58, 0x0E, 0x88, 0x50, 0x23, 0xE5, 0x1B]
+        );
+    }
+
+    /// The unit id comes from the video control interface's extension unit
+    /// descriptor; a streaming interface's subtype 6 (MJPEG format) is not
+    /// one.
+    #[test]
+    fn extension_unit_ids() {
+        let xu = |id: u8, guid: u128| {
+            let mut d = vec![0x1B, 0x24, 0x06, id];
+            d.extend_from_slice(&guid_bytes(guid));
+            d.extend_from_slice(&[0x08, 0x01, 0x03, 0x02, 0xFF, 0x00, 0x00]);
+            d
+        };
+        let interface = |class: u8, sub: u8| vec![9, 0x04, 0, 0, 1, class, sub, 0, 0];
+        let mut desc = vec![18, 0x01, 0, 2, 0xEF, 2, 1, 64, 0x6D, 0x04, 0x93, 0x08, 0, 0, 1, 2, 3, 1];
+        desc.extend(interface(0x0E, 0x02));
+        desc.extend(xu(9, XU_PERIPHERAL)); // streaming interface: ignored
+        desc.extend(interface(0x0E, 0x01));
+        desc.extend(xu(6, XU_VIDEO_PIPE));
+        desc.extend(xu(11, XU_PERIPHERAL));
+        assert_eq!(xu_unit_id(&desc, XU_VIDEO_PIPE), Some(6));
+        assert_eq!(xu_unit_id(&desc, XU_PERIPHERAL), Some(11));
+        assert_eq!(xu_unit_id(&desc, 0x1234), None);
+        assert_eq!(xu_unit_id(&[5, 0x24, 6], XU_VIDEO_PIPE), None, "truncated");
+    }
+
+    /// `uvc_xu_control_query` ioctl of the uvcvideo ABI.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn uvc_xu_ioctl() {
+        assert_eq!(imp::xu_ioctl(), 0xC010_7521);
+    }
+
+    /// G HUB's per-model tables: the BRIO family has the field of view,
+    /// the StreamCam its orientation and audio mode, not the reverse.
+    #[test]
+    fn extension_controls_by_model() {
+        let brio = 0x085E;
+        let streamcam = 0x0893;
+        assert_eq!(Feature::Fov.xu(brio), Some(Xu { unit: XU_VIDEO_PIPE, selector: 5, len: 1 }));
+        assert_eq!(Feature::Fov.xu(streamcam), None);
+        assert_eq!(Feature::PreviewStatus.xu(streamcam), Some(Xu { unit: XU_VIDEO_PIPE, selector: 5, len: 2 }));
+        assert_eq!(Feature::AudioMode.xu(streamcam), Some(Xu { unit: XU_PERIPHERAL, selector: 0x0F, len: 18 }));
+        assert_eq!(Feature::Microphone.xu(streamcam), None, "the StreamCam cannot switch its microphone off");
+        assert_eq!(Feature::Microphone.xu(brio), Some(Xu { unit: XU_PERIPHERAL, selector: 0x10, len: 1 }));
+    }
+
+    /// Values read from and written to the extension controls.
+    #[test]
+    fn extension_values() {
+        let fov = Feature::Fov.control(&[1]).unwrap();
+        assert_eq!((fov.name.as_str(), fov.value, fov.min, fov.max), ("fov", 78, 78, 90));
+        assert_eq!(Feature::Fov.control(&[0]).unwrap().value, 90);
+        assert_eq!(Feature::Fov.control(&[2]).unwrap().value, 65, "set by other software");
+        assert_eq!(Feature::Fov.control(&[3]), None);
+        let mut b = [9u8];
+        assert_eq!(Feature::Fov.encode(90, &mut b), Some(()));
+        assert_eq!(b, [0]);
+        assert_eq!(Feature::Fov.encode(65, &mut b), None, "not offered");
+
+        let mut audio = [0u8; 18];
+        audio[2] = 1;
+        assert_eq!(Feature::AudioMode.control(&audio).unwrap().value, 2, "stereo");
+        audio[2] = 0;
+        assert_eq!(Feature::AudioMode.control(&audio).unwrap().value, 1, "mono");
+        audio[3] = 1;
+        assert_eq!(Feature::AudioMode.control(&audio), None, "256: unknown");
+        let mut out = [0u8; 18];
+        assert_eq!(Feature::AudioMode.encode(2, &mut out), Some(()));
+        assert_eq!(out[..4], [0, 0, 1, 0]);
+        assert_eq!(Feature::AudioMode.encode(3, &mut out), None);
+
+        assert_eq!(Feature::Microphone.control(&[1]).unwrap().value, 1);
+        let mut m = [1u8];
+        assert_eq!(Feature::Microphone.encode(0, &mut m), Some(()));
+        assert_eq!(m, [0]);
+    }
+
+    #[test]
+    fn audio_mode_names() {
+        assert_eq!(audio_mode_value(&serde_json::json!("MONO")), Some(AUDIO_MONO));
+        assert_eq!(audio_mode_value(&serde_json::json!(2)), Some(AUDIO_STEREO));
+        assert_eq!(audio_mode_value(&serde_json::json!("INVALID_MODE")), None);
+        assert_eq!(audio_mode_value(&serde_json::json!(0)), None);
+        assert_eq!(audio_mode_name(AUDIO_STEREO), Some("STEREO"));
+    }
+
+    /// G HUB's preview status → `Webcam.Orientation.Mode`.
+    #[test]
+    fn orientations() {
+        let names: Vec<_> = (0..5).map(orientation_of).collect();
+        assert_eq!(names, ["LANDSCAPE_RIGHT", "LANDSCAPE_LEFT", "PORTRAIT_UP", "PORTRAIT_DOWN", "INVALID_ORIENTATION"]);
     }
 
     #[test]

@@ -450,6 +450,75 @@ async fn webcam_changes_are_kept_in_per_instance_cards() {
     assert!(!pf3["assignments"].as_array().unwrap().iter().any(|x| x["cardId"] == crop.as_str()));
 }
 
+/// F-CAM-12: G HUB's broadcast mode route (`Webcam.BroadcastMode`, empty
+/// when off as the StreamCam answered) and show mode settings, kept per
+/// camera; other devices answer NO_SUCH_PATH as in G HUB.
+#[tokio::test]
+async fn webcam_broadcast_and_show_mode() {
+    let a = agent().await;
+    let cam = a.add_test_camera(0x0893, "ABCD0001");
+    let path = format!("/uvc/{cam}/global/settings");
+    let off = get(&a, &path).await;
+    assert_eq!(off.get("value"), None, "false is left out: {off}");
+    let mut sub = a.subscribe(&path).expect("broadcast mode is subscribable");
+    let on = set(&a, &path, json!({"value": true})).await;
+    assert_eq!(on["value"], true);
+    assert_eq!(next(&mut sub).await.path, path);
+    assert_eq!(get(&a, &path).await["value"], true);
+    set(&a, &path, json!({"value": false})).await;
+    assert_eq!(get(&a, &path).await.get("value"), None);
+    assert_eq!(a.get(&format!("/uvc/{DEV}/global/settings")).await.code(), ResultCode::NoSuchPath);
+
+    let show = format!("/uvc/{cam}/showmode/settings");
+    let v = set(&a, &show, json!({"zoom": {"value": 150, "mode": "MANUAL"}, "orientation": true, "other": 1})).await;
+    assert_eq!(
+        (v["deviceId"].as_str(), v["zoom"]["value"].as_i64(), v["orientation"].as_bool()),
+        (Some(cam.as_str()), Some(150), Some(true))
+    );
+    assert_eq!(v.get("other"), None, "only ShowModeSettings members");
+    assert_eq!(get(&a, &show).await["zoom"]["value"], 150);
+    assert!(a.subscribe("/uvc/showmode/notification").is_ok());
+}
+
+/// F-CAM-08, F-CAM-09, F-CAM-11: what a camera model does not have is
+/// refused (the StreamCam cannot switch its microphone off; an unknown
+/// model has no audio mode nor orientation); field of view and audio mode
+/// changes land in the camera's cards like the other settings (F-CAM-14).
+#[tokio::test]
+async fn webcam_extension_settings() {
+    let a = agent().await;
+    let streamcam = a.add_test_camera(0x0893, "ABCD0002");
+    let other = a.add_test_camera(0x0001, "ABCD0003");
+    let r = a.get(&format!("/uvc/{streamcam}/microphone/enable")).await;
+    assert_eq!(r.code(), ResultCode::NotSupported);
+    for path in [format!("/uvc/{other}/microphone/settings"), format!("/webcam/{other}/orientation")] {
+        assert_eq!(a.get(&path).await.code(), ResultCode::NotSupported, "{path}");
+    }
+    let bad = json!({"webcamMicrophoneSettings": {"audioMode": "SURROUND"}});
+    let r = a.send(Verb::Set, &format!("/uvc/{streamcam}/microphone/settings"), &bad).await;
+    assert_eq!(r.code(), ResultCode::InvalidArg);
+
+    let sig = "CAMERA.brio.0.ABCD0004";
+    a.record_camera_setting(sig, "fov", 78, None);
+    a.record_camera_setting(sig, "audioMode", 1, None);
+    let pf = get(&a, "/profiles/persistent_features").await;
+    let cards = ok(&a.send(Verb::Get, "/cards", &json!({})).await);
+    let card = |attr: &str| {
+        let id = pf["assignments"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|x| x["slotId"] == format!("{sig}:{attr}"))
+            .map(|x| x["cardId"].clone())
+            .expect("slot assigned");
+        cards["cards"].as_array().unwrap().iter().find(|c| c["id"] == id).cloned().expect("card stored")
+    };
+    assert_eq!(card("CROP_SETTINGS")["cropSettings"]["fov"], 78);
+    let mic = card("WEBCAM_MICROPHONE_SETTINGS");
+    assert_eq!(mic["webcamMicrophoneSettings"]["audioMode"], "MONO");
+    assert_eq!(mic["name"], "WEBCAM_MICROPHONE_MANUAL_ADJUSTMENT");
+}
+
 /// Quit (tray menu): the UI is told to close before the agent stops.
 #[tokio::test]
 async fn quit_tells_the_ui_then_stops() {

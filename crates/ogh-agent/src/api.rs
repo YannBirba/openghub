@@ -358,7 +358,7 @@ fn router() -> &'static Router<Spec> {
                 tracing::error!("bad route {tpl}: {e}");
             }
         }
-        for (tpl, verbs) in crate::compat::ROUTES {
+        for (tpl, verbs) in crate::compat::ROUTES.iter().chain(crate::webcam_routes::ROUTES) {
             if let Err(e) = r.insert(tpl, spec(Route::Compat(tpl), verbs)) {
                 tracing::error!("bad route {tpl}: {e}");
             }
@@ -375,6 +375,7 @@ pub fn routes() -> Vec<(&'static str, Vec<Verb>)> {
         .chain(
             crate::compat::ROUTES
                 .iter()
+                .chain(crate::webcam_routes::ROUTES)
                 .map(|(t, v)| (*t, spec(Route::Compat(t), v))),
         )
         .map(|(t, s)| {
