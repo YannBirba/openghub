@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `fad0260 Merge branch 'wt/whl-p2' ; casque simulé et volant simulé côte à côte, sliders sid`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `38cd07e Merge branch 'wt/fix-agent'`.
 
 ## Vue d'ensemble
 
@@ -156,14 +156,14 @@ Rien en cours.
 - `F-AUD-13` Presets UEQ / Pro (P2) — presets
 - `F-CAM-07` Anti-scintillement et stabilisation (P1) — réapplication fiable au démarrage d'un flux, stabilisation vidéo
 - `F-CAM-08` Champ de vision (P1) — jamais essayé sur une vraie caméra (la StreamCam n'a pas de FOV)
-- `F-CAM-09` Micro de la webcam (P1) — mode mono / stéréo, activation du micro (`/uvc/<id>/microphone/enable`, redémarre la caméra) ; mode mono / stéréo (unité d'extension Peripheral {FFE52D21…}, sélecteur 0x0F, u16 à l'octet 2) enregistré dans la carte et réappliqué, segments à ressort ; `/uvc/<id>/microphone/enable` et `/microphone/settings` au format G HUB, activation avec confirmation du redémarrage de la caméra (sélecteur 0x10, absent sur la StreamCam). Non fait : type de réponse de `microphone/enable` supposé ; rien essayé sur une vraie caméra pour le mode audio
+- `F-CAM-09` Micro de la webcam (P1) — mode mono / stéréo, activation du micro (`/uvc/<id>/microphone/enable`, redémarre la caméra) ; mode mono / stéréo (unité d'extension Peripheral {FFE52D21…}, sélecteur 0x0F, u16 à l'octet 2) enregistré dans la carte et réappliqué, segments à ressort ; `/uvc/<id>/microphone/enable` et `/microphone/settings` au format G HUB, activation avec confirmation du redémarrage de la caméra (sélecteur 0x10, absent sur la StreamCam). bloc audio de 18 octets relu avant écriture, seul l'octet du mode change, rien n'est écrit si la lecture échoue ; seulement sur la StreamCam (0x0893). Non fait : type de réponse de `microphone/enable` supposé ; rien essayé sur une vraie caméra pour le mode audio
 - `F-CAM-10` Aperçu vidéo en direct (P1) — capture Linux non essayée (pas de caméra Linux ici)
 - `F-CAM-11` Orientation (portrait) (P1) — sens de rotation de l'aperçu supposé (`HYPOTHESIS`), pas vu sur la vraie StreamCam
 - `F-CAM-12` Mode diffusion / show mode (P1) — aucune détection du show mode (rapport HID de la caméra inconnu), donc pas de notification ni d'interrupteur show mode
 - `F-CAM-13` Filtres vidéo (P2) — teinte / gamma / gain des filtres laissés tels quels (`HYPOTHESIS`) ; pas essayé sur la vraie StreamCam
 - `F-CAM-15` Synchronisation de configuration (P2) — pas de lampe Litra prise en charge (F-LGT-24)
 - `F-CAM-16` Redémarrage UVC / mise à jour webcam (P2) — voir la preuve dans le fichier d'état
-- `F-CAM-18` Réglages pro (teinte, vibrance, compensation) (P2) — plages et octet brut = valeur de carte supposés ; jamais essayé sur une vraie caméra 0x091D / 0x0944
+- `F-CAM-18` Réglages pro (teinte, vibrance, compensation) (P2) — l'étiquette de l'UI centre encore sur 50 / 128 au lieu du défaut lu ; disposition KS de Windows tirée de librealsense (`HYPOTHESIS`) ; jamais essayé sur une vraie caméra 0x091D / 0x0944
 - `F-MIC-01` Blue VO!CE (P2) — chaîne d'effets (pilote Logitech)
 - `F-MIC-02` Effets (EQ, nettoyage, pitch, ambiance) (P2) — onglets d'effets
 - `F-MIC-03` Directivité (polar pattern), mode (P2) — choix du diagramme polaire
@@ -219,15 +219,15 @@ Rien en cours.
 
 ## Derniers commits
 
+- `38cd07e` 2026-11-27 — Merge branch 'wt/fix-agent'
+- `2d71f75` 2026-11-27 — fix(agent): veille de l'éclairage, accept GSI, ressort du volant, pages 0x2202, trames sans allocation
+- `14be608` 2026-11-27 — fix(webcam): mode audio relu avant écriture, plages pro lues sur la caméra, tampon de rotation réutilisé
+- `484362b` 2026-11-27 — docs: statuts F-WHL-01 à F-WHL-07
 - `fad0260` 2026-11-27 — Merge branch 'wt/whl-p2' ; casque simulé et volant simulé côte à côte, sliders sidetone et volant
 - `9cf032a` 2026-11-27 — feat(F-WHL-01,F-WHL-02,F-WHL-03,F-WHL-04,F-WHL-05,F-WHL-06,F-WHL-07): volant simulé (0x8123), cartes de course
 - `3b693cd` 2026-11-27 — docs: statuts F-AUD-01 à F-AUD-13, F-MIC-01 à F-MIC-07
 - `cabc535` 2026-11-27 — feat(F-AUD-01,F-AUD-02,F-AUD-03,F-AUD-04,F-AUD-05,F-AUD-06,F-AUD-07,F-AUD-08,F-AUD-09,F-AUD-10,F-AUD-13,F-MIC-
 - `87fa2fa` 2026-11-27 — docs: scores de conformance (98,0 % strict, 100 % avec écarts acceptés)
 - `524f372` 2026-11-27 — docs: statuts F-INT-01, F-INT-02, F-INT-05 ; D-007 limité à Overwolf
-- `1aa3eb0` 2026-11-27 — Merge branch 'wt/int-local' ; les actions OBS passent avant le refus des applets G HUB (test d'appui ajouté)
-- `28d0121` 2026-11-27 — feat(F-INT-01,F-INT-02,F-INT-05): intégrations locales OBS et Counter-Strike
-- `fd556ff` 2026-11-27 — docs: statuts F-ASG-09, F-X-04, F-CRA-01, F-LGT-07, F-PRO-05, F-ASG-17, F-ASG-25
-- `0889661` 2026-11-27 — feat(F-ASG-09,F-X-04,F-CRA-01,F-LGT-07,F-ASG-17,F-ASG-25): actions appareil, tiroir de navigation, écran de pl
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
