@@ -66,9 +66,9 @@ reason = "No telemetry or usage analytics"
 difference = "D-005"
 
 [[rule]]
-cases = ["get__api__v1__integrations", "get__overwolf__*"]
+cases = ["get__overwolf__*"]
 status = "expected-diff"
-reason = "No cloud applets / Overwolf integrations"
+reason = "No Overwolf integrations (GET /api/v1/integrations lists the local ones in G HUB's schema)"
 difference = "D-007"
 
 [[rule]]

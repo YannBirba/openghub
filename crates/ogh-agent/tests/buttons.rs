@@ -964,6 +964,28 @@ async fn battery_level_card_announces_the_level() {
     a.shutdown().await;
 }
 
+/// F-INT-02: an OBS action card is run by Open G HUB's local OBS
+/// integration (enabled by default; the simulated agent does not connect),
+/// not refused like the actions of G HUB's applets.
+#[tokio::test]
+async fn obs_action_cards_are_run_by_the_integration() {
+    let card = json!({"id": "0b5e0000-0000-4000-8000-000000000001", "name": "APPLET_OBS_TOGGLE_STREAM",
+        "attribute": "MACRO_PLAYBACK", "category": "",
+        "macro": {"type": "ACTION", "action": {"actionId": "obs_stream_toggle", "parameters": {},
+            "integrationId": "ae67192054b1d99f"}}});
+    let (a, rec) = agent().await;
+    set(&a, "/card", card).await;
+    assign(&a, "g502hero_g4_m1", "0b5e0000-0000-4000-8000-000000000001").await;
+    let sim = a.sim_handle(DEV).unwrap();
+    sim.press_button(3);
+    sim.release_button(3);
+    until("events", || a.button_events().events.len() == 2).await;
+    let pressed: Vec<Handling> = a.button_events().events.iter().filter(|e| e.pressed).map(|e| e.handling).collect();
+    assert_eq!(pressed, [Handling::Integration]);
+    assert!(rec.events().is_empty(), "nothing typed");
+    a.shutdown().await;
+}
+
 /// F-ASG-17 / F-ASG-25: an integration action (applet) and an audio sample
 /// card are kept exactly as G HUB stores them, and refused when pressed
 /// (no applet, no sampler): nothing is typed.

@@ -92,6 +92,8 @@ pub enum Handling {
     Launch,
     /// Battery level shown (F-ASG-09 `BATTERY_LIFE`).
     Battery,
+    /// Integration action sent (OBS).
+    Integration,
     /// Assignment the agent cannot execute (audio, lighting…).
     Unsupported,
 }
@@ -829,8 +831,10 @@ impl Inner {
             }
             // Diverted and swallowed: the button does nothing.
             MacroKind::Ghub(a) if a.action == "DISABLE_GHUB_SLOT" => (Handling::None, Held::Nothing),
-            // F-ASG-17: integration actions need G HUB's applets (OBS,
-            // Discord…), which Open G HUB does not have: the card is kept
+            // F-INT-02: actions of Open G HUB's local integrations (OBS).
+            MacroKind::Action(a) if self.integration_action(a) => (Handling::Integration, Held::Nothing),
+            // F-ASG-17: other integration actions need G HUB's applets
+            // (Discord…), which Open G HUB does not have: the card is kept
             // as imported and the press is refused.
             MacroKind::Action(a) => {
                 tracing::info!(integration = %a.integration_id, action = %a.action_id, "integration action not run: no applet");

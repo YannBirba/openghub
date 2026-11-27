@@ -146,6 +146,13 @@ impl Inner {
         )
     }
 
+    /// F-LGT-20: games may drive the lighting (G HUB's default: yes).
+    pub(crate) fn led_sdk_allowed(&self) -> bool {
+        self.db
+            .read(|c| c.settings.get(LED_SDK_KEY).and_then(|v| v.get("allowLedSdk")).and_then(|v| v.as_bool()))
+            .unwrap_or(true)
+    }
+
     /// F-LGT-20: the LED SDK switch; `SET {allowLedSdk}` is stored and
     /// broadcast on the path.
     pub(crate) fn led_sdk_setting(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
@@ -159,11 +166,7 @@ impl Inner {
             }
             return pack(url, &doc);
         }
-        let allow = self
-            .db
-            .read(|c| c.settings.get(LED_SDK_KEY).and_then(|v| v.get("allowLedSdk")).and_then(|v| v.as_bool()))
-            .unwrap_or(true);
-        pack(url, &json!({ "allowLedSdk": allow }))
+        pack(url, &json!({ "allowLedSdk": self.led_sdk_allowed() }))
     }
 }
 

@@ -771,6 +771,8 @@ impl Inner {
             _ if crate::battery_routes::ROUTES.iter().any(|(t, _)| *t == tpl) => self.battery_route(tpl, req, p).await,
             // F-LGT-23, F-LGT-24.
             _ if crate::light_routes::ROUTES.iter().any(|(t, _)| *t == tpl) => self.light_route(tpl, p),
+            // F-INT-01, F-INT-02, F-INT-05.
+            _ if crate::integrations::ROUTES.iter().any(|(t, _)| *t == tpl) => self.integration_route(tpl, req).await,
             _ => Err(ApiError::no_such_path()),
         }
     }
