@@ -184,3 +184,56 @@ async fn brightness_card_steps_the_lighting() {
     }
     a.shutdown().await;
 }
+
+/// F-LGT-17: G HUB's `Power.Saving` document is kept per device, and its
+/// `sleep.seconds` turns the lights off after that much idle time (here a
+/// simulated one), with the global F-LGT-14 setting off.
+#[tokio::test]
+async fn power_saving_timer_turns_the_lights_off() {
+    let a = agent().await;
+    let path = format!("/lighting/{DEV}/power_saving");
+    // Nothing set: G HUB's empty message (conformance corpus).
+    let doc = get(&a, &path).await;
+    assert_eq!(doc["@type"], "type.googleapis.com/logi.protocol.firmware_lighting.Power.Saving");
+    assert!(doc.get("sleep").is_none(), "{doc}");
+    set(&a, &path, json!({"sleep": {"seconds": 60}, "inactivity": {"seconds": 0}, "brightness": 0})).await;
+    // The renderer sends the whole document back: members are merged.
+    set(&a, &path, json!({"brightness": 50})).await;
+    let doc = get(&a, &path).await;
+    assert_eq!(doc["sleep"]["seconds"], 60);
+    assert_eq!(doc["brightness"], 50);
+    assert_eq!(get(&a, "/lighting/turn_off_for_inactivity").await["enabled"], false);
+
+    let lit = written_effects(&a);
+    assert!(lit.iter().any(|e| *e != LedEffect::Off), "lit before: {lit:?}");
+    let wait_for = |want_off: bool| {
+        let a = &a;
+        async move {
+            for _ in 0..40 {
+                let off = written_effects(a).iter().all(|e| *e == LedEffect::Off);
+                if off == want_off {
+                    return true;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+            }
+            false
+        }
+    };
+    // Below the delay: stays lit.
+    a.simulate_idle_time(Some(std::time::Duration::from_secs(30)));
+    tokio::time::sleep(std::time::Duration::from_secs(4)).await;
+    assert!(written_effects(&a).iter().any(|e| *e != LedEffect::Off), "off too early");
+    // Past it: off; input again: back as before.
+    a.simulate_idle_time(Some(std::time::Duration::from_secs(120)));
+    assert!(wait_for(true).await, "lights not turned off");
+    a.simulate_idle_time(Some(std::time::Duration::ZERO));
+    assert!(wait_for(false).await, "lights not back");
+    assert_eq!(written_effects(&a), lit);
+
+    // "Never": no longer turned off.
+    set(&a, &path, json!({"sleep": {"seconds": 0}})).await;
+    a.simulate_idle_time(Some(std::time::Duration::from_secs(3600)));
+    tokio::time::sleep(std::time::Duration::from_secs(4)).await;
+    assert_eq!(written_effects(&a), lit, "never: stays lit");
+    a.shutdown().await;
+}

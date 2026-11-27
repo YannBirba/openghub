@@ -57,6 +57,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_SCRIPT_FILE_ERROR", "File error: {ERROR}", "Erreur de fichier : {ERROR}"),
     ("OGH_LIGHTING_SLEEP", "Turn the lighting off when idle", "Éteindre l'éclairage en cas d'inactivité"),
     ("OGH_LIGHTING_SLEEP_DESCRIPTION", "After 5 minutes without keyboard or mouse input; it comes back at the next input.", "Après 5 minutes sans clavier ni souris ; il revient à la prochaine action."),
+    ("OGH_LIGHTS_OFF_DESCRIPTION", "This device only, without keyboard or mouse input; the lighting comes back at the next input.", "Cet appareil seulement, sans clavier ni souris ; l'éclairage revient à la prochaine action."),
     ("OGH_CAM_PREVIEW_STARTING", "Starting the video…", "Démarrage de la vidéo…"),
     ("OGH_PAIRING_COMPATIBLE", "Compatible:", "Compatibles :"),
     ("OGH_PAIRING_RETRY", "TRY AGAIN", "RÉESSAYER"),

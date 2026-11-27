@@ -69,6 +69,8 @@ pub(crate) struct Inner {
     pub onboard_cache: Mutex<std::collections::HashMap<String, crate::api::OnboardSlotsView>>,
     /// Devices whose slot list is being read in the background.
     pub onboard_reading: Mutex<std::collections::HashSet<String>>,
+    /// Test hook: user idle time used instead of the system's (F-LGT-17).
+    pub(crate) idle_override: Mutex<Option<Duration>>,
 }
 
 /// A device the agent sees but cannot use, and why (G HUB's blocker types).
@@ -277,6 +279,7 @@ impl Agent {
             scan_done: std::sync::atomic::AtomicBool::new(false),
             battery_poke: tokio::sync::Notify::new(),
             battery_levels: Mutex::new(std::collections::HashMap::new()),
+            idle_override: Mutex::new(None),
             receivers: Mutex::new(Vec::new()),
             scan_hardware: config.scan_hardware,
         });
@@ -1489,6 +1492,13 @@ impl AgentHandle {
         if let Err(e) = self.inner.db.with_store(|s| s.set_query_only(on)) {
             tracing::warn!("query_only not set: {e}");
         }
+    }
+
+    /// Test hook (F-LGT-14/17): the user idle time seen by the lighting
+    /// sleep task (`None`: the system's again).
+    #[doc(hidden)]
+    pub fn simulate_idle_time(&self, idle: Option<Duration>) {
+        *lock(&self.inner.idle_override) = idle;
     }
 
     /// Writes pending settings changes now.
