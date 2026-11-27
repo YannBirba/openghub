@@ -7,7 +7,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use crate::agent_sync::ReceiverEntry;
-use crate::app::{OpenGHubApp, SettingsTab};
+use crate::app::{OpenGHubApp, Route, SettingsTab, Tool};
 use crate::i18n::{LANGUAGES, t, t_args};
 use crate::mock::HomeLayout;
 use crate::theme::{color, motion, radius, space, text_size};
@@ -360,10 +360,11 @@ impl OpenGHubApp {
                 .when(!ready, |r| r.opacity(0.5))
                 .focus_ring()
                 .on_click(cx.listener(move |this, _, _, cx| {
+                    let Some((_, tool)) = this.store.device(&id).and_then(my_gear_target) else { return };
                     this.open_device(id.clone(), cx);
                     if let Some(ui) = this.device_ui_mut(&id) {
-                        ui.tool = Some(crate::app::Tool::Settings);
-                        ui.last_tool = crate::app::Tool::Settings;
+                        ui.tool = Some(tool);
+                        ui.last_tool = tool;
                     }
                     cx.notify();
                 }))
@@ -1037,6 +1038,12 @@ impl OpenGHubApp {
     }
 
     fn settings_about(&mut self) -> Div {
+        let links = about_links().into_iter().enumerate().map(|(i, link)| {
+            let url = link.url.clone();
+            crate::widgets::ghost_button(ElementId::NamedInteger("about-link".into(), i as u64), t(link.label_key), move |_, _, cx| {
+                cx.open_url(&url)
+            })
+        });
         card()
             .gap(space::LG)
             .child(
@@ -1075,15 +1082,69 @@ impl OpenGHubApp {
                     .text_color(color::text_muted())
                     .child(t("OGH_ABOUT_LICENSE")),
             )
+            .child(div().flex().flex_wrap().gap(space::SM).children(links))
     }
+}
+
+/// F-SET-09: where a click on a "My gear" row leads: the device page
+/// (`device/<id>`) on its settings tool; nothing for an inactive device.
+pub fn my_gear_target(device: &crate::mock::Device) -> Option<(Route, Tool)> {
+    device.is_ready().then(|| (Route::Device(device.id.clone()), Tool::Settings))
+}
+
+/// A link of the About tab, opened in the default browser.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AboutLink {
+    pub label_key: &'static str,
+    pub url: String,
+}
+
+/// F-SET-08: links of the About tab: source code, license and third-party
+/// notices (public pages only, nothing is sent).
+pub fn about_links() -> Vec<AboutLink> {
+    let repo = env!("CARGO_PKG_REPOSITORY");
+    vec![
+        AboutLink { label_key: "OGH_ABOUT_SOURCE", url: repo.to_string() },
+        AboutLink { label_key: "OGH_ABOUT_LICENSE_LINK", url: "https://www.apache.org/licenses/LICENSE-2.0".to_string() },
+        AboutLink { label_key: "OGH_ABOUT_LUCIDE_LICENSE", url: "https://lucide.dev/license".to_string() },
+    ]
 }
 
 #[cfg(test)]
 mod tests {
     use super::{
-        PairKind, PairingOutcome, PairingStep, PairingWizard, ReceiverEntry, SettingsTab, pairing_action, pairing_back,
-        pairing_step, sentence_case,
+        AboutLink, PairKind, PairingOutcome, PairingStep, PairingWizard, ReceiverEntry, Route, SettingsTab, Tool,
+        about_links, my_gear_target, pairing_action, pairing_back, pairing_step, sentence_case,
     };
+    use crate::mock::MockStore;
+
+    /// F-SET-09: a ready device opens on `device/<id>` with its settings
+    /// tool; an inactive one does not open.
+    #[test]
+    fn my_gear_click_opens_device_settings() {
+        let mut d = MockStore::new("en-US".into()).devices.remove(0);
+        d.id = "dev42".into();
+        assert_eq!(my_gear_target(&d), Some((Route::Device("dev42".into()), Tool::Settings)));
+        d.state = "ACTIVE".into();
+        assert_eq!(my_gear_target(&d), Some((Route::Device("dev42".into()), Tool::Settings)));
+        d.state = "NOT_CONNECTED".into();
+        assert_eq!(my_gear_target(&d), None);
+    }
+
+    /// F-SET-08: source code, license and third-party license links, each
+    /// with a translated label and a public https URL.
+    #[test]
+    fn about_tab_links() {
+        let links = about_links();
+        let keys: Vec<_> = links.iter().map(|l| l.label_key).collect();
+        assert_eq!(keys, ["OGH_ABOUT_SOURCE", "OGH_ABOUT_LICENSE_LINK", "OGH_ABOUT_LUCIDE_LICENSE"]);
+        assert_eq!(links[0], AboutLink { label_key: "OGH_ABOUT_SOURCE", url: "https://github.com/YannBirba/openghub".into() });
+        assert!(links[1].url.contains("LICENSE-2.0"));
+        for link in &links {
+            assert!(link.url.starts_with("https://"), "{}", link.url);
+            assert_ne!(crate::i18n::t(link.label_key).as_ref(), link.label_key);
+        }
+    }
 
     fn receiver(id: &str, kind: &str, state: &str) -> ReceiverEntry {
         ReceiverEntry { id: id.into(), device_type: kind.into(), pairing_state: state.into(), ..Default::default() }
