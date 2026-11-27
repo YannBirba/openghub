@@ -424,6 +424,18 @@ impl OnboardProfile {
         Ok(d)
     }
 
+    /// Sets the effect of LED slot `slot` (the device's `slot`-th lighting
+    /// zone). The profile holds [`LED_SLOTS`] effects: any other slot does
+    /// not fit and is refused with [`Error::TooLarge`], the profile being
+    /// left unchanged.
+    pub fn set_led(&mut self, slot: usize, effect: LedEffect) -> Result<()> {
+        let led = self.leds.get_mut(slot).ok_or_else(|| {
+            Error::TooLarge(format!("LED effect {slot}: a profile holds {LED_SLOTS}"))
+        })?;
+        *led = effect;
+        Ok(())
+    }
+
     /// Report rate in Hz.
     pub fn report_rate_hz(&self) -> u32 {
         1000 / u32::from(self.report_rate_ms.max(1))
@@ -518,6 +530,21 @@ mod tests {
             assert_eq!(q.name.as_deref(), Some("Test"));
         }
         assert!(OnboardProfile::blank().to_sector(200).is_err());
+    }
+
+    /// F-ONB-11: an effect for a zone beyond the profile's LED slots does
+    /// not fit and leaves the profile as it was.
+    #[test]
+    fn led_beyond_the_slots_is_refused() {
+        let mut p = OnboardProfile::blank();
+        let red = LedEffect::Fixed { color: Rgb::new(255, 0, 0) };
+        p.set_led(1, red).unwrap();
+        assert_eq!(p.leds, [LedEffect::Off, red]);
+        let before = p.clone();
+        assert!(matches!(p.set_led(LED_SLOTS, red), Err(Error::TooLarge(_))));
+        assert_eq!(p, before);
+        let back = OnboardProfile::parse(&p.to_sector(255).unwrap()).unwrap();
+        assert_eq!(back.leds, [LedEffect::Off, red], "stored in the sector");
     }
 
     #[test]

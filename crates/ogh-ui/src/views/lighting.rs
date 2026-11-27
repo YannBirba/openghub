@@ -40,6 +40,24 @@ pub(crate) fn power_saving_payload(minutes: u32) -> serde_json::Value {
     serde_json::json!({ "sleep": { "seconds": u64::from(minutes) * 60 } })
 }
 
+/// F-LGT-17: G HUB's "Start after" list of the power-saving effect
+/// (`power-saving-timer-dropdown`, renderer constant `[0, 1, 2, 5, 10, 15]`),
+/// minutes, `0`: never.
+pub(crate) const DIM_AFTER_MINUTES: [u32; 6] = [0, 1, 2, 5, 10, 15];
+/// G HUB's brightness list of the "Dim Active Effect" choice
+/// (`power-saving-brightness-dropdown`, 75 / 50 / 25 / 0 %).
+pub(crate) const DIM_BRIGHTNESS: [u8; 4] = [75, 50, 25, 0];
+
+/// `SET /lighting/<id>/power_saving` body of the power-saving effect: the
+/// active effect dimmed to `brightness` % after `minutes` idle (merged by
+/// the agent over the rest of the document).
+pub(crate) fn dim_payload(minutes: u32, brightness: u8) -> serde_json::Value {
+    serde_json::json!({
+        "inactivity": { "seconds": u64::from(minutes) * 60 },
+        "brightness": f64::from(brightness.min(100)) / 100.0,
+    })
+}
+
 fn minutes_label(m: u32) -> SharedString {
     let key = if m == 1 {
         "DEVICE_SETTINGS_SLEEP_TIMER_OPTIONS_MINUTE_SINGULAR"
@@ -219,6 +237,7 @@ impl OpenGHubApp {
         ));
         body = body.child(self.overall_brightness(device, window, cx));
         body = body.child(self.lights_off_timer(device, window, cx));
+        body = body.child(self.dim_when_idle(device, window, cx));
         body = body.child(self.power_effects(device, config, window, cx));
         body.into_any_element()
     }
@@ -337,6 +356,55 @@ impl OpenGHubApp {
         section(t("DEVICE_SETTINGS_POWER_SAVING_EFFECT_HEADER"))
             .child(toggle)
             .when(on, |s| s.child(segmented_spring("lights-off-minutes", segments, window, cx)))
+    }
+
+    /// F-LGT-17: G HUB's power-saving effect "Dim Active Effect": after
+    /// "Start after" minutes idle the lighting shows at the chosen
+    /// brightness, until the next input (`inactivity`, `brightness` of
+    /// `/lighting/<id>/power_saving`).
+    fn dim_when_idle(&mut self, device: &Device, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let (minutes, brightness) = (device.dim_after_minutes, device.dim_brightness);
+        let caption = |key: &str| div().text_size(text_size::SMALL).text_color(color::text_muted()).child(t(key));
+        let after: Vec<Segment> = DIM_AFTER_MINUTES
+            .into_iter()
+            .map(|m| {
+                let id = device.id.clone();
+                Segment {
+                    label: if m == 0 { t("DEVICE_SETTINGS_SLEEP_TIMER_OPTIONS_NEVER") } else { minutes_label(m) },
+                    selected: m == minutes,
+                    on_click: Box::new(cx.listener(move |this, _, _, cx| this.set_dim(&id, m, brightness, cx))),
+                }
+            })
+            .collect();
+        let levels: Vec<Segment> = DIM_BRIGHTNESS
+            .into_iter()
+            .map(|b| {
+                let id = device.id.clone();
+                Segment {
+                    label: format!("{b}%").into(),
+                    selected: b == brightness,
+                    on_click: Box::new(cx.listener(move |this, _, _, cx| this.set_dim(&id, minutes, b, cx))),
+                }
+            })
+            .collect();
+        let dims = minutes > 0;
+        section(t("DEVICE_SETTINGS_POWER_SAVING_EFFECT_DIM_BRIGHTNESS"))
+            .child(caption("DEVICE_SETTINGS_POWER_SAVING_EFFECT_TOOLTIP"))
+            .child(caption("DEVICE_SETTINGS_POWER_SAVING_TIMER_LABEL"))
+            .child(segmented_spring("dim-after-minutes", after, window, cx))
+            .when(dims, |s| {
+                s.child(caption("DEVICE_SETTINGS_POWER_SAVING_EFFECT_BRIGHTNESS_LABEL"))
+                    .child(segmented_spring("dim-brightness", levels, window, cx))
+            })
+    }
+
+    fn set_dim(&mut self, id: &str, minutes: u32, brightness: u8, cx: &mut Context<Self>) {
+        if let Some(d) = self.store.device_mut(id) {
+            d.dim_after_minutes = minutes;
+            d.dim_brightness = brightness;
+        }
+        self.agent_call(Verb::Set, format!("/lighting/{id}/power_saving"), dim_payload(minutes, brightness), cx);
+        cx.notify();
     }
 
     fn set_lights_off(&mut self, id: &str, minutes: u32, cx: &mut Context<Self>) {
@@ -781,6 +849,27 @@ impl OpenGHubApp {
             body = body.child(section(t("DEVICE_LIGHTING_EFFECT_RATE_HEADER")).child(value_row(rate, format!("{} ms", zone.period_ms))));
         }
 
+        // F-LGT-19: G HUB's frame rate of an onboard animation, 50–100 %
+        // (`light-sync-frame-rate-slider`).
+        if zone.effect == Effect::Custom {
+            let pct = ogh_model::lighting::custom_effect::percent_of_frame_rate(zone.custom.frame_rate);
+            let rate = value_slider(
+                SliderId::FrameRate,
+                t("DEVICE_LIGHTING_EFFECT_RATE_HEADER"),
+                crate::lighting::frac_of_frame_rate(zone.custom.frame_rate),
+                drag == Some(DragTarget::Slider(SliderId::FrameRate)),
+                TrackStyle::Fill,
+                color::text(),
+                &self.bounds,
+                cx.listener(|this, ev: &MouseDownEvent, _, cx| {
+                    this.begin_drag(DragTarget::Slider(SliderId::FrameRate), ev.position, cx)
+                }),
+                window,
+                cx,
+            );
+            body = body.child(section(t("DEVICE_LIGHTING_EFFECT_RATE_HEADER")).child(value_row(rate, format!("{pct}%"))));
+        }
+
         if zone.effect.has_brightness() {
             let brightness = value_slider(
                 SliderId::Brightness,
@@ -885,7 +974,7 @@ pub fn value_row(slider: impl IntoElement, value: String) -> Div {
 
 #[cfg(test)]
 mod lights_off_tests {
-    use super::{LIGHTS_OFF_MINUTES, lights_off_state, power_saving_payload};
+    use super::{DIM_AFTER_MINUTES, DIM_BRIGHTNESS, LIGHTS_OFF_MINUTES, dim_payload, lights_off_state, power_saving_payload};
     use crate::agent_sync::lights_off_minutes;
     use serde_json::json;
 
@@ -903,5 +992,19 @@ mod lights_off_tests {
         assert_eq!(power_saving_payload(10), json!({"sleep": {"seconds": 600}}));
         assert_eq!(lights_off_minutes(&json!({"sleep": {}})), Some(0), "protobuf zero");
         assert_eq!(lights_off_minutes(&json!({"brightness": 50})), None);
+    }
+
+    /// F-LGT-17: the power-saving effect is sent and read back in G HUB's
+    /// shape (`inactivity.seconds`, `brightness` 0–1).
+    #[test]
+    fn dim_round_trip() {
+        use crate::agent_sync::dim_after;
+        assert_eq!(dim_payload(5, 50), json!({"inactivity": {"seconds": 300}, "brightness": 0.5}));
+        for m in DIM_AFTER_MINUTES {
+            for b in DIM_BRIGHTNESS {
+                assert_eq!(dim_after(&dim_payload(m, b)), (m, b));
+            }
+        }
+        assert_eq!(dim_after(&json!({"sleep": {"seconds": 60}})), (0, 0), "proto3 zeros");
     }
 }

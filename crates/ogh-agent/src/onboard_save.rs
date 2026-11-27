@@ -5,6 +5,16 @@
 //! (macros, media keys beyond the consumer table, profile cycling…) is refused
 //! with an error naming the button, instead of being stored as a wrong action.
 //!
+//! F-ONB-11: a lighting effect the profile cannot hold (a zone beyond its
+//! LED slots, or an effect without a firmware equivalent such as a software
+//! COLORWAVE) is refused before anything is written, with G HUB's
+//! `software_lighting.DeviceSave.Event` (`FAILED`, `NOT_ENOUGH_MEMORY`) as the
+//! error payload and on `/lighting/<id>/custom/effect/save`; G HUB's renderer
+//! shows it as `PROGRESS_EFFECT_ERROR` ("… effect is too large to store on
+//! this device"). HYPOTHESIS: G HUB raises this event for its custom effect
+//! downloads; the 0x8100 profile has no room for anything but its two
+//! 11-byte LED records, so the same refusal is used here.
+//!
 //! HYPOTHESIS (not confirmed on hardware): LED effect `i` is written to the
 //! i-th lighting zone reported by the device, and button `Gn` to binding `n-1`.
 
@@ -13,12 +23,40 @@ use ogh_hid::features::onboard::{ButtonBinding, OnboardProfile};
 use ogh_model::macros::{MacroKind, MouseAction};
 use ogh_model::slot::SlotId;
 use ogh_model::{Card, CardAttribute};
+use ogh_protocol::{AnyPayload, TypeUrl};
+use serde_json::json;
 
 use crate::db::Cache;
 use crate::devices::convert::{led_effect, zone_type};
 use crate::devices::Connected;
 use crate::engine::card_for_slot;
 use crate::error::{ApiError, ApiResult};
+
+/// Path of G HUB's effect download progress (`DeviceSave.Event`).
+pub(crate) fn save_event_path(device_id: &str) -> String {
+    format!("/lighting/{device_id}/custom/effect/save")
+}
+
+/// `software_lighting.DeviceSave.Event`.
+pub(crate) fn save_event_url() -> TypeUrl {
+    TypeUrl::logi("software_lighting", "DeviceSave.Event")
+}
+
+/// Refusal of an effect that does not fit in the onboard memory, carrying
+/// G HUB's failed download event (proto3: `progress` 0 omitted).
+pub(crate) fn effect_too_large(device_id: &str, card: &Card) -> ApiError {
+    let event = json!({
+        "deviceId": device_id,
+        "effectUid": card.id,
+        "state": "FAILED",
+        "error": "NOT_ENOUGH_MEMORY",
+    });
+    let err = ApiError::invalid_arg(format!("effect '{}' is too large to store on this device", card.name));
+    match AnyPayload::pack(&save_event_url(), &event) {
+        Ok(p) => err.with_payload(p),
+        Err(_) => err,
+    }
+}
 
 /// Consumer-control usage (page 0x0C) of a media key name.
 fn consumer_usage(usage: &str) -> Option<u16> {
@@ -129,15 +167,17 @@ pub(crate) fn onboard_profile_for(
         }
     }
 
+    // F-ONB-11: every effect fits, or nothing is written.
     let light_slot = SlotId::firmware_lighting(&prefix).to_string();
-    if let Some(fl) = card_for_slot(c, profile_id, dev, &light_slot).and_then(|card| card.firmware_lighting_settings) {
-        for e in &fl.effects {
+    if let Some(card) = card_for_slot(c, profile_id, dev, &light_slot) {
+        for e in card.firmware_lighting_settings.iter().flat_map(|fl| &fl.effects) {
+            // A zone the device does not have is not part of its profile.
             let Some(pos) = dev.probe.zones.iter().position(|z| zone_type(z.location) == e.zone_type) else {
                 continue;
             };
-            let Some(effect) = led_effect(e) else { continue };
-            if let Some(led) = out.leds.get_mut(pos) {
-                *led = effect;
+            let stored = led_effect(e).is_some_and(|fx| out.set_led(pos, fx).is_ok());
+            if !stored {
+                return Err(effect_too_large(&dev.info.id, &card));
             }
         }
     }

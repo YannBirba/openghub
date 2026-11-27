@@ -1472,6 +1472,10 @@ impl OpenGHubApp {
                 let b = crate::lighting::brightness_of_frac(f);
                 Some(Box::new(move |z| z.brightness = b))
             }
+            DragTarget::Slider(SliderId::FrameRate) => {
+                let fr = crate::lighting::frame_rate_of_frac(f);
+                Some(Box::new(move |z| z.custom.frame_rate = fr))
+            }
             DragTarget::Slider(SliderId::Hue) => {
                 let h = (f * 360.0).round();
                 Some(Box::new(move |z| {
@@ -1519,7 +1523,12 @@ impl OpenGHubApp {
             }
             DragTarget::Slider(SliderId::DpiTrack) => {}
             DragTarget::Slider(
-                SliderId::Speed | SliderId::Brightness | SliderId::Hue | SliderId::BgHue | SliderId::Overlap,
+                SliderId::Speed
+                | SliderId::Brightness
+                | SliderId::Hue
+                | SliderId::BgHue
+                | SliderId::Overlap
+                | SliderId::FrameRate,
             ) => {}
             DragTarget::Slider(SliderId::OverallBrightness) => {
                 self.overall_brightness

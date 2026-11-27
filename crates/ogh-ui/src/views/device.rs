@@ -979,6 +979,7 @@ mod preview_tests {
             brightness: 100,
             bg: crate::lighting::BLACK,
             overlap: 100,
+            custom: crate::mock::CustomEffect::default(),
         }
     }
 

@@ -674,3 +674,67 @@ async fn custom_effect_slots_are_refused_honestly() {
     assert_eq!((ev["state"].as_str(), ev["error"].as_str()), (Some("FAILED"), Some("UNKNOWN")));
     a.shutdown().await;
 }
+
+/// Waits (≤ 10 s) until the simulated zones satisfy `want`.
+async fn wait_for_zones(a: &AgentHandle, want: impl Fn(&[LedEffect]) -> bool) -> bool {
+    for _ in 0..40 {
+        if want(&written_effects(a)) {
+            return true;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+    }
+    false
+}
+
+/// F-LGT-17: with `inactivity`, the lighting is first dimmed to
+/// `brightness` (or shows the `firmwareEffects`), then goes off at `sleep`,
+/// and is back as it was at the next input.
+#[tokio::test]
+async fn power_saving_effect_dims_then_turns_off() {
+    let a = agent().await;
+    let card = set(
+        &a,
+        "/card",
+        json!({"attribute": "FIRMWARE_LIGHTING_SETTINGS", "firmwareLightingSettings": {"effects": [
+            {"id": "FIXED", "zoneType": "ZONE_PRIMARY", "fixedParams": {"color": {"hex": "#C86400"}}},
+            {"id": "FIXED", "zoneType": "ZONE_BRANDING", "fixedParams": {"color": {"hex": "#C86400"}}}]}}),
+    )
+    .await;
+    set(&a, "/assignment", json!({"slotId": "g502hero_lighting_setting_firmware", "cardId": card["id"]})).await;
+    a.reapply(DEV).await.unwrap();
+    let lit = written_effects(&a);
+    let full = LedEffect::Fixed { color: Rgb::new(0xC8, 0x64, 0x00) };
+    assert_eq!(lit, [full, full]);
+    let path = format!("/lighting/{DEV}/power_saving");
+    set(&a, &path, json!({"inactivity": {"seconds": 60}, "brightness": 0.5, "sleep": {"seconds": 600}})).await;
+
+    let half = LedEffect::Fixed { color: Rgb::new(0x64, 0x32, 0x00) };
+    a.simulate_idle_time(Some(std::time::Duration::from_secs(30)));
+    tokio::time::sleep(std::time::Duration::from_secs(4)).await;
+    assert_eq!(written_effects(&a), lit, "dimmed too early");
+    a.simulate_idle_time(Some(std::time::Duration::from_secs(120)));
+    assert!(wait_for_zones(&a, |z| z == [half, half]).await, "not dimmed: {:?}", written_effects(&a));
+    a.simulate_idle_time(Some(std::time::Duration::from_secs(900)));
+    assert!(wait_for_zones(&a, |z| z.iter().all(|e| *e == LedEffect::Off)).await, "not off");
+    a.simulate_idle_time(Some(std::time::Duration::ZERO));
+    assert!(wait_for_zones(&a, |z| z == lit.as_slice()).await, "not back: {:?}", written_effects(&a));
+
+    // G HUB's effect list instead: the zone it names plays it.
+    set(
+        &a,
+        &path,
+        json!({"firmwareEffects": {"effects": [{"id": "BREATHING", "zoneType": "ZONE_BRANDING",
+            "breathingParams": {"color": {"hex": "#00FF00"}, "periodInMs": 4000, "intensity": 100}}]}}),
+    )
+    .await;
+    a.simulate_idle_time(Some(std::time::Duration::from_secs(120)));
+    let green = |e: &LedEffect| matches!(e, LedEffect::Breathing { color, .. } if *color == Rgb::new(0, 255, 0));
+    assert!(
+        wait_for_zones(&a, |z| z[0] == half && green(&z[1])).await,
+        "power-saving effect not shown: {:?}",
+        written_effects(&a)
+    );
+    a.simulate_idle_time(Some(std::time::Duration::ZERO));
+    assert!(wait_for_zones(&a, |z| z == lit.as_slice()).await, "not back: {:?}", written_effects(&a));
+    a.shutdown().await;
+}

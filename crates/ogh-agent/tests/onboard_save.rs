@@ -259,3 +259,105 @@ async fn one_slot_routes() {
     assert_eq!(bad.code(), ResultCode::InvalidArg);
     a.shutdown().await;
 }
+
+/// Assigns a firmware lighting card with `effects` to the active profile
+/// and returns `(card id, profile id)`.
+async fn lighting_profile(a: &AgentHandle, name: &str, effects: Value) -> (String, String) {
+    let card = set(
+        a,
+        "/card",
+        json!({"name": name, "attribute": "FIRMWARE_LIGHTING_SETTINGS", "firmwareLightingSettings": {"effects": effects}}),
+    )
+    .await;
+    let card = card["id"].as_str().unwrap().to_owned();
+    set(a, "/assignment", json!({"slotId": "g502hero_lighting_setting_firmware", "cardId": card})).await;
+    let profile = get(a, "/profile/active").await["id"].as_str().unwrap().to_owned();
+    (card, profile)
+}
+
+/// F-LGT-19: the lighting of a profile saved into a slot is read back from
+/// the onboard memory, and the mouse plays it in onboard mode.
+#[tokio::test]
+async fn lighting_saved_into_a_slot_is_read_back_from_the_memory() {
+    use ogh_hid::features::color_led::{LedEffect, Rgb};
+    let a = agent().await;
+    let (_, profile) = lighting_profile(
+        &a,
+        "Rouge et vert",
+        json!([
+            {"id": "FIXED", "zoneType": "ZONE_PRIMARY", "fixedParams": {"color": {"hex": "#FF0000"}}},
+            {"id": "BREATHING", "zoneType": "ZONE_BRANDING",
+             "breathingParams": {"color": {"hex": "#00FF00"}, "periodInMs": 3000, "intensity": 100}}
+        ]),
+    )
+    .await;
+    let path = format!("/onboard_profiles/{DEV}/profile");
+    set(&a, &path, json!({"onboardSlotId": "PROFILE_3", "profileId": profile})).await;
+
+    let entry = slot_entry(&get(&a, &format!("/onboard_profiles/{DEV}/profiles")).await, "PROFILE_3");
+    let effects = entry["lighting"]["effects"].as_array().unwrap();
+    let of = |zone: &str| effects.iter().find(|e| e["zoneType"] == zone).cloned().unwrap();
+    assert_eq!(of("ZONE_PRIMARY")["id"], "FIXED", "{entry}");
+    assert_eq!(of("ZONE_BRANDING")["id"], "BREATHING", "{entry}");
+    assert_eq!(of("ZONE_BRANDING")["breathingParams"]["periodInMs"], 3000);
+
+    // Onboard mode on slot 3: the mouse shows what its memory holds.
+    set(&a, &format!("/onboard_profiles/{DEV}/onboard_mode"), json!({"onboardMode": true})).await;
+    set(&a, &format!("/onboard_profiles/{DEV}/active_profile"), json!({"onboardSlotId": "PROFILE_3"})).await;
+    let shown: Vec<LedEffect> = a.sim_handle(DEV).unwrap().with(|d| {
+        d.zones
+            .iter()
+            .map(|z| LedEffect::decode(z.effects[usize::from(z.effect_index)] as u8, &z.params))
+            .collect()
+    });
+    assert_eq!(shown[0], LedEffect::Fixed { color: Rgb::new(255, 0, 0) });
+    assert!(
+        matches!(shown[1], LedEffect::Breathing { color, period_ms: 3000, .. } if color == Rgb::new(0, 255, 0)),
+        "{shown:?}"
+    );
+    a.shutdown().await;
+}
+
+/// F-ONB-11: an effect the onboard memory cannot hold (here the software
+/// COLORWAVE) is refused with G HUB's "effect too large" event, before
+/// anything is written: the slot keeps what it had.
+#[tokio::test]
+async fn an_effect_too_large_for_the_memory_is_refused_without_writing() {
+    let a = agent().await;
+    let mut events = a.subscribe(&format!("/lighting/{DEV}/custom/effect/save")).unwrap();
+    let (card, profile) = lighting_profile(
+        &a,
+        "Vague",
+        json!([
+            {"id": "FIXED", "zoneType": "ZONE_BRANDING", "fixedParams": {"color": {"hex": "#FF0000"}}},
+            {"id": "COLORWAVE", "zoneType": "ZONE_PRIMARY", "colorwaveParams": {"periodInMs": 1000}}
+        ]),
+    )
+    .await;
+    let slots = format!("/onboard_profiles/{DEV}/profiles");
+    let before = slot_entry(&get(&a, &slots).await, "PROFILE_3");
+    let sim = a.sim_handle(DEV).unwrap();
+    sim.with(|d| d.write_log.clear());
+
+    let r = a
+        .send(
+            Verb::Set,
+            &format!("/onboard_profiles/{DEV}/profile"),
+            &json!({"onboardSlotId": "PROFILE_3", "profileId": profile}),
+        )
+        .await;
+    assert_eq!(r.code(), ResultCode::InvalidArg, "{:?}", r.result);
+    assert!(r.result.as_ref().unwrap().what.contains("Vague"), "{:?}", r.result);
+    let event = r.payload.unwrap().to_value();
+    assert_eq!(event["@type"], "type.googleapis.com/logi.protocol.software_lighting.DeviceSave.Event");
+    assert_eq!(
+        (&event["deviceId"], &event["effectUid"], &event["state"], &event["error"]),
+        (&json!(DEV), &json!(card), &json!("FAILED"), &json!("NOT_ENOUGH_MEMORY"))
+    );
+    let broadcast = tokio::time::timeout(std::time::Duration::from_secs(5), events.recv()).await.unwrap().unwrap();
+    assert_eq!(broadcast.payload.unwrap().to_value(), event);
+
+    assert!(sim.with(|d| d.write_log.is_empty()), "nothing written");
+    assert_eq!(slot_entry(&get(&a, &slots).await, "PROFILE_3"), before, "slot unchanged");
+    a.shutdown().await;
+}

@@ -37,6 +37,8 @@ pub enum SliderId {
     /// KITT's background hue and overlap (F-LGT-06).
     BgHue,
     Overlap,
+    /// Frame rate of an onboard `CUSTOM` effect (F-LGT-19).
+    FrameRate,
 }
 
 impl SliderId {
@@ -55,6 +57,7 @@ impl SliderId {
             Self::OverallBrightness => 10,
             Self::BgHue => 11,
             Self::Overlap => 12,
+            Self::FrameRate => 13,
             Self::CamControl(n) => 100 + u64::from(n),
         }
     }

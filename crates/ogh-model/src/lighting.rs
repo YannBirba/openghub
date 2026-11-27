@@ -236,3 +236,67 @@ mod intensity_tests {
         assert_eq!((intensity_percent(80.0), intensity_percent(0.0)), (80, 0));
     }
 }
+
+/// F-LGT-19: G HUB's `CUSTOM` firmware effect, an animation stored in an
+/// onboard effect slot (`customParams {slot, frameRate, intensity}`,
+/// renderer default `frameRate: 32`, `intensity: 1`). The renderer edits the
+/// rate as a percentage, 50–100 % in steps of 2
+/// (`light-sync-frame-rate-slider`): `frameRate = floor(32 / (pct / 100))`,
+/// shown as `floor(32 / frameRate * 100)`.
+pub mod custom_effect {
+    /// Effect id.
+    pub const ID: &str = "CUSTOM";
+    /// Member holding the parameters.
+    pub const PARAMS: &str = "customParams";
+    /// `frameRate` at 100 %.
+    pub const BASE_FRAME_RATE: u32 = 32;
+    /// Slider minimum, percent.
+    pub const MIN_PERCENT: u32 = 50;
+    /// Slider maximum, percent.
+    pub const MAX_PERCENT: u32 = 100;
+    /// Slider step, percent.
+    pub const STEP_PERCENT: u32 = 2;
+
+    /// `pct` on the slider: within bounds, on a step.
+    pub fn snap_percent(pct: u32) -> u32 {
+        let p = pct.clamp(MIN_PERCENT, MAX_PERCENT);
+        MIN_PERCENT + (p - MIN_PERCENT + STEP_PERCENT / 2) / STEP_PERCENT * STEP_PERCENT
+    }
+
+    /// `frameRate` written for a slider percentage.
+    pub fn frame_rate_of_percent(pct: u32) -> u32 {
+        BASE_FRAME_RATE * 100 / snap_percent(pct)
+    }
+
+    /// Slider percentage shown for a `frameRate` (`0`, proto3's omitted
+    /// value, shows the default 100 %).
+    pub fn percent_of_frame_rate(frame_rate: u32) -> u32 {
+        if frame_rate == 0 {
+            return MAX_PERCENT;
+        }
+        (BASE_FRAME_RATE * 100 / frame_rate).clamp(MIN_PERCENT, MAX_PERCENT)
+    }
+}
+
+#[cfg(test)]
+mod custom_effect_tests {
+    use super::custom_effect::{frame_rate_of_percent, percent_of_frame_rate, snap_percent};
+
+    /// Same integers as G HUB's renderer (`Math.floor`).
+    #[test]
+    fn frame_rate_like_g_hub() {
+        assert_eq!(frame_rate_of_percent(100), 32);
+        assert_eq!(frame_rate_of_percent(50), 64);
+        assert_eq!(frame_rate_of_percent(52), 61);
+        assert_eq!(percent_of_frame_rate(61), 52);
+        assert_eq!(percent_of_frame_rate(64), 50);
+        assert_eq!(percent_of_frame_rate(32), 100);
+        assert_eq!(percent_of_frame_rate(0), 100);
+        assert_eq!(percent_of_frame_rate(500), 50, "out of range");
+        assert_eq!((snap_percent(10), snap_percent(73), snap_percent(255)), (50, 74, 100));
+        for pct in (50..=100).step_by(2) {
+            let back = percent_of_frame_rate(frame_rate_of_percent(pct));
+            assert!(back.abs_diff(pct) <= 2, "{pct} -> {back}");
+        }
+    }
+}

@@ -1913,7 +1913,15 @@ impl Inner {
         let buttons = dev.worker.call(|d| d.spy_button_count()).await?? as usize;
         let profile = self
             .db
-            .read(|c| crate::onboard_save::onboard_profile_for(c, &profile_id, &dev, &target.profile, buttons))?;
+            .read(|c| crate::onboard_save::onboard_profile_for(c, &profile_id, &dev, &target.profile, buttons))
+            .inspect_err(|e| {
+                // F-ONB-11: G HUB's renderer follows the effect download.
+                let url = crate::onboard_save::save_event_url().to_string();
+                if let Some(event) = e.payload.as_deref().filter(|p| p.type_url == url) {
+                    let path = crate::onboard_save::save_event_path(&dev.info.id);
+                    self.bus.publish(Broadcast::new(&path, Some(event.clone())));
+                }
+            })?;
         let written = profile.clone();
         dev.worker
             .call(move |d| d.write_onboard_profile(sector, &written))

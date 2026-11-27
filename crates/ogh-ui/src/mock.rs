@@ -64,6 +64,9 @@ pub enum Effect {
     Ripple,
     Kitt,
     Decomposition,
+    /// F-LGT-19: G HUB's onboard animation (`CUSTOM`, played from an
+    /// onboard effect slot). Read from cards only, never offered.
+    Custom,
 }
 
 impl Effect {
@@ -88,6 +91,7 @@ impl Effect {
             Self::Ripple => "LIGHTING_EFFECT_RIPPLE",
             Self::Kitt => "KITT",
             Self::Decomposition => "DECOMPOSITION",
+            Self::Custom => "DEVICE_SETTINGS_ONBOARD_LIGHTING_LABEL",
         }
     }
 
@@ -191,7 +195,8 @@ pub struct Capabilities {
     pub mstates: u8,
     pub webcam: bool,
     pub angle_snapping: bool,
-    pub sleep_timer: bool,
+    /// F-BAT-02: sleep timer control (`sleepTimer` / `powerOffTimer`).
+    pub sleep_timer: crate::sleep_timer::Kind,
     /// DPI level LEDs (G HUB `dpiLighting`): "DPI always on" switch.
     pub dpi_lighting: bool,
 }
@@ -238,7 +243,13 @@ pub struct Device {
     /// F-NOT-08: desktop notifications on for this device model
     /// (`/notifications/devices/config`).
     pub notifications: bool,
-    pub sleep_minutes: u32,
+    /// F-BAT-02: `/battery/<id>/sleep_timer`, minutes.
+    pub sleep_timer: crate::sleep_timer::SleepTimer,
+    /// F-LGT-17: power-saving effect after this many minutes idle
+    /// (`inactivity.seconds`, `0`: never) …
+    pub dim_after_minutes: u32,
+    /// … the lighting dimmed to this percentage (`brightness` × 100).
+    pub dim_brightness: u8,
     /// F-LGT-17: "turn off all lighting after", in minutes (`0`: never),
     /// from `sleep.seconds` of `/lighting/<id>/power_saving`; `None`: not
     /// set, the global inactivity setting decides.
@@ -461,6 +472,22 @@ pub struct ZoneLighting {
     pub bg: crate::lighting::Hsl,
     /// KITT's overlap, 1–100 %.
     pub overlap: u8,
+    /// `customParams` of a [`Effect::Custom`] zone.
+    pub custom: CustomEffect,
+}
+
+/// F-LGT-19: `customParams {slot, frameRate}` of a `CUSTOM` effect
+/// (renderer default `frameRate` 32, i.e. 100 %).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CustomEffect {
+    pub slot: u32,
+    pub frame_rate: u32,
+}
+
+impl Default for CustomEffect {
+    fn default() -> Self {
+        Self { slot: 0, frame_rate: ogh_model::lighting::custom_effect::BASE_FRAME_RATE }
+    }
 }
 
 /// Webcam image settings (`IMAGE_SETTINGS` / `CAMERA_SETTINGS`).
@@ -722,7 +749,7 @@ impl MockStore {
                     mstates: 0,
                     webcam: false,
                     angle_snapping: true,
-                    sleep_timer: false,
+                    sleep_timer: crate::sleep_timer::Kind::None,
                     dpi_lighting: true,
                 },
                 hotspots: mouse_hotspots(),
@@ -735,7 +762,9 @@ impl MockStore {
                 dpi_always_on: false,
                 device_model: "g502_hero".into(),
                 notifications: true,
-                sleep_minutes: 0,
+                sleep_timer: crate::sleep_timer::SleepTimer { shutdown: 0, ..Default::default() },
+                dim_after_minutes: 0,
+                dim_brightness: 50,
                 lights_off_minutes: None,
                 simulated: false,
                 thumbnail: None,
@@ -770,7 +799,9 @@ impl MockStore {
                 dpi_always_on: false,
                 device_model: "streamcam".into(),
                 notifications: true,
-                sleep_minutes: 0,
+                sleep_timer: crate::sleep_timer::SleepTimer { shutdown: 0, ..Default::default() },
+                dim_after_minutes: 0,
+                dim_brightness: 50,
                 lights_off_minutes: None,
                 simulated: false,
                 thumbnail: None,
@@ -799,7 +830,7 @@ impl MockStore {
                     onboard_profiles: Some(3),
                     assignments: true,
                     mstates: 3,
-                    sleep_timer: true,
+                    sleep_timer: crate::sleep_timer::Kind::Shutdown,
                     dpi_lighting: false,
                     ..Capabilities::default()
                 },
@@ -813,7 +844,9 @@ impl MockStore {
                 dpi_always_on: false,
                 device_model: "demo_keyboard".into(),
                 notifications: true,
-                sleep_minutes: 5,
+                sleep_timer: crate::sleep_timer::SleepTimer { shutdown: 5, ..Default::default() },
+                dim_after_minutes: 0,
+                dim_brightness: 50,
                 lights_off_minutes: None,
                 simulated: true,
                 thumbnail: None,
@@ -840,7 +873,7 @@ impl MockStore {
                         center: (0.5, 0.66),
                         size: (0.82, 0.25),
                     }],
-                    sleep_timer: true,
+                    sleep_timer: crate::sleep_timer::Kind::Advanced,
                     dpi_lighting: false,
                     ..Capabilities::default()
                 },
@@ -854,7 +887,9 @@ impl MockStore {
                 dpi_always_on: false,
                 device_model: "demo_headset".into(),
                 notifications: true,
-                sleep_minutes: 30,
+                sleep_timer: crate::sleep_timer::SleepTimer { shutdown: 30, ..Default::default() },
+                dim_after_minutes: 0,
+                dim_brightness: 50,
                 lights_off_minutes: None,
                 simulated: true,
                 thumbnail: None,
@@ -1241,6 +1276,7 @@ pub fn default_config(device: &Device) -> DeviceConfig {
             brightness: 100,
             bg: crate::lighting::BLACK,
             overlap: 100,
+            custom: CustomEffect::default(),
         })
         .collect();
     let camera = device.capabilities.webcam.then_some(CameraSettings {

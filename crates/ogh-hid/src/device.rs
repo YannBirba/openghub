@@ -119,6 +119,14 @@ pub struct SavedZone {
     pub effect: Option<LedEffect>,
 }
 
+impl SavedZone {
+    /// The effect the zone showed (decoded from the raw bytes when read
+    /// from the device).
+    pub fn shown(&self) -> Option<LedEffect> {
+        self.raw.map(|(id, params)| LedEffect::decode(id, &params)).or(self.effect)
+    }
+}
+
 /// A LED zone with its capabilities and (when known) current effect.
 ///
 /// The current effect is read with `getZoneEffect` whenever the device
@@ -623,13 +631,20 @@ impl Device {
     /// showed (raw when the device reads it back, else the last effect
     /// written) for [`Self::restore_lights`] (F-LGT-14).
     pub fn lights_off(&mut self) -> Result<Vec<SavedZone>> {
-        let zones = self.lighting_zones()?;
-        let mut saved = Vec::with_capacity(zones.len());
-        for z in &zones {
-            saved.push(SavedZone { zone: z.index, raw: z.current_raw, effect: z.current });
-            self.set_zone_effect(z.index, &LedEffect::Off, false)?;
+        let saved = self.save_lights()?;
+        for z in &saved {
+            self.set_zone_effect(z.zone, &LedEffect::Off, false)?;
         }
         Ok(saved)
+    }
+
+    /// What every LED zone shows now, for [`Self::restore_lights`].
+    pub fn save_lights(&mut self) -> Result<Vec<SavedZone>> {
+        Ok(self
+            .lighting_zones()?
+            .iter()
+            .map(|z| SavedZone { zone: z.index, raw: z.current_raw, effect: z.current })
+            .collect())
     }
 
     /// Puts back the zone effects saved by [`Self::lights_off`].

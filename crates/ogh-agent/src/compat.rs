@@ -53,6 +53,8 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/lighting/lamparray/state", "GUP"),
     ("/lighting/viewer/state", "GP"),
     // F-LGT-22: effects saved to the device's slots (device_effects.rs).
+    // F-LGT-22 / F-ONB-11: `DeviceSave.Event`s are published on it (an
+    // effect that does not fit the onboard memory, a refused save).
     ("/lighting/%(id)s/custom/effect/save", "SUP"),
     ("/lighting/%(id)s/custom/effects", "G"),
     ("/mouse/%(id)s/dpi_shift", "GU"),
@@ -85,6 +87,8 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/surface_tuning/%(id)s/active", "S"),
     ("/surface_tuning/%(id)s/event", "U"),
     ("/battery/%(id)s/state", "G"),
+    // F-BAT-02, see `crate::battery::SleepTimer`.
+    ("/battery/%(id)s/sleep_timer", "GS"),
     ("/battery/state/changed", "U"),
     ("/gshift", "GSU"),
     ("/notifications/config", "GSU"),
@@ -541,6 +545,20 @@ impl Inner {
                 message(t("wireless", "Battery"), crate::battery::payload(&dev.info.id, &b))
             }
             "/battery/state/changed" => Ok(None),
+            // F-BAT-02: without the capability, G HUB's answer for the
+            // G502 (conformance corpus). HYPOTHESIS: a device announcing it
+            // (Open G HUB announces none) is refused, the Centurion 0x0108
+            // feature behind it not being implemented.
+            "/battery/%(id)s/sleep_timer" => {
+                let dev = self.devices.get(device_id(p)?)?;
+                if !crate::battery::has_sleep_timer(&dev.info.capabilities) {
+                    return Err(ApiError::no_such_path());
+                }
+                if req.verb == Verb::Set {
+                    let _: crate::battery::SleepTimer = payload(req)?;
+                }
+                Err(ApiError::not_supported("sleep timer: Centurion feature 0x0108 is not implemented"))
+            }
             "/mouse/%(id)s/dpi_always_on" => {
                 let dev = self.devices.get(device_id(p)?)?;
                 // F-DPI-08/09: the DPI LEDs' NV config (0x1300) when the
