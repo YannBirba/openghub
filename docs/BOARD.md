@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `ea8bf40 docs(board): tâches en cours, 3 en pause (RAM)`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `21823c5 Merge branch 'wt/pro17-profiles'`.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 51 %** `███████████████░░░░░░░░░░░░░░░`  
-268 fonctions : 106 testées, 48 partielles, 12 hors périmètre, 102 à faire.
+268 fonctions : 107 testées, 49 partielles, 12 hors périmètre, 100 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 69 % | `██████████████░░░░░░` | 41 | 39 | 2 | 8 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 7 | 10 | 94 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 5 % | `█░░░░░░░░░░░░░░░░░░░` | 1 | 8 | 10 | 92 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 106
-    "Partiel" : 48
+    "Testé" : 107
+    "Partiel" : 49
     "Hors périmètre" : 12
-    "À faire" : 102
+    "À faire" : 100
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 69, 3]
+    bar [99, 69, 5]
 ```
 
 ## Par domaine
@@ -35,7 +35,7 @@ xychart-beta
 |---|---|---|---|
 | Accueil et appareils | 14 | 73 % | `███████████░░░░` |
 | Page appareil (structure commune) | 10 | 83 % | `████████████░░░` |
-| Profils et applications | 20 | 65 % | `██████████░░░░░` |
+| Profils et applications | 20 | 72 % | `███████████░░░░` |
 | Assignations | 24 | 54 % | `████████░░░░░░░` |
 | Macros | 18 | 85 % | `█████████████░░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 62 % | `█████████░░░░░░` |
@@ -82,7 +82,6 @@ xychart-beta
 | F-LGT-16 | Effets de démarrage et d'arrêt | sous-agent (wt/lgt16-startstop) | développement |
 | F-DPI-11 | Taux de rapport sans fil (HID++ 0x8061) | sous-agent (wt/dpi11-rate) | développement |
 | F-HOM-12 | Image d'appareil préférée + carrousel (F-HOM-05) | sous-agent (wt/hom12-image) | développement |
-| F-PRO-17 | Glisser un profil + profils par appareil (F-PRO-19) | sous-agent (wt/pro17-profiles) | en pause (RAM), reprise quand une place se libère |
 | F-MAC-12 | Couleur de macro + couleur par catégorie (F-ASG-24) | sous-agent (wt/mac12-colors) | développement |
 | F-UPD-07 | Réparer / réinitialiser la configuration + mode débogage (F-UPD-08) | sous-agent (wt/upd07-repair) | en pause (RAM), reprise quand une place se libère |
 | F-DEV-08 | Notice appareil non interactif, sous-appareils (F-HOM-11), tutoriel (F-SET-05), animations d'onboarding (F-ONG-07) | sous-agent (wt/dev08-misc) | développement |
@@ -111,6 +110,7 @@ xychart-beta
 - `F-PRO-12` Notification d'activation de profil (P1) — la confirmation « continuer de configurer l'ancien profil » (G HUB édite un profil autre que l'actif ; l'UI d'Open G HUB édite toujours le profil actif) ; sur une page d'appareil, dialogue d'information G HUB au changement de profil par l'agent au lieu du bandeau (`switch_dialog_wanted` testé) ; « continuer sur l'ancien profil » non fait : l'UI suit le profil actif partout
 - `F-PRO-14` Fonctionnalités persistantes (verrous par domaine) (P1) — verrous des affectations, de la webcam (déjà par instance), audio ; verrou des affectations (cadenas + infobulle `PERSISTENT_ASSIGNMENTS_*`) : slots `_g` / `_scroll` du profil maître déduits si la requête n'en nomme pas (`locked_assignments_follow_the_master_profile`) ; WEBCAM générique côté agent ; MICROPHONE stocké seulement
 - `F-PRO-16` Script Lua lié au profil (P1) — coloration syntaxique (tree-sitter-lua non activé) ; événements des boutons non détournés (clic gauche/droit natifs) ; G_/M_ (claviers)
+- `F-PRO-19` Profils de configuration par appareil (P2) — aucun appareil ici ne l'a (volants, bases)
 - `F-ASG-07` Actions audio (P1) — gain micro, sidetone, graves, aigus, surround, égaliseur, cycle des sorties/entrées (casque Logitech ou API Windows non documentée) ; Linux non testé sur une vraie machine ; cartes « Cycle de la sortie / de l'entrée audio » (`AUDIO_OUTPUT_CYCLE` / `AUDIO_INPUT_CYCLE`) : Windows `IPolicyConfig::SetDefaultEndpoint` (3 rôles), Linux `pactl` (`.monitor` ignorés) sinon `wpctl` ; tests sans toucher au son réel (cycle pur, commandes générées, agent simulé). Non essayé sur une vraie machine
 - `F-ASG-08` Actions éclairage (P1) — LIGHTSYNC on/off des lampes Litra (DEVICE_ASSIGNMENT_NAME_ILLUMINATION_*, pas d'appareil)
 - `F-ASG-13` États M (banques M1…Mn) (P1) — touches M1–M3 d'un clavier (HID++ 0x4100/0x4110, pas de clavier pour tester), GetMKeyState/SetMKeyState Lua reliés
@@ -152,6 +152,9 @@ xychart-beta
 
 ## Derniers commits
 
+- `21823c5` 2026-11-27 — Merge branch 'wt/pro17-profiles'
+- `2e308be` 2026-11-27 — wip(F-PRO-17): glisser un profil sur une application = copie (DraggedProfile, on_drag/on_drop, ressort de cibl
+- `1f10f24` 2026-11-27 — fix(F-MAC-03): une séquence interrompue relâche ses touches avant que la nouvelle démarre ; statuts F-NOT-09, 
 - `ea8bf40` 2026-11-27 — docs(board): tâches en cours, 3 en pause (RAM)
 - `ace3bca` 2026-11-27 — Merge branch 'wt/not09-osd'
 - `859b597` 2026-11-27 — feat(F-NOT-09,F-DPI-10): OSD natif au changement de DPI par bouton et à la batterie faible : backend OSD injec
@@ -159,8 +162,5 @@ xychart-beta
 - `1aec283` 2026-11-27 — docs(board): 10 tâches en cours
 - `25384b0` 2026-11-27 — fix(F-LGT-12): clippy ; statuts F-LGT-12, F-LGT-15 ; tâches en cours
 - `b922b37` 2026-11-27 — Merge branch 'wt/lgt12-sync' ; carte LIGHTSYNC sans « devices » (format G HUB) = tous les appareils
-- `411bbfd` 2026-11-27 — feat(F-LGT-12,F-LGT-15): interrupteur LIGHTSYNC écrit la carte de synchro comme le renderer G HUB (SET /assign
-- `673b39f` 2026-11-27 — docs(board): en cours
-- `6e0e963` 2026-11-27 — docs: statuts F-CRA-07, F-TRY-03, F-DLK-03, F-X-02, F-NOT-06, F-PRO-12, F-ASG-07, F-PRO-14
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
