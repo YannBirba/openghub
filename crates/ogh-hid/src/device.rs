@@ -168,6 +168,18 @@ pub struct Device {
     autocenter_slot: u8,
 }
 
+impl Drop for Device {
+    /// Frees the slot of the centering spring: a later opening starts
+    /// without one, so the wheel's slots do not run out.
+    fn drop(&mut self) {
+        if self.autocenter_slot != 0 {
+            if let Some(i) = self.feature_index(ids::FORCE_FEEDBACK) {
+                let _ = self.drop_wheel_autocenter(i);
+            }
+        }
+    }
+}
+
 impl Device {
     /// Opens an enumerated device.
     pub fn open(info: &DeviceInfo) -> Result<Self> {
@@ -604,25 +616,47 @@ impl Device {
         force_feedback::probe(&mut self.ch, i)
     }
 
+    /// Index of 0x8123 on a wheel the kernel drives with it
+    /// ([`force_feedback::KERNEL_PIDS`]): nothing is written to another.
+    fn require_wheel(&self) -> Result<u8> {
+        let i = self.require(ids::FORCE_FEEDBACK)?;
+        if !force_feedback::supported_pid(self.identity.pid) {
+            return Err(Error::FeatureNotSupported(ids::FORCE_FEEDBACK));
+        }
+        Ok(i)
+    }
+
     /// Sets the operating range (degrees, clamped to 180–900 as the Linux
     /// driver does); returns the range read back.
     pub fn set_wheel_range(&mut self, degrees: u16) -> Result<u16> {
-        let i = self.require(ids::FORCE_FEEDBACK)?;
+        let i = self.require_wheel()?;
         force_feedback::set_range(&mut self.ch, i, degrees)
     }
 
     /// Sets the global force-feedback gain (`0xFFFF` = full).
     pub fn set_wheel_gain(&mut self, gain: u16) -> Result<()> {
-        let i = self.require(ids::FORCE_FEEDBACK)?;
+        let i = self.require_wheel()?;
         force_feedback::set_gain(&mut self.ch, i, gain)
     }
 
-    /// Sets the centering spring (`magnitude` 0 = none), reusing the slot
-    /// of the previous one.
+    /// Sets the centering spring, reusing the slot of the previous one;
+    /// `magnitude` 0 frees that slot (nothing is downloaded for no force).
     pub fn set_wheel_autocenter(&mut self, magnitude: u16) -> Result<()> {
-        let i = self.require(ids::FORCE_FEEDBACK)?;
+        let i = self.require_wheel()?;
+        if magnitude == 0 {
+            return self.drop_wheel_autocenter(i);
+        }
         self.autocenter_slot = force_feedback::set_autocenter(&mut self.ch, i, self.autocenter_slot, magnitude)?;
         Ok(())
+    }
+
+    /// Destroys the centering spring, if one is held. The slot is
+    /// forgotten even when refused (a wheel reset since no longer has it).
+    fn drop_wheel_autocenter(&mut self, i: u8) -> Result<()> {
+        match std::mem::take(&mut self.autocenter_slot) {
+            0 => Ok(()),
+            slot => force_feedback::destroy_effect(&mut self.ch, i, slot),
+        }
     }
 
     // ---- hosts (0x1814 / 0x1815) ------------------------------------------

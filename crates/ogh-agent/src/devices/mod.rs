@@ -7,6 +7,7 @@ use std::collections::HashSet;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{mpsc as std_mpsc, Mutex};
 
+use ogh_hid::features::color_led::{effect_id, ramp, LedEffect};
 use ogh_hid::features::onboard::OnboardMode;
 use ogh_hid::sim::{SimHandle, SIM_G502_PATH};
 use ogh_hid::{Device, DeviceIdentity, DpiExtState, DpiState, LightingZone, ReportRateState};
@@ -15,6 +16,7 @@ use tokio::sync::oneshot;
 
 use crate::db::lock;
 use crate::error::{ApiError, ApiResult};
+use crate::lighting_fx::{Frame, MAX_ZONES};
 
 /// What was learnt about a device when it was opened.
 #[derive(Debug, Clone)]
@@ -43,7 +45,7 @@ pub struct Probe {
 /// Reads everything the agent needs from a freshly opened device
 /// (blocking; failures of optional features are ignored).
 pub fn probe(dev: &mut Device) -> Probe {
-    use ogh_hid::features::ids;
+    use ogh_hid::features::{force_feedback, ids};
     let identity = dev.info().clone();
     let dpi = dev
         .has_feature(ids::ADJUSTABLE_DPI)
@@ -72,8 +74,9 @@ pub fn probe(dev: &mut Device) -> Probe {
         .has_feature(ids::HOSTS_INFO)
         .then(|| dev.host_capabilities().ok())
         .flatten();
-    let wheel = dev
-        .has_feature(ids::FORCE_FEEDBACK)
+    // Only the wheels the Linux kernel drives with 0x8123 (G920, G923 for
+    // Xbox): the others are left alone.
+    let wheel = (dev.has_feature(ids::FORCE_FEEDBACK) && force_feedback::supported_pid(identity.pid))
         .then(|| dev.force_feedback().ok())
         .flatten();
     Probe {
@@ -149,7 +152,12 @@ impl Opened {
     }
 }
 
-type Job = Box<dyn FnOnce(&mut Device) + Send>;
+/// Work for a device thread: any call, or a lighting frame sent as is
+/// (no boxed closure, no one-shot reply: about 30 per second).
+enum Job {
+    Call(Box<dyn FnOnce(&mut Device) + Send>),
+    Frame(FrameJob, FrameReply),
+}
 
 /// Handle on the I/O thread owning a device. The thread sleeps in `recv`
 /// until a job arrives and exits when every handle is dropped.
@@ -166,7 +174,10 @@ impl DeviceWorker {
             .stack_size(256 * 1024)
             .spawn(move || {
                 while let Ok(job) = rx.recv() {
-                    job(&mut device);
+                    match job {
+                        Job::Call(f) => f(&mut device),
+                        Job::Frame(frame, reply) => reply.send(frame.write(&mut device)),
+                    }
                 }
             })?;
         Ok(Self { tx })
@@ -180,12 +191,101 @@ impl DeviceWorker {
     {
         let (tx, rx) = oneshot::channel();
         self.tx
-            .send(Box::new(move |d| {
+            .send(Job::Call(Box::new(move |d| {
                 let _ = tx.send(f(d));
-            }))
-            .map_err(|_| ApiError::runtime("device thread stopped"))?;
-        rx.await
-            .map_err(|_| ApiError::runtime("device thread stopped"))
+            })))
+            .map_err(|_| stopped())?;
+        rx.await.map_err(|_| stopped())
+    }
+}
+
+fn stopped() -> ApiError {
+    ApiError::runtime("device thread stopped")
+}
+
+/// One frame of a software lighting effect (F-LGT-06) or of a game's
+/// lighting (F-INT-05): FIXED colours, not persisted, ramp NO.
+#[derive(Debug, Clone)]
+pub(crate) struct FrameJob {
+    /// `(zone index, colour)`, the first `len` meaningful.
+    pub frame: Frame,
+    /// Zones whose colour changed (the only ones written).
+    pub changed: [bool; MAX_ZONES],
+    pub len: usize,
+    /// Lights off after inactivity (F-LGT-14/17), checked before each zone:
+    /// a frame queued before the lights went off must not light them again.
+    pub asleep: Option<tokio::sync::watch::Receiver<bool>>,
+}
+
+impl FrameJob {
+    fn write(&self, d: &mut Device) -> ogh_hid::Result<()> {
+        for (i, (zone, color)) in self.frame.iter().enumerate().take(self.len) {
+            if !self.changed[i] {
+                continue;
+            }
+            if self.asleep.as_ref().is_some_and(|a| *a.borrow()) {
+                break;
+            }
+            let params = LedEffect::Fixed { color: *color }.with_ramp(ramp::NO);
+            d.set_zone_effect_raw(*zone, effect_id::FIXED, &params, false)?;
+        }
+        Ok(())
+    }
+}
+
+/// Answer of a frame: `None` when the device thread dropped the job.
+type FrameAnswer = (u32, Option<ogh_hid::Result<()>>);
+
+/// Where the device thread answers a frame; answers `None` if the job is
+/// dropped unanswered (the thread stopped), so the writer never hangs.
+struct FrameReply {
+    tx: Option<tokio::sync::mpsc::UnboundedSender<FrameAnswer>>,
+    seq: u32,
+}
+
+impl FrameReply {
+    fn send(mut self, r: ogh_hid::Result<()>) {
+        if let Some(tx) = self.tx.take() {
+            let _ = tx.send((self.seq, Some(r)));
+        }
+    }
+}
+
+impl Drop for FrameReply {
+    fn drop(&mut self) {
+        if let Some(tx) = self.tx.take() {
+            let _ = tx.send((self.seq, None));
+        }
+    }
+}
+
+/// Writes lighting frames on device threads. Its answer channel is made
+/// once: a frame allocates nothing (the channel reuses its blocks).
+pub(crate) struct FrameWriter {
+    tx: tokio::sync::mpsc::UnboundedSender<FrameAnswer>,
+    rx: tokio::sync::mpsc::UnboundedReceiver<FrameAnswer>,
+    seq: u32,
+}
+
+impl FrameWriter {
+    pub(crate) fn new() -> Self {
+        let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+        Self { tx, rx, seq: 0 }
+    }
+
+    /// Writes `job` on the thread of `worker`; `Err` when it is gone.
+    pub(crate) async fn write(&mut self, worker: &DeviceWorker, job: FrameJob) -> ApiResult<ogh_hid::Result<()>> {
+        self.seq = self.seq.wrapping_add(1);
+        let reply = FrameReply { tx: Some(self.tx.clone()), seq: self.seq };
+        worker.tx.send(Job::Frame(job, reply)).map_err(|_| stopped())?;
+        // Answers of frames whose wait was cancelled are skipped.
+        loop {
+            match self.rx.recv().await {
+                Some((seq, answer)) if seq == self.seq => return answer.ok_or_else(stopped),
+                Some(_) => {}
+                None => return Err(stopped()),
+            }
+        }
     }
 }
 

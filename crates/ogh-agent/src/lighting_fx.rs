@@ -16,7 +16,8 @@
 //! goes to onboard mode or the agent stops: no task, no CPU, when nothing
 //! is animated. A frame only writes the zones whose colour changed, and
 //! allocates nothing. While the lights are off after inactivity
-//! (F-LGT-14/17) the task keeps its clock but writes nothing.
+//! (F-LGT-14/17) the task keeps its clock but writes nothing: it gives
+//! back its capture leases and sleeps until the lights come back.
 //!
 //! G HUB's keyframe animations (F-LGT-08) are a function of time too
 //! ([`ogh_model::lighting_keyframe`]: a fixed-size frame table, nothing
@@ -32,20 +33,21 @@
 //! HYPOTHESIS: G HUB's frame rate is not observed; 30 Hz here.
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use ogh_hid::features::color_led::{effect_id, ramp, LedEffect, Rgb};
+use ogh_hid::features::color_led::{effect_id, Rgb};
 use ogh_model::lighting_adv::{audio_color, boosted, echo_color, quantize};
 use ogh_model::lighting_fx::{color_at, Input, Rgb8};
 pub(crate) use ogh_model::lighting_fx::SoftEffect;
 use ogh_model::{EffectId, LightingEffect};
+use tokio::sync::watch;
 
 use crate::capture::audio::{level, range_db, BANDS, SILENCE_DB};
 use crate::capture::hub::{AudioLease, Hub, ScreenLease};
 use crate::db::lock;
-use crate::devices::DeviceWorker;
+use crate::devices::{DeviceWorker, FrameJob, FrameWriter};
 
 /// Frame period (HYPOTHESIS: about 30 frames per second).
 pub(crate) const FRAME: Duration = Duration::from_millis(33);
@@ -208,6 +210,23 @@ struct Leases {
 }
 
 impl Leases {
+    /// Takes the captures `animation` reads (none while the lights are
+    /// off: the capture threads stop with their last lease).
+    fn open(&mut self, animation: &Animation, live: &Arc<Hub>) {
+        if animation.uses(Input::Screen) {
+            self.screen = Some(live.screen(&animation.regions()));
+        }
+        if animation.uses(Input::Audio) {
+            self.audio = Some(live.audio());
+        }
+    }
+
+    /// Gives the captures back.
+    fn close(&mut self) {
+        self.screen.take();
+        self.audio.take();
+    }
+
     /// The inputs of this frame.
     fn read(&self, live: &mut Live) {
         let pressed = self.press.load(Ordering::Relaxed);
@@ -242,7 +261,10 @@ struct Running {
 /// capture threads (SCREEN_SAMPLER, AUDIO_VISUALIZER).
 pub(crate) struct SoftFx {
     running: Mutex<HashMap<String, Running>>,
-    asleep: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    /// Lights off per device; its running effect waits on a receiver.
+    asleep: Mutex<HashMap<String, watch::Sender<bool>>>,
+    /// Bumped whenever the lights of a device come back (game lighting).
+    woke: watch::Sender<()>,
     presses: Mutex<HashMap<String, Arc<AtomicU64>>>,
     epoch: Instant,
     live: Arc<Hub>,
@@ -253,6 +275,7 @@ impl SoftFx {
         Self {
             running: Mutex::default(),
             asleep: Mutex::default(),
+            woke: watch::Sender::new(()),
             presses: Mutex::default(),
             epoch: Instant::now(),
             live: Hub::new(sources),
@@ -264,8 +287,14 @@ impl SoftFx {
         &self.live
     }
 
-    fn asleep_flag(&self, id: &str) -> Arc<AtomicBool> {
-        lock(&self.asleep).entry(id.to_owned()).or_default().clone()
+    /// Whether the lights of `id` are off, as a receiver to wait on.
+    fn asleep_flag(&self, id: &str) -> watch::Receiver<bool> {
+        lock(&self.asleep).entry(id.to_owned()).or_insert_with(|| watch::Sender::new(false)).subscribe()
+    }
+
+    /// Changes each time the lights of some device come back.
+    pub(crate) fn wakes(&self) -> watch::Receiver<()> {
+        self.woke.subscribe()
     }
 
     fn press_time(&self, id: &str) -> Arc<AtomicU64> {
@@ -279,12 +308,18 @@ impl SoftFx {
 
     /// Whether the lights of `id` are off or dimmed after inactivity.
     pub(crate) fn is_asleep(&self, id: &str) -> bool {
-        lock(&self.asleep).get(id).is_some_and(|f| f.load(Ordering::SeqCst))
+        lock(&self.asleep).get(id).is_some_and(|f| *f.borrow())
     }
 
     /// Lights of `id` off (`true`, nothing written) or back.
     pub(crate) fn set_asleep(&self, id: &str, asleep: bool) {
-        self.asleep_flag(id).store(asleep, Ordering::SeqCst);
+        let changed = lock(&self.asleep)
+            .entry(id.to_owned())
+            .or_insert_with(|| watch::Sender::new(false))
+            .send_if_modified(|v| std::mem::replace(v, asleep) != asleep);
+        if changed && !asleep {
+            self.woke.send_replace(());
+        }
     }
 
     /// Plays `animation` on device `id` (an empty one stops it). The same
@@ -294,7 +329,7 @@ impl SoftFx {
         id: &str,
         worker: &DeviceWorker,
         animation: Animation,
-        stop: tokio::sync::watch::Receiver<bool>,
+        stop: watch::Receiver<bool>,
     ) {
         let mut running = lock(&self.running);
         if let Some(r) = running.get(id) {
@@ -365,36 +400,50 @@ struct Inputs {
 }
 
 /// Plays `animation` until aborted, the agent stops or the device is gone.
-/// The capture leases live as long as the task (dropped with it).
+/// The capture leases live as long as the task (dropped with it), and are
+/// given back while the lights are off.
 async fn run(
     worker: DeviceWorker,
     animation: Animation,
     start: tokio::time::Instant,
-    asleep: Arc<AtomicBool>,
+    mut asleep: watch::Receiver<bool>,
     inputs: Inputs,
-    mut stop: tokio::sync::watch::Receiver<bool>,
+    mut stop: watch::Receiver<bool>,
 ) {
     let mut tick = tokio::time::interval(FRAME);
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut last: [Option<Rgb>; MAX_ZONES] = [None; MAX_ZONES];
     let n = animation.len;
-    let leases = Leases {
-        screen: animation.uses(Input::Screen).then(|| inputs.live.screen(&animation.regions())),
-        audio: animation.uses(Input::Audio).then(|| inputs.live.audio()),
-        press: inputs.press,
-        epoch: inputs.epoch,
-    };
-    let live_inputs = leases.screen.is_some() || leases.audio.is_some() || animation.uses(Input::Press);
+    let mut leases = Leases { screen: None, audio: None, press: inputs.press, epoch: inputs.epoch };
+    let live_inputs = [Input::Press, Input::Screen, Input::Audio].iter().any(|i| animation.uses(*i));
     let mut live = Live::default();
     let mut state = LiveState::default();
+    let mut leased = false;
+    let mut writer = FrameWriter::new();
     loop {
+        if *asleep.borrow_and_update() {
+            // No frame, no capture, no timer until the lights come back;
+            // then written again in full.
+            leases.close();
+            leased = false;
+            last = [None; MAX_ZONES];
+            state = LiveState::default();
+            tokio::select! {
+                r = asleep.wait_for(|a| !*a) => if r.is_err() { break },
+                _ = stop.changed() => break,
+            }
+            tick.reset_immediately();
+            continue;
+        }
+        if !leased {
+            leases.open(&animation, &inputs.live);
+            leased = true;
+        }
         tokio::select! {
             _ = tick.tick() => {}
             _ = stop.changed() => break,
         }
-        if asleep.load(Ordering::SeqCst) {
-            // Written again in full when the lights come back.
-            last = [None; MAX_ZONES];
+        if *asleep.borrow() {
             continue;
         }
         let t = start.elapsed().as_millis() as u64;
@@ -415,23 +464,8 @@ async fn run(
         if !changed[..n].contains(&true) {
             continue;
         }
-        let flag = asleep.clone();
-        let r = worker
-            .call(move |d| -> ogh_hid::Result<()> {
-                for i in (0..n).filter(|i| changed[*i]) {
-                    // Checked here too: a frame queued before the lights
-                    // went off must not light them again.
-                    if flag.load(Ordering::SeqCst) {
-                        break;
-                    }
-                    let (zone, color) = frame[i];
-                    let params = LedEffect::Fixed { color }.with_ramp(ramp::NO);
-                    d.set_zone_effect_raw(zone, effect_id::FIXED, &params, false)?;
-                }
-                Ok(())
-            })
-            .await;
-        match r {
+        let job = FrameJob { frame, changed, len: n, asleep: Some(asleep.clone()) };
+        match writer.write(&worker, job).await {
             Ok(Ok(())) => {
                 for i in 0..n {
                     last[i] = Some(frame[i].1);

@@ -47,6 +47,15 @@ pub const AUTOCENTER_PARAMS: usize = 18;
 pub const MIN_RANGE: u16 = 180;
 /// Largest operating range the kernel accepts (degrees).
 pub const MAX_RANGE: u16 = 900;
+/// USB product ids the kernel drives through this feature
+/// (`HIDPP_QUIRK_CLASS_G920`): G920 Driving Force, G923 for Xbox. Nothing
+/// is written to another device announcing it.
+pub const KERNEL_PIDS: [u16; 2] = [0xC262, 0xC26E];
+
+/// Whether this module drives a device of product id `pid`.
+pub fn supported_pid(pid: u16) -> bool {
+    KERNEL_PIDS.contains(&pid)
+}
 
 /// State read by [`probe`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,9 +125,24 @@ pub fn set_autocenter(ch: &mut Channel, idx: u8, slot: u8, magnitude: u16) -> Re
     byte(&call(ch, idx, function::DOWNLOAD_EFFECT, &autocenter_params(slot, magnitude))?, 0)
 }
 
+/// Frees the effect in `slot` (`destroyEffect`, as the kernel's
+/// `hidpp_ff_erase_effect`).
+pub fn destroy_effect(ch: &mut Channel, idx: u8, slot: u8) -> Result<()> {
+    call(ch, idx, function::DESTROY_EFFECT, &[slot]).map(|_| ())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{aperture_params, autocenter_magnitude, autocenter_params, gain_params, AUTOCENTER_PARAMS};
+    use super::{
+        aperture_params, autocenter_magnitude, autocenter_params, gain_params, supported_pid, AUTOCENTER_PARAMS,
+    };
+
+    #[test]
+    fn only_the_kernel_wheels() {
+        assert!(supported_pid(0xC262) && supported_pid(0xC26E));
+        assert!(!supported_pid(0xC266), "G923 for PlayStation: not HID++ in the kernel");
+        assert!(!supported_pid(0xC08B));
+    }
 
     #[test]
     fn range_is_clamped_like_the_kernel() {

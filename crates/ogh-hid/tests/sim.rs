@@ -953,8 +953,51 @@ fn wheel_force_feedback() {
     dev.set_wheel_autocenter(0x4000).unwrap();
     let first = h.with(|d| d.wheel.as_ref().and_then(|w| w.autocenter));
     assert_eq!(first, Some((1, 0x4000)));
+    dev.set_wheel_autocenter(0x2000).unwrap();
+    assert_eq!(h.with(|d| d.wheel.as_ref().and_then(|w| w.autocenter)), Some((1, 0x2000)), "same slot reused");
     dev.set_wheel_autocenter(0).unwrap();
-    assert_eq!(h.with(|d| d.wheel.as_ref().and_then(|w| w.autocenter)), Some((1, 0)), "same slot reused");
+    let w = h.with(|d| d.wheel.clone()).unwrap();
+    assert_eq!((w.autocenter, w.used), (None, 0), "no force: the spring is destroyed");
     let (mut mouse, _) = open();
     assert!(matches!(mouse.force_feedback(), Err(Error::FeatureNotSupported(_))));
+}
+
+/// F-WHL-01: the centering spring holds one slot however often it is
+/// set, none at force 0, and gives it back when the device is closed.
+#[test]
+fn wheel_autocenter_does_not_leak_slots() {
+    use ogh_hid::sim::SimDevice;
+    let (mut dev, h) = Device::open_simulated_device(SimDevice::wheel()).unwrap();
+    let used = || h.with(|d| d.wheel.as_ref().map(|w| w.used)).unwrap();
+    for _ in 0..40 {
+        dev.set_wheel_autocenter(0).unwrap();
+    }
+    assert_eq!(used(), 0, "nothing downloaded at force 0");
+    for n in 1..=40u16 {
+        dev.set_wheel_autocenter(n * 1000).unwrap();
+        assert_eq!(used().count_ones(), 1, "one slot after {n} applications");
+        if n % 3 == 0 {
+            dev.set_wheel_autocenter(0).unwrap();
+            assert_eq!(used(), 0);
+        }
+    }
+    drop(dev);
+    let w = h.with(|d| d.wheel.clone()).unwrap();
+    assert_eq!((w.autocenter, w.used), (None, 0), "spring destroyed at close");
+}
+
+/// F-WHL-01: 0x8123 is written only to the wheels the Linux kernel drives
+/// with it (G920, G923 for Xbox).
+#[test]
+fn wheel_writes_need_a_kernel_wheel() {
+    use ogh_hid::sim::SimDevice;
+    let mut other = SimDevice::wheel();
+    other.usb_pid = Some(0xC266);
+    other.transport_pid = 0xC266;
+    let (mut dev, h) = Device::open_simulated_device(other).unwrap();
+    assert!(dev.force_feedback().is_ok(), "reading is harmless");
+    assert!(matches!(dev.set_wheel_range(540), Err(Error::FeatureNotSupported(_))));
+    assert!(matches!(dev.set_wheel_gain(0), Err(Error::FeatureNotSupported(_))));
+    assert!(matches!(dev.set_wheel_autocenter(0x4000), Err(Error::FeatureNotSupported(_))));
+    assert_eq!(h.with(|d| d.wheel.clone()).unwrap(), ogh_hid::sim::SimWheel::default(), "nothing written");
 }

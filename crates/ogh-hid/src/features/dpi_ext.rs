@@ -145,12 +145,21 @@ pub fn capabilities(ch: &mut Channel, idx: u8, sensor: u8) -> Result<ExtDpiCapab
 
 /// `getSensorDpiRanges` for one direction, all pages.
 pub fn dpi_ranges(ch: &mut Channel, idx: u8, sensor: u8, direction: u8) -> Result<DpiList> {
+    ranges_from_pages(|page| call(ch, idx, 2, &[sensor, direction, page]))
+}
+
+/// Joins the list bytes of the `getSensorDpiRanges` pages (each reply
+/// minus its `sensor, direction, page` header) until the list holds its
+/// `0` terminator, then decodes it. A page may end in the middle of a
+/// value (13 list bytes in a long report), so, like Solaar, the joined
+/// bytes are cut to an even length once, at the end.
+fn ranges_from_pages<P: std::ops::Deref<Target = [u8]>>(mut page: impl FnMut(u8) -> Result<P>) -> Result<DpiList> {
     let mut raw = Vec::new();
-    for page in 0..MAX_PAGES {
-        let p = call(ch, idx, 2, &[sensor, direction, page])?;
-        let chunk = p.get(3..).unwrap_or_default();
-        raw.extend_from_slice(&chunk[..chunk.len() & !1]);
-        if raw.as_chunks::<2>().0.contains(&[0, 0]) {
+    for n in 0..MAX_PAGES {
+        raw.extend_from_slice(page(n)?.get(3..).unwrap_or_default());
+        let even = raw.len() & !1;
+        if raw[..even].as_chunks::<2>().0.contains(&[0, 0]) {
+            raw.truncate(even);
             return DpiList::decode(&raw);
         }
     }
@@ -170,9 +179,10 @@ pub fn set_parameters(ch: &mut Channel, idx: u8, sensor: u8, p: DpiParameters) -
 #[cfg(test)]
 mod tests {
     use super::{
-        decode_set, encode_set, lod_from_card, lod_to_card, DpiParameters, ExtDpiCapabilities,
-        SensorDpiParameters,
+        decode_set, encode_set, lod_from_card, lod_to_card, ranges_from_pages, DpiParameters,
+        ExtDpiCapabilities, SensorDpiParameters,
     };
+    use crate::features::dpi::DpiListEntry;
 
     #[test]
     fn capabilities_flags() {
@@ -203,6 +213,31 @@ mod tests {
         let raw = encode_set(0, p);
         assert_eq!(raw, vec![0, 0x64, 0x00, 0x00, 0x64, 1]);
         assert_eq!(decode_set(&raw).unwrap(), p);
+    }
+
+    /// A list spread over two pages of 13 list bytes: the value cut by the
+    /// end of the first page is rebuilt, not dropped.
+    #[test]
+    fn range_list_over_two_pages() {
+        // 100, 200, 400, 800, 1600, 3200, 6400 (the 7th value straddles the
+        // page end), then 100..25600 step 50 and the terminator.
+        let values: [u16; 11] = [100, 200, 400, 800, 1600, 3200, 6400, 100, 0xE032, 25600, 0];
+        let list: Vec<u8> = values.iter().flat_map(|v| v.to_be_bytes()).collect();
+        let mut asked = Vec::new();
+        let decoded = ranges_from_pages(|n| {
+            asked.push(n);
+            let mut reply = vec![0, 0, n];
+            let start = usize::from(n) * 13;
+            reply.extend_from_slice(&list[start..list.len().min(start + 13)]);
+            reply.resize(16, 0);
+            Ok(reply)
+        })
+        .unwrap();
+        assert_eq!(asked, [0, 1]);
+        let mut want: Vec<DpiListEntry> = values[..7].iter().map(|v| DpiListEntry::Value(*v)).collect();
+        want.push(DpiListEntry::Range { min: 100, max: 25600, step: 50 });
+        assert_eq!(decoded.entries, want);
+        assert!(ranges_from_pages(|n| Ok(vec![0, 0, n, 0x00, 0x64])).is_err(), "no terminator");
     }
 
     #[test]

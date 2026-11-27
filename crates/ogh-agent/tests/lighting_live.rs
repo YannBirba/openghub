@@ -3,6 +3,7 @@
 //! visualizer (F-LGT-10), starlight and echo press (F-LGT-11), and the
 //! lighting state routes (F-LGT-25).
 
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -142,6 +143,65 @@ async fn screen_sampler_follows_the_regions_then_stops_capturing() {
     let (_, mode) = send(&a, Verb::Get, &format!("/lighting/{DEV}/mode"), json!({})).await;
     assert_eq!(mode, json!({"@type": "type.googleapis.com/logi.protocol.lighting_support.Lighting.Mode",
                             "control": "FIRMWARE", "enabled": true, "sources": ["PROFILE"]}));
+    a.shutdown().await;
+}
+
+/// A screen of one colour (`0x00RRGGBB`), changed by the test.
+struct Flat(Arc<AtomicU32>);
+
+impl ScreenSource for Flat {
+    fn size(&self) -> (u32, u32) {
+        (640, 360)
+    }
+    fn read(&mut self, runs: &[Run], each: &mut dyn FnMut(usize, &[u8])) -> Result<bool, String> {
+        let [_, r, g, b] = self.0.load(Ordering::Relaxed).to_be_bytes();
+        let row = [[b, g, r, 0]; 640];
+        for (i, run) in runs.iter().enumerate() {
+            each(i, row[run.x0 as usize..run.x1 as usize].as_flattened());
+        }
+        Ok(true)
+    }
+}
+
+/// F-LGT-09 with F-LGT-17: while the lights are off after inactivity a
+/// screen sampler writes no frame and gives its capture back; it samples
+/// again when they come back.
+#[tokio::test]
+async fn screen_sampler_lets_the_capture_go_while_the_lights_are_off() {
+    let screen = Arc::new(AtomicU32::new(0xFF0000));
+    let shared = screen.clone();
+    let a = agent(CaptureSources {
+        screen: Some(Arc::new(move || Ok(Box::new(Flat(shared.clone())) as Box<dyn ScreenSource>))),
+        audio: None,
+    })
+    .await;
+    let meta = json!({"colorBoost": 0, "smoothing": false, "frequency": 30});
+    let region = json!({"id": "all", "name": "All", "left": 0, "top": 0, "right": 0, "bottom": 0});
+    apply_effects(
+        &a,
+        json!([
+            {"id": "SCREEN_SAMPLER", "zoneType": "ZONE_PRIMARY", "screenSamplerMetadata": meta, "screenSamplerRegion": region},
+            {"id": "SCREEN_SAMPLER", "zoneType": "ZONE_BRANDING", "screenSamplerMetadata": meta, "screenSamplerRegion": region},
+        ]),
+    )
+    .await;
+    let red = Some(Rgb::new(255, 0, 0));
+    until("sampled colours", || colors(&a) == [red, red]).await;
+
+    let (code, _) = send(&a, Verb::Set, &format!("/lighting/{DEV}/power_saving"), json!({"sleep": {"seconds": 60}})).await;
+    assert_eq!(code, ResultCode::Success);
+    a.simulate_idle_time(Some(Duration::from_secs(120)));
+    until("lights off, capture given back", || colors(&a) == [None, None] && a.capture_running() == (false, false)).await;
+    screen.store(0x00FF00, Ordering::Relaxed);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(colors(&a), [None, None], "no frame while the lights are off");
+    assert_eq!(a.capture_running(), (false, false), "no capture while the lights are off");
+    assert_eq!(a.software_effects_running(), 1, "the effect waits");
+
+    a.simulate_idle_time(Some(Duration::ZERO));
+    let green = Some(Rgb::new(0, 255, 0));
+    until("sampled again", || colors(&a) == [green, green]).await;
+    assert_eq!(a.capture_running(), (true, false));
     a.shutdown().await;
 }
 
