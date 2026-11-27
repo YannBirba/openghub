@@ -866,6 +866,8 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             if !std::env::var("OGH_START").is_ok_and(|r| r == "grid" || r == "list") {
                 cfg.home_layout = crate::mock::HomeLayout::parse(&c.home_layout);
             }
+            // F-ONG-02, once: the first configuration says if it was seen.
+            app.onboarding_from_configuration(c.onboarding_shown);
         }
         // Like the preferences: read once, then the UI writes it.
         app.store.custom_palette = snap.custom_palette.clone();

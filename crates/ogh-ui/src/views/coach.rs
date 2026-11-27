@@ -53,8 +53,10 @@ impl OpenGHubApp {
         cx.notify();
     }
 
-    /// "Watch the tutorial again": every hint shows again.
+    /// "Watch the tutorial again": the onboarding slide show (F-ONG-02)
+    /// opens again and every hint shows again after it.
     pub fn reset_coach_marks(&mut self, cx: &mut Context<Self>) {
+        self.onboarding.restart();
         self.seen_coach_marks.clear();
         self.push_configuration("seenCoachMarks", serde_json::json!([]), cx);
         cx.notify();
@@ -63,7 +65,7 @@ impl OpenGHubApp {
     /// The pending hint of the current screen (none during start-up or a
     /// dialog).
     pub fn render_coach_mark(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
-        if self.startup.splash_shown() || self.confirm.is_some() {
+        if self.startup.splash_shown() || self.confirm.is_some() || self.onboarding.open {
             return None;
         }
         let tool = self.current_device_id().and_then(|d| self.device_ui(&d).and_then(|u| u.tool));

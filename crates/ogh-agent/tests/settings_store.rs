@@ -80,3 +80,22 @@ async fn a_damaged_database_is_replaced_by_its_backup() {
     set(&a, "/configuration", json!({"settingsLoadedFromBackup": false})).await;
     a.shutdown().await;
 }
+
+/// F-ONG-02 / F-ONG-06: the onboarding and coach mark flags the UI writes
+/// are kept across restarts (first launch: not shown yet).
+#[tokio::test]
+async fn onboarding_and_coach_marks_are_kept() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = dir.path().join("settings.db");
+    let a = start(&db).await;
+    assert_ne!(get(&a, "/configuration").await["onboardingShown"], true);
+    set(&a, "/configuration", json!({"onboardingShown": true})).await;
+    set(&a, "/configuration", json!({"seenCoachMarks": ["DPI_CHANGE"]})).await;
+    a.shutdown().await;
+    drop(a);
+    let a = start(&db).await;
+    let c = get(&a, "/configuration").await;
+    assert_eq!(c["onboardingShown"], true);
+    assert_eq!(c["seenCoachMarks"], json!(["DPI_CHANGE"]));
+    a.shutdown().await;
+}
