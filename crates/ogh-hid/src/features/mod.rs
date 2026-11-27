@@ -45,6 +45,9 @@ pub mod ids {
     pub const BATTERY_VOLTAGE: u16 = 0x1001;
     pub const UNIFIED_BATTERY: u16 = 0x1004;
     pub const LED_SW_CONTROL: u16 = 0x1300;
+    /// Litra lights (`Feature1990IlluminationLight` in G HUB's agent:
+    /// colour temperature, brightness, power; functions not known here).
+    pub const ILLUMINATION_LIGHT: u16 = 0x1990;
     pub const REPROG_CONTROLS_V4: u16 = 0x1B04;
     /// Hosts of a multi-host device (Solaar `HOSTS_INFO`; fn 0 byte 3 is
     /// the current host, used by [`super::fn_inversion`]).
@@ -91,6 +94,9 @@ pub mod ids {
     /// Bunny hopping (`Feature80E0BunnyHopping`, `/mouse/<id>/bunny_hopping`;
     /// functions not known here).
     pub const BUNNY_HOPPING: u16 = 0x80E0;
+    /// RPM LEDs of wheels (`Feature807ARpmIndicator` in G HUB's agent;
+    /// functions not known here).
+    pub const RPM_INDICATOR: u16 = 0x807A;
     pub const ONBOARD_PROFILES: u16 = 0x8100;
     pub const MOUSE_BUTTON_SPY: u16 = 0x8110;
 }
@@ -110,6 +116,7 @@ pub fn feature_name(id: u16) -> &'static str {
         0x1000 => "BatteryStatus",
         0x1004 => "UnifiedBattery",
         0x1300 => "LedSwControl",
+        0x1990 => "IlluminationLight",
         0x1802..=0x18FF => "Internal",
         0x1B04 => "ReprogControlsV4",
         0x1B08 => "AnalogKeys",
@@ -129,6 +136,7 @@ pub fn feature_name(id: u16) -> &'static str {
         0x8061 => "ExtendedAdjustableReportRate",
         0x8070 => "ColorLedEffects",
         0x8071 => "RgbEffects",
+        0x807A => "RpmIndicator",
         0x80E0 => "BunnyHopping",
         0x8100 => "OnboardProfiles",
         0x8110 => "MouseButtonSpy",

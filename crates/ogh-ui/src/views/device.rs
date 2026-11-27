@@ -980,7 +980,7 @@ mod preview_tests {
             bg: crate::lighting::BLACK,
             overlap: 100,
             custom: crate::mock::CustomEffect::default(),
-            advanced: Default::default(),
+            advanced: Default::default(), keyframes: Default::default(),
         }
     }
 

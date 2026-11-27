@@ -20,6 +20,7 @@ mod i18n;
 mod keyboard;
 mod keys;
 mod lifecycle;
+mod keyframes;
 mod lighting;
 mod lightsync;
 mod macro_card;

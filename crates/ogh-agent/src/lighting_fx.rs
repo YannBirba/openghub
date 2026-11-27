@@ -18,6 +18,10 @@
 //! allocates nothing. While the lights are off after inactivity
 //! (F-LGT-14/17) the task keeps its clock but writes nothing.
 //!
+//! G HUB's keyframe animations (F-LGT-08) are a function of time too
+//! ([`ogh_model::lighting_keyframe`]: a fixed-size frame table, nothing
+//! allocated per frame).
+//!
 //! G HUB's advanced effects (F-LGT-09/10/11) are played the same way:
 //! STARLIGHT is a function of time; ECHO_PRESS follows the button presses
 //! the agent receives ([`SoftFx::pressed`]: buttons seen through 0x8110,
@@ -511,11 +515,11 @@ mod tests {
     #[test]
     fn g_hub_software_effects() {
         let all: Vec<u16> = (0..=0x0C).collect();
-        for id in ["COLORWAVE", "COLORWAVE_S", "RIPPLE", "RIPPLE_S", "KITT", "DECOMPOSITION", "COLOR_CYCLE_S"] {
+        for id in ["COLORWAVE", "COLORWAVE_S", "RIPPLE", "RIPPLE_S", "KITT", "DECOMPOSITION", "COLOR_CYCLE_S", "KEYFRAME"] {
             let e = effect(json!({"id": id, "zoneType": "ZONE_PRIMARY"}));
             assert!(soft_effect(&e, &all).is_some(), "{id}");
         }
-        let unknown = effect(json!({"id": "KEYFRAME", "zoneType": "ZONE_PRIMARY"}));
+        let unknown = effect(json!({"id": "SNIPE_PULSE_CP", "zoneType": "ZONE_PRIMARY"}));
         assert_eq!(soft_effect(&unknown, FIRMWARE), None);
     }
 

@@ -380,6 +380,7 @@ fn router() -> &'static Router<Spec> {
             .iter()
             .chain(crate::webcam_routes::ROUTES)
             .chain(crate::keyboard_routes::ROUTES)
+            .chain(crate::light_routes::ROUTES)
         {
             if let Err(e) = r.insert(tpl, spec(Route::Compat(tpl), verbs)) {
                 tracing::error!("bad route {tpl}: {e}");
@@ -399,6 +400,7 @@ pub fn routes() -> Vec<(&'static str, Vec<Verb>)> {
                 .iter()
                 .chain(crate::webcam_routes::ROUTES)
                 .chain(crate::keyboard_routes::ROUTES)
+                .chain(crate::light_routes::ROUTES)
                 .map(|(t, v)| (*t, spec(Route::Compat(t), v))),
         )
         .map(|(t, s)| {

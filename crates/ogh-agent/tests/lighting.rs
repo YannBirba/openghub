@@ -599,6 +599,29 @@ async fn software_ripple_kitt_and_decomposition() {
     a.shutdown().await;
 }
 
+/// F-LGT-08: a KEYFRAME animation (G HUB's `keyframeInfo`, the zone's
+/// slot) is played by the agent: the colours of its frames, in turn.
+#[tokio::test]
+async fn keyframe_animation_is_played() {
+    let a = agent().await;
+    let frame = |hex: &str, zone: &str| json!({"curveType": "NONE", "length": 1,
+        "lightingSlots": {"infoMap": {zone: {"zoneColor": {"hex": hex}}}}});
+    let info = |zone: &str| json!({"direction": "CYCLE", "speed": 100, "keyframeMap": {
+        "0": frame("#FF0000", zone), "1": frame("#00FF00", zone), "2": frame("#0000FF", zone)}});
+    apply_effects(
+        &a,
+        json!([{"id": "KEYFRAME", "zoneType": "ZONE_PRIMARY", "keyframeInfo": info("ZONE_PRIMARY")},
+               {"id": "KEYFRAME", "zoneType": "ZONE_BRANDING", "keyframeInfo": info("ZONE_BRANDING")}]),
+    )
+    .await;
+    assert_eq!(a.software_effects_running(), 1);
+    let seen = colors_seen(&a, 700).await;
+    for c in [Rgb::new(255, 0, 0), Rgb::new(0, 255, 0), Rgb::new(0, 0, 255)] {
+        assert!(seen.contains(&c), "frame colour {c:?} shown: {seen:?}");
+    }
+    a.shutdown().await;
+}
+
 /// F-LGT-13: `GET /lighting/viewer/state {devices}` answers G HUB's
 /// `Effect.Viewer` while the agent animates the device (the zones'
 /// colours under `state.deviceStates[<category>].infoMap`, the clock in

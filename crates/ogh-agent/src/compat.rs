@@ -188,12 +188,6 @@ struct Packages {
     packages: Vec<String>,
 }
 
-#[derive(Debug, Default, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-struct DeviceIdPayload {
-    device_id: String,
-}
-
 /// `{id}` payload (`/devices/subdevices/list`).
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
@@ -527,15 +521,8 @@ impl Inner {
             | "/lighting/effect/presets"
             | "/lighting/effect/save"
             | "/lighting/effect/delete" => self.lighting_effect_route(tpl, req),
-            // HYPOTHESIS: Open G HUB does not expose LampArray; the device
-            // is reported inactive (G HUB answered `ACTIVE`).
-            "/lighting/lamparray/state" => {
-                let DeviceIdPayload { device_id } = payload(req)?;
-                message(
-                    t("software_lighting", "Lamparray.Device"),
-                    json!({"status": "INACTIVE", "deviceId": device_id}),
-                )
-            }
+            // F-LGT-21, see `crate::light_routes`.
+            "/lighting/lamparray/state" => self.lamparray_state(req).await,
             "/lighting/%(id)s/custom/effect/save" | "/lighting/%(id)s/custom/effects" => {
                 self.device_effect_route(tpl, req, p)
             }
@@ -711,12 +698,8 @@ impl Inner {
                     json!({ "applicationInfos": infos }),
                 )
             }
-            "/integration_manager/settings/led_sdk_enabled" => self.stored(
-                req,
-                "integration_manager_settings",
-                t("integrations", "IntegrationManagerSettings"),
-                json!({"allowLedSdk": true}),
-            ),
+            // F-LGT-20, see `crate::light_routes`.
+            "/integration_manager/settings/led_sdk_enabled" => self.led_sdk_setting(req),
             // F-INT-07: Open G HUB runs no integration. G HUB answers an
             // empty `ActiveIntegrations` (map `integrations`: guid →
             // `IntegrationInstances`) when none runs (corpus).
@@ -782,6 +765,8 @@ impl Inner {
             _ if crate::webcam_routes::ROUTES.iter().any(|(t, _)| *t == tpl) => self.webcam_route(tpl, req, p).await,
             // F-ASG-18 – F-ASG-23.
             _ if crate::keyboard_routes::ROUTES.iter().any(|(t, _)| *t == tpl) => self.keyboard_route(tpl, req, p).await,
+            // F-LGT-23, F-LGT-24.
+            _ if crate::light_routes::ROUTES.iter().any(|(t, _)| *t == tpl) => self.light_route(tpl, p),
             _ => Err(ApiError::no_such_path()),
         }
     }

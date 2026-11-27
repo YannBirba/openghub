@@ -14,7 +14,8 @@
 //!   rate 2–200, default 20);
 //! * `kittParams {color, bgColor, periodInMs, overlap, intensity}`
 //!   (period default 5000, overlap 1–100 %, default 100);
-//! * `decompositionParams {periodInMs, intensity}` (period default 5000).
+//! * `decompositionParams {periodInMs, intensity}` (period default 5000);
+//! * `KEYFRAME`'s `keyframeInfo` (F-LGT-08): see [`crate::lighting_keyframe`].
 //!
 //! `intensity` is a 0–1 ratio (G HUB) or a percent above 1 (older cards of
 //! Open G HUB);
@@ -41,6 +42,7 @@ use serde_json::Value;
 use crate::lighting_adv::{
     self, audio_color, echo_color, starlight_color, AudioVisualizer, EchoPress, ScreenSampler, Starlight,
 };
+use crate::lighting_keyframe::{self, Keyframes};
 use crate::{EffectId, LightingEffect};
 
 /// A colour, 0–255 per channel.
@@ -123,6 +125,8 @@ pub enum SoftEffect {
     ScreenSampler(ScreenSampler),
     /// The system sound (F-LGT-10).
     AudioVisualizer(AudioVisualizer),
+    /// Frames of colours (F-LGT-08).
+    Keyframe(Keyframes),
 }
 
 /// What an effect needs besides the clock.
@@ -276,6 +280,11 @@ impl SoftEffect {
             lighting_adv::AUDIO_VISUALIZER => Self::AudioVisualizer(AudioVisualizer::of(
                 block(e, lighting_adv::AUDIO_VISUALIZER_METADATA).as_ref(),
             )),
+            lighting_keyframe::KEYFRAME => Self::Keyframe(Keyframes::of(
+                block(e, lighting_keyframe::KEYFRAME_INFO).as_ref(),
+                block(e, lighting_keyframe::KEYFRAME_METADATA).as_ref(),
+                e.zone_type.as_str(),
+            )),
             "DECOMPOSITION" => {
                 // The renderer's summary reads the rate from `cycleParams`.
                 let p = block(e, "decompositionParams").or_else(|| block(e, "cycleParams"));
@@ -302,6 +311,7 @@ impl SoftEffect {
             Self::Starlight(s) => u64::from(s.speed_ms) * 16,
             Self::EchoPress(e) => u64::from(e.speed_ms),
             Self::ScreenSampler(_) | Self::AudioVisualizer(_) => 1_000,
+            Self::Keyframe(k) => k.cycle_ms(),
         }
     }
 
@@ -330,7 +340,8 @@ impl SoftEffect {
             | Self::Colorwave { .. }
             | Self::EchoPress(_)
             | Self::ScreenSampler(_)
-            | Self::AudioVisualizer(_) => 0,
+            | Self::AudioVisualizer(_)
+            | Self::Keyframe(_) => 0,
         }
     }
 }
@@ -463,6 +474,7 @@ pub fn color_at(effect: SoftEffect, t_ms: u64, zone: usize, zones: usize, bright
         SoftEffect::EchoPress(e) => quantize(echo_color(&e, None), overall),
         SoftEffect::ScreenSampler(s) => quantize(unit(s.background), overall),
         SoftEffect::AudioVisualizer(a) => quantize(audio_color(&a, 0.0), overall),
+        SoftEffect::Keyframe(k) => quantize(k.color_at(t_ms), overall),
     }
 }
 
@@ -503,10 +515,19 @@ mod tests {
         );
         assert_eq!(
             SoftEffect::of(&effect(
-                json!({"id": "KEYFRAME", "zoneType": "ZONE_PRIMARY"})
+                json!({"id": "SNIPE_PULSE_CP", "zoneType": "ZONE_PRIMARY"})
             )),
             None
         );
+        // F-LGT-08: the zone's frames of G HUB's `keyframeInfo`.
+        let frames = effect(json!({"id": "KEYFRAME", "zoneType": "ZONE_PRIMARY", "keyframeInfo": {
+            "speed": 100, "keyframeMap": {
+                "0": {"length": 5, "lightingSlots": {"infoMap": {"ZONE_PRIMARY": {"zoneColor": {"hex": "#FF0000"}}}}},
+                "1": {"length": 5, "lightingSlots": {"infoMap": {"ZONE_PRIMARY": {"zoneColor": {"hex": "#0000FF"}}}}}}}}));
+        let Some(k @ SoftEffect::Keyframe(_)) = SoftEffect::of(&frames) else { panic!("keyframe effect") };
+        assert_eq!(k.cycle_ms(), 1000);
+        assert_eq!(color_at(k, 250, 0, 1, 100), [128, 0, 128]);
+        assert_eq!(color_at(k, 500, 0, 1, 50), [0, 0, 128], "overall brightness");
 
         // G HUB's defaults (renderer): RIPPLE {periodInMs: 20, color}.
         let ripple = effect(json!({"id": "RIPPLE", "zoneType": "ZONE_PRIMARY",
