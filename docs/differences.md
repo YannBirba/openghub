@@ -30,8 +30,9 @@ ajoutée parce qu'une route n'est « pas encore faite ».
 
 - **G HUB** : `GET /api/v1/integrations*` (applets OBS, Discord…, plugins LPS) et
   `GET /overwolf/extensions`.
-- **Open G HUB** : supprimés au départ, les routes n'existent pas. Des intégrations locales sont
-  envisageables plus tard (obs-websocket, par exemple).
+- **Open G HUB** : pas d'applets ; `GET /api/v1/integrations` n'existe pas. Les instances actives
+  et les états (`/api/v1/integrations/active/instances`, `/states`) répondent vide au format G HUB
+  (F-INT-07). Des intégrations locales sont envisageables plus tard (obs-websocket, par exemple).
 - **Raison** : `docs/features.md` §28 (applets cloud).
 - **Cas** : `get__api__v1__*`, `get__overwolf__*`.
 

@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `aafecf7 Merge branch 'wt/dpi12-xy' ; table DPI avancée et taux sans fil du profil dans eng`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `247bc43 Merge branch 'wt/p2-ui' ; expectations D-007 limitées à /api/v1/integrations`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 55 %** `█████████████████░░░░░░░░░░░░░`  
-268 fonctions : 111 testées, 62 partielles, 12 hors périmètre, 83 à faire.
+**Catalogue G HUB complet : 56 %** `█████████████████░░░░░░░░░░░░░`  
+268 fonctions : 112 testées, 64 partielles, 12 hors périmètre, 80 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 70 % | `██████████████░░░░░░` | 41 | 42 | 2 | 5 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 14 % | `███░░░░░░░░░░░░░░░░░` | 5 | 18 | 10 | 78 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 16 % | `███░░░░░░░░░░░░░░░░░` | 6 | 20 | 10 | 75 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 111
-    "Partiel" : 62
+    "Testé" : 112
+    "Partiel" : 64
     "Hors périmètre" : 12
-    "À faire" : 83
+    "À faire" : 80
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 70, 14]
+    bar [99, 70, 16]
 ```
 
 ## Par domaine
@@ -49,12 +49,12 @@ xychart-beta
 | Appairage, LIGHTSPEED et récepteurs | 9 | 39 % | `██████░░░░░░░░░` |
 | Mises à jour logicielles et firmware (DFU) | 9 | 17 % | `███░░░░░░░░░░░░` |
 | Scripts Lua | 5 | 90 % | `██████████████░` |
-| Intégrations et applets | 7 | 0 % | `░░░░░░░░░░░░░░░` |
+| Intégrations et applets | 7 | 25 % | `████░░░░░░░░░░░` |
 | Notifications | 9 | 72 % | `███████████░░░░` |
 | Paramètres de l'application | 14 | 86 % | `█████████████░░` |
-| Onboarding, visites guidées et coach marks | 7 | 50 % | `████████░░░░░░░` |
+| Onboarding, visites guidées et coach marks | 7 | 58 % | `█████████░░░░░░` |
 | Rapports de plantage et analytique | 6 | 100 % | `███████████████` |
-| Liens profonds (deeplinks) | 2 | 50 % | `████████░░░░░░░` |
+| Liens profonds (deeplinks) | 2 | 75 % | `███████████░░░░` |
 | Zone de notification (tray) et cycle de vie | 5 | 80 % | `████████████░░░` |
 | Transverse : localisation, accessibilité, chaînes | 3 | 50 % | `████████░░░░░░░` |
 
@@ -78,7 +78,6 @@ xychart-beta
 
 | ID | Fonction | Qui | Où en est |
 |---|---|---|---|
-| F-DLK-02 | Liens openghub:// (F-DLK-01/02), présentation d'un nouvel appareil (F-ONG-04), instances d'intégrations (F-INT-07) | sous-agent (wt/p2-ui) | prêt, fusion en attente |
 | F-DPI-17 | Moteur hybride, calibration et surface (F-DPI-14/15), défragmentation simulée (F-ONB-07), LIGHTSPEED audio (F-PAI-07) | sous-agent (wt/p2-hidpp) | prêt, fusion en attente |
 
 ## Prochaines fonctions (ordre du catalogue)
@@ -146,8 +145,10 @@ xychart-beta
 - `F-SET-06` Support (P1) — lien vers le manuel de l'appareil ; bouton « Assistance technique » dans les réglages de l'appareil → recherche publique `support.logi.com/hc/search?query=<modèle>` (aucune URL de manuel par appareil dans les données G HUB en clair)
 - `F-SET-08` À propos (P1) — liens EULA / confidentialité, test du contenu ; liens code source, licence Apache-2.0, licence Lucide (`about_links` testé)
 - `F-SET-09` Mon matériel (P1) — voir la preuve dans le fichier d'état
+- `F-ONG-04` Présentation d'un nouvel appareil (P2) — lien clé ↔ modèle déduit du nom des clés (`HYPOTHESIS`), seuls g604, g915, g915_tkl sont sûrs ; pas vu à l'écran
 - `F-ONG-06` Coach marks (P1) — les autres bulles de G HUB (éclairage, macros, Litra…)
 - `F-ONG-07` Animations de transition d'onboarding (P2) — pas vu à l'écran
+- `F-DLK-02` Lien vers un appareil (P2) — pas vérifié à l'écran
 - `F-TRY-01` Application de zone de notification (P1) — démarrage de session sous macOS, test
 - `F-TRY-02` Menu du tray (P1) — mixage audio (casques), menu vu sur une vraie session
 - `F-X-01` Chaînes servies par l'agent (P1) — chaînes servies par l'agent, paquets par appareil
@@ -156,15 +157,15 @@ xychart-beta
 
 ## Derniers commits
 
+- `247bc43` 2026-11-27 — Merge branch 'wt/p2-ui' ; expectations D-007 limitées à /api/v1/integrations
+- `0f19b71` 2026-11-27 — docs: statuts F-DPI-12, F-DPI-16
 - `aafecf7` 2026-11-27 — Merge branch 'wt/dpi12-xy' ; table DPI avancée et taux sans fil du profil dans engine.rs
 - `c6c0d50` 2026-11-27 — docs: statut F-DPI-11
+- `483fa0e` 2026-11-27 — feat(F-DLK-01,F-DLK-02,F-ONG-04,F-INT-07): liens openghub://, présentation d'un nouvel appareil, instances d'i
 - `3d377ea` 2026-11-27 — docs: statuts F-LUA-05, F-UPD-04, F-LGT-18, F-BAT-08
 - `8c897dc` 2026-11-27 — feat(F-DPI-12,F-DPI-16): DPI avancé X/Y/LOD via 0x2202 et corrections de DPI
 - `19ad3eb` 2026-11-27 — feat(F-DPI-11): taux de rapport sans fil (HID++ 0x8061, /wireless/<id>/report_rate)
 - `754cf4e` 2026-11-27 — feat(F-LUA-05,F-UPD-04,F-LGT-18,F-BAT-08): doc Lua servie, notes de version, effet de batterie faible, ne pas 
 - `bcc9de6` 2026-11-27 — docs: statut F-LGT-16, tâches en cours
-- `67d2a35` 2026-11-27 — Merge branch 'wt/lgt16-startstop' ; effets logiciels arrêtés avant l'effet d'arrêt
-- `fc76626` 2026-11-27 — docs: statuts F-MAC-12, F-ASG-24
-- `e69e927` 2026-11-27 — feat(F-LGT-16): effets de démarrage et d'arrêt : routes /lighting/<id>/firmware/startup et /shutdown (Boot.Eff
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
