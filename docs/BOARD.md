@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `7ea5147 Merge branch 'wt/lua03-syntax'`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `2f14ffa Merge branch 'wt/dpi13-angle'`.
 
 ## Vue d'ensemble
 
@@ -115,7 +115,7 @@ xychart-beta
 - `F-MAC-08` Étape système (P1) — catégories souris, audio, éclairage, appareil et Open G HUB du sélecteur système de G HUB
 - `F-DPI-10` OSD de changement de DPI (P1) — affichage non encore observé sur une vraie session (appuyer sur DPI+), macOS
 - `F-DPI-11` Taux de rapport sans fil (P2) — `/wireless/<id>/report_rate`, application à l'appareil, UI, avertissement 2 kHz
-- `F-DPI-13` Angle snapping (P2) — l'interrupteur ne part pas à l'agent, pas de route `/mouse/<id>/angle_snapping`, pas de test
+- `F-DPI-13` Angle snapping (P2) — mode logiciel (fonctions de 0x2230 inconnues : valeur seulement gardée), aucun appareil ici ne l'a (G502 : non)
 - `F-LGT-12` Synchronisation LIGHTSYNC (P1) — l'interrupteur de l'UI reste local (n'écrit pas de carte de synchro), pas de test UI
 - `F-LGT-13` Aperçu sur le canvas (P1) — `/lighting/viewer/state` (erreur), décomposition, test
 - `F-LGT-14` Extinction après inactivité (P1) — essai sur la vraie G502 et sous Linux
@@ -152,6 +152,9 @@ xychart-beta
 
 ## Derniers commits
 
+- `2f14ffa` 2026-11-27 — Merge branch 'wt/dpi13-angle'
+- `9d2cec2` 2026-11-27 — feat(F-DPI-13): angle snapping — route /mouse/<id>/angle_snapping (mouse.AngleSnapping {value}, GET/SET, gardé
+- `6eae9a9` 2026-11-27 — docs: F-LUA-03 coloration, tâches en cours
 - `7ea5147` 2026-11-27 — Merge branch 'wt/lua03-syntax'
 - `96aaecd` 2026-11-27 — docs: statuts F-ONG-02, F-LGT-17, F-LUA-04, F-SET-06/08/09
 - `8e6c201` 2026-11-27 — feat(F-LUA-03): coloration syntaxique Lua de l'éditeur de scripts (lexer maison branché via InputHighlighter d
@@ -159,8 +162,5 @@ xychart-beta
 - `8a39c97` 2026-11-27 — feat(F-LUA-04): SetMouseDPITable, SetMouseDPITableIndex (requêtes du script vers l'agent) ; test du lecteur de
 - `0f04802` 2026-11-27 — feat(F-SET-06,F-SET-08,F-SET-09): lien d'assistance de l'appareil (recherche support.logi.com par nom de modèl
 - `640f061` 2026-11-27 — Merge branch 'wt/lgt17-power'
-- `d3918ed` 2026-11-27 — feat(F-LGT-17): minuterie d'extinction des LED par appareil (sleep.seconds de /lighting/<id>/power_saving au f
-- `a64c157` 2026-11-27 — docs(board): tâches en cours
-- `356b2a5` 2026-11-27 — build: scripts/check-macos.sh (crates sans SDK Apple, arm64 + x86_64)
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
