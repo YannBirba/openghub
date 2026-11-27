@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `21823c5 Merge branch 'wt/pro17-profiles'`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `16150cf docs: statuts F-PRO-17, F-PRO-19`.
 
 ## Vue d'ensemble
 
@@ -152,6 +152,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `16150cf` 2026-11-27 — docs: statuts F-PRO-17, F-PRO-19
 - `21823c5` 2026-11-27 — Merge branch 'wt/pro17-profiles'
 - `2e308be` 2026-11-27 — wip(F-PRO-17): glisser un profil sur une application = copie (DraggedProfile, on_drag/on_drop, ressort de cibl
 - `1f10f24` 2026-11-27 — fix(F-MAC-03): une séquence interrompue relâche ses touches avant que la nouvelle démarre ; statuts F-NOT-09, 
@@ -161,6 +162,5 @@ xychart-beta
 - `6dd32a3` 2026-11-27 — docs(F-DLK-03): transmission de la route vue sous Windows
 - `1aec283` 2026-11-27 — docs(board): 10 tâches en cours
 - `25384b0` 2026-11-27 — fix(F-LGT-12): clippy ; statuts F-LGT-12, F-LGT-15 ; tâches en cours
-- `b922b37` 2026-11-27 — Merge branch 'wt/lgt12-sync' ; carte LIGHTSYNC sans « devices » (format G HUB) = tous les appareils
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

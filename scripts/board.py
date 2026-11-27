@@ -189,7 +189,10 @@ code{{background:#0b0e14;border:1px solid var(--border);border-radius:6px;paddin
 .tag{{font-size:11px;border:1px solid var(--border);border-radius:20px;padding:1px 8px;color:var(--muted)}}
 .two{{grid-template-columns:1fr 1fr}}@media(max-width:900px){{.hero,.pris,.two{{grid-template-columns:1fr}}.dom{{grid-template-columns:1fr 80px 40px}}.dn{{display:none}}}}
 footer{{margin-top:28px;color:var(--muted);font-size:12px;text-align:center}}
-</style></head><body><div class="wrap">
+</style>
+<script>/* The live board (scripts/board-live.py) replaces this copy when it runs. */
+fetch("http://localhost:8765/ping").then(r=>{{if(r.ok)location.replace("http://localhost:8765/")}}).catch(()=>{{}});</script>
+</head><body><div class="wrap">
 <header><div class="logo">G</div><div><h1>Open G HUB — avancement</h1>
 <div class="sub">Remplacement de Logitech G HUB · mis à jour le {now} · {n_features} fonctions au catalogue</div></div></header>
 <div class="grid hero">
