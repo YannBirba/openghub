@@ -75,6 +75,9 @@ pub(crate) struct Inner {
     pub(crate) osd: Mutex<Option<Arc<dyn crate::osd::OsdBackend>>>,
     /// Software lighting effects running (F-LGT-06).
     pub(crate) soft_fx: crate::lighting_fx::SoftFx,
+    /// The session is ending and the shutdown effects were shown
+    /// (F-LGT-16): the lighting is no longer changed by background tasks.
+    pub(crate) pc_shutting_down: std::sync::atomic::AtomicBool,
 }
 
 /// A device the agent sees but cannot use, and why (G HUB's blocker types).
@@ -287,6 +290,7 @@ impl Agent {
             idle_override: Mutex::new(None),
             osd: Mutex::new(None),
             soft_fx: crate::lighting_fx::SoftFx::default(),
+            pc_shutting_down: std::sync::atomic::AtomicBool::new(false),
             receivers: Mutex::new(Vec::new()),
             scan_hardware: config.scan_hardware,
         });
@@ -1558,6 +1562,32 @@ impl AgentHandle {
             Ok(n) => tracing::info!(written = n, "settings saved"),
             Err(e) => tracing::warn!("settings not saved: {e}"),
         }
+    }
+
+    /// The user session is ending (log off, shutdown, restart): saves the
+    /// settings and shows the shutdown effects (F-LGT-16), from any thread
+    /// outside the agent's runtime. Waits at most 3 s (the system goes on
+    /// once the caller returns). Returns how many devices were changed.
+    pub fn session_ending(&self) -> usize {
+        self.save_now();
+        let inner = self.inner.clone();
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.rt.spawn(async move {
+            let _ = tx.send(crate::power_effects::on_pc_shutdown(&inner).await);
+        });
+        rx.recv_timeout(Duration::from_secs(3)).unwrap_or(0)
+    }
+
+    /// Shows the shutdown effects (F-LGT-16) from within the runtime, e.g.
+    /// after [`Self::shutdown`] when SIGTERM ends the session. Returns how
+    /// many devices were changed.
+    pub async fn show_shutdown_effects(&self) -> usize {
+        let inner = self.inner.clone();
+        let (tx, rx) = oneshot::channel();
+        self.rt.spawn(async move {
+            let _ = tx.send(crate::power_effects::on_pc_shutdown(&inner).await);
+        });
+        rx.await.unwrap_or(0)
     }
 
     /// Stops background tasks and the WebSocket server, after flushing the

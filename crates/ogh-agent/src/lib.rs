@@ -69,6 +69,7 @@ pub mod osd;
 mod lighting_effects;
 mod lighting_fx;
 mod lighting_sleep;
+mod power_effects;
 #[cfg(feature = "tray")]
 pub mod tray;
 pub mod types;

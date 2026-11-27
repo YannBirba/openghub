@@ -23,6 +23,7 @@ mod macro_card;
 mod macros;
 mod maintenance;
 mod mock;
+mod power_effects;
 mod theme;
 mod validate;
 mod views;

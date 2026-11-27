@@ -86,6 +86,8 @@ pub struct Snapshot {
     pub angle_snapping: HashMap<String, bool>,
     /// Overall lighting brightness by device id, percent (F-LGT-15).
     pub overall_brightness: HashMap<String, u8>,
+    /// Startup / shutdown effects by device id (F-LGT-16).
+    pub power_effects: HashMap<String, crate::power_effects::PowerEffects>,
     /// F-BAT-01: `(percent, charging)` per wireless device id.
     pub battery: HashMap<String, (Option<u8>, bool)>,
     /// Onboard memory overview per device id: (memory used %, slots).
@@ -543,6 +545,15 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
             preferred_images.insert(d.id.clone(), p);
         }
     }
+    let mut power_effects = HashMap::new();
+    for d in devices.device_infos.iter().filter(|d| d.capabilities.lighting_support.is_some()) {
+        let read = |what: &str| payload::<Value>(&client.get(&format!("/lighting/{}/firmware/{what}", d.id)));
+        let (startup, shutdown, pc) = (read("startup"), read("shutdown"), read("pc_shutdown"));
+        power_effects.insert(
+            d.id.clone(),
+            crate::power_effects::power_effects_of(startup.as_ref(), shutdown.as_ref(), pc.as_ref()),
+        );
+    }
     let mut onboard_active = HashMap::new();
     for d in &devices.device_infos {
         let path = format!("/onboard_profiles/{}/active_profile", d.id);
@@ -671,6 +682,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         lights_off,
         angle_snapping,
         overall_brightness,
+        power_effects,
         battery,
         onboard_slots,
     })
@@ -1226,6 +1238,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     if app.drag.is_none() {
         app.overall_brightness = snap.overall_brightness.clone();
     }
+    app.power_effects = snap.power_effects.clone();
     let store = &mut app.store;
     store.persistent_profile = (!snap.persistent.is_empty()).then(|| snap.persistent.clone());
 

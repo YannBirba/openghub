@@ -33,6 +33,8 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/lighting/%(id)s/brightness", "GSU"),
     ("/lighting/%(id)s/power_saving", "GS"),
     ("/lighting/%(id)s/firmware/startup", "GS"),
+    ("/lighting/%(id)s/firmware/shutdown", "GS"),
+    ("/lighting/%(id)s/firmware/pc_shutdown", "GS"),
     ("/lighting/effect/prefabs", "G"),
     ("/lighting/effect/info", "GP"),
     ("/lighting/effect/presets", "GP"),
@@ -381,14 +383,38 @@ impl Inner {
                 let key = crate::lighting_sleep::settings_key(&dev.info.device_signature);
                 self.stored(req, &key, t("firmware_lighting", "Power.Saving"), json!({}))
             }
+            // F-LGT-16 (see `power_effects`): stored documents; the
+            // shutdown ones are shown in software when the session ends.
+            // HYPOTHESIS: G HUB answered NO_SUCH_PATH for `shutdown` and
+            // `pc_shutdown` on a G502 HERO (no firmware support); Open G
+            // HUB plays them for any device with LED zones.
             "/lighting/%(id)s/firmware/startup" => {
-                let key = self.device_key(p, "startup_effect", Some(ids::COLOR_LED_EFFECTS))?;
+                let dev = self.devices.get(device_id(p)?)?;
+                require_feature(&dev, ids::COLOR_LED_EFFECTS)?;
+                let key = crate::power_effects::startup_key(&dev.info.device_signature);
                 self.stored(
                     req,
                     &key,
                     t("firmware_lighting", "Boot.Effect"),
                     json!({"enabled": true, "intensity": 0}),
                 )
+            }
+            "/lighting/%(id)s/firmware/shutdown" => {
+                let dev = self.devices.get(device_id(p)?)?;
+                require_feature(&dev, ids::COLOR_LED_EFFECTS)?;
+                let key = crate::power_effects::shutdown_key(&dev.info.device_signature);
+                self.stored(
+                    req,
+                    &key,
+                    t("firmware_lighting", "Boot.Effect"),
+                    json!({"enabled": false, "intensity": 0}),
+                )
+            }
+            "/lighting/%(id)s/firmware/pc_shutdown" => {
+                let dev = self.devices.get(device_id(p)?)?;
+                require_feature(&dev, ids::COLOR_LED_EFFECTS)?;
+                let key = crate::power_effects::pc_shutdown_key(&dev.info.device_signature);
+                self.stored(req, &key, t("util", "BoolValue"), json!({"value": false}))
             }
             // F-LGT-22: saved effects (lighting_effects.rs).
             "/lighting/effect/prefabs"

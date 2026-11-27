@@ -80,9 +80,15 @@ fn runtime() -> std::io::Result<tokio::runtime::Runtime> {
 
 /// Waits for Ctrl-C, SIGTERM / SIGHUP (log out, `systemctl`, `kill`) or the
 /// tray's *Quit agent*. Windows ends a session without a signal: the
-/// settings are then saved through [`ogh_input::session::watch`], which also
-/// reports sleep (settings saved) and resume (devices refreshed).
-async fn wait_for_stop(agent: &AgentHandle) {
+/// settings are then saved and the shutdown effects shown (F-LGT-16)
+/// through [`ogh_input::session::watch`], which also reports sleep
+/// (settings saved) and resume (devices refreshed).
+///
+/// Returns `true` when the stop ends the session (SIGTERM / SIGHUP).
+/// HYPOTHESIS: on Linux the session's end (systemd-logind stopping the
+/// user's processes at log out or shutdown) is told apart from a plain
+/// `kill` only by the signal, so both show the shutdown effects.
+async fn wait_for_stop(agent: &AgentHandle) -> bool {
     #[cfg(unix)]
     let unix_stop = async {
         use tokio::signal::unix::{signal, SignalKind};
@@ -102,7 +108,10 @@ async fn wait_for_stop(agent: &AgentHandle) {
     let watched = ogh_input::session::watch(move |e| {
         use ogh_input::session::SessionEvent;
         match e {
-            SessionEvent::End | SessionEvent::Suspend => session.save_now(),
+            SessionEvent::End => {
+                session.session_ending();
+            }
+            SessionEvent::Suspend => session.save_now(),
             SessionEvent::Resume => session.resumed(),
         }
     });
@@ -110,12 +119,27 @@ async fn wait_for_stop(agent: &AgentHandle) {
         tracing::warn!("session events not watched: {e}");
     }
     tokio::select! {
-        r = tokio::signal::ctrl_c() => if let Err(e) = r {
-            eprintln!("cannot wait for Ctrl-C: {e}");
+        r = tokio::signal::ctrl_c() => {
+            if let Err(e) = r {
+                eprintln!("cannot wait for Ctrl-C: {e}");
+            }
+            false
         },
-        () = unix_stop => {},
-        () = agent.quit_requested() => tracing::info!("quit requested from the tray"),
+        () = unix_stop => true,
+        () = agent.quit_requested() => {
+            tracing::info!("quit requested from the tray");
+            false
+        },
     }
+}
+
+/// Stops the agent; at the end of the session the shutdown effects are
+/// shown first (they keep the lighting from being restored on the way out).
+async fn stop(agent: &AgentHandle, session_end: bool) {
+    if session_end {
+        agent.show_shutdown_effects().await;
+    }
+    agent.shutdown().await;
 }
 
 /// Log file of a detached agent (no console): `ogh-agent.log` next to the
@@ -302,9 +326,9 @@ fn main() -> ExitCode {
         let _tray = opts.tray.then(|| agent.start_tray());
         #[cfg(not(all(feature = "tray", not(target_os = "macos"))))]
         let _ = opts.tray;
-        wait_for_stop(&agent).await;
+        let session_end = wait_for_stop(&agent).await;
         tracing::info!("stopping");
-        agent.shutdown().await;
+        stop(&agent, session_end).await;
         ExitCode::SUCCESS
     })
 }
@@ -337,9 +361,9 @@ mod macos {
                         }
                     };
                     let _ = tx.send(Some(agent.clone()));
-                    wait_for_stop(&agent).await;
+                    let session_end = wait_for_stop(&agent).await;
                     tracing::info!("stopping");
-                    agent.shutdown().await;
+                    stop(&agent, session_end).await;
                 });
                 // The main thread is inside NSApplication::run, which never
                 // returns: end the process from here.
