@@ -45,9 +45,23 @@ pub mod ids {
     /// Angle snapping (`Feature2230AngleSnapping` in G HUB's agent; its
     /// functions are not known here).
     pub const ANGLE_SNAPPING: u16 = 0x2230;
+    /// Extended adjustable DPI (`Feature2202ExtendedAdjustableDPI` in G
+    /// HUB's agent, which drives the sensor calibration `dpi_tune/*` with
+    /// it; its calibration functions are not known here).
+    pub const EXTENDED_ADJUSTABLE_DPI: u16 = 0x2202;
+    /// Surface tuning (`Feature2240SurfaceTuning`, `/surface_tuning/*`;
+    /// functions not known here).
+    pub const SURFACE_TUNING: u16 = 0x2240;
+    /// Hybrid tracking (`Feature2400HybridTracking`: `EnableHybridEngine`,
+    /// `IsHybridEngineEnabled`, `/mouse/<id>/hybrid_engine`; functions not
+    /// known here).
+    pub const HYBRID_TRACKING: u16 = 0x2400;
     pub const ADJUSTABLE_REPORT_RATE: u16 = 0x8060;
     pub const COLOR_LED_EFFECTS: u16 = 0x8070;
     pub const RGB_EFFECTS: u16 = 0x8071;
+    /// Mode status (`Feature8090ModeStatus`, `/mouse/<id>/mode_status`;
+    /// functions not known here).
+    pub const MODE_STATUS: u16 = 0x8090;
     pub const ONBOARD_PROFILES: u16 = 0x8100;
     pub const MOUSE_BUTTON_SPY: u16 = 0x8110;
 }

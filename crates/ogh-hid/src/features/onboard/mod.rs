@@ -365,6 +365,62 @@ pub fn check_write(
     Ok(())
 }
 
+/// One step of a defragmentation: the profile stored in sector `from` is
+/// copied to sector `to`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct DefragMove {
+    pub from: u16,
+    pub to: u16,
+}
+
+/// Outcome of a defragmentation.
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+pub struct DefragReport {
+    /// Copies made (empty: the profiles were already contiguous).
+    pub moves: Vec<DefragMove>,
+    /// Current profile `(before, after)` when it had to follow its sector.
+    pub current: Option<(u16, u16)>,
+}
+
+/// Plan of a defragmentation of the profile area (F-ONB-07): directory entry
+/// `n` (0-based) gets user sector `n + 1`, in directory order, so the
+/// profiles in use occupy contiguous sectors from sector 1. Returns the
+/// copies to make (entries already in place are not copied) and the new
+/// directory (same order, same enabled flags).
+///
+/// The macro area is not touched: buttons address macros by absolute
+/// `sector:offset`, which stay valid. HYPOTHESIS: G HUB's
+/// `MemoryManager::defragment` (devices with a file system) is not
+/// observed; this is the closest operation on the 0x8100 layout.
+pub fn defragment_plan(
+    desc: &OnboardDescription,
+    dir: &ProfileDirectory,
+) -> Result<(Vec<DefragMove>, ProfileDirectory)> {
+    let mut moves = Vec::new();
+    let mut entries = Vec::with_capacity(dir.entries.len());
+    for (n, e) in dir.entries.iter().enumerate() {
+        let to = u16::try_from(n + 1).map_err(|_| Error::Unsafe("directory too long".into()))?;
+        if !desc.is_user_profile_sector(to) {
+            return Err(Error::Unsafe(format!(
+                "directory entry {} has no user profile sector to move to",
+                n + 1
+            )));
+        }
+        if !desc.is_user_profile_sector(e.sector) {
+            return Err(Error::Unsafe(format!(
+                "directory entry {} points at sector 0x{:04X}, not a user profile sector",
+                n + 1,
+                e.sector
+            )));
+        }
+        if e.sector != to {
+            moves.push(DefragMove { from: e.sector, to });
+        }
+        entries.push(DirectoryEntry { sector: to, enabled: e.enabled });
+    }
+    Ok((moves, ProfileDirectory { entries }))
+}
+
 /// One profile slot as read from the device.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ProfileSlot {
@@ -501,6 +557,25 @@ mod tests {
             mechanical_layout: 0x0A,
             various_info: 0x01,
         }
+    }
+
+    #[test]
+    fn defragment_plan_compacts_in_directory_order() {
+        let d = desc();
+        let e = |sector, enabled| DirectoryEntry { sector, enabled };
+        let dir = ProfileDirectory { entries: vec![e(4, true), e(2, false), e(5, true)] };
+        let (moves, out) = defragment_plan(&d, &dir).unwrap();
+        assert_eq!(moves, vec![DefragMove { from: 4, to: 1 }, DefragMove { from: 5, to: 3 }]);
+        assert_eq!(out.entries, vec![e(1, true), e(2, false), e(3, true)]);
+        // Already contiguous: nothing to copy.
+        let (moves, again) = defragment_plan(&d, &out).unwrap();
+        assert!(moves.is_empty());
+        assert_eq!(again, out);
+        // Never from or to a non-user sector.
+        let rom = ProfileDirectory { entries: vec![e(0x0101, true)] };
+        assert!(matches!(defragment_plan(&d, &rom), Err(Error::Unsafe(_))));
+        let long = ProfileDirectory { entries: (1..=6).map(|s| e(s.min(5), true)).collect() };
+        assert!(matches!(defragment_plan(&d, &long), Err(Error::Unsafe(_))));
     }
 
     #[test]

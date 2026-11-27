@@ -759,6 +759,70 @@ impl Device {
         )
     }
 
+    /// Defragments the profile area of the onboard memory (F-ONB-07, G HUB's
+    /// `/onboard_profiles/<id>/defragment`), following
+    /// [`onboard::defragment_plan`]: every profile the directory uses is
+    /// copied, byte for byte, to contiguous sectors from sector 1, then the
+    /// directory is rewritten and the current profile follows its sector.
+    /// Every source sector is read and validated before the first write;
+    /// each write goes through [`onboard::write_sector`]'s checks.
+    /// `progress` receives 0 – 100 as steps complete.
+    ///
+    /// Not atomic: an interruption between the copies and the directory
+    /// write leaves profiles where the old directory does not expect them.
+    /// Callers only enable it on the simulator.
+    pub fn defragment_onboard_memory(&mut self, progress: &mut dyn FnMut(u8)) -> Result<onboard::DefragReport> {
+        let i = self.require(ids::ONBOARD_PROFILES)?;
+        let desc = onboard::description(&mut self.ch, i)?;
+        if !desc.is_supported_layout() {
+            return Err(Error::Unsafe("unsupported onboard memory layout".into()));
+        }
+        progress(0);
+        let raw = onboard::read_sector(&mut self.ch, i, onboard::DIRECTORY_SECTOR, desc.sector_size)?;
+        let dir = ProfileDirectory::parse(&raw)
+            .map_err(|_| Error::Unsafe("the profile directory is not valid".into()))?;
+        let (moves, new_dir) = onboard::defragment_plan(&desc, &dir)?;
+        if moves.is_empty() {
+            progress(100);
+            return Ok(onboard::DefragReport { moves, current: None });
+        }
+        let mut images = Vec::with_capacity(moves.len());
+        for m in &moves {
+            let data = onboard::read_sector(&mut self.ch, i, m.from, desc.sector_size)?;
+            onboard::check_write(&desc, m.to, &data, WriteOptions::default())?;
+            images.push(data);
+        }
+        // Copies, the directory, then the current profile.
+        let steps = moves.len() + 2;
+        let mut done = 0usize;
+        let mut step = || {
+            done += 1;
+            progress(u8::try_from(done * 100 / steps).unwrap_or(100));
+        };
+        for (m, data) in moves.iter().zip(&images) {
+            onboard::write_sector(&mut self.ch, i, &desc, m.to, data, WriteOptions::default())?;
+            step();
+        }
+        self.write_profile_directory(&new_dir)?;
+        step();
+        // In host mode the device reports profile 0: nothing to follow.
+        let before = onboard::get_current_profile(&mut self.ch, i)?;
+        let after = dir
+            .entries
+            .iter()
+            .position(|e| e.sector == before)
+            .and_then(|n| u16::try_from(n + 1).ok());
+        let current = match after {
+            Some(after) if after != before => {
+                onboard::set_current_profile(&mut self.ch, i, after)?;
+                Some((before, after))
+            }
+            _ => None,
+        };
+        step();
+        Ok(onboard::DefragReport { moves, current })
+    }
+
     /// Reads and decodes an onboard macro (read-only).
     pub fn read_macro(
         &mut self,
