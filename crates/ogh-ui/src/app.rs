@@ -370,6 +370,24 @@ impl Startup {
     }
 }
 
+/// What covers the window when a notification comes (F-NOT-06).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct BannerCover {
+    /// Start-up splash: the app is not ready yet (G HUB's `isAppReady`).
+    pub splash: bool,
+    /// First-launch slide show (G HUB's `onboarding` route).
+    pub onboarding: bool,
+}
+
+/// F-NOT-06, G HUB's `shouldHideNotification`: a banner is hidden while the
+/// app is not ready or the onboarding is up, unless it is a "danger" one
+/// (failures, `Warning` here). Modal dialogs do not hide it. A hidden banner
+/// keeps its lifetime: a timed one expires unseen (the message stays in the
+/// notification centre), a progress one shows once the cover is gone.
+pub fn banner_hidden(cover: BannerCover, kind: NoticeKind) -> bool {
+    (cover.splash || cover.onboarding) && kind != NoticeKind::Warning
+}
+
 /// "Device connected" notices (plus low-battery warnings) for `devices`.
 /// `low_battery`: the "low battery notifications" setting (F-BAT-03).
 pub fn device_greetings<'a>(devices: impl Iterator<Item = &'a crate::mock::Device>, low_battery: bool) -> Vec<Notice> {
@@ -968,6 +986,23 @@ impl OpenGHubApp {
         }
     }
 
+    /// F-PRO-12: the agent switched profiles while a device page is open:
+    /// a dialog says so (see [`crate::agent_sync::switch_dialog_wanted`]);
+    /// the message also goes to the notification centre.
+    pub fn profile_switch_dialog(&mut self, text: SharedString, cx: &mut Context<Self>) {
+        self.notices.insert(0, Notice { text: text.clone(), kind: NoticeKind::Info });
+        self.unread += 1;
+        self.confirm = Some(Confirm {
+            title: t("APPLICATION_OVERLAY_APPLICATION_PROFILE_SWITCHING_LABEL"),
+            message: format!("{text} {}", t("OGH_PROFILE_SWITCH_EDITS_ACTIVE")).into(),
+            action: ConfirmAction::Acknowledge,
+            confirm_label: t("BUTTON_OK"),
+            danger: false,
+            alternative: None,
+        });
+        cx.notify();
+    }
+
     /// [`Self::ask_confirm`] with the action's own button label.
     pub fn ask_confirm_as(
         &mut self,
@@ -1172,6 +1207,11 @@ impl OpenGHubApp {
         self.unread += 1;
     }
 
+    /// What covers the window right now (F-NOT-06).
+    pub fn banner_cover(&self) -> BannerCover {
+        BannerCover { splash: self.startup.splash_shown(), onboarding: self.onboarding.open }
+    }
+
     pub fn push_toast(&mut self, text: SharedString, kind: NoticeKind, cx: &mut Context<Self>) {
         if !self.store.configuration.notifications_enabled {
             return;
@@ -1180,9 +1220,9 @@ impl OpenGHubApp {
         let id = self.next_toast;
         self.notices.insert(0, Notice { text: text.clone(), kind });
         self.unread += 1;
-        // F-NOT-06: no banner before the app is ready (start-up splash):
-        // the message stays in the notification centre.
-        if self.startup.splash_shown() {
+        // F-NOT-06: no banner while the splash or the onboarding covers the
+        // window: it would expire unseen, the message stays in the centre.
+        if banner_hidden(self.banner_cover(), kind) {
             return;
         }
         self.toasts.push(Toast { id, text, kind, visible: true, progress: false });
@@ -1669,6 +1709,29 @@ mod startup_tests {
         low.battery = Some(8);
         assert_eq!(super::device_greetings(std::iter::once(&low), true).len(), 2);
         assert_eq!(super::device_greetings(std::iter::once(&low), false).len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod banner_tests {
+    use super::{banner_hidden, BannerCover, NoticeKind};
+
+    /// F-NOT-06: banners hide under the splash and the onboarding, except
+    /// failures (G HUB's "danger" class); nothing hides them otherwise.
+    #[test]
+    fn banners_hide_under_splash_and_onboarding_except_failures() {
+        let free = BannerCover::default();
+        let splash = BannerCover { splash: true, onboarding: false };
+        let onboarding = BannerCover { splash: false, onboarding: true };
+        let both = BannerCover { splash: true, onboarding: true };
+        for kind in [NoticeKind::Info, NoticeKind::Success, NoticeKind::Warning] {
+            assert!(!banner_hidden(free, kind), "{kind:?}");
+        }
+        for cover in [splash, onboarding, both] {
+            assert!(banner_hidden(cover, NoticeKind::Info), "{cover:?}");
+            assert!(banner_hidden(cover, NoticeKind::Success), "{cover:?}");
+            assert!(!banner_hidden(cover, NoticeKind::Warning), "{cover:?}");
+        }
     }
 }
 

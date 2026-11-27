@@ -79,6 +79,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_APPLICATION_ADDED", "{NAME} added to Games & Applications", "{NAME} ajouté aux jeux et applications"),
     ("OGH_NEW_APPLICATION", "New application {N}", "Nouvelle application {N}"),
     ("OGH_PROFILE_ACTIVATED", "{PROFILE} profile is active", "Le profil {PROFILE} est actif"),
+    ("OGH_PROFILE_SWITCH_EDITS_ACTIVE", "Open G HUB always edits the active profile: this page now shows it.", "Open G HUB modifie toujours le profil actif : cette page l'affiche désormais."),
     ("OGH_SELECT_BUTTON", "Select a button on the device to change its assignment.", "Sélectionnez un bouton de l'appareil pour modifier son assignation."),
     ("OGH_ASSIGNED_TO", "Assigned to {SLOT}", "Assigné à {SLOT}"),
     ("OGH_DPI_LEVEL", "Level {N}", "Niveau {N}"),
