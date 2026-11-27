@@ -50,6 +50,7 @@ pub mod buttons;
 mod compat;
 pub mod config;
 mod config_io;
+mod config_profiles;
 mod db;
 pub mod devices;
 mod engine;

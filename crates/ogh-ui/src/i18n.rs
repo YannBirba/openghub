@@ -110,6 +110,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_APP_PATH_PLACEHOLDER", "C:\\Games\\MyGame\\game.exe", "C:\\Jeux\\MonJeu\\jeu.exe"),
     ("OGH_PROFILE_COUNT", "{N} profiles", "{N} profils"),
     ("OGH_PROFILE_COUNT_ONE", "1 profile", "1 profil"),
+    ("OGH_PROFILE_COPIED_TO", "{PROFILE} copied to {NAME}", "{PROFILE} copié dans {NAME}"),
     ("OGH_NO_APPS_MATCH", "No game or application matches “{QUERY}”.", "Aucun jeu ni application ne correspond à « {QUERY} »."),
     ("OGH_PROFILE_LOCKED", "{PROFILE} is now persistent: automatic switching is paused.", "{PROFILE} est désormais persistant : la bascule automatique est suspendue."),
     ("OGH_PROFILE_UNLOCKED", "Persistent profile released: automatic switching resumes.", "Profil persistant libéré : la bascule automatique reprend."),

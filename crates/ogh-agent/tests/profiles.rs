@@ -229,3 +229,29 @@ async fn profile_of(a: &AgentHandle, id: &str) -> Value {
     let list = get(a, "/profiles").await;
     list["profiles"].as_array().unwrap().iter().find(|p| p["id"] == id).cloned().unwrap()
 }
+
+/// F-PRO-19: a device without configuration profiles (every simulated
+/// device) answers `NO_SUCH_PATH` with G HUB's wording (corpus: G502), and
+/// subscribing to the change stream is still acknowledged.
+#[tokio::test]
+async fn configuration_profiles_answer_no_such_path_without_the_capability() {
+    let a = agent().await;
+    let dev = get(&a, "/devices/list").await["deviceInfos"][0]["id"].as_str().unwrap().to_string();
+    let path = format!("/configuration_profile/{dev}/info");
+    let r = a.send(Verb::Get, &path, &json!({})).await;
+    assert_eq!(r.code(), ResultCode::NoSuchPath);
+    assert_eq!(r.result.as_ref().unwrap().what, format!("message path '{path}' not found."));
+    for (p, body) in [
+        ("active_profile", json!({"value": 1})),
+        ("profile_names", json!({"profiles": [{"index": "1", "name": "Drift"}]})),
+    ] {
+        let r = a.send(Verb::Set, &format!("/configuration_profile/{dev}/{p}"), &body).await;
+        assert_eq!(r.code(), ResultCode::NoSuchPath, "{p}");
+    }
+    let r = a.send(Verb::Get, "/configuration_profile/dev99999999/info", &json!({})).await;
+    assert_eq!(r.code(), ResultCode::NoSuchPath);
+    let r = a
+        .send(Verb::Subscribe, &format!("/configuration_profile/{dev}/active_profile/changed"), &json!({}))
+        .await;
+    ok(&r);
+}
