@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `356b2a5 build: scripts/check-macos.sh (crates sans SDK Apple, arm64 + x86_64)`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `b4d4889 Merge branch 'wt/set-misc'`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 49 %** `███████████████░░░░░░░░░░░░░░░`  
-268 fonctions : 100 testées, 51 partielles, 12 hors périmètre, 105 à faire.
+**Catalogue G HUB complet : 50 %** `███████████████░░░░░░░░░░░░░░░`  
+268 fonctions : 101 testées, 52 partielles, 12 hors périmètre, 103 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 64 % | `█████████████░░░░░░░` | 35 | 43 | 2 | 10 |
+| **P1** | courant / utile au plus grand nombre | 66 % | `█████████████░░░░░░░` | 36 | 44 | 2 | 8 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 100
-    "Partiel" : 51
+    "Testé" : 101
+    "Partiel" : 52
     "Hors périmètre" : 12
-    "À faire" : 105
+    "À faire" : 103
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 64, 3]
+    bar [99, 66, 3]
 ```
 
 ## Par domaine
@@ -39,7 +39,7 @@ xychart-beta
 | Assignations | 24 | 54 % | `████████░░░░░░░` |
 | Macros | 18 | 85 % | `█████████████░░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 62 % | `█████████░░░░░░` |
-| LIGHTSYNC (éclairage) | 24 | 31 % | `█████░░░░░░░░░░` |
+| LIGHTSYNC (éclairage) | 24 | 33 % | `█████░░░░░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 79 % | `████████████░░░` |
 | Audio (casques, haut-parleurs, écouteurs) | 13 | 0 % | `░░░░░░░░░░░░░░░` |
 | Webcam (StreamCam) | 18 | 47 % | `███████░░░░░░░░` |
@@ -52,7 +52,7 @@ xychart-beta
 | Intégrations et applets | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Notifications | 9 | 67 % | `██████████░░░░░` |
 | Paramètres de l'application | 14 | 79 % | `████████████░░░` |
-| Onboarding, visites guidées et coach marks | 7 | 25 % | `████░░░░░░░░░░░` |
+| Onboarding, visites guidées et coach marks | 7 | 42 % | `██████░░░░░░░░░` |
 | Rapports de plantage et analytique | 6 | 50 % | `████████░░░░░░░` |
 | Liens profonds (deeplinks) | 2 | 25 % | `████░░░░░░░░░░░` |
 | Zone de notification (tray) et cycle de vie | 5 | 70 % | `██████████░░░░░` |
@@ -78,24 +78,20 @@ xychart-beta
 
 | ID | Fonction | Qui | Où en est |
 |---|---|---|---|
-| F-ONG-02 | Onboarding du premier lancement (diapositives, sans compte) | fusionné | vérification à l'écran |
 | F-LGT-17 | Extinction des LED configurable par appareil (`/lighting/<id>/power_saving`) | sous-agent (branche wt/lgt17-power) | développement |
 | F-LUA-03 | Coloration syntaxique de l'éditeur Lua | sous-agent (wt/lua03-syntax) | développement |
 | F-DPI-13 | Angle snapping relié à l'agent | sous-agent (wt/dpi13-angle) | développement |
-| F-SET-06 | Lien manuel de l'appareil, À propos, Mon matériel (F-SET-06/08/09) | sous-agent (wt/set-misc) | développement |
 
 ## Prochaines fonctions (ordre du catalogue)
 
 - [ ] `F-LGT-06` Effets logiciels (P1)
 - [ ] `F-LGT-16` Effets de démarrage et d'arrêt (P1)
-- [ ] `F-LGT-17` Économie d'énergie / extinction des LED (P1)
 - [ ] `F-LGT-22` Effets personnalisés sauvegardés (P1)
 - [ ] `F-ONB-11` Effet trop volumineux (P1)
 - [ ] `F-CAM-08` Champ de vision (P1)
 - [ ] `F-CAM-11` Orientation (portrait) (P1)
 - [ ] `F-CAM-12` Mode diffusion / show mode (P1)
 - [ ] `F-BAT-02` Minuterie de veille (P1)
-- [ ] `F-ONG-02` Onboarding du premier lancement (P1)
 
 ## Partielles : ce qui reste
 
@@ -121,6 +117,7 @@ xychart-beta
 - `F-LGT-13` Aperçu sur le canvas (P1) — `/lighting/viewer/state` (erreur), décomposition, test
 - `F-LGT-14` Extinction après inactivité (P1) — essai sur la vraie G502 et sous Linux
 - `F-LGT-15` Luminosité globale de l'appareil (P1) — luminosité globale appliquée, préréglages 75/50/25/0, UI
+- `F-LGT-17` Économie d'énergie / extinction des LED (P1) — luminosité réduite à l'inactivité, `firmwareEffects`, essai sur la vraie G502
 - `F-LGT-19` Éclairage en mémoire intégrée (P1) — test de l'éclairage relu, réglage de fréquence 50–100 %
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
 - `F-CAM-07` Anti-scintillement et stabilisation (P1) — réapplication fiable au démarrage d'un flux, stabilisation vidéo
@@ -132,15 +129,15 @@ xychart-beta
 - `F-PAI-04` Appairer / désappairer (P1) — vérification sur un vrai récepteur LIGHTSPEED / Unifying (aucun ici ; disposition du registre 0xB2 d'après Solaar et la spécification Unifying)
 - `F-PAI-08` Type de connexion affiché (P0) — vérification sur un vrai récepteur et une vraie souris Bluetooth (aucun ici)
 - `F-LUA-03` Éditeur de code (P1) — coloration syntaxique
-- `F-LUA-04` API Lua G-series (P1) — (journalisés « not supported ») : SetBacklightColor, SetMouseDPITable(Index) ; événements G_/M_ des claviers ; faits : `IsModifierPressed` (Windows `GetAsyncKeyState`), `IsKeyLockOn` (Windows `GetKeyState`, Linux voyants `/sys/class/leds/*::capslock`), `GetMousePosition` (Windows, 0–65535) ; sous Wayland modificateurs et position inconnus (false / 0,0, journalisé) (script_runtime.rs `state_functions`) ; `PlayMacro` / `PressMacro` / `ReleaseMacro` / `AbortMacro` : macro jouée par son nom (jeu du profil actif d'abord), lecteur propre au fil du script, nom inconnu signalé dans la console (tests/buttons.rs `script_plays_a_macro_by_name`) ; `MoveMouseTo` / `MoveMouseToVirtual` : position absolue 0–65535 (Windows `SendInput` ABSOLUTE / VIRTUALDESK ; Linux second périphérique uinput `EV_ABS` créé au premier usage ; macOS écran principal) ; `Get/Set/Increment/DecrementMouseSpeed` : vitesse du pointeur Windows (`SPI_GET/SETMOUSESPEED`, non enregistrée dans le profil utilisateur), ailleurs journalisé (tests/buttons.rs `profile_script_runs_on_button_events`). Pointeur absolu Linux pas essayé sur une vraie session
+- `F-LUA-04` API Lua G-series (P1) — (journalisés « not supported ») : SetBacklightColor ; événements G_/M_ des claviers ; faits : `IsModifierPressed` (Windows `GetAsyncKeyState`), `IsKeyLockOn` (Windows `GetKeyState`, Linux voyants `/sys/class/leds/*::capslock`), `GetMousePosition` (Windows, 0–65535) ; sous Wayland modificateurs et position inconnus (false / 0,0, journalisé) (script_runtime.rs `state_functions`) ; `PlayMacro` / `PressMacro` / `ReleaseMacro` / `AbortMacro` : macro jouée par son nom (jeu du profil actif d'abord), lecteur propre au fil du script, nom inconnu signalé dans la console (tests/buttons.rs `script_plays_a_macro_by_name`) ; `MoveMouseTo` / `MoveMouseToVirtual` : position absolue 0–65535 (Windows `SendInput` ABSOLUTE / VIRTUALDESK ; Linux second périphérique uinput `EV_ABS` créé au premier usage ; macOS écran principal) ; `Get/Set/Increment/DecrementMouseSpeed` : vitesse du pointeur Windows (`SPI_GET/SETMOUSESPEED`, non enregistrée dans le profil utilisateur), ailleurs journalisé (tests/buttons.rs `profile_script_runs_on_button_events`). Pointeur absolu Linux pas essayé sur une vraie session ; `SetMouseDPITableIndex` / `SetMouseDPITable` : requête du fil du script vers l'agent, niveau écrit sur chaque souris (tests/buttons.rs `script_sets_the_dpi_level`)
 - `F-NOT-05` Notification de progression (P1) — progression chiffrée (aucune opération ne donne d'avancement ; pas de DFU), bandeau pas encore vu à l'écran (l'archivage de démo est instantané)
 - `F-NOT-06` Masquage contextuel (P1) — onboarding et visite de l'appareil (pas d'onboarding dans Open G HUB), pas de test automatique
 - `F-NOT-07` Notifications système (OS) (P1) — affichage pas encore observé sur une vraie session (DPI+ sur la G502, souris sans fil réelle)
 - `F-NOT-08` Réglages des notifications (P1) — préférences par appareil (`/notifications/devices/config` en erreur), interrupteur « verrouillage » sans notification émise ; par appareil : route G HUB `/notifications/devices/config` GET/SET (`deviceNotificationSettings` : `desktopNotifications`, `audioPromptNotifications`), stockée par modèle et reprise dans `/notifications/config`, respectée par les notifications batterie et DPI ; interrupteur dans les réglages de l'appareil (tests/devices.rs `muted_device_gets_no_notification`). Non appliqués : sous-réglages EQ, surround, firmware, invites vocales
 - `F-SET-02` Démarrage avec la session (P1) — macOS, test de l'écriture
-- `F-SET-06` Support (P1) — lien vers le manuel de l'appareil
-- `F-SET-08` À propos (P1) — liens EULA / confidentialité, test du contenu
-- `F-SET-09` Mon matériel (P1) — test du clic
+- `F-SET-06` Support (P1) — lien vers le manuel de l'appareil ; bouton « Assistance technique » dans les réglages de l'appareil → recherche publique `support.logi.com/hc/search?query=<modèle>` (aucune URL de manuel par appareil dans les données G HUB en clair)
+- `F-SET-08` À propos (P1) — liens EULA / confidentialité, test du contenu ; liens code source, licence Apache-2.0, licence Lucide (`about_links` testé)
+- `F-SET-09` Mon matériel (P1) — voir la preuve dans le fichier d'état
 - `F-ONG-06` Coach marks (P1) — les autres bulles de G HUB (éclairage, macros, Litra…)
 - `F-CRA-07` Journal du renderer (P1) — vraie rotation à 10 Mo, test de la limite
 - `F-DLK-03` Instance unique (P1) — transmission d'un lien (pas de schéma de liens, F-DLK-01/02 en P2)
@@ -153,15 +150,15 @@ xychart-beta
 
 ## Derniers commits
 
+- `b4d4889` 2026-11-27 — Merge branch 'wt/set-misc'
+- `8a39c97` 2026-11-27 — feat(F-LUA-04): SetMouseDPITable, SetMouseDPITableIndex (requêtes du script vers l'agent) ; test du lecteur de
+- `0f04802` 2026-11-27 — feat(F-SET-06,F-SET-08,F-SET-09): lien d'assistance de l'appareil (recherche support.logi.com par nom de modèl
+- `640f061` 2026-11-27 — Merge branch 'wt/lgt17-power'
+- `d3918ed` 2026-11-27 — feat(F-LGT-17): minuterie d'extinction des LED par appareil (sleep.seconds de /lighting/<id>/power_saving au f
+- `a64c157` 2026-11-27 — docs(board): tâches en cours
 - `356b2a5` 2026-11-27 — build: scripts/check-macos.sh (crates sans SDK Apple, arm64 + x86_64)
 - `d62213d` 2026-11-27 — Merge branch 'wt/ong02-onboarding'
 - `b13e3be` 2026-11-27 — feat(F-LUA-04): MoveMouseTo, MoveMouseToVirtual (pointeur absolu Windows / Linux uinput / macOS), Get/Set/Incr
 - `d485683` 2026-11-27 — feat(F-ONG-02): onboarding du premier lancement (diapositives G HUB après le splash tant que onboardingShown e
-- `ea57a62` 2026-11-27 — docs(board): tâches en cours
-- `08ba2bc` 2026-11-27 — fix(F-PRO-16): un chargement de script en attente n'efface plus l'arrêt destiné au suivant (test instable) ; s
-- `93f54f0` 2026-11-27 — Merge branch 'wt/not08-devices'
-- `c131bea` 2026-11-27 — feat(F-PAI-01): annuler la recherche en quittant l'étape (REMOVE /receivers/pair sans deviceId) ; statuts F-PA
-- `702fd78` 2026-11-27 — feat(F-NOT-08): préférences de notification par appareil (/notifications/devices/config GET/SET au format G HU
-- `9c4daab` 2026-11-27 — Merge branch 'wt/pai01-steps'
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
