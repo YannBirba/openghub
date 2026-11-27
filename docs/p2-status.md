@@ -73,3 +73,20 @@ T = testé, P = partiel, « hors périmètre » = dépend d'un service Logitech.
 | F-BAT-06 | Mode basse consommation / plafonnement de charge | P | `/battery/<id>/eco_mode` (`wireless.BatteryEcoMode`, Centurion 0x0618) et `/audio/<id>/power_mode_control` (`audio.BasePowerMode`, Centurion 0x0115) : NO_SUCH_PATH sans capacité, NOT_SUPPORTED avec (tests). Non fait : protocole Centurion non implémenté |
 | F-PAI-06 | Appairage audio / Centurion | P | `/centurion/<id>/{start,stop}_pairing` : NO_SUCH_PATH sans capacité, abonnement accepté comme G HUB (corpus) (test). Non fait : protocole Centurion |
 | F-PAI-09 | Mise à jour du récepteur | hors périmètre | aucune écriture firmware : `/dfu/start` refuse les récepteurs (test) |
+| F-LGT-08 | Éditeur d'animation par images clés | P | effet `KEYFRAME` de G HUB (`keyframeInfo {direction, speed, keyframeMap{i: {curveType, length, lightingSlots.infoMap}}}`) : une image dure `length × speed` ms et passe à la suivante avec sa courbe (10 courbes du renderer), sens CYCLE / REVERSE_CYCLE / BOUNCE / RANDOM, vitesse 50–1000 ms par pas de 10 ; calcul dans `ogh-model::lighting_keyframe` (taille fixe, rien alloué par image) partagé par l'agent et l'aperçu ; éditeur en overlay à ressort (timeline, tête de lecture, couleur, durée, courbe, copier / coller / déplacer / ajouter / supprimer) (tests modèle, agent simulateur, UI). Non fait : stockage par zone et `zoneColor.hex` supposés (`HYPOTHESIS`) ; pas vu à l'écran |
+| F-LGT-20 | Contrôle par les jeux (LED SDK) | P | `/integration_manager/settings/led_sdk_enabled` (`IntegrationManagerSettings {allowLedSdk}`) typé, stocké, diffusé ; interrupteur « Autoriser les jeux » dans Réglages (tests). Non fait : canal par lequel les jeux parlent à G HUB non identifié, aucun canal SDK servi |
+| F-LGT-21 | Windows Dynamic Lighting (LampArray) | P | `/lighting/lamparray/state` (`Lamparray.Device.Status`, ACTIVE = Windows pilote) lu par l'API WinRT sous Windows ; UI : bandeau et dialogue Dynamic Lighting, réglages d'éclairage désactivés quand Windows a la main (tests purs). Non fait : WinRT jamais exécuté ; pas de suivi des changements ; l'agent écrit encore l'éclairage quand Windows a la main |
+| F-LGT-23 | Modèles RPM (volants) | P | `/rpm_indicator`, `/rpm_led_pattern`, `/wheel/<id>/rpm_pattern_settings` (0x807A) : NO_SUCH_PATH sans capacité, NOT_SUPPORTED avec (test). Non fait : fonctions HID++ inconnues, pas de volant |
+| F-LGT-24 | Lumière d'éclairage (Litra) | P | `/illumination_light/<id>/*` (0x1990) : NO_SUCH_PATH sans capacité, NOT_SUPPORTED avec (test). Non fait : fonctions HID++ inconnues, pas de lampe |
+| F-COM-01 | Vue Communauté | hors périmètre | service communautaire de Logitech (features.md §28) |
+| F-COM-02 | Télécharger un profil ou un effet | hors périmètre | service communautaire de Logitech (features.md §28) |
+| F-COM-03 | Publier | hors périmètre | service communautaire de Logitech (features.md §28) |
+| F-COM-04 | Votes, auteurs, mes publications | hors périmètre | service communautaire de Logitech (features.md §28) |
+| F-COM-05 | Parcourir les presets DPI / FKC | hors périmètre | service communautaire de Logitech (features.md §28) |
+| F-ACC-01 | Connexion / déconnexion SSO | hors périmètre | compte Logitech (features.md §28) ; `/accounts/*` répond comme G HUB hors connexion (D-001 résolu) |
+| F-ACC-02 | Création du profil communautaire | hors périmètre | compte Logitech (features.md §28) |
+| F-ACC-03 | Inscription marketing | hors périmètre | compte Logitech (features.md §28) |
+| F-ACC-04 | Stockage chiffré du compte | hors périmètre | pas de compte (features.md §28) |
+| F-UPD-03 | Dépôts modulaires | hors périmètre | dépôts Logitech (images, firmware) non téléchargés (D-004, D-011) |
+| F-UPD-05 | Mise à jour firmware (DFU) | hors périmètre | aucune écriture firmware : `/dfu/*` répond comme G HUB sans mise à jour (D-004) |
+| F-UPD-06 | Bloqueurs DFU | hors périmètre | pas de DFU (F-UPD-05) |

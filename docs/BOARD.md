@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `ef72e19 fix(F-PAI-05): « oublier un hôte » seulement sur le simulateur tant que la command`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `e0110a3 Merge branch 'wt/lgt-p2b' ; routes hôtes, batterie et éclairage chaînées ensemble`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 64 %** `███████████████████░░░░░░░░░░░`  
-268 fonctions : 114 testées, 96 partielles, 14 hors périmètre, 44 à faire.
+**Catalogue G HUB complet : 66 %** `████████████████████░░░░░░░░░░`  
+268 fonctions : 114 testées, 101 partielles, 17 hors périmètre, 36 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 74 % | `███████████████░░░░░` | 42 | 46 | 2 | 0 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 31 % | `██████░░░░░░░░░░░░░░` | 7 | 48 | 12 | 44 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 35 % | `███████░░░░░░░░░░░░░` | 7 | 53 | 15 | 36 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 114
-    "Partiel" : 96
-    "Hors périmètre" : 14
-    "À faire" : 44
+    "Partiel" : 101
+    "Hors périmètre" : 17
+    "À faire" : 36
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 74, 31]
+    bar [99, 74, 35]
 ```
 
 ## Par domaine
@@ -39,7 +39,7 @@ xychart-beta
 | Assignations | 24 | 69 % | `██████████░░░░░` |
 | Macros | 18 | 91 % | `██████████████░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 76 % | `███████████░░░░` |
-| LIGHTSYNC (éclairage) | 24 | 52 % | `████████░░░░░░░` |
+| LIGHTSYNC (éclairage) | 24 | 62 % | `█████████░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 92 % | `██████████████░` |
 | Audio (casques, haut-parleurs, écouteurs) | 13 | 0 % | `░░░░░░░░░░░░░░░` |
 | Webcam (StreamCam) | 18 | 71 % | `███████████░░░░` |
@@ -47,7 +47,7 @@ xychart-beta
 | Volants, pédaliers et axes HID | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Batterie, veille et alimentation | 8 | 56 % | `████████░░░░░░░` |
 | Appairage, LIGHTSPEED et récepteurs | 9 | 62 % | `█████████░░░░░░` |
-| Mises à jour logicielles et firmware (DFU) | 9 | 17 % | `███░░░░░░░░░░░░` |
+| Mises à jour logicielles et firmware (DFU) | 9 | 25 % | `████░░░░░░░░░░░` |
 | Scripts Lua | 5 | 90 % | `██████████████░` |
 | Intégrations et applets | 7 | 25 % | `████░░░░░░░░░░░` |
 | Notifications | 9 | 72 % | `███████████░░░░` |
@@ -76,9 +76,7 @@ xychart-beta
 
 ## En cours
 
-| ID | Fonction | Qui | Où en est |
-|---|---|---|---|
-| F-LGT-08 | Éditeur d'animation (F-LGT-08), LED SDK (F-LGT-20), Windows Dynamic Lighting (F-LGT-21), Litra / RPM (F-LGT-23/24) | sous-agent (wt/lgt-p2b) | développement |
+Rien en cours.
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -122,6 +120,7 @@ xychart-beta
 - `F-DPI-16` Corrections de DPI (P2) — correction seulement stockée, ni mesurée (F-DPI-15) ni appliquée à l'appareil
 - `F-DPI-17` Moteur hybride / mode souris (P2) — fonctions HID++ non publiques, le choix est seulement gardé par appareil, rien n'est envoyé à la souris ; `modeStatusConfig` absent de `mouse.Info` ; pas d'UI
 - `F-LGT-06` Effets logiciels (P1) — forme de RIPPLE supposée (anneau depuis le centre) et rendu à 3 zones et plus (`HYPOTHESIS`) ; pas vu sur la vraie G502
+- `F-LGT-08` Éditeur d'animation par images clés (P2) — stockage par zone et `zoneColor.hex` supposés (`HYPOTHESIS`) ; pas vu à l'écran
 - `F-LGT-09` Screen sampler (P2) — capture DXGI jamais exécutée (seulement compilée) ; format par zone, `frequency` et bornes des régions supposés (`HYPOTHESIS`)
 - `F-LGT-10` Visualiseur audio (P2) — WASAPI jamais exécuté ; mise à l'échelle non observée ; pas de mode dégradé sur souris
 - `F-LGT-11` Effets avancés Starlight / Echo press (P2) — Echo press ne voit que les boutons interceptés par l'agent, pas les clics laissés à l'OS
@@ -132,7 +131,11 @@ xychart-beta
 - `F-LGT-17` Économie d'énergie / extinction des LED (P1) — l'UI ne propose pas le choix d'un effet `firmwareEffects` ; pas vu sur la vraie G502
 - `F-LGT-18` Effet de batterie faible (P2) — rouge et période 2 s supposés (`HYPOTHESIS`) ; pas vu sur un vrai appareil
 - `F-LGT-19` Éclairage en mémoire intégrée (P1) — CUSTOM jamais proposé dans le choix d'effet (lu sur les cartes seulement) ; pas vu sur la vraie G502
+- `F-LGT-20` Contrôle par les jeux (LED SDK) (P2) — canal par lequel les jeux parlent à G HUB non identifié, aucun canal SDK servi
+- `F-LGT-21` Windows Dynamic Lighting (LampArray) (P2) — WinRT jamais exécuté ; pas de suivi des changements ; l'agent écrit encore l'éclairage quand Windows a la main
 - `F-LGT-22` Effets personnalisés sauvegardés (P1) — transfert vers la mémoire de l'appareil (0x8071 non public) ; les 42 prefabs G HUB (3 intégrés seulement)
+- `F-LGT-23` Modèles RPM (volants) (P2) — fonctions HID++ inconnues, pas de volant
+- `F-LGT-24` Lumière d'éclairage (Litra) (P2) — fonctions HID++ inconnues, pas de lampe
 - `F-LGT-25` Interrupteur maître / maintien de l'éclairage (P2) — passent par HID++ 0x0008, non implémentée ; pas d'événement master switch
 - `F-ONB-07` Défragmenter la mémoire (P2) — non atomique, macros non déplacées, jamais lancé sur un vrai appareil ; type `DefragmentStatus` supposé
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
@@ -184,15 +187,15 @@ xychart-beta
 
 ## Derniers commits
 
+- `e0110a3` 2026-11-27 — Merge branch 'wt/lgt-p2b' ; routes hôtes, batterie et éclairage chaînées ensemble
+- `242f852` 2026-11-27 — docs: statuts F-PAI-05, F-PAI-06, F-PAI-09, F-BAT-04 à F-BAT-07
 - `ef72e19` 2026-11-27 — fix(F-PAI-05): « oublier un hôte » seulement sur le simulateur tant que la commande HID++ supposée n'est pas v
+- `80677bd` 2026-11-27 — feat(F-LGT-08,F-LGT-20,F-LGT-21,F-LGT-23,F-LGT-24): animations par images clés, SDK LED, éclairage dynamique W
 - `5b9ea5f` 2026-11-27 — feat(F-BAT-04,F-BAT-05,F-BAT-06,F-BAT-07,F-PAI-05,F-PAI-06,F-PAI-09): hôtes multiples, POWERPLAY, synchro veil
 - `e32f519` 2026-11-27 — docs: statuts F-LGT-09, F-LGT-10, F-LGT-11, F-LGT-25, F-CAM-13, F-CAM-15, F-CAM-16, F-CAM-17, F-CAM-18
 - `e09660c` 2026-11-27 — Merge branch 'wt/cam-p2'
 - `f7da9e3` 2026-11-27 — Merge branch 'wt/lgt-p2'
 - `4dd10cd` 2026-11-27 — feat(F-CAM-13,F-CAM-15,F-CAM-16,F-CAM-18): filtres vidéo, réglages pro, redémarrage UVC
 - `e65331d` 2026-11-27 — feat(F-LGT-09,F-LGT-10,F-LGT-11,F-LGT-25): screen sampler, visualiseur audio, starlight / echo press, mode et 
-- `643ed05` 2026-11-27 — docs: statuts F-PRO-18, F-PRO-20, F-PRO-21, F-MAC-09
-- `bae187d` 2026-11-27 — chore: version 0.2.0 et notes de version
-- `c0887a4` 2026-11-27 — Merge branch 'wt/pro-mac-p2'
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
