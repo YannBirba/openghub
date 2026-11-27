@@ -33,6 +33,12 @@ pub fn onboard_active(signature: &str) -> String {
     format!("devices/{signature}/onboard_active")
 }
 
+/// F-DPI-13: angle snapping choice of a device (`true` / `false`). G HUB's
+/// renderer keeps it in the device's `globalSettings`, not per profile.
+pub fn angle_snapping(signature: &str) -> String {
+    format!("devices/{signature}/angle_snapping")
+}
+
 /// `/profile/active`.
 pub const PATH_PROFILE_ACTIVE: &str = "/profile/active";
 /// Agent-internal broadcast: a DPI button changed the DPI (`mouse.Dpi`),

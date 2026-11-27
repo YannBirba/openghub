@@ -40,6 +40,7 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/lighting/viewer/state", "GP"),
     ("/mouse/%(id)s/dpi_shift", "GU"),
     ("/mouse/%(id)s/dpi_always_on", "GS"),
+    ("/mouse/%(id)s/angle_snapping", "GS"),
     ("/battery/%(id)s/state", "G"),
     ("/battery/state/changed", "U"),
     ("/gshift", "GSU"),
@@ -428,6 +429,7 @@ impl Inner {
                 let key = self.device_key(p, "dpi_always_on", Some(ids::ADJUSTABLE_DPI))?;
                 self.stored(req, &key, t("util", "Enable"), json!({}))
             }
+            "/mouse/%(id)s/angle_snapping" => self.angle_snapping(req, p).await,
 
             // ------------------------------------------- global settings
             "/gshift" => self.stored(req, "gshift", t("devices", "GShift"), json!({})),
@@ -605,6 +607,86 @@ impl Inner {
             .await??
             .ok_or_else(ApiError::no_such_path)?;
         let body = if on { json!({"enabled": true}) } else { json!({}) };
+        if want.is_some() {
+            self.publish(&req.path, url.clone(), &body);
+        }
+        message(url, body)
+    }
+
+    /// F-DPI-13: `GET|SET /mouse/<id>/angle_snapping`, G HUB's
+    /// `mouse.AngleSnapping {value}` (renderer: `SET {value: bool}`, then
+    /// `GET`, `payload.value` kept in the device's `globalSettings`; asked
+    /// only when the device has the `angleSnapping` capability). `false` is
+    /// omitted (proto3), as for `util.Enable`.
+    ///
+    /// The choice is kept per device. In onboard mode it is byte 17 of the
+    /// active onboard profile (read from it, written to it). In host mode
+    /// the value is only kept: the functions of 0x2230 AngleSnapping are not
+    /// known, so nothing is sent to the device (known gap). A device
+    /// without the capability is refused.
+    async fn angle_snapping(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        use crate::devices::convert::{angle_snapping_byte, angle_snapping_on};
+        let url = t("mouse", "AngleSnapping");
+        let dev = self.devices.get(device_id(p)?)?;
+        if !dev.info.capabilities.angle_snapping {
+            return Err(ApiError::not_supported("angle snapping is not supported by this device"));
+        }
+        let key = crate::keys::angle_snapping(&dev.info.device_signature);
+        // HYPOTHESIS: a payload without `value` means `false` (proto3).
+        let want = match req.verb {
+            Verb::Set => Some(
+                req.payload
+                    .as_ref()
+                    .ok_or_else(|| ApiError::invalid_arg("Angle Snapping Set failed : invalid payload"))?
+                    .to_value()
+                    .get("value")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+            ),
+            _ => None,
+        };
+        let onboard = dev.info.onboard_mode && require_feature(&dev, ids::ONBOARD_PROFILES).is_ok();
+        let on = if onboard {
+            let profiles = dev.worker.call(|d| d.read_onboard_profiles()).await??;
+            let slot = self.onboard_slot(&dev, profiles.active);
+            let target = profiles
+                .slots
+                .iter()
+                .find(|s| u16::from(s.slot) == slot)
+                .ok_or_else(|| ApiError::invalid_arg(format!("no onboard slot {slot}")))?;
+            let current = angle_snapping_on(target.profile.angle_snapping);
+            match want {
+                Some(on) if on != current => {
+                    if !profiles.description.is_user_profile_sector(target.sector) {
+                        return Err(ApiError::invalid_arg(format!(
+                            "onboard slot {slot} holds a factory profile that cannot be changed"
+                        )));
+                    }
+                    let sector = target.sector;
+                    let mut written = target.profile.clone();
+                    written.angle_snapping = angle_snapping_byte(on);
+                    let expected = written.clone();
+                    dev.worker
+                        .call(move |d| d.write_onboard_profile(sector, &written))
+                        .await??;
+                    let after = dev.worker.call(|d| d.read_onboard_profiles()).await??;
+                    if after.slots.iter().find(|s| u16::from(s.slot) == slot).map(|s| &s.profile) != Some(&expected) {
+                        return Err(ApiError::runtime(format!(
+                            "onboard slot {slot} does not hold the angle snapping that was written"
+                        )));
+                    }
+                    on
+                }
+                Some(on) => on,
+                None => current,
+            }
+        } else {
+            want.unwrap_or_else(|| self.db.read(|c| c.setting::<bool>(&key)).unwrap_or(false))
+        };
+        if want.is_some() {
+            self.db.write(|c| c.set_setting_value(&key, Value::Bool(on)));
+        }
+        let body = if on { json!({"value": true}) } else { json!({}) };
         if want.is_some() {
             self.publish(&req.path, url.clone(), &body);
         }

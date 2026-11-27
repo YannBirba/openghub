@@ -142,6 +142,17 @@ pub(crate) fn onboard_profile_for(
         }
     }
 
+    // F-DPI-13: the device's angle snapping choice goes with the profile
+    // (byte 17); without a stored choice the slot's byte is kept.
+    if dev.info.capabilities.angle_snapping {
+        let key = crate::keys::angle_snapping(&dev.info.device_signature);
+        if let Some(on) = c.setting::<bool>(&key) {
+            if crate::devices::convert::angle_snapping_on(out.angle_snapping) != on {
+                out.angle_snapping = crate::devices::convert::angle_snapping_byte(on);
+            }
+        }
+    }
+
     out.buttons.resize(button_count.max(out.buttons.len()), ButtonBinding::Disabled);
     for g in 1..=button_count {
         let slot = SlotId::Button {

@@ -285,6 +285,18 @@ fn button_mapping(b: &ButtonBinding) -> ButtonMapping {
     ButtonMapping { button: 0, macro_ }
 }
 
+/// Angle snapping state of byte 17 of an onboard profile.
+/// HYPOTHESIS: any value other than 0 / 0xFF (erased flash) means enabled.
+pub fn angle_snapping_on(byte: u8) -> bool {
+    !matches!(byte, 0 | 0xFF)
+}
+
+/// Byte 17 of an onboard profile for an angle snapping state.
+/// HYPOTHESIS: 1 = on, 0 = off; the value G HUB writes was not observed.
+pub fn angle_snapping_byte(on: bool) -> u8 {
+    u8::from(on)
+}
+
 fn onboard_profile(slot: u8, enabled: bool, p: &HidProfile, buttons: usize) -> OnboardProfile {
     let dpi_at = |i: u8| p.dpi.get(usize::from(i)).copied().map_or(0, u32::from);
     let default_dpi = dpi_at(p.default_dpi_index);
@@ -314,9 +326,8 @@ fn onboard_profile(slot: u8, enabled: bool, p: &HidProfile, buttons: usize) -> O
                 active_dpi: default_dpi,
             },
         },
-        // HYPOTHESIS: any value other than 0 / 0xFF means enabled.
         angle_snapping: Enable {
-            enabled: !matches!(p.angle_snapping, 0 | 0xFF),
+            enabled: angle_snapping_on(p.angle_snapping),
         },
         lighting: OnboardLighting { effects },
         button_mappings: p.buttons.iter().take(buttons).map(button_mapping).collect(),

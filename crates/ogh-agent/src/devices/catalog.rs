@@ -165,6 +165,9 @@ pub fn device_info(id: &str, path: &str, p: &Probe) -> DeviceInfo {
         .features
         .iter()
         .any(|f| matches!(f.id, ids::UNIFIED_BATTERY | ids::BATTERY_STATUS | ids::BATTERY_VOLTAGE));
+    // F-DPI-13: G HUB's agent has a `feature_2230_angle_snapping` handler;
+    // a device announcing 0x2230 gets the switch.
+    info.capabilities.angle_snapping |= p.identity.features.iter().any(|f| f.id == ids::ANGLE_SNAPPING);
     let s = |v: &str| serde_json::Value::String(v.to_owned());
     // Members of the observed `Device.Info` not modelled by `DeviceInfo`.
     info.extra.insert("path".into(), s(path));
