@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `b5b6642 feat(F-ASG-18,F-ASG-19,F-ASG-20,F-ASG-21,F-ASG-22,F-ASG-23): fonctions clavier et `.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `bae187d chore: version 0.2.0 et notes de version`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 60 %** `██████████████████░░░░░░░░░░░░`  
-268 fonctions : 113 testées, 79 partielles, 12 hors périmètre, 64 à faire.
+**Catalogue G HUB complet : 61 %** `██████████████████░░░░░░░░░░░░`  
+268 fonctions : 114 testées, 82 partielles, 12 hors périmètre, 60 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 74 % | `███████████████░░░░░` | 42 | 46 | 2 | 0 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 21 % | `████░░░░░░░░░░░░░░░░` | 6 | 31 | 10 | 64 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 24 % | `█████░░░░░░░░░░░░░░░` | 7 | 34 | 10 | 60 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 113
-    "Partiel" : 79
+    "Testé" : 114
+    "Partiel" : 82
     "Hors périmètre" : 12
-    "À faire" : 64
+    "À faire" : 60
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 74, 21]
+    bar [99, 74, 24]
 ```
 
 ## Par domaine
@@ -35,9 +35,9 @@ xychart-beta
 |---|---|---|---|
 | Accueil et appareils | 14 | 81 % | `████████████░░░` |
 | Page appareil (structure commune) | 10 | 89 % | `█████████████░░` |
-| Profils et applications | 20 | 72 % | `███████████░░░░` |
+| Profils et applications | 20 | 82 % | `████████████░░░` |
 | Assignations | 24 | 69 % | `██████████░░░░░` |
-| Macros | 18 | 88 % | `█████████████░░` |
+| Macros | 18 | 91 % | `██████████████░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 76 % | `███████████░░░░` |
 | LIGHTSYNC (éclairage) | 24 | 44 % | `███████░░░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 92 % | `██████████████░` |
@@ -78,8 +78,8 @@ xychart-beta
 
 | ID | Fonction | Qui | Où en est |
 |---|---|---|---|
-| F-PRO-21 | Commandes de jeu pré-mappées (F-PRO-21), étapes de macro (F-MAC-09), profils unifiés (F-PRO-18), iProfile (F-PRO-20) | sous-agent (wt/pro-mac-p2) | développement |
 | F-LGT-09 | Screen sampler (F-LGT-09), visualiseur audio (F-LGT-10), Starlight / Echo (F-LGT-11), interrupteur maître (F-LGT-25) | sous-agent (wt/lgt-p2) | développement |
+| F-CAM-13 | Webcam : filtres vidéo (F-CAM-13), synchronisation (F-CAM-15), redémarrage UVC (F-CAM-16), réglages pro (F-CAM-18) | sous-agent (wt/cam-p2) | développement |
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -98,6 +98,8 @@ xychart-beta
 - `F-PRO-14` Fonctionnalités persistantes (verrous par domaine) (P1) — verrous des affectations, de la webcam (déjà par instance), audio ; verrou des affectations (cadenas + infobulle `PERSISTENT_ASSIGNMENTS_*`) : slots `_g` / `_scroll` du profil maître déduits si la requête n'en nomme pas (`locked_assignments_follow_the_master_profile`) ; WEBCAM générique côté agent ; MICROPHONE stocké seulement
 - `F-PRO-16` Script Lua lié au profil (P1) — coloration syntaxique (tree-sitter-lua non activé) ; événements des boutons non détournés (clic gauche/droit natifs) ; G_/M_ (claviers)
 - `F-PRO-19` Profils de configuration par appareil (P2) — aucun appareil ici ne l'a (volants, bases)
+- `F-PRO-20` Profils importés (iProfile) (P2) — voir la preuve dans le fichier d'état
+- `F-PRO-21` Commandes de jeu pré-mappées (P2) — pas vu à l'écran
 - `F-ASG-07` Actions audio (P1) — gain micro, sidetone, graves, aigus, surround, égaliseur, cycle des sorties/entrées (casque Logitech ou API Windows non documentée) ; Linux non testé sur une vraie machine ; cartes « Cycle de la sortie / de l'entrée audio » (`AUDIO_OUTPUT_CYCLE` / `AUDIO_INPUT_CYCLE`) : Windows `IPolicyConfig::SetDefaultEndpoint` (3 rôles), Linux `pactl` (`.monitor` ignorés) sinon `wpctl` ; tests sans toucher au son réel (cycle pur, commandes générées, agent simulé). Non essayé sur une vraie machine
 - `F-ASG-08` Actions éclairage (P1) — LIGHTSYNC on/off des lampes Litra (DEVICE_ASSIGNMENT_NAME_ILLUMINATION_*, pas d'appareil)
 - `F-ASG-13` États M (banques M1…Mn) (P1) — touches M1–M3 d'un clavier (HID++ 0x4100/0x4110, pas de clavier pour tester), GetMKeyState/SetMKeyState Lua reliés
@@ -110,6 +112,7 @@ xychart-beta
 - `F-ASG-23` Bunny hop (BHOP) (P2) — 0x80E0 non public
 - `F-ASG-24` Couleur par catégorie de commandes (P2) — écriture dans l'effet COMMAND ; route supposée (`HYPOTHESIS`) ; pas vu à l'écran
 - `F-MAC-08` Étape système (P1) — catégories souris, audio, éclairage, appareil et Open G HUB du sélecteur système de G HUB
+- `F-MAC-09` Étapes action / preset / effet / échantillon (P2) — presets Blue VO!CE (pas de casque), effets G HUB importés et prefabs intégrés non joués par l'étape
 - `F-MAC-12` Couleur de macro (P2) — G HUB propose un sélecteur libre (palette fixe ici) ; pas vu à l'écran
 - `F-DPI-10` OSD de changement de DPI (P1) — affichage non encore observé sur une vraie session (appuyer sur DPI+), macOS ; OSD natif de l'agent : « 3200 DPI » 1,5 s au changement par bouton (pas au DPI shift maintenu), suit les réglages de notifications globaux et par appareil ; Windows fenêtre layered / topmost / click-through dessinée en GDI par le thread du tray, créée au 1er usage, minuterie seulement pendant l'affichage ; Linux notification éphémère (`transient`, `x-canonical-private-synchronous`, `replaces_id`) (osd.rs, test `dpi_buttons_show_the_osd`). Non vu à l'écran
 - `F-DPI-11` Taux de rapport sans fil (P2) — liste réduite d'un récepteur limité supposée (`HYPOTHESIS`) ; en filaire le choix n'est pas appliqué ; pas vu sur un vrai appareil
@@ -168,15 +171,15 @@ xychart-beta
 
 ## Derniers commits
 
+- `bae187d` 2026-11-27 — chore: version 0.2.0 et notes de version
+- `c0887a4` 2026-11-27 — Merge branch 'wt/pro-mac-p2'
+- `5945761` 2026-11-27 — feat(F-PRO-18,F-PRO-20,F-PRO-21,F-MAC-09): commandes de jeu dans l'onglet COMMANDES, étape macro « effet d'écl
+- `940be7e` 2026-11-27 — docs: statuts F-ASG-18 à F-ASG-23
 - `b5b6642` 2026-11-27 — feat(F-ASG-18,F-ASG-19,F-ASG-20,F-ASG-21,F-ASG-22,F-ASG-23): fonctions clavier et BHOP au format G HUB
 - `f68b849` 2026-11-27 — docs: statuts F-CAM-08, F-CAM-09, F-CAM-11, F-CAM-12
 - `0008afa` 2026-11-27 — perf(agent): veille de l'éclairage sans scrutation de 3 s quand tout est allumé (attente jusqu'au prochain seu
 - `02301c5` 2026-11-27 — Merge branch 'wt/cam-p1'
 - `1953fcd` 2026-11-27 — docs: statuts F-BAT-02, F-ONB-11, F-LGT-17, F-LGT-19
 - `7eae0f9` 2026-11-27 — Merge branch 'wt/bat-onb-p1' ; effet CUSTOM dans zone_effect, variantes d'effet et sliders des deux branches, 
-- `e6a49be` 2026-11-27 — feat(F-CAM-08,F-CAM-09,F-CAM-11,F-CAM-12): unités d'extension Logitech, mode diffusion, orientation
-- `70c72a3` 2026-11-27 — docs: statuts F-LGT-06, F-LGT-13, F-LGT-22
-- `8639baf` 2026-11-27 — fix(lighting): intensity en ratio G HUB dans le modèle (une carte G HUB avec 0,6 était rejetée en entier), écr
-- `c2bfb98` 2026-11-27 — feat(F-BAT-02,F-ONB-11,F-LGT-19,F-LGT-17): minuterie de veille, effet trop volumineux, éclairage intégré relu,
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

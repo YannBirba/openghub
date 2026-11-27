@@ -5,5 +5,5 @@ par tâche : `| ID | Fonction | Qui | Où en est |`.
 
 | ID | Fonction | Qui | Où en est |
 |---|---|---|---|
-| F-PRO-21 | Commandes de jeu pré-mappées (F-PRO-21), étapes de macro (F-MAC-09), profils unifiés (F-PRO-18), iProfile (F-PRO-20) | sous-agent (wt/pro-mac-p2) | développement |
 | F-LGT-09 | Screen sampler (F-LGT-09), visualiseur audio (F-LGT-10), Starlight / Echo (F-LGT-11), interrupteur maître (F-LGT-25) | sous-agent (wt/lgt-p2) | développement |
+| F-CAM-13 | Webcam : filtres vidéo (F-CAM-13), synchronisation (F-CAM-15), redémarrage UVC (F-CAM-16), réglages pro (F-CAM-18) | sous-agent (wt/cam-p2) | développement |
