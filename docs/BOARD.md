@@ -1,22 +1,22 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `25384b0 fix(F-LGT-12): clippy ; statuts F-LGT-12, F-LGT-15 ; tâches en cours`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `1aec283 docs(board): 10 tâches en cours`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 50 %** `███████████████░░░░░░░░░░░░░░░`  
-268 fonctions : 105 testées, 48 partielles, 12 hors périmètre, 103 à faire.
+**Catalogue G HUB complet : 51 %** `███████████████░░░░░░░░░░░░░░░`  
+268 fonctions : 106 testées, 47 partielles, 12 hors périmètre, 103 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 68 % | `██████████████░░░░░░` | 40 | 40 | 2 | 8 |
+| **P1** | courant / utile au plus grand nombre | 69 % | `██████████████░░░░░░` | 41 | 39 | 2 | 8 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 105
-    "Partiel" : 48
+    "Testé" : 106
+    "Partiel" : 47
     "Hors périmètre" : 12
     "À faire" : 103
 ```
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 68, 3]
+    bar [99, 69, 3]
 ```
 
 ## Par domaine
@@ -54,7 +54,7 @@ xychart-beta
 | Paramètres de l'application | 14 | 79 % | `████████████░░░` |
 | Onboarding, visites guidées et coach marks | 7 | 42 % | `██████░░░░░░░░░` |
 | Rapports de plantage et analytique | 6 | 100 % | `███████████████` |
-| Liens profonds (deeplinks) | 2 | 25 % | `████░░░░░░░░░░░` |
+| Liens profonds (deeplinks) | 2 | 50 % | `████████░░░░░░░` |
 | Zone de notification (tray) et cycle de vie | 5 | 80 % | `████████████░░░` |
 | Transverse : localisation, accessibilité, chaînes | 3 | 50 % | `████████░░░░░░░` |
 
@@ -82,7 +82,6 @@ xychart-beta
 | F-LGT-16 | Effets de démarrage et d'arrêt | sous-agent (wt/lgt16-startstop) | développement |
 | F-DPI-11 | Taux de rapport sans fil (HID++ 0x8061) | sous-agent (wt/dpi11-rate) | développement |
 | F-HOM-12 | Image d'appareil préférée + carrousel (F-HOM-05) | sous-agent (wt/hom12-image) | développement |
-| F-DLK-03 | Essai réel de la transmission à l'instance ouverte (Windows) | moi | après le paquet |
 | F-NOT-09 | OSD natif (DPI, batterie) + F-DPI-10 | sous-agent (wt/not09-osd) | développement |
 | F-PRO-17 | Glisser un profil + profils par appareil (F-PRO-19) | sous-agent (wt/pro17-profiles) | développement |
 | F-MAC-12 | Couleur de macro + couleur par catégorie (F-ASG-24) | sous-agent (wt/mac12-colors) | développement |
@@ -145,7 +144,6 @@ xychart-beta
 - `F-SET-08` À propos (P1) — liens EULA / confidentialité, test du contenu ; liens code source, licence Apache-2.0, licence Lucide (`about_links` testé)
 - `F-SET-09` Mon matériel (P1) — voir la preuve dans le fichier d'état
 - `F-ONG-06` Coach marks (P1) — les autres bulles de G HUB (éclairage, macros, Litra…)
-- `F-DLK-03` Instance unique (P1) — transmission d'un lien (pas de schéma de liens, F-DLK-01/02 en P2) ; la seconde instance transmet sa route de démarrage (`--start` / `OGH_START`) à la première, qui l'ouvre : socket Unix (test `second_instance_wakes_the_first` étendu), Windows tube nommé par utilisateur (compilé, pas encore essayé)
 - `F-TRY-01` Application de zone de notification (P1) — démarrage de session sous macOS, test
 - `F-TRY-02` Menu du tray (P1) — mixage audio (casques), menu vu sur une vraie session
 - `F-X-01` Chaînes servies par l'agent (P1) — chaînes servies par l'agent, paquets par appareil
@@ -154,6 +152,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `1aec283` 2026-11-27 — docs(board): 10 tâches en cours
 - `25384b0` 2026-11-27 — fix(F-LGT-12): clippy ; statuts F-LGT-12, F-LGT-15 ; tâches en cours
 - `b922b37` 2026-11-27 — Merge branch 'wt/lgt12-sync' ; carte LIGHTSYNC sans « devices » (format G HUB) = tous les appareils
 - `411bbfd` 2026-11-27 — feat(F-LGT-12,F-LGT-15): interrupteur LIGHTSYNC écrit la carte de synchro comme le renderer G HUB (SET /assign
@@ -163,6 +162,5 @@ xychart-beta
 - `7ec321f` 2026-11-27 — Merge branch 'wt/asg07-audio'
 - `cc2de0f` 2026-11-27 — feat(F-PRO-14): verrou des affectations (ASSIGNMENTS) : cadenas et infobulle PERSISTENT_ASSIGNMENTS_* dans l'e
 - `2c3be57` 2026-11-27 — feat(F-ASG-07): cycle de la sortie / entrée audio par défaut — cartes AUDIO_OUTPUT_CYCLE / AUDIO_INPUT_CYCLE (
-- `b1482ac` 2026-11-27 — Merge branch 'wt/not06-pro12'
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
