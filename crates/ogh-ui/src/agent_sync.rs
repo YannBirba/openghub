@@ -760,7 +760,7 @@ pub fn map_application(a: &AgentApp) -> Application {
         .into_iter()
         .find(|s| !s.is_empty())
         .cloned();
-    Application { id: a.id().to_string(), name: a.name.clone(), is_custom: a.is_custom, exe_path: path, poster_url: poster, disabled: a.is_disabled }
+    Application { id: a.id().to_string(), name: a.name.clone(), is_custom: a.is_custom, exe_path: path, poster_url: poster, disabled: a.is_disabled, category_colors: a.category_colors.clone() }
 }
 
 pub fn map_profile(p: &AgentProfile) -> Profile {
@@ -1007,6 +1007,8 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             } else {
                 crate::mock::CardCategory::Macros
             },
+            color: c.macro_.as_ref().and_then(|m| m.color.as_ref()).and_then(ogh_model::MacroColor::rgb8),
+            group: c.category.clone(),
         };
         match app.store.cards.iter_mut().find(|x| x.id == c.id) {
             Some(x) => *x = entry,

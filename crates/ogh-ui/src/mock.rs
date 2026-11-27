@@ -283,6 +283,8 @@ pub struct Application {
     pub poster_url: Option<String>,
     /// No automatic profile switching for it (F-PRO-07).
     pub disabled: bool,
+    /// Command category colours (F-ASG-24), `categoryColors`.
+    pub category_colors: Vec<ogh_model::CategoryColor>,
 }
 
 impl Application {
@@ -342,6 +344,10 @@ pub struct Card {
     /// Name or localisation key.
     pub name: String,
     pub category: CardCategory,
+    /// Macro colour (F-MAC-12).
+    pub color: Option<[u8; 3]>,
+    /// Command category (`card.category`, game commands), F-ASG-24.
+    pub group: String,
 }
 
 /// Built-in card id scheme `0f82f693-5b78-4cf5-867e-TTVV00000000`.
@@ -489,6 +495,7 @@ fn demo_catalog(n: usize) -> (Vec<Application>, Vec<Profile>) {
             exe_path: Some(format!("C:\\Games\\{file}\\{file}.exe")),
             poster_url: None,
             disabled: false,
+            category_colors: Vec::new(),
         });
         profiles.push(Profile {
             id: id.clone(),
@@ -533,7 +540,7 @@ impl MockStore {
         let mut cards = crate::cards::builtin_cards();
 
         let applications = vec![
-            Application { id: DESKTOP_APP.into(), name: "APPLICATION_NAME_DESKTOP".into(), is_custom: false, exe_path: None, poster_url: None, disabled: false },
+            Application { id: DESKTOP_APP.into(), name: "APPLICATION_NAME_DESKTOP".into(), is_custom: false, exe_path: None, poster_url: None, disabled: false, category_colors: Vec::new() },
             Application {
                 id: GAME_APP.into(),
                 name: "Arena Shooter".into(),
@@ -541,6 +548,7 @@ impl MockStore {
                 exe_path: Some("C:\\Games\\Arena Shooter\\arena.exe".into()),
                 poster_url: None,
                 disabled: false,
+                category_colors: Vec::new(),
             },
             Application {
                 id: EDITOR_APP.into(),
@@ -549,6 +557,7 @@ impl MockStore {
                 exe_path: Some("C:\\Program Files\\Photo Editor\\editor.exe".into()),
                 poster_url: None,
                 disabled: false,
+                category_colors: Vec::new(),
             },
         ];
         let demo_count = std::env::var("OGH_DEMO_CATALOG")
@@ -775,8 +784,15 @@ impl MockStore {
             ],
             use_default_delay: true,
             default_delay: crate::macros::DEFAULT_DELAY_MS,
+            color: Some(crate::macros::MACRO_COLORS[1]),
         };
-        cards.push(Card { id: demo_macro.id.clone(), name: demo_macro.name.clone(), category: CardCategory::Macros });
+        cards.push(Card {
+            id: demo_macro.id.clone(),
+            name: demo_macro.name.clone(),
+            category: CardCategory::Macros,
+            color: demo_macro.color,
+            group: String::new(),
+        });
 
         Self {
             applications,
@@ -818,6 +834,17 @@ impl MockStore {
         self.applications.iter().find(|a| a.id == id)
     }
 
+    /// Sets or removes (`None`) the colour of the command category `tag` of
+    /// an application (F-ASG-24). `false` when the application is unknown.
+    pub fn set_category_color(&mut self, application_id: &str, tag: &str, rgb: Option<[u8; 3]>) -> bool {
+        let Some(app) = self.applications.iter_mut().find(|a| a.id == application_id) else {
+            return false;
+        };
+        let hex = rgb.map(crate::macros::hex);
+        ogh_model::application::set_category_color(&mut app.category_colors, tag, hex.as_deref());
+        true
+    }
+
     pub fn profiles_of(&self, application_id: &str) -> impl Iterator<Item = &Profile> {
         let application_id = application_id.to_string();
         self.profiles
@@ -849,7 +876,7 @@ impl MockStore {
     /// Adds a custom application with its default profile; returns its id.
     pub fn add_application(&mut self, name: String, exe_path: Option<String>) -> String {
         let id = self.new_id();
-        self.applications.push(Application { id: id.clone(), name, is_custom: true, exe_path, poster_url: None, disabled: false });
+        self.applications.push(Application { id: id.clone(), name, is_custom: true, exe_path, poster_url: None, disabled: false, category_colors: Vec::new() });
         self.profiles.push(Profile {
             id: id.clone(),
             name: "PROFILE_NAME_DEFAULT".into(),
@@ -972,8 +999,17 @@ impl MockStore {
         def.name = def.name.trim().to_string();
         let id = def.id.clone();
         match self.cards.iter_mut().find(|c| c.id == id) {
-            Some(card) => card.name = def.name.clone(),
-            None => self.cards.push(Card { id: id.clone(), name: def.name.clone(), category: CardCategory::Macros }),
+            Some(card) => {
+                card.name = def.name.clone();
+                card.color = def.color;
+            }
+            None => self.cards.push(Card {
+                id: id.clone(),
+                name: def.name.clone(),
+                category: CardCategory::Macros,
+                color: def.color,
+                group: String::new(),
+            }),
         }
         match self.macros.iter_mut().find(|m| m.id == id) {
             Some(m) => *m = def,
@@ -1357,5 +1393,40 @@ mod tests {
         assert_eq!(store.assigned_card(&dev, &hs).map(|c| c.name.as_str()), Some("ASSIGNMENT_NAME_DPI_SHIFT"));
         store.assign(dev.slot_id(hs.slot), builtin_card_id(0x03, 0x01));
         assert_eq!(store.assigned_card(&dev, &hs).map(|c| c.name.as_str()), Some("ASSIGNMENT_NAME_MEDIA_PLAY_PAUSE"));
+    }
+}
+
+#[cfg(test)]
+mod color_tests {
+    use super::{MockStore, DESKTOP_APP};
+    use crate::macros::MacroDef;
+
+    /// F-MAC-12: the macro colour follows the saved macro to its card.
+    #[test]
+    fn saved_macro_colour_reaches_its_card() {
+        let mut store = MockStore::new("en-US".into());
+        let mut m = MacroDef::new(String::new(), DESKTOP_APP.into());
+        m.name = "Tinted".into();
+        m.color = Some([1, 2, 3]);
+        let id = store.save_macro(m.clone());
+        assert_eq!(store.card(&id).and_then(|c| c.color), Some([1, 2, 3]));
+        m.id = id.clone();
+        m.color = None;
+        store.save_macro(m);
+        assert_eq!(store.card(&id).and_then(|c| c.color), None);
+    }
+
+    /// F-ASG-24: one colour per category, removable; unknown application.
+    #[test]
+    fn category_colour_is_set_and_removed() {
+        let mut store = MockStore::new("en-US".into());
+        assert!(store.set_category_color(DESKTOP_APP, "Combat", Some([0xff, 0, 0])));
+        assert!(store.set_category_color(DESKTOP_APP, "Combat", Some([0, 0xff, 0])));
+        let colors = &store.application(DESKTOP_APP).unwrap().category_colors;
+        assert_eq!(crate::macros::category_color(colors, "Combat"), Some([0, 0xff, 0]));
+        assert_eq!(colors.len(), 1);
+        assert!(store.set_category_color(DESKTOP_APP, "Combat", None));
+        assert!(store.application(DESKTOP_APP).unwrap().category_colors.is_empty());
+        assert!(!store.set_category_color("nope", "Combat", None));
     }
 }
