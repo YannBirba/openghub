@@ -138,10 +138,8 @@ pub fn read_controls(path: &str) -> Result<Vec<Control>, String> {
     };
     for f in Feature::LISTED {
         let Some(xu) = f.xu(pid) else { continue };
-        let mut buf = [0u8; XU_MAX_LEN];
-        let data = &mut buf[..xu.len];
-        match port.query(xu.unit, xu.selector, None, data) {
-            Ok(()) => out.extend(f.control(data)),
+        match read_feature(&mut port, f, xu) {
+            Ok(c) => out.extend(c),
             Err(e) => tracing::debug!(control = f.name(), "webcam extension control not read: {e}"),
         }
     }
@@ -153,22 +151,14 @@ pub fn set_control(path: &str, set: &SetControl) -> Result<(), String> {
     let Some(f) = Feature::by_name(&set.name) else { return imp::set_control(path, set) };
     let pid = imp::usb_pid(path).ok_or("webcam product id unknown")?;
     let xu = f.xu(pid).ok_or_else(|| format!("control '{}' not available", set.name))?;
-    let mut buf = [0u8; XU_MAX_LEN];
-    let data = &mut buf[..xu.len];
-    f.encode(set.value, data).ok_or_else(|| format!("{} {} is not supported", set.name, set.value))?;
-    let mut port = imp::XuPort::open(path)?;
-    let mut scratch = [0u8; XU_MAX_LEN];
-    port.query(xu.unit, xu.selector, Some(data), &mut scratch[..xu.len])
+    write_feature(&mut imp::XuPort::open(path)?, f, xu, set.value)
 }
 
 /// One extension control of the webcam at `path`; `None` when the model
 /// does not have it.
 pub fn read_extension(path: &str, f: Feature) -> Result<Option<Control>, String> {
     let Some(xu) = imp::usb_pid(path).and_then(|pid| f.xu(pid)) else { return Ok(None) };
-    let mut buf = [0u8; XU_MAX_LEN];
-    let data = &mut buf[..xu.len];
-    imp::XuPort::open(path)?.query(xu.unit, xu.selector, None, data)?;
-    Ok(f.control(data))
+    read_feature(&mut imp::XuPort::open(path)?, f, xu)
 }
 
 /// F-CAM-11: orientation of the webcam at `path`, as G HUB's
@@ -196,6 +186,86 @@ pub struct Xu {
     pub len: usize,
 }
 
+/// Limits a camera gives for an extension control (UVC GET_MIN, GET_MAX,
+/// GET_DEF), as little-endian unsigned numbers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct XuRange {
+    min: u32,
+    max: u32,
+    default: u32,
+}
+
+impl XuRange {
+    /// The limits of the three raw answers; `None` unless they make a
+    /// range (min < max) holding the default.
+    fn parse(min: &[u8], max: &[u8], default: &[u8]) -> Option<Self> {
+        let r = Self { min: le_u32(min)?, max: le_u32(max)?, default: le_u32(default)? };
+        (r.min < r.max && (r.min..=r.max).contains(&r.default)).then_some(r)
+    }
+}
+
+/// Little-endian unsigned value of 1 to 4 bytes.
+fn le_u32(bytes: &[u8]) -> Option<u32> {
+    (1..=4).contains(&bytes.len()).then(|| bytes.iter().rev().fold(0, |v, b| (v << 8) | u32::from(*b)))
+}
+
+/// Access to a camera's extension controls: the platform's port, or a
+/// test camera.
+trait XuIo {
+    /// GET_CUR of `xu` into `buf` (`xu.len` bytes).
+    fn get(&mut self, xu: Xu, buf: &mut [u8]) -> Result<(), String>;
+    /// SET_CUR of `xu` to `data` (`xu.len` bytes).
+    fn set(&mut self, xu: Xu, data: &[u8]) -> Result<(), String>;
+    /// GET_MIN, GET_MAX and GET_DEF of `xu`.
+    fn range(&mut self, xu: Xu) -> Result<XuRange, String>;
+}
+
+impl XuIo for imp::XuPort {
+    fn get(&mut self, xu: Xu, buf: &mut [u8]) -> Result<(), String> {
+        self.query(xu.unit, xu.selector, None, buf)
+    }
+
+    fn set(&mut self, xu: Xu, data: &[u8]) -> Result<(), String> {
+        let mut scratch = [0u8; XU_MAX_LEN];
+        self.query(xu.unit, xu.selector, Some(data), &mut scratch[..xu.len])
+    }
+
+    fn range(&mut self, xu: Xu) -> Result<XuRange, String> {
+        let mut buf = [0u8; 3 * XU_MAX_LEN];
+        let (min, rest) = buf.split_at_mut(XU_MAX_LEN);
+        let (max, default) = rest.split_at_mut(XU_MAX_LEN);
+        let (min, max, default) = (&mut min[..xu.len], &mut max[..xu.len], &mut default[..xu.len]);
+        self.limits(xu.unit, xu.selector, min, max, default)?;
+        XuRange::parse(min, max, default).ok_or_else(|| "no usable range given".into())
+    }
+}
+
+/// Feature `f` (control `xu`) of the camera behind `port`. A feature that
+/// needs the camera's limits ([`Feature::ranged`]) is not read when the
+/// camera does not give them.
+fn read_feature(port: &mut impl XuIo, f: Feature, xu: Xu) -> Result<Option<Control>, String> {
+    let range = if f.ranged() { Some(port.range(xu)?) } else { None };
+    let mut buf = [0u8; XU_MAX_LEN];
+    let data = &mut buf[..xu.len];
+    port.get(xu, data)?;
+    Ok(f.control(data, range))
+}
+
+/// Writes `value` (control units) to feature `f` (control `xu`). A block
+/// holding more than the feature ([`Feature::read_before_write`]) is read
+/// first and written back with only the feature changed; a ranged value is
+/// clamped to the camera's limits. Nothing is written when a read fails.
+fn write_feature(port: &mut impl XuIo, f: Feature, xu: Xu, value: i32) -> Result<(), String> {
+    let range = if f.ranged() { Some(port.range(xu)?) } else { None };
+    let mut buf = [0u8; XU_MAX_LEN];
+    let data = &mut buf[..xu.len];
+    if f.read_before_write() {
+        port.get(xu, data)?;
+    }
+    f.encode(value, data, range).ok_or_else(|| format!("{} {value} is not supported", f.name()))?;
+    port.set(xu, data)
+}
+
 /// Webcam settings that go through Logitech extension units. Which model
 /// has which, and their selectors, are G HUB's per-product tables
 /// (`ExtensionControlsHolder<VideoPipeUnit::ControlID>` and the peripheral
@@ -212,6 +282,8 @@ pub enum Feature {
     /// F-CAM-11: "preview status" (orientation), 2 bytes, state in byte 1.
     PreviewStatus,
     /// F-CAM-09: audio mode, 18 bytes, u16 LE at byte 2: 0 mono, 1 stereo.
+    /// HYPOTHESIS: the other bytes hold other peripheral settings, so they
+    /// are written back as read.
     AudioMode,
     /// F-CAM-09: built-in microphone on (≠ 0) or off, 1 byte.
     Microphone,
@@ -279,17 +351,17 @@ impl Feature {
         matches!(self, Self::Microphone)
     }
 
-    /// F-CAM-18: `(min, max, default)` of a one-byte "pro" control, in card
-    /// units (the raw byte). HYPOTHESIS: G HUB's sliders give the tint
-    /// (−50…50 around 50) and the exposure compensation (−128…127 around
-    /// 128); the temperature compensation maps 0…100 onto ±2000 K; the
-    /// vibrance range comes from the device depot, not seen: 0…100 assumed.
-    const fn pro_range(self) -> Option<(u32, u32, u32)> {
-        match self {
-            Self::Tint | Self::Vibrance | Self::TemperatureCompensation => Some((0, 100, 50)),
-            Self::ExposureCompensation => Some((0, 255, 128)),
-            _ => None,
-        }
+    /// F-CAM-18: the "pro" controls, whose range is the camera's (GET_MIN,
+    /// GET_MAX, GET_DEF, as G HUB's `*_capability` getters ask it); card
+    /// units are the raw byte. Without that answer they are left alone.
+    const fn ranged(self) -> bool {
+        matches!(self, Self::Tint | Self::Vibrance | Self::ExposureCompensation | Self::TemperatureCompensation)
+    }
+
+    /// Whether the control's block holds more than this feature, so a write
+    /// starts from the camera's current block.
+    const fn read_before_write(self) -> bool {
+        matches!(self, Self::AudioMode)
     }
 
     /// The extension control of this feature on product `pid`.
@@ -298,8 +370,7 @@ impl Feature {
             Self::Fov if FOV_PIDS.contains(&pid) => (XU_VIDEO_PIPE, 5, 1),
             // 0x0893 StreamCam.
             Self::PreviewStatus if pid == 0x0893 => (XU_VIDEO_PIPE, 5, 2),
-            // 0x0948: model not named in G HUB's tables.
-            Self::AudioMode if matches!(pid, 0x0893 | 0x0948) => (XU_PERIPHERAL, 0x0F, 18),
+            Self::AudioMode if pid == 0x0893 => (XU_PERIPHERAL, 0x0F, 18),
             Self::Microphone if MICROPHONE_PIDS.contains(&pid) => (XU_PERIPHERAL, 0x10, 1),
             Self::Tint if PRO_PIDS.contains(&pid) => (XU_VIDEO_PIPE, 0x12, 1),
             Self::Vibrance if PRO_PIDS.contains(&pid) => (XU_VIDEO_PIPE, 0x14, 1),
@@ -310,8 +381,9 @@ impl Feature {
         Some(Xu { unit, selector, len })
     }
 
-    /// The control read from `data`, `None` for an unknown value.
-    fn control(self, data: &[u8]) -> Option<Control> {
+    /// The control read from `data`, `None` for an unknown value or a
+    /// ranged feature without the camera's `range`.
+    fn control(self, data: &[u8], range: Option<XuRange>) -> Option<Control> {
         let mut step = None;
         let (min, max, value, default) = match self {
             Self::Fov => {
@@ -325,9 +397,9 @@ impl Feature {
             Self::Microphone => (0, 1, u32::from(*data.first()? != 0), 1),
             Self::PreviewStatus => return None,
             Self::Tint | Self::Vibrance | Self::ExposureCompensation | Self::TemperatureCompensation => {
-                let (min, max, default) = self.pro_range()?;
+                let r = range?;
                 step = Some(1);
-                (min, max, u32::from(*data.first()?), default)
+                (r.min, r.max, le_u32(data)?, r.default)
             }
         };
         let int = |v: u32| i32::try_from(v).unwrap_or(i32::MAX);
@@ -343,21 +415,27 @@ impl Feature {
         })
     }
 
-    /// Writes `value` (control units) into `data`; `None` if not allowed.
-    fn encode(self, value: i32, data: &mut [u8]) -> Option<()> {
+    /// Writes `value` (control units) into `data`, which holds the
+    /// camera's current block for [`Self::read_before_write`]; a ranged
+    /// value is clamped to `range`. `None` if not allowed.
+    fn encode(self, value: i32, data: &mut [u8], range: Option<XuRange>) -> Option<()> {
         match self {
             Self::Fov => {
                 let deg = u32::try_from(value).ok().filter(|d| FOV_CHOICES.contains(d))?;
                 *data.first_mut()? = fov_raw(deg)?;
             }
-            // As G HUB: the rest of the 18 bytes stays zero.
-            Self::AudioMode => *data.get_mut(2)? = audio_raw(u32::try_from(value).ok()?)?,
+            // Only the mode (u16 at byte 2) changes.
+            Self::AudioMode => {
+                let raw = audio_raw(u32::try_from(value).ok()?)?;
+                data.get_mut(2..4)?.copy_from_slice(&raw.to_le_bytes());
+            }
             Self::Microphone => *data.first_mut()? = u8::from(value != 0),
             Self::PreviewStatus => return None,
             Self::Tint | Self::Vibrance | Self::ExposureCompensation | Self::TemperatureCompensation => {
-                let (min, max, _) = self.pro_range()?;
-                let v = u32::try_from(value).ok().filter(|v| (min..=max).contains(v))?;
-                *data.first_mut()? = u8::try_from(v).ok()?;
+                let r = range?;
+                // The limits have the control's length: `v` fits in it.
+                let v = u32::try_from(value.max(0)).ok()?.clamp(r.min, r.max);
+                data.copy_from_slice(v.to_le_bytes().get(..data.len())?);
             }
         }
         Some(())
@@ -388,7 +466,7 @@ fn audio_mode_of(raw: u16) -> Option<u32> {
 }
 
 /// Raw audio mode of a `Webcam.AudioMode` value.
-fn audio_raw(mode: u32) -> Option<u8> {
+fn audio_raw(mode: u32) -> Option<u16> {
     match mode {
         AUDIO_MONO => Some(0),
         AUDIO_STEREO => Some(1),
@@ -542,7 +620,8 @@ mod imp {
     use windows::Win32::Media::DirectShow::{IAMCameraControl, IAMVideoProcAmp, ICreateDevEnum};
     use windows::Win32::Media::KernelStreaming::{
         IKsControl, KSIDENTIFIER, KSIDENTIFIER_0, KSIDENTIFIER_0_0, KSPROPERTY_CAMERACONTROL_AUTO_EXPOSURE_PRIORITY,
-        IKsTopologyInfo, KSNODETYPE_DEV_SPECIFIC, KSNODETYPE_VIDEO_PROCESSING, KSPROPERTY_CAMERACONTROL_S, KSPROPERTY_TYPE_GET, KSPROPERTY_TYPE_SET,
+        IKsTopologyInfo, KSNODETYPE_DEV_SPECIFIC, KSNODETYPE_VIDEO_PROCESSING, KSPROPERTY_CAMERACONTROL_S, KSPROPERTY_DESCRIPTION,
+        KSPROPERTY_MEMBERSHEADER, KSPROPERTY_TYPE_BASICSUPPORT, KSPROPERTY_TYPE_DEFAULTVALUES, KSPROPERTY_TYPE_GET, KSPROPERTY_TYPE_SET,
         KSPROPERTY_TYPE_TOPOLOGY, KSPROPERTY_VIDEOPROCAMP_NODE_S, KSPROPERTY_VIDEOPROCAMP_POWERLINE_FREQUENCY, KSP_NODE,
         PROPSETID_VIDCAP_CAMERACONTROL, PROPSETID_VIDCAP_VIDEOPROCAMP,
     };
@@ -830,8 +909,9 @@ mod imp {
             if let Some(data) = set {
                 buf.copy_from_slice(data);
             }
-            if let Some(&(node, _)) = self.nodes.iter().find(|(_, u)| *u == unit) {
-                return self.property(node, unit, selector, set.is_some(), buf).map_err(err);
+            let kind = if set.is_some() { KSPROPERTY_TYPE_SET } else { KSPROPERTY_TYPE_GET };
+            if let Some(node) = self.node_of(unit) {
+                return self.property(node, unit, selector, kind, buf).map(|_| ()).map_err(err);
             }
             let mut last = String::from("extension unit not found");
             for i in 0..self.nodes.len() {
@@ -839,8 +919,8 @@ mod imp {
                 if found != 0 {
                     continue;
                 }
-                match self.property(node, unit, selector, set.is_some(), buf) {
-                    Ok(()) => {
+                match self.property(node, unit, selector, kind, buf) {
+                    Ok(_) => {
                         self.nodes[i].1 = unit;
                         return Ok(());
                     }
@@ -850,8 +930,47 @@ mod imp {
             Err(last)
         }
 
-        fn property(&self, node: u32, unit: u128, selector: u8, set: bool, buf: &mut [u8]) -> windows::core::Result<()> {
-            let flags = if set { KSPROPERTY_TYPE_SET } else { KSPROPERTY_TYPE_GET } | KSPROPERTY_TYPE_TOPOLOGY;
+        /// GET_MIN, GET_MAX and GET_DEF of extension control `selector`
+        /// of unit `unit`, each `min.len()` bytes. HYPOTHESIS (Microsoft's
+        /// UVC driver, as librealsense reads it; not observed on a Logitech
+        /// camera): the basic support answer is a `KSPROPERTY_DESCRIPTION`
+        /// and a `KSPROPERTY_MEMBERSHEADER` followed by GET_RES, GET_MIN
+        /// and GET_MAX; the default values answer has GET_DEF there.
+        pub fn limits(&mut self, unit: u128, selector: u8, min: &mut [u8], max: &mut [u8], def: &mut [u8]) -> Result<(), String> {
+            const HEADER: usize = std::mem::size_of::<KSPROPERTY_DESCRIPTION>() + std::mem::size_of::<KSPROPERTY_MEMBERSHEADER>();
+            let node = match self.node_of(unit) {
+                Some(node) => node,
+                // Finds the unit's node.
+                None => {
+                    self.query(unit, selector, None, def)?;
+                    self.node_of(unit).ok_or("extension unit not found")?
+                }
+            };
+            let len = min.len();
+            let mut buf = [0u8; HEADER + 3 * super::XU_MAX_LEN];
+            let n = self.property(node, unit, selector, KSPROPERTY_TYPE_BASICSUPPORT, &mut buf).map_err(err)?;
+            if (n as usize) < HEADER + 3 * len {
+                return Err("short range answer".into());
+            }
+            min.copy_from_slice(&buf[HEADER + len..HEADER + 2 * len]);
+            max.copy_from_slice(&buf[HEADER + 2 * len..HEADER + 3 * len]);
+            let n = self.property(node, unit, selector, KSPROPERTY_TYPE_DEFAULTVALUES, &mut buf).map_err(err)?;
+            if (n as usize) < HEADER + len {
+                return Err("short default answer".into());
+            }
+            def.copy_from_slice(&buf[HEADER..HEADER + len]);
+            Ok(())
+        }
+
+        /// The node where unit `unit` was found.
+        fn node_of(&self, unit: u128) -> Option<u32> {
+            self.nodes.iter().find(|(_, u)| *u == unit).map(|&(node, _)| node)
+        }
+
+        /// One `kind` request (`KSPROPERTY_TYPE_*`) to the control at
+        /// `node`; the bytes returned in `buf`.
+        fn property(&self, node: u32, unit: u128, selector: u8, kind: u32, buf: &mut [u8]) -> windows::core::Result<u32> {
+            let flags = kind | KSPROPERTY_TYPE_TOPOLOGY;
             let prop = KSP_NODE {
                 Property: KSIDENTIFIER {
                     Anonymous: KSIDENTIFIER_0 {
@@ -871,8 +990,9 @@ mod imp {
                     buf.as_mut_ptr().cast(),
                     buf.len() as u32,
                     &mut returned,
-                )
+                )?;
             }
+            Ok(returned)
         }
     }
 
@@ -1132,6 +1252,9 @@ mod imp {
         (3 << 30) | ((std::mem::size_of::<XuQuery>() as u64) << 16) | ((b'u' as u64) << 8) | 0x21;
     const UVC_SET_CUR: u8 = 0x01;
     const UVC_GET_CUR: u8 = 0x81;
+    const UVC_GET_MIN: u8 = 0x82;
+    const UVC_GET_MAX: u8 = 0x83;
+    const UVC_GET_DEF: u8 = 0x87;
 
     #[cfg(test)]
     pub(super) fn xu_ioctl() -> u64 {
@@ -1156,14 +1279,27 @@ mod imp {
         /// Reads (`set: None`, into `buf`) or writes extension control
         /// `selector` of unit `unit`.
         pub fn query(&mut self, unit: u128, selector: u8, set: Option<&[u8]>, buf: &mut [u8]) -> Result<(), String> {
-            let id = super::xu_unit_id(&self.descriptors, unit).ok_or("extension unit not found")?;
             if let Some(data) = set {
                 buf.copy_from_slice(data);
             }
+            self.request(unit, selector, if set.is_some() { UVC_SET_CUR } else { UVC_GET_CUR }, buf)
+        }
+
+        /// GET_MIN, GET_MAX and GET_DEF of extension control `selector`
+        /// of unit `unit`.
+        pub fn limits(&mut self, unit: u128, selector: u8, min: &mut [u8], max: &mut [u8], def: &mut [u8]) -> Result<(), String> {
+            self.request(unit, selector, UVC_GET_MIN, min)?;
+            self.request(unit, selector, UVC_GET_MAX, max)?;
+            self.request(unit, selector, UVC_GET_DEF, def)
+        }
+
+        /// One UVC request (`UVC_*`) on `buf`.
+        fn request(&self, unit: u128, selector: u8, query: u8, buf: &mut [u8]) -> Result<(), String> {
+            let id = super::xu_unit_id(&self.descriptors, unit).ok_or("extension unit not found")?;
             let mut q = XuQuery {
                 unit: id,
                 selector,
-                query: if set.is_some() { UVC_SET_CUR } else { UVC_GET_CUR },
+                query,
                 size: u16::try_from(buf.len()).map_err(|e| e.to_string())?,
                 data: buf.as_mut_ptr(),
             };
@@ -1251,6 +1387,10 @@ mod imp {
         }
 
         pub fn query(&mut self, _unit: u128, _selector: u8, _set: Option<&[u8]>, _buf: &mut [u8]) -> Result<(), String> {
+            Err("webcam controls are not implemented on this platform".into())
+        }
+
+        pub fn limits(&mut self, _unit: u128, _selector: u8, _min: &mut [u8], _max: &mut [u8], _def: &mut [u8]) -> Result<(), String> {
             Err("webcam controls are not implemented on this platform".into())
         }
     }
@@ -1347,6 +1487,7 @@ mod tests {
         assert_eq!(Feature::Fov.xu(streamcam), None);
         assert_eq!(Feature::PreviewStatus.xu(streamcam), Some(Xu { unit: XU_VIDEO_PIPE, selector: 5, len: 2 }));
         assert_eq!(Feature::AudioMode.xu(streamcam), Some(Xu { unit: XU_PERIPHERAL, selector: 0x0F, len: 18 }));
+        assert_eq!(Feature::AudioMode.xu(0x0948), None, "not in G HUB's tables");
         assert_eq!(Feature::Microphone.xu(streamcam), None, "the StreamCam cannot switch its microphone off");
         assert_eq!(Feature::Microphone.xu(brio), Some(Xu { unit: XU_PERIPHERAL, selector: 0x10, len: 1 }));
     }
@@ -1354,32 +1495,121 @@ mod tests {
     /// Values read from and written to the extension controls.
     #[test]
     fn extension_values() {
-        let fov = Feature::Fov.control(&[1]).unwrap();
+        let fov = Feature::Fov.control(&[1], None).unwrap();
         assert_eq!((fov.name.as_str(), fov.value, fov.min, fov.max), ("fov", 78, 78, 90));
-        assert_eq!(Feature::Fov.control(&[0]).unwrap().value, 90);
-        assert_eq!(Feature::Fov.control(&[2]).unwrap().value, 65, "set by other software");
-        assert_eq!(Feature::Fov.control(&[3]), None);
+        assert_eq!(Feature::Fov.control(&[0], None).unwrap().value, 90);
+        assert_eq!(Feature::Fov.control(&[2], None).unwrap().value, 65, "set by other software");
+        assert_eq!(Feature::Fov.control(&[3], None), None);
         let mut b = [9u8];
-        assert_eq!(Feature::Fov.encode(90, &mut b), Some(()));
+        assert_eq!(Feature::Fov.encode(90, &mut b, None), Some(()));
         assert_eq!(b, [0]);
-        assert_eq!(Feature::Fov.encode(65, &mut b), None, "not offered");
+        assert_eq!(Feature::Fov.encode(65, &mut b, None), None, "not offered");
 
         let mut audio = [0u8; 18];
         audio[2] = 1;
-        assert_eq!(Feature::AudioMode.control(&audio).unwrap().value, 2, "stereo");
+        assert_eq!(Feature::AudioMode.control(&audio, None).unwrap().value, 2, "stereo");
         audio[2] = 0;
-        assert_eq!(Feature::AudioMode.control(&audio).unwrap().value, 1, "mono");
+        assert_eq!(Feature::AudioMode.control(&audio, None).unwrap().value, 1, "mono");
         audio[3] = 1;
-        assert_eq!(Feature::AudioMode.control(&audio), None, "256: unknown");
-        let mut out = [0u8; 18];
-        assert_eq!(Feature::AudioMode.encode(2, &mut out), Some(()));
-        assert_eq!(out[..4], [0, 0, 1, 0]);
-        assert_eq!(Feature::AudioMode.encode(3, &mut out), None);
+        assert_eq!(Feature::AudioMode.control(&audio, None), None, "256: unknown");
+        let mut out = [7u8; 18];
+        assert_eq!(Feature::AudioMode.encode(2, &mut out, None), Some(()));
+        assert_eq!(out[..5], [7, 7, 1, 0, 7], "only the mode changes");
+        assert_eq!(Feature::AudioMode.encode(3, &mut out, None), None);
 
-        assert_eq!(Feature::Microphone.control(&[1]).unwrap().value, 1);
+        assert_eq!(Feature::Microphone.control(&[1], None).unwrap().value, 1);
         let mut m = [1u8];
-        assert_eq!(Feature::Microphone.encode(0, &mut m), Some(()));
+        assert_eq!(Feature::Microphone.encode(0, &mut m, None), Some(()));
         assert_eq!(m, [0]);
+    }
+
+    /// A camera's extension controls: one block, its limits when it gives
+    /// them, and what was last written.
+    struct TestCam {
+        block: [u8; XU_MAX_LEN],
+        readable: bool,
+        range: Option<XuRange>,
+        written: Option<Vec<u8>>,
+    }
+
+    impl TestCam {
+        fn new(block: [u8; XU_MAX_LEN], range: Option<XuRange>) -> Self {
+            Self { block, readable: true, range, written: None }
+        }
+    }
+
+    impl XuIo for TestCam {
+        fn get(&mut self, xu: Xu, buf: &mut [u8]) -> Result<(), String> {
+            if !self.readable {
+                return Err("no answer".into());
+            }
+            buf.copy_from_slice(&self.block[..xu.len]);
+            Ok(())
+        }
+
+        fn set(&mut self, _xu: Xu, data: &[u8]) -> Result<(), String> {
+            self.written = Some(data.to_vec());
+            Ok(())
+        }
+
+        fn range(&mut self, _xu: Xu) -> Result<XuRange, String> {
+            self.range.ok_or_else(|| "no answer".into())
+        }
+    }
+
+    /// F-CAM-09: the audio mode is written over the camera's own block,
+    /// never over zeros; nothing is written when the block cannot be read.
+    #[test]
+    fn audio_mode_writes_keep_the_block() {
+        let xu = Feature::AudioMode.xu(0x0893).unwrap();
+        let mut block = [0u8; XU_MAX_LEN];
+        for (i, b) in block.iter_mut().enumerate() {
+            *b = 0xA0 | u8::try_from(i).unwrap();
+        }
+        block[2..4].copy_from_slice(&[1, 0]);
+        let mut cam = TestCam::new(block, None);
+        write_feature(&mut cam, Feature::AudioMode, xu, i32::try_from(AUDIO_MONO).unwrap()).unwrap();
+        let mut want = block;
+        want[2..4].copy_from_slice(&[0, 0]);
+        assert_eq!(cam.written.as_deref(), Some(&want[..]));
+
+        cam.readable = false;
+        cam.written = None;
+        assert!(write_feature(&mut cam, Feature::AudioMode, xu, i32::try_from(AUDIO_STEREO).unwrap()).is_err());
+        assert_eq!(cam.written, None, "unread block: no write");
+    }
+
+    /// F-CAM-18: the "pro" controls take the camera's limits; without them
+    /// they are neither listed nor written.
+    #[test]
+    fn pro_controls_need_the_camera_range() {
+        let xu = Feature::Tint.xu(0x0944).unwrap();
+        let mut block = [0u8; XU_MAX_LEN];
+        block[0] = 12;
+        let mut cam = TestCam::new(block, None);
+        assert!(read_feature(&mut cam, Feature::Tint, xu).is_err());
+        assert!(write_feature(&mut cam, Feature::Tint, xu, 10).is_err());
+        assert_eq!(cam.written, None);
+
+        cam.range = Some(XuRange { min: 2, max: 20, default: 11 });
+        let c = read_feature(&mut cam, Feature::Tint, xu).unwrap().unwrap();
+        assert_eq!((c.min, c.max, c.default, c.value, c.step), (2, 20, 11, 12, 1));
+        for (value, raw) in [(15, 15), (60, 20), (0, 2), (-5, 2)] {
+            write_feature(&mut cam, Feature::Tint, xu, value).unwrap();
+            assert_eq!(cam.written.as_deref(), Some(&[raw][..]), "{value}");
+        }
+    }
+
+    /// GET_MIN / GET_MAX / GET_DEF answers make a range only when coherent.
+    #[test]
+    fn camera_ranges() {
+        assert_eq!(XuRange::parse(&[0], &[100], &[50]), Some(XuRange { min: 0, max: 100, default: 50 }));
+        assert_eq!(XuRange::parse(&[0x10, 0], &[0, 1], &[0x80, 0]), Some(XuRange { min: 16, max: 256, default: 128 }));
+        assert_eq!(XuRange::parse(&[5], &[5], &[5]), None, "empty");
+        assert_eq!(XuRange::parse(&[9], &[1], &[5]), None, "reversed");
+        assert_eq!(XuRange::parse(&[0], &[10], &[11]), None, "default outside");
+        assert_eq!(XuRange::parse(&[], &[], &[]), None);
+        assert_eq!(XuRange::parse(&[0; 5], &[1; 5], &[0; 5]), None, "longer than a u32");
     }
 
     #[test]
@@ -1420,23 +1650,30 @@ mod tests {
         assert!(Feature::LISTED.iter().all(|f| Feature::by_name(f.name()) == Some(*f)));
     }
 
-    /// The raw byte is the card value; writes outside the range are refused.
+    /// The raw byte is the card value; writes are clamped to the camera's
+    /// range, and refused without one.
     #[test]
     fn pro_control_values() {
-        let tint = Feature::Tint.control(&[60]).unwrap();
+        let range = Some(XuRange { min: 0, max: 100, default: 50 });
+        let tint = Feature::Tint.control(&[60], range).unwrap();
         assert_eq!(
             (tint.name.as_str(), tint.min, tint.max, tint.default, tint.value, tint.step),
             ("tint", 0, 100, 50, 60, 1)
         );
-        let ec = Feature::ExposureCompensation.control(&[200]).unwrap();
+        assert_eq!(Feature::Tint.control(&[60], None), None, "no range: not listed");
+        let wide = Some(XuRange { min: 0, max: 255, default: 128 });
+        let ec = Feature::ExposureCompensation.control(&[200], wide).unwrap();
         assert_eq!((ec.name.as_str(), ec.max, ec.default, ec.value), ("exposureCompensation", 255, 128, 200));
         let mut b = [0u8];
-        assert_eq!(Feature::TemperatureCompensation.encode(75, &mut b), Some(()));
+        assert_eq!(Feature::TemperatureCompensation.encode(75, &mut b, range), Some(()));
         assert_eq!(b, [75]);
-        assert_eq!(Feature::Vibrance.encode(101, &mut b), None, "out of range");
-        assert_eq!(Feature::Tint.encode(-1, &mut b), None);
-        assert_eq!(Feature::ExposureCompensation.encode(255, &mut b), Some(()));
+        assert_eq!(Feature::Vibrance.encode(101, &mut b, range), Some(()));
+        assert_eq!(b, [100], "clamped to the camera's maximum");
+        assert_eq!(Feature::Tint.encode(-1, &mut b, range), Some(()));
+        assert_eq!(b, [0]);
+        assert_eq!(Feature::ExposureCompensation.encode(255, &mut b, wide), Some(()));
         assert_eq!(b, [255]);
+        assert_eq!(Feature::Tint.encode(10, &mut b, None), None, "no range: not written");
     }
 
     /// F-CAM-16: only the microphone switch restarts the camera.

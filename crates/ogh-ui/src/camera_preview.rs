@@ -83,8 +83,9 @@ fn frame_period() -> Duration {
 }
 
 /// A BGRA texture of `width` × `height` pixels (`bgra` top-down).
-fn publish(shared: &Shared, width: u32, height: u32, bgra: Vec<u8>) {
-    let (width, height, bgra) = rotate(bgra, width, height, shared.turns.load(Ordering::Relaxed));
+/// `spare` is the capture thread's rotation buffer, kept across frames.
+fn publish(shared: &Shared, spare: &mut Vec<u8>, width: u32, height: u32, bgra: Vec<u8>) {
+    let (width, height, bgra) = rotate(bgra, spare, width, height, shared.turns.load(Ordering::Relaxed));
     let Some(img) = image::RgbaImage::from_raw(width, height, bgra) else { return };
     let frame = Arc::new(RenderImage::new(vec![image::Frame::new(img)]));
     *shared.frame.lock().unwrap_or_else(|e| e.into_inner()) = Some(frame);
@@ -106,10 +107,16 @@ pub fn quarter_turns(orientation: &str) -> u8 {
 }
 
 /// `bgra` (`width` × `height`) turned clockwise by `turns` quarter turns,
-/// with its new size. A half turn reuses the buffer.
-fn rotate(mut bgra: Vec<u8>, width: u32, height: u32, turns: u8) -> (u32, u32, Vec<u8>) {
+/// with its new size. A half turn works in place; a quarter turn is drawn
+/// into `spare` (resized only when the frame size changes), which then
+/// keeps `bgra`'s buffer for the next frame. Without a quarter turn,
+/// `spare` is freed.
+fn rotate(mut bgra: Vec<u8>, spare: &mut Vec<u8>, width: u32, height: u32, turns: u8) -> (u32, u32, Vec<u8>) {
     let (w, h) = (width as usize, height as usize);
     let turns = turns % 4;
+    if turns.is_multiple_of(2) && spare.capacity() != 0 {
+        *spare = Vec::new();
+    }
     if turns == 0 || bgra.len() != w * h * 4 {
         return (width, height, bgra);
     }
@@ -117,9 +124,9 @@ fn rotate(mut bgra: Vec<u8>, width: u32, height: u32, turns: u8) -> (u32, u32, V
         bgra.as_chunks_mut::<4>().0.reverse();
         return (width, height, bgra);
     }
-    let mut out = vec![0u8; bgra.len()];
+    spare.resize(bgra.len(), 0);
     let src = bgra.as_chunks::<4>().0;
-    let dst = out.as_chunks_mut::<4>().0;
+    let dst = spare.as_chunks_mut::<4>().0;
     for (y, row) in src.chunks_exact(w).enumerate() {
         for (x, px) in row.iter().enumerate() {
             // The turned image is `h` wide.
@@ -127,7 +134,7 @@ fn rotate(mut bgra: Vec<u8>, width: u32, height: u32, turns: u8) -> (u32, u32, V
             dst[ny * h + nx] = *px;
         }
     }
-    (height, width, out)
+    (height, width, std::mem::replace(spare, bgra))
 }
 
 /// YUYV (4:2:2) to BGRA, BT.601 limited range.
@@ -247,6 +254,7 @@ mod imp {
             let stride = current.GetUINT32(&MF_MT_DEFAULT_STRIDE).map_or(w as i32 * 4, |s| s as i32);
             let row = w as usize * 4;
             let mut last = Instant::now() - frame_period();
+            let mut spare = Vec::new();
             while !shared.stop.load(Ordering::Acquire) {
                 let mut flags = 0u32;
                 let mut sample: Option<IMFSample> = None;
@@ -275,7 +283,7 @@ mod imp {
                     for a in bgra.iter_mut().skip(3).step_by(4) {
                         *a = 255;
                     }
-                    publish(shared, w, h, bgra);
+                    publish(shared, &mut spare, w, h, bgra);
                 }
             }
             let _ = src.Shutdown();
@@ -440,6 +448,7 @@ mod imp {
         let mut kind = BUF_TYPE_VIDEO_CAPTURE as i32;
         ioctl(fd, iow(18, std::mem::size_of::<i32>()), &mut kind)?;
         let mut last = Instant::now() - frame_period();
+        let mut spare = Vec::new();
         let mut result = Ok(());
         while !shared.stop.load(Ordering::Acquire) {
             let mut b = Buffer { kind: BUF_TYPE_VIDEO_CAPTURE, memory: MEMORY_MMAP, ..Default::default() };
@@ -452,7 +461,7 @@ mod imp {
                 if let Some(&(p, len)) = maps.get(b.index as usize) {
                     // SAFETY: the dequeued buffer stays mapped until munmap.
                     let src = unsafe { std::slice::from_raw_parts(p.cast::<u8>(), len.min(b.bytesused as usize)) };
-                    publish(shared, w, h, yuyv_to_bgra(src, w, h));
+                    publish(shared, &mut spare, w, h, yuyv_to_bgra(src, w, h));
                 }
             }
             if let Err(e) = ioctl(fd, iowr(15, std::mem::size_of::<Buffer>()), &mut b) {
@@ -485,16 +494,34 @@ mod tests {
     fn frames_turn() {
         let img: Vec<u8> = (1..=6u8).flat_map(|p| [p, 0, 0, 255]).collect();
         let ids = |v: &[u8]| v.chunks(4).map(|p| p[0]).collect::<Vec<_>>();
-        let (w, h, v) = rotate(img.clone(), 3, 2, 1);
+        let mut spare = Vec::new();
+        let (w, h, v) = rotate(img.clone(), &mut spare, 3, 2, 1);
         assert_eq!((w, h, ids(&v)), (2, 3, vec![4, 1, 5, 2, 6, 3]));
-        let (w, h, v) = rotate(img.clone(), 3, 2, 2);
+        let (w, h, v) = rotate(img.clone(), &mut spare, 3, 2, 2);
         assert_eq!((w, h, ids(&v)), (3, 2, vec![6, 5, 4, 3, 2, 1]));
-        let (w, h, v) = rotate(img.clone(), 3, 2, 3);
+        let (w, h, v) = rotate(img.clone(), &mut spare, 3, 2, 3);
         assert_eq!((w, h, ids(&v)), (2, 3, vec![3, 6, 2, 5, 1, 4]));
-        let (_, _, v) = rotate(img.clone(), 3, 2, 4);
+        let (_, _, v) = rotate(img.clone(), &mut spare, 3, 2, 4);
         assert_eq!(v, img);
-        let (w, _, _) = rotate(vec![0; 5], 3, 2, 1);
+        let (w, _, _) = rotate(vec![0; 5], &mut spare, 3, 2, 1);
         assert_eq!(w, 3, "a short buffer is left as is");
+    }
+
+    /// Portrait frames reuse one rotation buffer: each frame's buffer
+    /// becomes the next frame's target, nothing is allocated.
+    #[test]
+    fn quarter_turns_reuse_the_buffer() {
+        let img: Vec<u8> = (1..=6u8).flat_map(|p| [p, 0, 0, 255]).collect();
+        let mut spare = Vec::new();
+        let first = img.clone();
+        let first_ptr = first.as_ptr();
+        let (_, _, out) = rotate(first, &mut spare, 3, 2, 1);
+        assert_eq!(spare.as_ptr(), first_ptr, "the frame's buffer is kept");
+        drop(out);
+        let (_, _, again) = rotate(img.clone(), &mut spare, 3, 2, 1);
+        assert_eq!(again.as_ptr(), first_ptr, "drawn into the kept buffer");
+        let _ = rotate(img, &mut spare, 3, 2, 0);
+        assert_eq!(spare.capacity(), 0, "upright: freed");
     }
 
     #[test]

@@ -213,7 +213,8 @@ pub(crate) fn card_controls(card: &Card) -> Vec<(&'static str, WebcamControl)> {
 /// The UVC writes that bring `camera` to the card values. Only controls the
 /// camera has are written. A value outside the camera's range (G HUB units
 /// differ for some controls, e.g. exposure) is not written; its automatic
-/// mode still is.
+/// mode still is. The ranges are the camera's own: a "pro" control
+/// (F-CAM-18) whose limits it does not give is not in `camera`.
 pub(crate) fn plan(card: &[(&'static str, WebcamControl)], camera: &[Control]) -> Vec<SetControl> {
     card.iter()
         .filter_map(|(name, want)| {
@@ -596,8 +597,10 @@ mod tests {
             cam("temperatureCompensation", 0, 100, false),
             cam("exposureCompensation", 0, 255, false),
         ];
-        let writes: Vec<(String, i32)> =
-            plan_cards(&[exposure, image], &camera, false).into_iter().map(|w| (w.name, w.value)).collect();
+        let writes: Vec<(String, i32)> = plan_cards(&[exposure.clone(), image.clone()], &camera, false)
+            .into_iter()
+            .map(|w| (w.name, w.value))
+            .collect();
         assert_eq!(
             writes,
             [
@@ -613,6 +616,15 @@ mod tests {
         let streamcam = card(json!({"id": "s", "attribute": "IMAGE_SETTINGS",
             "imageSettings": {"tint": 0, "vibrance": 0, "temperatureCompensation": 0}}));
         assert!(plan(&card_controls(&streamcam), &camera[..2]).is_empty());
+        // The camera's own limits bound the card values; a camera that
+        // gives none has no "pro" control listed, so none is written.
+        let narrow = [cam("tint", 0, 50, false), cam("vibrance", 0, 255, false)];
+        let writes: Vec<(String, i32)> =
+            plan(&card_controls(&image), &narrow).into_iter().map(|w| (w.name, w.value)).collect();
+        assert_eq!(writes, [("vibrance".into(), 40)], "tint 60 is outside 0…50");
+        let unranged: Vec<String> =
+            plan_cards(&[exposure, image], &camera[..2], false).into_iter().map(|w| w.name).collect();
+        assert_eq!(unranged, ["whiteBalance", "exposure"]);
 
         let mut manual = manual_card("m".into(), "IMAGE_SETTINGS", "CAMERA.webcam_0944", None);
         record(&mut manual, &SetControl { name: "tint".into(), value: 55, auto: None });
