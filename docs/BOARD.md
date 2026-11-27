@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `ef74e4e docs(F-DPI-13): statut`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `4120e51 docs(board): tâches en cours`.
 
 ## Vue d'ensemble
 
@@ -153,6 +153,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `4120e51` 2026-11-27 — docs(board): tâches en cours
 - `ef74e4e` 2026-11-27 — docs(F-DPI-13): statut
 - `2f14ffa` 2026-11-27 — Merge branch 'wt/dpi13-angle'
 - `9d2cec2` 2026-11-27 — feat(F-DPI-13): angle snapping — route /mouse/<id>/angle_snapping (mouse.AngleSnapping {value}, GET/SET, gardé
@@ -162,6 +163,5 @@ xychart-beta
 - `8e6c201` 2026-11-27 — feat(F-LUA-03): coloration syntaxique Lua de l'éditeur de scripts (lexer maison branché via InputHighlighter d
 - `b4d4889` 2026-11-27 — Merge branch 'wt/set-misc'
 - `8a39c97` 2026-11-27 — feat(F-LUA-04): SetMouseDPITable, SetMouseDPITableIndex (requêtes du script vers l'agent) ; test du lecteur de
-- `0f04802` 2026-11-27 — feat(F-SET-06,F-SET-08,F-SET-09): lien d'assistance de l'appareil (recherche support.logi.com par nom de modèl
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
