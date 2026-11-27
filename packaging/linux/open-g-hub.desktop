@@ -2,8 +2,9 @@
 Type=Application
 Name=Open G HUB
 Comment=Configure Logitech G gear
-Exec=@BIN@/ogh-ui
+Exec=@BIN@/ogh-ui %u
 Icon=open-g-hub
 Terminal=false
 Categories=Settings;HardwareSettings;
 StartupWMClass=open-g-hub
+MimeType=x-scheme-handler/openghub;

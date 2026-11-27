@@ -12,6 +12,7 @@ mod cards;
 mod config_sync;
 mod assets;
 mod depot;
+mod device_splash;
 mod fonts;
 mod ghub_check;
 mod i18n;

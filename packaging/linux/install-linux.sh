@@ -2,7 +2,7 @@
 # Installs Open G HUB for the current user (no root needed for the program):
 #   ~/.local/lib/open-g-hub/        ogh-ui, ogh-agent, locales
 #   ~/.local/bin/ogh-ui, ogh-agent  links
-#   ~/.local/share/applications/    launcher
+#   ~/.local/share/applications/    launcher (also opens openghub:// links)
 #   ~/.local/share/icons/           icon
 # The udev rule (device access without root) needs root once:
 #   ./install-linux.sh --udev     (runs sudo, then reloads udev)
@@ -20,6 +20,7 @@ case "${1:-}" in
     pkill -x ogh-agent 2>/dev/null || true
     rm -rf "$lib" "$bin/ogh-ui" "$bin/ogh-agent" "$apps/open-g-hub.desktop" \
         "$icons/open-g-hub.png" "$HOME/.config/autostart/open-g-hub.desktop"
+    command -v update-desktop-database >/dev/null && update-desktop-database "$apps" || true
     echo "Open G HUB removed (settings kept in ~/.local/share/OpenGHUB)."
     [[ -f $rule ]] && echo "The udev rule stays: sudo rm $rule"
     exit 0
@@ -40,6 +41,9 @@ cp "$here"/locales/*.json "$lib/locales/"
 ln -sf "$lib/ogh-ui" "$bin/ogh-ui"
 ln -sf "$lib/ogh-agent" "$bin/ogh-agent"
 sed "s|@BIN@|$lib|" "$here/open-g-hub.desktop" > "$apps/open-g-hub.desktop"
+# openghub:// links open Open G HUB (F-DLK-01).
+command -v update-desktop-database >/dev/null && update-desktop-database "$apps" || true
+command -v xdg-mime >/dev/null && xdg-mime default open-g-hub.desktop x-scheme-handler/openghub || true
 install -m 0644 "$here/open-g-hub.png" "$icons/open-g-hub.png"
 echo "Installed in $lib"
 if [[ ! -f $rule ]]; then
