@@ -352,18 +352,25 @@ impl Inner {
                 .insert(format!("{}:{slot}", dev.info.id));
         };
 
-        if let (Some(ms), Some(dpi_state)) = (
-            mouse_card.and_then(|c| c.mouse_settings),
-            dev.probe.dpi.as_ref(),
-        ) {
-            let t = &ms.dpi_table;
+        let mouse_settings = mouse_card
+            .and_then(|c| c.mouse_settings)
+            .filter(|_| dev.probe.dpi.is_some() || dev.probe.dpi_ext.is_some());
+        if let Some(ms) = mouse_settings {
+            // F-DPI-12: a card with an advanced table sets X / Y / LOD
+            // through 0x2202 when the device has it; otherwise its levels
+            // are used as a plain table.
+            let advanced = ms.advanced_dpi_table.as_ref().filter(|t| t.levels().next().is_some());
+            let xy = advanced.zip(dev.probe.dpi_ext.as_ref()).and_then(|(t, ext)| xy_target(t, ext));
+            let plain = advanced.map_or_else(|| ms.dpi_table.clone(), ogh_model::AdvancedDpiTable::to_dpi_table);
+            let t = &plain;
             let wanted = [t.active_dpi, t.default_dpi]
                 .into_iter()
                 .chain(t.levels.iter().copied())
                 .find(|v| *v != 0);
             let dpi = wanted
                 .and_then(|v| u16::try_from(v).ok())
-                .and_then(|v| dpi_state.supported.snap(v));
+                .and_then(|v| dev.probe.dpi.as_ref()?.supported.snap(v))
+                .filter(|_| xy.is_none());
             let rate = dev
                 .probe
                 .report_rate
@@ -373,9 +380,17 @@ impl Inner {
             let (d, r) = dev
                 .worker
                 .call(move |h| -> ogh_hid::Result<(Option<u16>, Option<u32>)> {
-                    let d = match dpi {
-                        Some(v) => Some(h.set_dpi(v)?),
-                        None => None,
+                    let d = match (xy, dpi) {
+                        (Some((mut p, keep_lod)), _) => {
+                            // The probe's LOD may be stale: keep the one the
+                            // sensor has now.
+                            if keep_lod {
+                                p.lod = h.dpi_ext()?.parameters.current.lod;
+                            }
+                            Some(h.set_dpi_xy(p)?.x)
+                        }
+                        (None, Some(v)) => Some(h.set_dpi(v)?),
+                        (None, None) => None,
                     };
                     if let Some(hz) = rate {
                         h.set_report_rate(hz)?;
@@ -421,6 +436,69 @@ impl Inner {
         self.configure_buttons(dev, applied.dpi).await;
         tracing::debug!(device = %dev.info.id, ?applied, "profile applied");
         Ok(applied)
+    }
+}
+
+/// F-DPI-12: X / Y / LOD of the default level of an advanced table,
+/// snapped to the sensor ranges. Y follows X when the sensor cannot
+/// separate them; the LOD is kept as the sensor has it when the table is
+/// not in advanced mode, has none, or the sensor cannot set it (second
+/// member `true`: the LOD given is the probed one, to refresh before use).
+fn xy_target(
+    t: &ogh_model::AdvancedDpiTable,
+    ext: &ogh_hid::DpiExtState,
+) -> Option<(ogh_hid::features::dpi_ext::DpiParameters, bool)> {
+    use ogh_hid::features::dpi_ext::{lod_from_card, DpiParameters};
+    let entry = t.level(t.default_index)?;
+    let (x, y) = entry.xy(t.advanced_enabled);
+    let x = ext.ranges_x.snap(u16::try_from(x).ok()?)?;
+    let y = match (&ext.ranges_y, ext.capabilities.separate_y) {
+        (Some(list), true) => list.snap(u16::try_from(y).ok()?)?,
+        _ => x,
+    };
+    let set_lod = t.advanced_enabled && entry.lod != 0 && ext.capabilities.lod;
+    let lod = if set_lod { lod_from_card(entry.lod) } else { ext.parameters.current.lod };
+    Some((DpiParameters { x, y, lod }, !set_lod))
+}
+
+#[cfg(test)]
+mod xy_tests {
+    use super::xy_target;
+    use ogh_hid::features::dpi::{DpiList, DpiListEntry};
+    use ogh_hid::features::dpi_ext::{DpiParameters, ExtDpiCapabilities, SensorDpiParameters};
+    use ogh_hid::DpiExtState;
+    use ogh_model::{AdvancedDpiEntry, AdvancedDpiTable};
+
+    fn ext(separate_y: bool, lod: bool) -> DpiExtState {
+        let list = DpiList { entries: vec![DpiListEntry::Range { min: 100, max: 25600, step: 50 }] };
+        DpiExtState {
+            capabilities: ExtDpiCapabilities { dpi_levels: 5, separate_y, lod },
+            parameters: SensorDpiParameters {
+                current: DpiParameters { x: 800, y: 800, lod: 1 },
+                default_x: 1000,
+                default_y: 1000,
+            },
+            ranges_x: list.clone(),
+            ranges_y: separate_y.then_some(list),
+        }
+    }
+
+    fn table(advanced: bool) -> AdvancedDpiTable {
+        let e = |dpi, x, y, lod| AdvancedDpiEntry { dpi, dpi_x: x, dpi_y: y, asymmetric: x != y, lod, disabled: false };
+        AdvancedDpiTable {
+            advanced_enabled: advanced,
+            default_index: 2,
+            shift_index: 1,
+            entries: [(1, e(400, 400, 400, 1)), (2, e(1600, 1610, 820, 3))].into(),
+        }
+    }
+
+    #[test]
+    fn default_level_is_snapped_and_follows_capabilities() {
+        assert_eq!(xy_target(&table(true), &ext(true, true)), Some((DpiParameters { x: 1600, y: 800, lod: 2 }, false)));
+        assert_eq!(xy_target(&table(true), &ext(false, false)), Some((DpiParameters { x: 1600, y: 1600, lod: 1 }, true)));
+        assert_eq!(xy_target(&table(false), &ext(true, true)), Some((DpiParameters { x: 1600, y: 1600, lod: 1 }, true)));
+        assert_eq!(xy_target(&AdvancedDpiTable::default(), &ext(true, true)), None);
     }
 }
 

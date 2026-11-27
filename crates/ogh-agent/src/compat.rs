@@ -41,6 +41,8 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/mouse/%(id)s/dpi_shift", "GU"),
     ("/mouse/%(id)s/dpi_always_on", "GS"),
     ("/mouse/%(id)s/angle_snapping", "GS"),
+    ("/mouse/%(id)s/dpi_corrections", "GU"),
+    ("/mouse/%(id)s/dpi_correction", "SR"),
     ("/battery/%(id)s/state", "G"),
     ("/battery/state/changed", "U"),
     ("/gshift", "GSU"),
@@ -439,6 +441,7 @@ impl Inner {
                 self.stored(req, &key, t("util", "Enable"), json!({}))
             }
             "/mouse/%(id)s/angle_snapping" => self.angle_snapping(req, p).await,
+            "/mouse/%(id)s/dpi_corrections" | "/mouse/%(id)s/dpi_correction" => self.dpi_corrections(req, p),
 
             // ------------------------------------------- global settings
             "/gshift" => self.stored(req, "gshift", t("devices", "GShift"), json!({})),
@@ -618,6 +621,54 @@ impl Inner {
         let body = if on { json!({"enabled": true}) } else { json!({}) };
         if want.is_some() {
             self.publish(&req.path, url.clone(), &body);
+        }
+        message(url, body)
+    }
+
+    /// F-DPI-16: named DPI corrections. `GET /mouse/<id>/dpi_corrections`
+    /// answers `mouse.Dpi.Corrections {corrections: {id: correction}}`;
+    /// `SET /mouse/<id>/dpi_correction` adds or replaces one
+    /// (`{id, name, sourceMouseName, sourceDpi, tuning: {dpiCorrection}}`,
+    /// names unique), `REMOVE` (or `SET` with `delete: true`, as the
+    /// renderer sends it) drops it by `id`. Both answer the new list and a
+    /// change is broadcast on `/mouse/<id>/dpi_corrections`.
+    ///
+    /// Kept per device signature. G HUB answers `NO_SUCH_PATH` on the G502
+    /// HERO (corpus); HYPOTHESIS: corrections exist on sensors with 0x2202
+    /// (G HUB's `Feature2202ExtendedAdjustableDPI` carries the calibration
+    /// results), so other devices get `NO_SUCH_PATH` too. The correction
+    /// is only stored: the sensor tuning that measures it (F-DPI-15) and
+    /// its use by the device are not implemented.
+    fn dpi_corrections(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        use ogh_model::{DpiCorrection, DpiCorrections};
+        let url = t("mouse", "Dpi.Corrections");
+        let dev = self.devices.get(device_id(p)?)?;
+        if require_feature(&dev, ids::EXTENDED_ADJUSTABLE_DPI).is_err() {
+            return Err(ApiError::no_such_path());
+        }
+        let key = crate::keys::dpi_corrections(&dev.info.device_signature);
+        let mut all: DpiCorrections = self.db.read(|c| c.setting(&key)).unwrap_or_default();
+        let single = req.path.ends_with("/dpi_correction");
+        let changed = match (single, &req.verb) {
+            (false, Verb::Get | Verb::Subscribe) => false,
+            (true, Verb::Set | Verb::Remove) => {
+                let c: DpiCorrection = payload(req)?;
+                if req.verb == Verb::Remove || c.delete {
+                    if !all.remove(&c.id) {
+                        return Err(ApiError::invalid_arg(format!("no DPI correction '{}'", c.id)));
+                    }
+                } else {
+                    all.upsert(c).map_err(|e| ApiError::invalid_arg(e.to_string()))?;
+                }
+                true
+            }
+            _ => return Err(ApiError::no_such_path()),
+        };
+        let body = serde_json::to_value(&all).map_err(|e| ApiError::runtime(e.to_string()))?;
+        if changed {
+            self.db.write(|c| c.set_setting_value(&key, body.clone()));
+            let path = format!("/mouse/{}/dpi_corrections", dev.info.id);
+            self.publish(&path, url.clone(), &body);
         }
         message(url, body)
     }

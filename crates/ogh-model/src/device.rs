@@ -257,6 +257,58 @@ pub struct DpiInfo {
     pub range: DpiRange,
     /// Factory default DPI.
     pub default_dpi: u32,
+    /// Per-axis ranges (F-DPI-12): the renderer reads
+    /// `dpiInfo.ranges.rangesX / rangesY` as `{"1": {min, max, steps}, …}`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ranges: Option<DpiAxisRanges>,
+    /// Separate X/Y DPI (renderer: `dpiInfo.supportsAsymmetric.value`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub supports_asymmetric: Option<BoolValue>,
+    /// Lift-off distance (renderer: `dpiInfo.supportsLod.value`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub supports_lod: Option<BoolValue>,
+    /// Sensor tuning / DPI corrections (renderer: `dpiInfo.supportsTuning.value`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub supports_tuning: Option<BoolValue>,
+}
+
+/// Wrapped boolean (`google.protobuf.BoolValue` → `{value}`; `false` is
+/// omitted by proto3 JSON).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BoolValue {
+    /// Value.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub value: bool,
+}
+
+impl BoolValue {
+    /// `Some({value: true})` when `on`, else `None`.
+    pub fn some_if(on: bool) -> Option<Self> {
+        on.then_some(Self { value: true })
+    }
+}
+
+/// `dpiInfo.ranges`: ranges per axis, keyed by 1-based index.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DpiAxisRanges {
+    /// X ranges.
+    pub ranges_x: BTreeMap<u32, DpiRange>,
+    /// Y ranges.
+    pub ranges_y: BTreeMap<u32, DpiRange>,
+}
+
+impl DpiInfo {
+    /// Whether X and Y can be set separately.
+    pub fn asymmetric(&self) -> bool {
+        self.supports_asymmetric.is_some_and(|b| b.value)
+    }
+
+    /// Whether the lift-off distance can be set.
+    pub fn lod(&self) -> bool {
+        self.supports_lod.is_some_and(|b| b.value)
+    }
 }
 
 /// `mouse.Info` payload of `GET /mouse/<id>/info`.

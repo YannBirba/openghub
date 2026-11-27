@@ -273,6 +273,7 @@ impl OpenGHubApp {
                                 if let Some(m) = this.store.config_mut(&id_del).and_then(|c| c.mouse.as_mut()) {
                                     if m.dpi_levels.len() > 1 && i < m.dpi_levels.len() {
                                         m.dpi_levels.remove(i);
+                                        crate::dpi_advanced::on_level_removed(m, i);
                                         if m.default_index >= m.dpi_levels.len() || m.default_index > i {
                                             m.default_index = m.default_index.saturating_sub(1).min(m.dpi_levels.len() - 1);
                                         }
@@ -351,6 +352,7 @@ impl OpenGHubApp {
                 {
                     let last = m.dpi_levels.iter().copied().max().unwrap_or(caps_add.default_dpi);
                     m.dpi_levels.push(snap_dpi(last as f32 + 800.0, &caps_add));
+                    crate::dpi_advanced::on_level_added(m);
                     new_index = Some(m.dpi_levels.len() - 1);
                 }
                 if let (Some(n), Some(ui)) = (new_index, this.device_ui_mut(&id_add)) {
@@ -360,6 +362,11 @@ impl OpenGHubApp {
                 }
                 cx.notify();
             })))
+        });
+
+        // ── F-DPI-12: X/Y, LOD and presets, only with 0x2202 ──
+        let advanced = caps.advanced.map(|adv_caps| {
+            self.render_dpi_advanced(device, &mouse, &caps, adv_caps, window, cx)
         });
 
         // ── DPI shift ──
@@ -430,6 +437,7 @@ impl OpenGHubApp {
                     .child(list)
                     .children(add),
             )
+            .children(advanced)
             .child(
                 section(t("DEVICE_DPI_PANEL_DPI_SHIFT"))
                     .child(

@@ -43,4 +43,10 @@ pub enum RuleError {
         /// Supported rates.
         supported: Vec<u32>,
     },
+    /// DPI correction without id or name.
+    #[error("DPI correction needs an id and a name")]
+    DpiCorrectionIncomplete,
+    /// DPI correction name already used by another correction.
+    #[error("DPI correction name '{0}' already used")]
+    DpiCorrectionNameTaken(String),
 }

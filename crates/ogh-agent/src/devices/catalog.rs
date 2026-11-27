@@ -10,7 +10,7 @@ use ogh_model::card_id::{
     device_default_card_id, DEVICE_DEFAULT_FIRMWARE_LIGHTING, DEVICE_DEFAULT_MOUSE_SETTINGS,
 };
 use ogh_model::device::{
-    DpiInfo, DpiRange, LightingSupport, LightingZone, OnboardProfilesSupport, ReportRates,
+    BoolValue, DpiAxisRanges, DpiInfo, DpiRange, LightingSupport, LightingZone, OnboardProfilesSupport, ReportRates,
     SupportedEffect,
 };
 use ogh_model::slot::SlotId;
@@ -118,9 +118,38 @@ pub fn mouse_info(p: &Probe) -> Option<MouseInfo> {
                 max_levels: 0,
             },
             default_dpi: u32::from(dpi.default),
+            ..advanced_dpi_info(p)
         },
         is_bunny_hopping_supported: false,
     })
+}
+
+/// F-DPI-12: the per-axis part of `dpiInfo` from 0x2202 (empty without
+/// it): `ranges.rangesX / rangesY` (one range each, `{"1": …}` as the
+/// renderer indexes them), `supportsAsymmetric`, `supportsLod`, and
+/// `supportsTuning` (HYPOTHESIS: DPI corrections, F-DPI-16, go with 0x2202).
+fn advanced_dpi_info(p: &Probe) -> DpiInfo {
+    let Some(ext) = p.dpi_ext.as_ref() else {
+        return DpiInfo::default();
+    };
+    let range = |l: &ogh_hid::features::dpi::DpiList| DpiRange {
+        min: l.min().map_or(0, u32::from),
+        max: l.max().map_or(0, u32::from),
+        steps: l.step().map_or(1, u32::from),
+        max_levels: 0,
+    };
+    let x = range(&ext.ranges_x);
+    let y = ext.ranges_y.as_ref().map_or(x, range);
+    DpiInfo {
+        ranges: Some(DpiAxisRanges {
+            ranges_x: [(1, x)].into(),
+            ranges_y: [(1, y)].into(),
+        }),
+        supports_asymmetric: BoolValue::some_if(ext.capabilities.separate_y),
+        supports_lod: BoolValue::some_if(ext.capabilities.lod),
+        supports_tuning: BoolValue::some_if(true),
+        ..DpiInfo::default()
+    }
 }
 
 /// Builds `Device.Info` for an opened device: the bundled template when the
@@ -311,6 +340,7 @@ pub fn synthesized_default(slot: &DeviceSlot, p: &Probe) -> Option<Card> {
                         shift_dpi: d,
                         active_dpi: d,
                     },
+                    ..Default::default()
                 },
             ))
         }

@@ -84,6 +84,8 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_ASSIGNED_TO", "Assigned to {SLOT}", "Assigné à {SLOT}"),
     ("OGH_DPI_LEVEL", "Level {N}", "Niveau {N}"),
     ("OGH_ADD_LEVEL", "Add level", "Ajouter un niveau"),
+    ("OGH_PRESET_NAME_EMPTY", "Enter a name.", "Saisissez un nom."),
+    ("OGH_PRESET_NAME_TAKEN", "A preset already has this name.", "Un préréglage porte déjà ce nom."),
     ("OGH_SET_DEFAULT", "Set as default", "Définir par défaut"),
     ("OGH_HUE", "Hue", "Teinte"),
     ("OGH_LIGHTING_ZONE", "Zone", "Zone"),

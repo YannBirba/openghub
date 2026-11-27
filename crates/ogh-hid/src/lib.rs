@@ -26,7 +26,7 @@ pub mod receiver;
 pub mod sim;
 pub mod transport;
 
-pub use device::{Device, DeviceIdentity, DpiState, EffectSource, LightingZone, ReportRateState};
+pub use device::{Device, DeviceIdentity, DpiExtState, DpiState, EffectSource, LightingZone, ReportRateState};
 pub use error::{Error, Result};
 pub use notify::{Notification, NotificationListener};
 pub use transport::{DeviceInfo, Transport};

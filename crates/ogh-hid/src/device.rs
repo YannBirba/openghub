@@ -11,6 +11,7 @@ use crate::features::button_spy::{self, ButtonMapping};
 use crate::features::color_led::{self, EffectInfo, LedEffect, LedInfo, ZoneLocation};
 use crate::features::device_name::{self, DeviceKind};
 use crate::features::dpi::{self, DpiList};
+use crate::features::dpi_ext;
 use crate::features::fw_version::{self, FirmwareInfo};
 use crate::features::onboard::{
     self, OnboardDescription, OnboardMode, OnboardProfile, OnboardProfiles, ProfileDirectory,
@@ -53,6 +54,33 @@ pub struct DpiState {
     pub current: u16,
     pub default: u16,
     pub supported: DpiList,
+}
+
+/// 0x2202 state of sensor 0: capabilities, X / Y ranges, current values.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct DpiExtState {
+    pub capabilities: dpi_ext::ExtDpiCapabilities,
+    pub parameters: dpi_ext::SensorDpiParameters,
+    pub ranges_x: DpiList,
+    /// `None` when X and Y cannot differ.
+    pub ranges_y: Option<DpiList>,
+}
+
+impl DpiExtState {
+    /// Checks a value set against the device ranges and capabilities.
+    pub fn check(&self, p: dpi_ext::DpiParameters) -> Result<()> {
+        let y_list = self.ranges_y.as_ref().unwrap_or(&self.ranges_x);
+        if !self.ranges_x.contains(p.x) || !y_list.contains(p.y) {
+            return Err(Error::InvalidArgument(format!("{}x{} DPI not supported", p.x, p.y)));
+        }
+        if !self.capabilities.separate_y && p.x != p.y {
+            return Err(Error::InvalidArgument("separate Y DPI not supported".into()));
+        }
+        if p.lod > dpi_ext::LOD_MAX || (!self.capabilities.lod && p.lod != self.parameters.current.lod) {
+            return Err(Error::InvalidArgument(format!("LOD {} not supported", p.lod)));
+        }
+        Ok(())
+    }
 }
 
 /// Report rate state.
@@ -338,6 +366,31 @@ impl Device {
             )));
         }
         dpi::set_dpi(&mut self.ch, i, 0, value)
+    }
+
+    // ---- Extended DPI (0x2202) -------------------------------------------
+
+    /// Capabilities, X / Y ranges and current values of sensor 0.
+    pub fn dpi_ext(&mut self) -> Result<DpiExtState> {
+        let i = self.require(ids::EXTENDED_ADJUSTABLE_DPI)?;
+        let capabilities = dpi_ext::capabilities(&mut self.ch, i, 0)?;
+        let parameters = dpi_ext::get_parameters(&mut self.ch, i, 0)?;
+        let ranges_x = dpi_ext::dpi_ranges(&mut self.ch, i, 0, dpi_ext::DIRECTION_X)?;
+        let ranges_y = if capabilities.separate_y {
+            Some(dpi_ext::dpi_ranges(&mut self.ch, i, 0, dpi_ext::DIRECTION_Y)?)
+        } else {
+            None
+        };
+        Ok(DpiExtState { capabilities, parameters, ranges_x, ranges_y })
+    }
+
+    /// Sets X / Y DPI and LOD of sensor 0 (values must be exactly
+    /// supported). Returns the values echoed by the device.
+    pub fn set_dpi_xy(&mut self, p: dpi_ext::DpiParameters) -> Result<dpi_ext::DpiParameters> {
+        let st = self.dpi_ext()?;
+        st.check(p)?;
+        let i = self.require(ids::EXTENDED_ADJUSTABLE_DPI)?;
+        dpi_ext::set_parameters(&mut self.ch, i, 0, p)
     }
 
     // ---- Report rate (0x8060) ---------------------------------------------

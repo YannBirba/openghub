@@ -39,6 +39,11 @@ pub fn angle_snapping(signature: &str) -> String {
     format!("devices/{signature}/angle_snapping")
 }
 
+/// F-DPI-16: named DPI corrections of a device (`mouse.Dpi.Corrections`).
+pub fn dpi_corrections(signature: &str) -> String {
+    format!("devices/{signature}/dpi_corrections")
+}
+
 /// `/profile/active`.
 pub const PATH_PROFILE_ACTIVE: &str = "/profile/active";
 /// Agent-internal broadcast: a DPI button changed the DPI (`mouse.Dpi`),

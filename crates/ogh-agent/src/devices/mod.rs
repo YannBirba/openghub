@@ -9,7 +9,7 @@ use std::sync::{mpsc as std_mpsc, Mutex};
 
 use ogh_hid::features::onboard::OnboardMode;
 use ogh_hid::sim::{SimHandle, SIM_G502_PATH};
-use ogh_hid::{Device, DeviceIdentity, DpiState, LightingZone, ReportRateState};
+use ogh_hid::{Device, DeviceIdentity, DpiExtState, DpiState, LightingZone, ReportRateState};
 use ogh_model::{DeviceInfo, MouseInfo};
 use tokio::sync::oneshot;
 
@@ -23,6 +23,8 @@ pub struct Probe {
     pub identity: DeviceIdentity,
     /// Sensor DPI, when the device has 0x2201.
     pub dpi: Option<DpiState>,
+    /// X / Y DPI and LOD, when the device has 0x2202 (F-DPI-12).
+    pub dpi_ext: Option<DpiExtState>,
     /// Report rate, when the device has 0x8060.
     pub report_rate: Option<ReportRateState>,
     /// LED zones, when the device has 0x8070.
@@ -40,6 +42,10 @@ pub fn probe(dev: &mut Device) -> Probe {
         .has_feature(ids::ADJUSTABLE_DPI)
         .then(|| dev.dpi().ok())
         .flatten();
+    let dpi_ext = dev
+        .has_feature(ids::EXTENDED_ADJUSTABLE_DPI)
+        .then(|| dev.dpi_ext().ok())
+        .flatten();
     let report_rate = dev
         .has_feature(ids::ADJUSTABLE_REPORT_RATE)
         .then(|| dev.report_rate().ok())
@@ -54,6 +60,7 @@ pub fn probe(dev: &mut Device) -> Probe {
     Probe {
         identity,
         dpi,
+        dpi_ext,
         report_rate,
         zones,
         onboard_mode,

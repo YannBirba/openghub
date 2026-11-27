@@ -8,6 +8,7 @@ pub mod device;
 pub mod device_settings;
 pub mod dialogs;
 pub mod dpi;
+pub mod dpi_advanced;
 pub mod home;
 pub mod launch_dialog;
 pub mod lighting;

@@ -325,6 +325,7 @@ fn onboard_profile(slot: u8, enabled: bool, p: &HidProfile, buttons: usize) -> O
                 shift_dpi: dpi_at(p.shift_dpi_index),
                 active_dpi: default_dpi,
             },
+            ..Default::default()
         },
         angle_snapping: Enable {
             enabled: angle_snapping_on(p.angle_snapping),

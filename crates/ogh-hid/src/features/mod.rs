@@ -20,6 +20,7 @@ pub mod color_led;
 pub mod device_name;
 pub mod led_sw;
 pub mod dpi;
+pub mod dpi_ext;
 pub mod feature_set;
 pub mod fw_version;
 pub mod onboard;
@@ -42,6 +43,8 @@ pub mod ids {
     pub const REPROG_CONTROLS_V4: u16 = 0x1B04;
     pub const ENABLE_HIDDEN_FEATURES: u16 = 0x1E00;
     pub const ADJUSTABLE_DPI: u16 = 0x2201;
+    /// Separate X / Y DPI and lift-off distance ([`super::dpi_ext`]).
+    pub const EXTENDED_ADJUSTABLE_DPI: u16 = 0x2202;
     /// Angle snapping (`Feature2230AngleSnapping` in G HUB's agent; its
     /// functions are not known here).
     pub const ANGLE_SNAPPING: u16 = 0x2230;
@@ -73,6 +76,7 @@ pub fn feature_name(id: u16) -> &'static str {
         0x1E00 => "EnableHiddenFeatures",
         0x1EB0 => "TdeAccessToNvm",
         0x2201 => "AdjustableDpi",
+        0x2202 => "ExtendedAdjustableDpi",
         0x2205 => "PointerMotionScaling",
         0x8060 => "AdjustableReportRate",
         0x8070 => "ColorLedEffects",
