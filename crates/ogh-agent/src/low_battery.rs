@@ -129,7 +129,7 @@ fn breathing(zone: ZoneType) -> LightingEffect {
         breathing_params: Some(BreathingParams {
             color: Color::from_rgb8(RED[0], RED[1], RED[2]),
             period_in_ms: PERIOD_MS,
-            intensity: 100,
+            intensity: 1.0,
             ..Default::default()
         }),
         ..Default::default()

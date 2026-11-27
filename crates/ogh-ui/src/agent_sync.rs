@@ -962,11 +962,11 @@ pub fn zone_effect(z: &ZoneLighting) -> Value {
         Effect::Fixed => json!({ "id": "FIXED", "zoneType": zone, "fixedParams": { "color": color } }),
         Effect::Cycle => json!({
             "id": "CYCLE", "zoneType": zone,
-            "cycleParams": { "periodInMs": z.period_ms, "intensity": z.brightness, "saturation": 100 }
+            "cycleParams": { "periodInMs": z.period_ms, "intensity": ratio(z.brightness), "saturation": 100 }
         }),
         Effect::Breathing => json!({
             "id": "BREATHING", "zoneType": zone,
-            "breathingParams": { "color": color, "periodInMs": z.period_ms, "intensity": z.brightness }
+            "breathingParams": { "color": color, "periodInMs": z.period_ms, "intensity": ratio(z.brightness) }
         }),
         // F-LGT-06: G HUB's software effects (intensity 0–1, saturation
         // 0–255).

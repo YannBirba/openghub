@@ -58,15 +58,15 @@ fn clamp_u16(v: u32) -> u16 {
     u16::try_from(v).unwrap_or(u16::MAX)
 }
 
-fn intensity(v: u32) -> u8 {
+fn intensity(v: f64) -> u8 {
     // 1..=100 %, 0 = device default (100 %).
-    u8::try_from(v.min(100)).unwrap_or(100)
+    ogh_model::lighting::intensity_percent(v)
 }
 
 /// Firmware effect for a G HUB effect; `None` when the effect has no
 /// firmware equivalent.
 ///
-/// HYPOTHESIS: `intensity` is the UI brightness in percent (1–100);
+/// `intensity` is G HUB's 0–1 ratio (a percent above 1, older cards);
 /// `saturation` has no HID++ counterpart and is ignored.
 pub fn led_effect(e: &LightingEffect) -> Option<LedEffect> {
     Some(match e.id {
@@ -151,7 +151,7 @@ pub fn lighting_effect(zone: ZoneType, e: &LedEffect) -> LightingEffect {
             out.id = EffectId::Cycle;
             out.cycle_params = Some(CycleParams {
                 period_in_ms: u32::from(period_ms),
-                intensity: u32::from(intensity),
+                intensity: f64::from(intensity) / 100.0,
                 saturation: 255,
             });
         }
@@ -165,7 +165,7 @@ pub fn lighting_effect(zone: ZoneType, e: &LedEffect) -> LightingEffect {
             out.breathing_params = Some(BreathingParams {
                 color: color(c),
                 period_in_ms: u32::from(period_ms),
-                intensity: u32::from(intensity),
+                intensity: f64::from(intensity) / 100.0,
                 ..Default::default()
             });
         }

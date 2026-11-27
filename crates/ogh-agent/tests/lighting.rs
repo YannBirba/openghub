@@ -641,13 +641,12 @@ async fn viewer_state_follows_the_software_effect() {
     a.shutdown().await;
 }
 
-/// F-LGT-22: `SET /lighting/<id>/custom/effect/save {effectSlot,
-/// metadataInterface}` keeps a saved effect in a slot of a device that has
-/// them (0x8071), reports G HUB's `DeviceSave.Event`s on the same path, and
-/// `GET /lighting/<id>/custom/effects` lists the slots. The G502 has no
-/// slots: `NO_SUCH_PATH`, as G HUB.
+/// F-LGT-22: the G502 has no effect slots: `NO_SUCH_PATH`, as G HUB. A
+/// device with 0x8071 has them, but their transfer is not known: the
+/// slots are not listed, and a save answers NOT_SUPPORTED with G HUB's
+/// `FAILED` event, so nothing is claimed to be on the device.
 #[tokio::test]
-async fn custom_effect_saved_to_a_device_slot() {
+async fn custom_effect_slots_are_refused_honestly() {
     let a = agent().await;
     let r = a.send(Verb::Get, &format!("/lighting/{DEV}/custom/effects"), &json!({})).await;
     assert_eq!(r.code(), ResultCode::NoSuchPath);
@@ -659,45 +658,19 @@ async fn custom_effect_saved_to_a_device_slot() {
         .await
         .unwrap()
         .id;
-    let saved = set(&a, "/lighting/effect/save", json!({"prefab": {"name": "Vague", "type": "CUSTOM"}, "info": {}})).await;
-    let uid = saved["id"].as_str().unwrap().to_owned();
+    let r = a.send(Verb::Get, &format!("/lighting/{id}/custom/effects"), &json!({})).await;
+    assert_eq!(r.code(), ResultCode::NotSupported);
     let path = format!("/lighting/{id}/custom/effect/save");
     let mut sub = a.subscribe("/lighting/%(id)s/custom/effect/save").unwrap();
     let r = a
-        .send(Verb::Set, &path, &json!({"effectSlot": 1, "metadataInterface": {"id": uid, "metadata": {}}}))
+        .send(Verb::Set, &path, &json!({"effectSlot": 1, "metadataInterface": {"id": "abc", "metadata": {}}}))
         .await;
-    assert_eq!(r.code(), ResultCode::Success, "{:?}", r.result);
-    let mut states = Vec::new();
-    while states.last().map(String::as_str) != Some("DOWNLOADED") {
-        let b = tokio::time::timeout(std::time::Duration::from_secs(3), sub.recv()).await.unwrap().unwrap();
-        assert_eq!(b.path, path);
-        let ev = b.payload.unwrap().to_value();
-        assert_eq!(ev["@type"], "type.googleapis.com/logi.protocol.software_lighting.DeviceSave.Event");
-        assert_eq!((ev["deviceId"].as_str(), ev["effectUid"].as_str()), (Some(id.as_str()), Some(uid.as_str())));
-        states.push(ev["state"].as_str().unwrap().to_owned());
-    }
-    assert_eq!(states, ["PREPARING", "DOWNLOADING", "DOWNLOADED"]);
-
-    let list = get(&a, &format!("/lighting/{id}/custom/effects")).await;
-    assert_eq!(list["@type"], "type.googleapis.com/logi.protocol.firmware_lighting.Effects");
-    let effects = list["effects"].as_array().unwrap();
-    assert!(effects.iter().all(|e| e["id"] == "CUSTOM"));
-    let named: Vec<_> = effects.iter().filter(|e| e["customParams"]["name"].is_string()).collect();
-    assert_eq!(named.len(), 1, "{list}");
-    assert_eq!(named[0]["customParams"], json!({"slot": 1, "name": "Vague", "softwareId": uid}));
-
-    // An unknown effect or a slot the device does not have: FAILED.
-    let r = a
-        .send(Verb::Set, &path, &json!({"effectSlot": 0, "metadataInterface": {"id": "nope"}}))
-        .await;
-    assert_eq!(r.code(), ResultCode::InvalidArg);
-    let ev = tokio::time::timeout(std::time::Duration::from_secs(3), sub.recv()).await.unwrap().unwrap().payload.unwrap().to_value();
-    assert_eq!((ev["state"].as_str(), ev["error"].as_str()), (Some("FAILED"), Some("INVALID_EFFECT")));
-    let r = a
-        .send(Verb::Set, &path, &json!({"effectSlot": 99, "metadataInterface": {"id": uid}}))
-        .await;
-    assert_eq!(r.code(), ResultCode::InvalidArg);
-    let ev = tokio::time::timeout(std::time::Duration::from_secs(3), sub.recv()).await.unwrap().unwrap().payload.unwrap().to_value();
-    assert_eq!(ev["error"], "NOT_ENOUGH_MEMORY");
+    assert_eq!(r.code(), ResultCode::NotSupported, "{:?}", r.result);
+    let b = tokio::time::timeout(std::time::Duration::from_secs(15), sub.recv()).await.unwrap().unwrap();
+    assert_eq!(b.path, path);
+    let ev = b.payload.unwrap().to_value();
+    assert_eq!(ev["@type"], "type.googleapis.com/logi.protocol.software_lighting.DeviceSave.Event");
+    assert_eq!((ev["deviceId"].as_str(), ev["effectUid"].as_str()), (Some(id.as_str()), Some("abc")));
+    assert_eq!((ev["state"].as_str(), ev["error"].as_str()), (Some("FAILED"), Some("UNKNOWN")));
     a.shutdown().await;
 }

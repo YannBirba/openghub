@@ -42,14 +42,37 @@ pub struct FixedParams {
     pub color: Color,
 }
 
+/// Writes `v` as an integer when it is one (G HUB's `1` stays `1`, not
+/// `1.0`), else as a float.
+fn number<S: serde::Serializer>(v: &f64, s: S) -> Result<S::Ok, S::Error> {
+    if v.fract() == 0.0 && v.abs() < 9.0e15 {
+        s.serialize_i64(*v as i64)
+    } else {
+        s.serialize_f64(*v)
+    }
+}
+
+/// Percent (1–100) of an effect `intensity`: up to 1 G HUB's ratio (the
+/// renderer shows `floor(100 × intensity)`), above 1 a percent; 0 (or
+/// less) is 0, the device default.
+pub fn intensity_percent(intensity: f64) -> u8 {
+    if intensity <= 0.0 || intensity.is_nan() {
+        return 0;
+    }
+    let pct = if intensity <= 1.0 { intensity * 100.0 } else { intensity };
+    pct.round().clamp(1.0, 100.0) as u8
+}
+
 /// Parameters of a `CYCLE` effect.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct CycleParams {
     /// Period in milliseconds (UI range 1000–20000).
     pub period_in_ms: u32,
-    /// Brightness (UI range 1–100).
-    pub intensity: u32,
+    /// Brightness: G HUB's ratio 0–1 (its default `1`); above 1, a
+    /// percent (older Open G HUB cards). See [`intensity_percent`].
+    #[serde(serialize_with = "number")]
+    pub intensity: f64,
     /// Saturation (UI range 0–255).
     pub saturation: u32,
 }
@@ -65,8 +88,9 @@ pub struct BreathingParams {
     pub color: Color,
     /// Period in milliseconds.
     pub period_in_ms: u32,
-    /// Brightness.
-    pub intensity: u32,
+    /// Brightness, as [`CycleParams::intensity`].
+    #[serde(serialize_with = "number")]
+    pub intensity: f64,
     /// Unknown members.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -187,4 +211,28 @@ pub struct EffectPrefab {
 pub struct EffectPrefabs {
     /// Prefabs.
     pub list: Vec<EffectPrefab>,
+}
+
+#[cfg(test)]
+mod intensity_tests {
+    use super::{intensity_percent, FirmwareLightingSettings};
+
+    /// G HUB writes `intensity` as a 0–1 ratio: a card with 0.6 is read
+    /// (it used to drop the whole lighting card), and an integral value
+    /// is written back as an integer.
+    #[test]
+    fn ratio_intensity_is_read_and_written_back() {
+        let json = serde_json::json!({"effects": [
+            {"id": "BREATHING", "zoneType": "ZONE_PRIMARY", "breathingParams": {"periodInMs": 4000, "intensity": 0.6}},
+            {"id": "CYCLE", "zoneType": "ZONE_BRANDING", "cycleParams": {"periodInMs": 5000, "intensity": 1}},
+        ]});
+        let s: FirmwareLightingSettings = serde_json::from_value(json.clone()).expect("G HUB card");
+        assert_eq!(intensity_percent(s.effects[0].breathing_params.as_ref().unwrap().intensity), 60);
+        assert_eq!(intensity_percent(s.effects[1].cycle_params.as_ref().unwrap().intensity), 100);
+        let back = serde_json::to_value(&s).unwrap();
+        assert_eq!(back["effects"][1]["cycleParams"]["intensity"], serde_json::json!(1));
+        assert_eq!(back["effects"][0]["breathingParams"]["intensity"], serde_json::json!(0.6));
+        // Older cards: a percent; 0 is the device default.
+        assert_eq!((intensity_percent(80.0), intensity_percent(0.0)), (80, 0));
+    }
 }

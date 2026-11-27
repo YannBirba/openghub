@@ -129,12 +129,9 @@ fn period(v: Option<&Value>, default: u32, (min, max): (u32, u32)) -> u32 {
 /// included: the renderer shows `round(100 × intensity)`), above a percent
 /// (Open G HUB's cards, 1–100); 0 or absent is 100 % (protobuf zero).
 fn percent(v: Option<&Value>) -> u8 {
-    let x = v.and_then(Value::as_f64).unwrap_or(0.0);
-    let pct = if x <= 1.0 { x * 100.0 } else { x };
-    if pct <= 0.0 {
-        100
-    } else {
-        pct.round().clamp(1.0, 100.0) as u8
+    match crate::lighting::intensity_percent(v.and_then(Value::as_f64).unwrap_or(0.0)) {
+        0 => 100,
+        pct => pct,
     }
 }
 
