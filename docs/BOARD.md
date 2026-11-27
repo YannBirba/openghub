@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `8639baf fix(lighting): intensity en ratio G HUB dans le modèle (une carte G HUB avec 0,6 é`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `7eae0f9 Merge branch 'wt/bat-onb-p1' ; effet CUSTOM dans zone_effect, variantes d'effet et`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 57 %** `█████████████████░░░░░░░░░░░░░`  
-268 fonctions : 112 testées, 69 partielles, 12 hors périmètre, 75 à faire.
+**Catalogue G HUB complet : 58 %** `█████████████████░░░░░░░░░░░░░`  
+268 fonctions : 113 testées, 70 partielles, 12 hors périmètre, 73 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 70 % | `██████████████░░░░░░` | 41 | 42 | 2 | 5 |
+| **P1** | courant / utile au plus grand nombre | 72 % | `██████████████░░░░░░` | 42 | 43 | 2 | 3 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 18 % | `████░░░░░░░░░░░░░░░░` | 6 | 25 | 10 | 70 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 112
-    "Partiel" : 69
+    "Testé" : 113
+    "Partiel" : 70
     "Hors périmètre" : 12
-    "À faire" : 75
+    "À faire" : 73
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 70, 18]
+    bar [99, 72, 18]
 ```
 
 ## Par domaine
@@ -40,12 +40,12 @@ xychart-beta
 | Macros | 18 | 88 % | `█████████████░░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 76 % | `███████████░░░░` |
 | LIGHTSYNC (éclairage) | 24 | 44 % | `███████░░░░░░░░` |
-| Mémoire intégrée (onboard) | 12 | 83 % | `████████████░░░` |
+| Mémoire intégrée (onboard) | 12 | 92 % | `██████████████░` |
 | Audio (casques, haut-parleurs, écouteurs) | 13 | 0 % | `░░░░░░░░░░░░░░░` |
 | Webcam (StreamCam) | 18 | 47 % | `███████░░░░░░░░` |
 | Micros (Blue / Yeti) | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Volants, pédaliers et axes HID | 7 | 0 % | `░░░░░░░░░░░░░░░` |
-| Batterie, veille et alimentation | 8 | 25 % | `████░░░░░░░░░░░` |
+| Batterie, veille et alimentation | 8 | 31 % | `█████░░░░░░░░░░` |
 | Appairage, LIGHTSPEED et récepteurs | 9 | 44 % | `███████░░░░░░░░` |
 | Mises à jour logicielles et firmware (DFU) | 9 | 17 % | `███░░░░░░░░░░░░` |
 | Scripts Lua | 5 | 90 % | `██████████████░` |
@@ -79,15 +79,12 @@ xychart-beta
 | ID | Fonction | Qui | Où en est |
 |---|---|---|---|
 | F-CAM-08 | Webcam : champ de vision (F-CAM-08), orientation (F-CAM-11), mode diffusion (F-CAM-12), micro mono/stéréo (F-CAM-09) | sous-agent (wt/cam-p1) | développement |
-| F-BAT-02 | Minuterie de veille (F-BAT-02), effet trop volumineux (F-ONB-11), éclairage en mémoire intégrée (F-LGT-19), économie d'énergie (F-LGT-17) | sous-agent (wt/bat-onb-p1) | développement |
 
 ## Prochaines fonctions (ordre du catalogue)
 
-- [ ] `F-ONB-11` Effet trop volumineux (P1)
 - [ ] `F-CAM-08` Champ de vision (P1)
 - [ ] `F-CAM-11` Orientation (portrait) (P1)
 - [ ] `F-CAM-12` Mode diffusion / show mode (P1)
-- [ ] `F-BAT-02` Minuterie de veille (P1)
 
 ## Partielles : ce qui reste
 
@@ -123,9 +120,9 @@ xychart-beta
 - `F-LGT-14` Extinction après inactivité (P1) — essai sur la vraie G502 et sous Linux
 - `F-LGT-15` Luminosité globale de l'appareil (P1) — luminosité globale appliquée, préréglages 75/50/25/0, UI ; luminosité générale `SET /lighting/<id>/brightness {value: 0–1}` appliquée aux couleurs envoyées (× carte de luminosité), curseur 1–100 % « Luminosité générale » dans le panneau éclairage, écrit au relâchement (test simulateur) ; G HUB n'a pas de préréglage. Non fait : `firmwareLightingSettings.brightness`, essai sur la vraie G502
 - `F-LGT-16` Effets de démarrage et d'arrêt (P1) — effet de démarrage seulement stocké, rien écrit sur l'appareil (fonctions HID++ non publiques, aucune écriture NV) ; `pc_shutdown` et `shutdown` supposés (`HYPOTHESIS`, G502 répond NO_SUCH_PATH) ; pas vu à l'écran
-- `F-LGT-17` Économie d'énergie / extinction des LED (P1) — luminosité réduite à l'inactivité, `firmwareEffects`, essai sur la vraie G502
+- `F-LGT-17` Économie d'énergie / extinction des LED (P1) — l'UI ne propose pas le choix d'un effet `firmwareEffects` ; pas vu sur la vraie G502
 - `F-LGT-18` Effet de batterie faible (P2) — rouge et période 2 s supposés (`HYPOTHESIS`) ; pas vu sur un vrai appareil
-- `F-LGT-19` Éclairage en mémoire intégrée (P1) — test de l'éclairage relu, réglage de fréquence 50–100 %
+- `F-LGT-19` Éclairage en mémoire intégrée (P1) — CUSTOM jamais proposé dans le choix d'effet (lu sur les cartes seulement) ; pas vu sur la vraie G502
 - `F-LGT-22` Effets personnalisés sauvegardés (P1) — transfert vers la mémoire de l'appareil (0x8071 non public) ; les 42 prefabs G HUB (3 intégrés seulement)
 - `F-ONB-07` Défragmenter la mémoire (P2) — non atomique, macros non déplacées, jamais lancé sur un vrai appareil ; type `DefragmentStatus` supposé
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
@@ -133,6 +130,7 @@ xychart-beta
 - `F-CAM-09` Micro de la webcam (P1) — mode mono / stéréo, activation du micro (`/uvc/<id>/microphone/enable`, redémarre la caméra)
 - `F-CAM-10` Aperçu vidéo en direct (P1) — capture Linux non essayée (pas de caméra Linux ici)
 - `F-BAT-01` Niveau et état de batterie (P1) — appareils derrière un récepteur LIGHTSPEED / Unifying (index HID++ 1–6), notifications de batterie de l'appareil, vérification sur une vraie souris sans fil (aucune ici)
+- `F-BAT-02` Minuterie de veille (P1) — la seule fonction connue est Centurion 0x0108 AutoSleep (casques), non implémentée : un appareil qui annoncerait la capacité aurait NOT_SUPPORTED (`HYPOTHESIS`)
 - `F-BAT-03` Notifications de batterie faible (P1) — batterie réelle (aucune souris sans fil ici)
 - `F-PAI-01` Outil d'appairage (P1) — assistant pas encore vu à l'écran, vrai récepteur
 - `F-PAI-04` Appairer / désappairer (P1) — vérification sur un vrai récepteur LIGHTSPEED / Unifying (aucun ici ; disposition du registre 0xB2 d'après Solaar et la spécification Unifying)
@@ -163,15 +161,15 @@ xychart-beta
 
 ## Derniers commits
 
+- `7eae0f9` 2026-11-27 — Merge branch 'wt/bat-onb-p1' ; effet CUSTOM dans zone_effect, variantes d'effet et sliders des deux branches, 
+- `70c72a3` 2026-11-27 — docs: statuts F-LGT-06, F-LGT-13, F-LGT-22
 - `8639baf` 2026-11-27 — fix(lighting): intensity en ratio G HUB dans le modèle (une carte G HUB avec 0,6 était rejetée en entier), écr
+- `c2bfb98` 2026-11-27 — feat(F-BAT-02,F-ONB-11,F-LGT-19,F-LGT-17): minuterie de veille, effet trop volumineux, éclairage intégré relu,
 - `6fb76c3` 2026-11-27 — Merge branch 'wt/lgt-fx-p1'
 - `ea22a0e` 2026-11-27 — feat(F-LGT-06,F-LGT-13,F-LGT-22): RIPPLE, KITT et DECOMPOSITION logiciels, aperçu partagé avec l'agent, /light
 - `0e3f650` 2026-11-27 — docs: conformance 100 % avec écarts acceptés, D-012, D-013 ; tâches en cours
 - `253164f` 2026-11-27 — fix(agent): conformance — NO_SUCH_PATH sans capacité comme G HUB (angle snapping, taux sans fil, webcam deep/v
 - `4f72c14` 2026-11-27 — docs: statuts F-DPI-14, F-DPI-15, F-DPI-17, F-ONB-07, F-PAI-07
 - `c28b833` 2026-11-27 — Merge branch 'wt/p2-hidpp' ; une seule constante 0x2202
-- `6e97d4d` 2026-11-27 — docs: statuts F-DLK-01, F-DLK-02, F-ONG-04, F-INT-07 ; D-007
-- `247bc43` 2026-11-27 — Merge branch 'wt/p2-ui' ; expectations D-007 limitées à /api/v1/integrations
-- `0f19b71` 2026-11-27 — docs: statuts F-DPI-12, F-DPI-16
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
