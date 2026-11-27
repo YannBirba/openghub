@@ -539,6 +539,8 @@ pub struct OpenGHubApp {
     pub seen_coach_marks: Vec<String>,
     /// F-ONG-02: first-launch slide show.
     pub onboarding: crate::views::onboarding::Onboarding,
+    /// F-DEV-08: "non-interactive device" notice.
+    pub non_interactive: crate::views::non_interactive::NonInteractiveNotice,
     /// F-LGT-14: lighting off after inactivity.
     pub lighting_sleep: bool,
     /// F-CAM-10: live video of the camera panel being shown.
@@ -633,6 +635,7 @@ impl OpenGHubApp {
             onboard_dialog_hidden: false,
             seen_coach_marks: Vec::new(),
             onboarding: Default::default(),
+            non_interactive: Default::default(),
             lighting_sleep: false,
             cam_preview: None,
             saved_menus: HashMap::new(),
@@ -838,6 +841,10 @@ impl OpenGHubApp {
     pub fn open_device(&mut self, device_id: String, cx: &mut Context<Self>) {
         // F-HOM-02: only an active device can be configured.
         if self.store.device(&device_id).is_some_and(|d| !d.is_ready()) {
+            return;
+        }
+        // F-DEV-08: no panel: the notice instead of an empty page.
+        if self.non_interactive_instead(&device_id, cx) {
             return;
         }
         if let Some(device) = self.store.device(&device_id) {
@@ -1504,6 +1511,8 @@ impl OpenGHubApp {
             }
         } else if self.onboarding_shown_now() {
             self.skip_onboarding(cx);
+        } else if self.non_interactive_notice_shown() {
+            self.close_non_interactive_notice(cx);
         } else if self.apps.adding {
             self.apps.adding = false;
         } else if self.apps.renaming.is_some() {
@@ -1652,6 +1661,7 @@ impl Render for OpenGHubApp {
         let toasts = self.render_toasts(window, cx);
         let coach = self.render_coach_mark(window, cx);
         let onboarding = self.render_onboarding(window, cx);
+        let non_interactive = self.render_non_interactive_notice(window, cx);
         let splash = self.startup.splash_shown().then(render_splash);
 
         window_border().shadow_size(px(0.)).child(
@@ -1705,6 +1715,7 @@ impl Render for OpenGHubApp {
                 .children(launch_overlay)
                 .children(overlays)
                 .children(coach)
+                .children(non_interactive)
                 .children(onboarding)
                 .children(confirm)
                 .children(splash)

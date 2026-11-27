@@ -16,6 +16,14 @@ fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
 }
 
+/// F-HOM-11 / F-DEV-08: whether a device gets a home card. G HUB's home
+/// selectors keep neither sub-devices (`isSubdevice`, shown inside their
+/// parent's page) nor devices without a panel (`capabilities.nonInteractive`,
+/// announced by their notice instead).
+pub(crate) fn home_visible(d: &Device) -> bool {
+    !d.subdevice && !d.non_interactive
+}
+
 /// Longest device name the agent keeps (`maxLength` of `given_name`).
 const GIVEN_NAME_MAX: usize = 32;
 
@@ -76,9 +84,14 @@ struct CardLook {
 }
 
 impl OpenGHubApp {
+    /// The devices with a home card, in the store's order.
+    pub(crate) fn home_devices(&self) -> Vec<Device> {
+        self.store.devices.iter().filter(|d| home_visible(d)).cloned().collect()
+    }
+
     pub fn render_home(&mut self, seq: u64, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let layout = self.store.configuration.home_layout;
-        let count = self.store.devices.len();
+        let count = self.home_devices().len();
         self.home_focus = self.home_focus.min(count.saturating_sub(1));
 
         let header = div()
@@ -180,7 +193,7 @@ impl OpenGHubApp {
     }
 
     fn render_carousel(&mut self, seq: u64, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let devices: Vec<Device> = self.store.devices.clone();
+        let devices: Vec<Device> = self.home_devices();
         let n = devices.len();
         let viewport = window.viewport_size();
         let width = f32::from(viewport.width);
@@ -311,7 +324,7 @@ impl OpenGHubApp {
     }
 
     fn render_grid(&mut self, seq: u64, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let devices: Vec<Device> = self.store.devices.clone();
+        let devices: Vec<Device> = self.home_devices();
         let n = devices.len() + 1;
         let mut tiles: Vec<AnyElement> = Vec::new();
         for (i, device) in devices.iter().enumerate() {
@@ -484,7 +497,7 @@ impl OpenGHubApp {
     /// F-HOM-04 list view: one row per device (picture, name, connection,
     /// state, battery). Rows enter staggered and lift on a hover spring.
     fn render_list(&mut self, seq: u64, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let devices: Vec<Device> = self.store.devices.clone();
+        let devices: Vec<Device> = self.home_devices();
         let n = devices.len();
         let mut rows: Vec<AnyElement> = Vec::with_capacity(n);
         for (i, device) in devices.iter().enumerate() {

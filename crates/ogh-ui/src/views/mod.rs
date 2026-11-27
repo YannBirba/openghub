@@ -14,6 +14,7 @@ pub mod lighting;
 pub mod lua_highlight;
 pub mod macro_editor;
 pub mod official_art;
+pub mod non_interactive;
 pub mod onboarding;
 pub mod script_editor;
 pub mod settings;

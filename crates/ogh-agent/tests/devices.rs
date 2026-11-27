@@ -158,6 +158,42 @@ async fn devices_behind_a_receiver_are_listed() {
     a.shutdown().await;
 }
 
+/// F-HOM-11: `GET /devices/subdevices/list {id}` lists the devices paired
+/// behind a receiver; a corded device answers the bare `Subdevice.List`.
+#[tokio::test]
+async fn receiver_lists_its_subdevices() {
+    use ogh_hid::sim::{SimDevice, SimReceiver};
+    let a = Agent::start(AgentConfig::simulated()).await.unwrap();
+    let rx = SimReceiver::new(vec![
+        SimDevice::g502_hero().paired(1, 0x407F),
+        SimDevice::g502_hero().paired(2, 0x4079),
+    ]);
+    a.attach_simulated_receiver(rx).await;
+    let receivers = get(&a, "/receivers/list").await;
+    let rcv = receivers["receiverInfos"][0]["id"].as_str().unwrap().to_string();
+    let r = a.send(Verb::Get, "/devices/subdevices/list", &json!({ "id": rcv })).await;
+    assert_eq!(r.code(), ResultCode::Success);
+    let v = r.payload.unwrap().to_value();
+    assert_eq!(v["@type"], "type.googleapis.com/logi.protocol.devices.Subdevice.List");
+    let subs = v["subdevicesInfo"].as_array().unwrap();
+    assert_eq!(subs.len(), 2);
+    assert!(subs.iter().all(|s| s["type"] == "MOUSE" && s["parentId"] == rcv.as_str()));
+    let list = get(&a, "/devices/list").await;
+    let corded = list["deviceInfos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|d| d["connectionType"] == "USB")
+        .map(|d| d["id"].as_str().unwrap().to_string())
+        .unwrap();
+    assert!(subs.iter().all(|s| s["id"] != corded.as_str()));
+    let v = a.send(Verb::Get, "/devices/subdevices/list", &json!({ "id": corded })).await.payload.unwrap().to_value();
+    assert!(v.get("subdevicesInfo").is_none(), "{v}");
+    let r = a.request(ogh_protocol::Request::new("9", Verb::Get, "/devices/subdevices/list")).await;
+    assert_eq!(r.code(), ResultCode::InvalidArg);
+    a.shutdown().await;
+}
+
 /// F-PAI-08: a paired device switched on later is attached when the
 /// receiver announces it (HID++ 1.0 0x41, notifications turned on by the
 /// agent), and detached when it disconnects.
