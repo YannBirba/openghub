@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `ace3bca Merge branch 'wt/not09-osd'`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `ea8bf40 docs(board): tâches en cours, 3 en pause (RAM)`.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 51 %** `███████████████░░░░░░░░░░░░░░░`  
-268 fonctions : 106 testées, 47 partielles, 12 hors périmètre, 103 à faire.
+268 fonctions : 106 testées, 48 partielles, 12 hors périmètre, 102 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 69 % | `██████████████░░░░░░` | 41 | 39 | 2 | 8 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 7 | 10 | 94 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 106
-    "Partiel" : 47
+    "Partiel" : 48
     "Hors périmètre" : 12
-    "À faire" : 103
+    "À faire" : 102
 ```
 
 ```mermaid
@@ -50,7 +50,7 @@ xychart-beta
 | Mises à jour logicielles et firmware (DFU) | 9 | 0 % | `░░░░░░░░░░░░░░░` |
 | Scripts Lua | 5 | 70 % | `██████████░░░░░` |
 | Intégrations et applets | 7 | 0 % | `░░░░░░░░░░░░░░░` |
-| Notifications | 9 | 67 % | `██████████░░░░░` |
+| Notifications | 9 | 72 % | `███████████░░░░` |
 | Paramètres de l'application | 14 | 79 % | `████████████░░░` |
 | Onboarding, visites guidées et coach marks | 7 | 42 % | `██████░░░░░░░░░` |
 | Rapports de plantage et analytique | 6 | 100 % | `███████████████` |
@@ -82,7 +82,6 @@ xychart-beta
 | F-LGT-16 | Effets de démarrage et d'arrêt | sous-agent (wt/lgt16-startstop) | développement |
 | F-DPI-11 | Taux de rapport sans fil (HID++ 0x8061) | sous-agent (wt/dpi11-rate) | développement |
 | F-HOM-12 | Image d'appareil préférée + carrousel (F-HOM-05) | sous-agent (wt/hom12-image) | développement |
-| F-NOT-09 | OSD natif (DPI, batterie) + F-DPI-10 | fusionné dans main | tests agent + clippy Windows avant push |
 | F-PRO-17 | Glisser un profil + profils par appareil (F-PRO-19) | sous-agent (wt/pro17-profiles) | en pause (RAM), reprise quand une place se libère |
 | F-MAC-12 | Couleur de macro + couleur par catégorie (F-ASG-24) | sous-agent (wt/mac12-colors) | développement |
 | F-UPD-07 | Réparer / réinitialiser la configuration + mode débogage (F-UPD-08) | sous-agent (wt/upd07-repair) | en pause (RAM), reprise quand une place se libère |
@@ -117,7 +116,7 @@ xychart-beta
 - `F-ASG-13` États M (banques M1…Mn) (P1) — touches M1–M3 d'un clavier (HID++ 0x4100/0x4110, pas de clavier pour tester), GetMKeyState/SetMKeyState Lua reliés
 - `F-ASG-16` Presets d'assignation (P1) — 14 préréglages casque (gain micro, sidetone, basses, aigus, égaliseur, surround, sortie/entrée audio) sans casque à piloter ; G_SHIFT_DEFAULT et luminosité logicielle volontairement masqués
 - `F-MAC-08` Étape système (P1) — catégories souris, audio, éclairage, appareil et Open G HUB du sélecteur système de G HUB
-- `F-DPI-10` OSD de changement de DPI (P1) — affichage non encore observé sur une vraie session (appuyer sur DPI+), macOS
+- `F-DPI-10` OSD de changement de DPI (P1) — affichage non encore observé sur une vraie session (appuyer sur DPI+), macOS ; OSD natif de l'agent : « 3200 DPI » 1,5 s au changement par bouton (pas au DPI shift maintenu), suit les réglages de notifications globaux et par appareil ; Windows fenêtre layered / topmost / click-through dessinée en GDI par le thread du tray, créée au 1er usage, minuterie seulement pendant l'affichage ; Linux notification éphémère (`transient`, `x-canonical-private-synchronous`, `replaces_id`) (osd.rs, test `dpi_buttons_show_the_osd`). Non vu à l'écran
 - `F-DPI-11` Taux de rapport sans fil (P2) — `/wireless/<id>/report_rate`, application à l'appareil, UI, avertissement 2 kHz
 - `F-DPI-13` Angle snapping (P2) — mode logiciel (fonctions de 0x2230 inconnues : valeur seulement gardée), aucun appareil ici ne l'a (G502 : non)
 - `F-LGT-13` Aperçu sur le canvas (P1) — `/lighting/viewer/state` (erreur), décomposition, test
@@ -139,6 +138,7 @@ xychart-beta
 - `F-NOT-06` Masquage contextuel (P1) — onboarding et visite de l'appareil (pas d'onboarding dans Open G HUB), pas de test automatique ; bandeaux cachés pendant le démarrage et l'onboarding sauf alertes (classe `danger` de G HUB) ; bandeau déjà affiché caché puis réaffiché (`banner_hidden` testé)
 - `F-NOT-07` Notifications système (OS) (P1) — affichage pas encore observé sur une vraie session (DPI+ sur la G502, souris sans fil réelle)
 - `F-NOT-08` Réglages des notifications (P1) — préférences par appareil (`/notifications/devices/config` en erreur), interrupteur « verrouillage » sans notification émise ; par appareil : route G HUB `/notifications/devices/config` GET/SET (`deviceNotificationSettings` : `desktopNotifications`, `audioPromptNotifications`), stockée par modèle et reprise dans `/notifications/config`, respectée par les notifications batterie et DPI ; interrupteur dans les réglages de l'appareil (tests/devices.rs `muted_device_gets_no_notification`). Non appliqués : sous-réglages EQ, surround, firmware, invites vocales
+- `F-NOT-09` OSD (affichage à l'écran) (P2) — entrée / sortie audio, DFU, cycle d'EQ ; affichage pas encore vu
 - `F-SET-02` Démarrage avec la session (P1) — macOS, test de l'écriture
 - `F-SET-06` Support (P1) — lien vers le manuel de l'appareil ; bouton « Assistance technique » dans les réglages de l'appareil → recherche publique `support.logi.com/hc/search?query=<modèle>` (aucune URL de manuel par appareil dans les données G HUB en clair)
 - `F-SET-08` À propos (P1) — liens EULA / confidentialité, test du contenu ; liens code source, licence Apache-2.0, licence Lucide (`about_links` testé)
@@ -152,6 +152,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `ea8bf40` 2026-11-27 — docs(board): tâches en cours, 3 en pause (RAM)
 - `ace3bca` 2026-11-27 — Merge branch 'wt/not09-osd'
 - `859b597` 2026-11-27 — feat(F-NOT-09,F-DPI-10): OSD natif au changement de DPI par bouton et à la batterie faible : backend OSD injec
 - `6dd32a3` 2026-11-27 — docs(F-DLK-03): transmission de la route vue sous Windows
@@ -161,6 +162,5 @@ xychart-beta
 - `411bbfd` 2026-11-27 — feat(F-LGT-12,F-LGT-15): interrupteur LIGHTSYNC écrit la carte de synchro comme le renderer G HUB (SET /assign
 - `673b39f` 2026-11-27 — docs(board): en cours
 - `6e0e963` 2026-11-27 — docs: statuts F-CRA-07, F-TRY-03, F-DLK-03, F-X-02, F-NOT-06, F-PRO-12, F-ASG-07, F-PRO-14
-- `4f81813` 2026-11-27 — Merge branch 'wt/pro14-locks'
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

@@ -21,3 +21,4 @@ T = testé, P = partiel, « hors périmètre » = dépend d'un service Logitech.
 | F-INT-06 | Logi Plugin Service (LPS) | hors périmètre | LPS, service Logitech (features.md §28) |
 | F-ONG-03 | Opt-in e-mail | hors périmètre | rattachée au compte Logitech (features.md §28) |
 | F-PRO-06 | Jaquettes de jeux | P | affiches officielles lues dans le dépôt de G HUB installé (`depot.rs`, `official_art.rs`), sinon affiche générée ; depot.rs `poster_slugs`. Non fait : affiches servies par l'agent (rien sans G HUB installé), test du chargement |
+| F-NOT-09 | OSD (affichage à l'écran) | P | OSD natif de l'agent pour le DPI (changement par bouton) et la batterie faible / critique (voir F-DPI-10) ; Windows GDI layered, Linux notification éphémère, macOS rien. Non fait : entrée / sortie audio, DFU, cycle d'EQ ; affichage pas encore vu |

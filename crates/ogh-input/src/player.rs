@@ -205,6 +205,23 @@ impl MacroPlayer {
     /// produce no OS input return [`InputError::Unsupported`]: the caller
     /// handles them.
     pub fn press(&self, trigger: &str, m: &Macro) -> Result<()> {
+        // A restarted interruptible sequence finishes its stop (keys it
+        // holds released) before the new run starts: otherwise the old
+        // run's releases land in the middle of the new one. Joined without
+        // the map lock, which the old thread takes on exit.
+        let restarted = {
+            let mut active = lock(&self.active);
+            match active.get(trigger) {
+                Some(cur) if cur.mode == Mode::Simple && cur.restartable => {
+                    cur.signal.update(|s| s.cancelled = true);
+                    active.remove(trigger)
+                }
+                _ => None,
+            }
+        };
+        if let Some(handle) = restarted.and_then(|a| a.thread) {
+            let _ = handle.join();
+        }
         let mut active = lock(&self.active);
         if let Some(cur) = active.get(trigger) {
             match cur.mode {
