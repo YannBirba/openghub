@@ -11,6 +11,7 @@ pub mod dpi;
 pub mod home;
 pub mod launch_dialog;
 pub mod lighting;
+pub mod lua_highlight;
 pub mod macro_editor;
 pub mod official_art;
 pub mod onboarding;
