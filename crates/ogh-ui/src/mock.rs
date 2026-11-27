@@ -64,13 +64,20 @@ pub enum Effect {
     Ripple,
     Kitt,
     Decomposition,
+    /// G HUB's advanced effects, animated by the agent: stars (F-LGT-11),
+    /// an echo of each press (F-LGT-11), the screen (F-LGT-09) and the
+    /// system sound (F-LGT-10).
+    Starlight,
+    EchoPress,
+    ScreenSampler,
+    AudioVisualizer,
     /// F-LGT-19: G HUB's onboard animation (`CUSTOM`, played from an
     /// onboard effect slot). Read from cards only, never offered.
     Custom,
 }
 
 impl Effect {
-    pub const ALL: [Effect; 8] = [
+    pub const ALL: [Effect; 12] = [
         Effect::Off,
         Effect::Fixed,
         Effect::Cycle,
@@ -79,6 +86,10 @@ impl Effect {
         Effect::Ripple,
         Effect::Kitt,
         Effect::Decomposition,
+        Effect::Starlight,
+        Effect::EchoPress,
+        Effect::ScreenSampler,
+        Effect::AudioVisualizer,
     ];
 
     pub fn label_key(self) -> &'static str {
@@ -91,23 +102,41 @@ impl Effect {
             Self::Ripple => "LIGHTING_EFFECT_RIPPLE",
             Self::Kitt => "KITT",
             Self::Decomposition => "DECOMPOSITION",
+            Self::Starlight => "LIGHTING_EFFECT_STARLIGHT",
+            Self::EchoPress => "LIGHTING_EFFECT_ECHO_PRESS",
+            Self::ScreenSampler => "DEVICE_LIGHTING_EFFECT_NAME_SCREEN_SAMPLER",
+            Self::AudioVisualizer => "DEVICE_LIGHTING_EFFECT_NAME_AUDIO_VISUALIZER",
             Self::Custom => "DEVICE_SETTINGS_ONBOARD_LIGHTING_LABEL",
         }
     }
 
     /// Effects with a rate (period).
     pub fn is_animated(self) -> bool {
-        !matches!(self, Self::Off | Self::Fixed)
+        !matches!(self, Self::Off | Self::Fixed | Self::ScreenSampler | Self::AudioVisualizer)
     }
 
     /// Effects with a colour of their own.
     pub fn has_color(self) -> bool {
-        matches!(self, Self::Fixed | Self::Breathing | Self::Ripple | Self::Kitt)
+        matches!(
+            self,
+            Self::Fixed | Self::Breathing | Self::Ripple | Self::Kitt | Self::Starlight | Self::EchoPress | Self::AudioVisualizer
+        )
     }
 
-    /// Effects with a brightness (G HUB's `rippleParams` has none).
+    /// Effects with a second colour (`bg` of [`ZoneLighting`]): KITT's
+    /// background, the starlight sky, the echo's rest colour, the
+    /// background of the screen sampler and audio visualizer.
+    pub fn has_background(self) -> bool {
+        matches!(self, Self::Kitt | Self::Starlight | Self::EchoPress | Self::ScreenSampler | Self::AudioVisualizer)
+    }
+
+    /// Effects with a brightness (G HUB's `rippleParams` and the advanced
+    /// effects' metadata have none).
     pub fn has_brightness(self) -> bool {
-        !matches!(self, Self::Off | Self::Ripple)
+        !matches!(
+            self,
+            Self::Off | Self::Ripple | Self::Starlight | Self::EchoPress | Self::ScreenSampler | Self::AudioVisualizer
+        )
     }
 }
 
@@ -474,6 +503,56 @@ pub struct ZoneLighting {
     pub overlap: u8,
     /// `customParams` of a [`Effect::Custom`] zone.
     pub custom: CustomEffect,
+    /// Parameters of the advanced effects.
+    pub advanced: AdvancedLighting,
+}
+
+/// Colour mode of the audio visualizer offered on zonal devices (G HUB:
+/// fixed or reactive; the gradient is for keyboards).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AudioMode {
+    /// `colorModeFixed`: the zone colour, brighter with the sound.
+    Fixed,
+    /// `colorModeReactive`: from the second colour (quiet) to the zone
+    /// colour (loud).
+    Reactive,
+}
+
+/// F-LGT-09/10/11: parameters of G HUB's advanced effects (colours and
+/// speed are the zone's `hue`/`bg`/`period_ms`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AdvancedLighting {
+    /// Starlight's `starCount`, 5–100.
+    pub star_count: u8,
+    /// The screen region sampled.
+    pub region: ogh_model::lighting_adv::Region,
+    /// `colorBoost`, 0–3.
+    pub color_boost: f32,
+    /// `smoothing`.
+    pub smoothing: bool,
+    /// Samples per second.
+    pub sample_rate_hz: u8,
+    /// Audio colour mode.
+    pub audio_mode: AudioMode,
+    /// "Pulse on bass only" (16–310 Hz).
+    pub bass_only: bool,
+    /// `audioOptions.boostAmount`, 0–1.
+    pub audio_boost: f32,
+}
+
+impl Default for AdvancedLighting {
+    fn default() -> Self {
+        Self {
+            star_count: 50,
+            region: ogh_model::lighting_adv::Region::FULL,
+            color_boost: 0.0,
+            smoothing: true,
+            sample_rate_hz: ogh_model::lighting_adv::DEFAULT_SAMPLE_RATE_HZ,
+            audio_mode: AudioMode::Fixed,
+            bass_only: false,
+            audio_boost: 0.0,
+        }
+    }
 }
 
 /// F-LGT-19: `customParams {slot, frameRate}` of a `CUSTOM` effect
@@ -1277,6 +1356,7 @@ pub fn default_config(device: &Device) -> DeviceConfig {
             bg: crate::lighting::BLACK,
             overlap: 100,
             custom: CustomEffect::default(),
+            advanced: AdvancedLighting::default(),
         })
         .collect();
     let camera = device.capabilities.webcam.then_some(CameraSettings {

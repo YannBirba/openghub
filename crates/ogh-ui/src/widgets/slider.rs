@@ -39,6 +39,17 @@ pub enum SliderId {
     Overlap,
     /// Frame rate of an onboard `CUSTOM` effect (F-LGT-19).
     FrameRate,
+    /// Starlight's star count (F-LGT-11).
+    StarCount,
+    /// Screen sampler: colour boost, frequency and region (F-LGT-09).
+    ColorBoost,
+    SampleRate,
+    RegionX,
+    RegionY,
+    RegionWidth,
+    RegionHeight,
+    /// Audio visualizer boost (F-LGT-10).
+    AudioBoost,
 }
 
 impl SliderId {
@@ -58,6 +69,14 @@ impl SliderId {
             Self::BgHue => 11,
             Self::Overlap => 12,
             Self::FrameRate => 13,
+            Self::StarCount => 14,
+            Self::ColorBoost => 15,
+            Self::SampleRate => 16,
+            Self::RegionX => 17,
+            Self::RegionY => 18,
+            Self::RegionWidth => 19,
+            Self::RegionHeight => 20,
+            Self::AudioBoost => 21,
             Self::CamControl(n) => 100 + u64::from(n),
         }
     }

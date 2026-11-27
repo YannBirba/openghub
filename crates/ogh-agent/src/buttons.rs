@@ -700,6 +700,8 @@ impl Inner {
     }
 
     async fn button_down(&self, dev: &Connected, index: u8, received: std::time::Instant) {
+        // F-LGT-11: ECHO_PRESS lights up on every press.
+        self.soft_fx.pressed(&dev.info.id);
         // F-PRO-16: the profile script sees the button (1 = left).
         self.scripts_host.button(true, index.saturating_add(1));
         let (slot_id, card, gshift, native) = self.resolve(dev, index);

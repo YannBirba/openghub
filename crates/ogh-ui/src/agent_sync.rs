@@ -999,6 +999,124 @@ fn brightness_of(v: &Value) -> Option<u8> {
     Some(pct.round().clamp(1.0, 100.0) as u8)
 }
 
+fn rgb_of(c: Hsl) -> [u8; 3] {
+    ogh_model::color::parse_hex(&hex_of(c)).unwrap_or_default()
+}
+
+fn hsl_of_rgb([r, g, b]: [u8; 3]) -> Hsl {
+    hsl_of_hex(&format!("#{r:02X}{g:02X}{b:02X}")).unwrap_or(crate::lighting::BLACK)
+}
+
+/// F-LGT-09/10/11: G HUB's metadata block of an advanced effect (`None`
+/// for the other effects). The zone colour is the stars / echo / audio
+/// colour, `bg` the sky / rest / background colour (the quiet colour of a
+/// reactive audio visualizer).
+fn advanced_effect(z: &ZoneLighting, zone: &str) -> Option<Value> {
+    use ogh_model::lighting_adv::{
+        AudioColor, AudioVisualizer, EchoPress, ScreenSampler, Starlight, AUDIO_VISUALIZER, AUDIO_VISUALIZER_METADATA,
+        BASS_RANGE_HZ, ECHO_PRESS, ECHO_PRESS_METADATA, FULL_RANGE_HZ, SCREEN_SAMPLER, SCREEN_SAMPLER_METADATA,
+        SCREEN_SAMPLER_REGION, STARLIGHT, STARLIGHT_METADATA,
+    };
+    let color = rgb_of(Hsl { h: z.hue, s: z.sat, l: z.lum });
+    let bg = rgb_of(z.bg);
+    let a = &z.advanced;
+    Some(match z.effect {
+        Effect::Starlight => json!({
+            "id": STARLIGHT, "zoneType": zone,
+            (STARLIGHT_METADATA): Starlight { sky: bg, star: color, count: a.star_count, speed_ms: z.period_ms }.to_value(),
+        }),
+        Effect::EchoPress => json!({
+            "id": ECHO_PRESS, "zoneType": zone,
+            (ECHO_PRESS_METADATA): EchoPress { rest: bg, echo: color, speed_ms: z.period_ms }.to_value(),
+        }),
+        Effect::ScreenSampler => {
+            let s = ScreenSampler {
+                region: a.region,
+                color_boost: a.color_boost,
+                smoothing: a.smoothing,
+                background: bg,
+                rate_hz: a.sample_rate_hz,
+            };
+            json!({
+                "id": SCREEN_SAMPLER, "zoneType": zone,
+                (SCREEN_SAMPLER_METADATA): s.metadata(),
+                (SCREEN_SAMPLER_REGION): a.region.to_value(zone, zone),
+            })
+        }
+        Effect::AudioVisualizer => {
+            let (low_hz, high_hz) = if a.bass_only { BASS_RANGE_HZ } else { FULL_RANGE_HZ };
+            let (palette, background) = match a.audio_mode {
+                crate::mock::AudioMode::Fixed => (AudioColor::Fixed(color), bg),
+                crate::mock::AudioMode::Reactive => (AudioColor::Reactive { low: bg, high: color }, [0; 3]),
+            };
+            let v = AudioVisualizer { color: palette, background, low_hz, high_hz, boost: a.audio_boost, max_amplitude: None };
+            json!({"id": AUDIO_VISUALIZER, "zoneType": zone, (AUDIO_VISUALIZER_METADATA): v.to_value()})
+        }
+        _ => return None,
+    })
+}
+
+/// Reads an advanced effect back into `z` (`false`: not one).
+fn read_advanced(z: &mut ZoneLighting, id: &str, e: &Value) -> bool {
+    use ogh_model::lighting_adv::{
+        AudioColor, AudioVisualizer, EchoPress, ScreenSampler, Starlight, AUDIO_VISUALIZER, AUDIO_VISUALIZER_METADATA,
+        BASS_RANGE_HZ, ECHO_PRESS, ECHO_PRESS_METADATA, SCREEN_SAMPLER, SCREEN_SAMPLER_METADATA, SCREEN_SAMPLER_REGION,
+        STARLIGHT, STARLIGHT_METADATA,
+    };
+    fn main_color(z: &mut ZoneLighting, c: [u8; 3]) {
+        let c = hsl_of_rgb(c);
+        (z.hue, z.sat, z.lum) = (c.h.round(), c.s, c.l);
+    }
+    fn second_color(z: &mut ZoneLighting, c: [u8; 3]) {
+        let c = hsl_of_rgb(c);
+        z.bg = Hsl { h: c.h.round(), s: c.s, l: c.l };
+    }
+    let colors = |z: &mut ZoneLighting, main: [u8; 3], second: [u8; 3]| {
+        main_color(z, main);
+        second_color(z, second);
+    };
+    match id {
+        STARLIGHT => {
+            let s = Starlight::of(e.get(STARLIGHT_METADATA));
+            colors(z, s.star, s.sky);
+            z.advanced.star_count = s.count;
+            z.period_ms = s.speed_ms;
+            z.effect = Effect::Starlight;
+        }
+        ECHO_PRESS => {
+            let p = EchoPress::of(e.get(ECHO_PRESS_METADATA));
+            colors(z, p.echo, p.rest);
+            z.period_ms = p.speed_ms;
+            z.effect = Effect::EchoPress;
+        }
+        SCREEN_SAMPLER => {
+            let s = ScreenSampler::of(e.get(SCREEN_SAMPLER_METADATA), e.get(SCREEN_SAMPLER_REGION));
+            second_color(z, s.background);
+            z.advanced.region = s.region;
+            z.advanced.color_boost = s.color_boost;
+            z.advanced.smoothing = s.smoothing;
+            z.advanced.sample_rate_hz = s.rate_hz;
+            z.effect = Effect::ScreenSampler;
+        }
+        AUDIO_VISUALIZER => {
+            let a = AudioVisualizer::of(e.get(AUDIO_VISUALIZER_METADATA));
+            let (mode, main, second) = match a.color {
+                AudioColor::Fixed(c) => (crate::mock::AudioMode::Fixed, c, a.background),
+                AudioColor::Reactive { low, high } => (crate::mock::AudioMode::Reactive, high, low),
+                // Not offered on zonal devices: its first colour, fixed.
+                AudioColor::Gradient { stops, .. } => (crate::mock::AudioMode::Fixed, stops[0], a.background),
+            };
+            colors(z, main, second);
+            z.advanced.audio_mode = mode;
+            z.advanced.bass_only = (a.low_hz, a.high_hz) == BASS_RANGE_HZ;
+            z.advanced.audio_boost = a.boost;
+            z.effect = Effect::AudioVisualizer;
+        }
+        _ => return false,
+    }
+    true
+}
+
 /// The effect of one view-model zone, in G HUB's shape (`…Params`).
 pub fn zone_effect(z: &ZoneLighting) -> Value {
     let color = json!({ "hex": hex_of(Hsl { h: z.hue, s: z.sat, l: z.lum }) });
@@ -1035,6 +1153,10 @@ pub fn zone_effect(z: &ZoneLighting) -> Value {
             "id": "DECOMPOSITION", "zoneType": zone,
             "decompositionParams": { "periodInMs": z.period_ms, "intensity": ratio(z.brightness) }
         }),
+        // F-LGT-09/10/11: G HUB's metadata blocks.
+        Effect::Starlight | Effect::EchoPress | Effect::ScreenSampler | Effect::AudioVisualizer => {
+            advanced_effect(z, zone).unwrap_or_else(|| json!({ "id": "OFF", "zoneType": zone }))
+        }
         // F-LGT-19: an onboard animation (`customParams`, intensity 0–1).
         Effect::Custom => json!({
             "id": custom_effect::ID, "zoneType": zone,
@@ -1142,7 +1264,10 @@ pub fn zones_from_effects(effects: &[Value], base: &[ZoneLighting]) -> Vec<ZoneL
                     z.brightness = (intensity.clamp(0.01, 1.0) * 100.0).round() as u8;
                     Effect::Custom
                 }
-                _ => return z,
+                _ => {
+                    read_advanced(&mut z, id, e);
+                    return z;
+                }
             };
             if let Some(p) = params {
                 if let Some(c) = p.pointer("/color/hex").and_then(Value::as_str).and_then(hsl_of_hex) {
@@ -2177,7 +2302,7 @@ mod tests {
         let card_id = card.payload.as_ref().and_then(|p| p.fields.get("id")).and_then(|v| v.as_str()).expect("id").to_string();
         let slot = ogh_model::SlotId::mouse_settings(&dev.slot_prefix).to_string();
         ok(client.request(Verb::Set, "/assignment", Some(json!({"profileId": profile, "slotId": slot, "cardId": card_id}))));
-        let zones = vec![ZoneLighting { zone: ZoneType::Primary, effect: Effect::Cycle, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 80, bg: crate::lighting::BLACK, overlap: 100, custom: crate::mock::CustomEffect::default() }];
+        let zones = vec![ZoneLighting { zone: ZoneType::Primary, effect: Effect::Cycle, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 80, bg: crate::lighting::BLACK, overlap: 100, custom: crate::mock::CustomEffect::default(), advanced: Default::default() }];
         let mut light = json!({"name": "OGH_LIGHTING", "attribute": "FIRMWARE_LIGHTING_SETTINGS", "profileId": profile});
         light["firmwareLightingSettings"] = lighting_effects(&zones);
         ok(client.request(Verb::Set, "/card", Some(light)));
@@ -2200,8 +2325,8 @@ mod tests {
     #[test]
     fn lighting_round_trip() {
         let zones = vec![
-            ZoneLighting { zone: ZoneType::Primary, effect: Effect::Fixed, hue: 172.0, sat: 0.85, lum: 0.55, period_ms: 6000, brightness: 100, bg: crate::lighting::BLACK, overlap: 100, custom: crate::mock::CustomEffect::default() },
-            ZoneLighting { zone: ZoneType::Branding, effect: Effect::Breathing, hue: 20.0, sat: 0.9, lum: 0.5, period_ms: 4000, brightness: 60, bg: crate::lighting::BLACK, overlap: 100, custom: crate::mock::CustomEffect::default() },
+            ZoneLighting { zone: ZoneType::Primary, effect: Effect::Fixed, hue: 172.0, sat: 0.85, lum: 0.55, period_ms: 6000, brightness: 100, bg: crate::lighting::BLACK, overlap: 100, custom: crate::mock::CustomEffect::default(), advanced: Default::default() },
+            ZoneLighting { zone: ZoneType::Branding, effect: Effect::Breathing, hue: 20.0, sat: 0.9, lum: 0.5, period_ms: 4000, brightness: 60, bg: crate::lighting::BLACK, overlap: 100, custom: crate::mock::CustomEffect::default(), advanced: Default::default() },
         ];
         let card = ogh_model::Card {
             firmware_lighting_settings: serde_json::from_value(lighting_effects(&zones)).ok(),
@@ -2258,7 +2383,7 @@ mod saved_effect_tests {
     use serde_json::{json, Value};
 
     fn zone(zone: ZoneType, effect: Effect) -> ZoneLighting {
-        ZoneLighting { zone, effect, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 70, bg: crate::lighting::BLACK, overlap: 100, custom: crate::mock::CustomEffect::default() }
+        ZoneLighting { zone, effect, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 70, bg: crate::lighting::BLACK, overlap: 100, custom: crate::mock::CustomEffect::default(), advanced: Default::default() }
     }
 
     /// F-LGT-06: COLORWAVE goes out as G HUB's `colorwaveParams` and comes
@@ -2314,6 +2439,52 @@ mod saved_effect_tests {
         assert_eq!(d["effects"][0]["decompositionParams"], json!({"periodInMs": 5000, "intensity": 0.7}));
     }
 
+    /// F-LGT-09/10/11: the advanced effects go out with G HUB's metadata
+    /// blocks, read the same way by the agent's engine, and come back.
+    #[test]
+    fn advanced_effects_round_trip() {
+        use crate::mock::AudioMode;
+        use ogh_model::lighting_adv::Region;
+        use ogh_model::lighting_fx::SoftEffect;
+        let blue = crate::lighting::Hsl { h: 240.0, s: 1.0, l: 0.5 };
+        let mut stars = zone(ZoneType::Primary, Effect::Starlight);
+        stars.bg = blue;
+        stars.period_ms = 700;
+        stars.advanced.star_count = 30;
+        let mut screen = zone(ZoneType::Branding, Effect::ScreenSampler);
+        screen.advanced.region = Region::from_rect(0.5, 0.0, 0.5, 0.5);
+        screen.advanced.color_boost = 1.5;
+        screen.advanced.sample_rate_hz = 12;
+        let v = lighting_effects(&[stars.clone(), screen.clone()]);
+        assert_eq!(v["effects"][0]["starlightMetadata"]["skyColor"]["hex"], "#0000FF");
+        assert_eq!((v["effects"][0]["starlightMetadata"]["starCount"].clone(), v["effects"][0]["starlightMetadata"]["speed"].clone()), (json!(30), json!(700)));
+        assert_eq!(v["effects"][1]["screenSamplerRegion"]["left"], 0.5);
+        assert_eq!(v["effects"][1]["screenSamplerMetadata"]["frequency"], 12);
+        let parsed: ogh_model::LightingEffect = serde_json::from_value(v["effects"][1].clone()).unwrap();
+        assert!(matches!(SoftEffect::of(&parsed), Some(SoftEffect::ScreenSampler(s)) if s.rate_hz == 12 && s.color_boost == 1.5));
+
+        let mut audio = zone(ZoneType::Primary, Effect::AudioVisualizer);
+        audio.advanced.audio_mode = AudioMode::Reactive;
+        audio.advanced.bass_only = true;
+        audio.bg = blue;
+        let echo = zone(ZoneType::Branding, Effect::EchoPress);
+        let v2 = lighting_effects(&[audio.clone(), echo.clone()]);
+        let meta = &v2["effects"][0]["audioVisualizerMetadata"];
+        assert_eq!(meta["frequencyDefaultRange"], json!({"start": "LOW_16HZ", "end": "LOW_310HZ"}));
+        assert_eq!(meta["colorModeReactive"]["colorLow"]["hex"], "#0000FF");
+        assert_eq!(v2["effects"][1]["echoPressMetadata"]["speed"], 5000);
+
+        let base = vec![zone(ZoneType::Primary, Effect::Off), zone(ZoneType::Branding, Effect::Off)];
+        let back = zones_from_effects(v["effects"].as_array().unwrap(), &base);
+        assert_eq!((back[0].effect, back[0].period_ms, back[0].advanced.star_count, back[0].bg.h), (Effect::Starlight, 700, 30, 240.0));
+        assert_eq!((back[1].effect, back[1].advanced.sample_rate_hz), (Effect::ScreenSampler, 12));
+        assert!((back[1].advanced.region.left - 0.5).abs() < 1e-4 && (back[1].advanced.color_boost - 1.5).abs() < 1e-4);
+        let back = zones_from_effects(v2["effects"].as_array().unwrap(), &base);
+        assert_eq!((back[0].effect, back[0].advanced.audio_mode, back[0].advanced.bass_only), (Effect::AudioVisualizer, AudioMode::Reactive, true));
+        assert_eq!((back[1].effect, back[1].period_ms), (Effect::EchoPress, 5000));
+        assert!(!Effect::ScreenSampler.is_animated() && Effect::Starlight.is_animated() && !Effect::EchoPress.has_brightness());
+    }
+
     /// F-LGT-22: G HUB's `{prefab, info}` body; only the user's prefabs are
     /// listed, with their zones; new names do not clash.
     #[test]
@@ -2362,6 +2533,7 @@ mod onboard_lighting_tests {
             bg: crate::lighting::BLACK,
             overlap: 100,
             custom: CustomEffect::default(),
+            advanced: Default::default(),
         }];
         let read = json!({"id": "CUSTOM", "zoneType": "ZONE_PRIMARY",
             "customParams": {"slot": 2, "frameRate": 40, "intensity": 0.6}});
