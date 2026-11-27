@@ -119,7 +119,14 @@ def stacked(done, partial, out, todo):
     return f'<div class="stack">{seg(done,"done")}{seg(partial,"partial")}{seg(out,"out")}{seg(todo,"todo")}</div>'
 
 
-def render_html(total, count, by_pri, meaning, dom_rows, nxt, partial_rows, commits, n_features):
+def render_html(total, count, by_pri, meaning, dom_rows, nxt, partial_rows, commits, n_features, running=()):
+    run_html = (
+        "<table><tr><th>ID</th><th>Fonction</th><th>Qui</th><th>Où en est</th></tr>"
+        + "".join("<tr>" + "".join(f"<td>{esc(c)}</td>" for c in r) + "</tr>" for r in running)
+        + "</table>"
+        if running
+        else '<p class="muted">Rien en cours.</p>'
+    )
     pri_cards = []
     colors = {"P0": "#19E3C9", "P1": "#5B8CFF", "P2": "#B36BFF"}
     for pri in sorted(by_pri):
@@ -197,6 +204,7 @@ footer{{margin-top:28px;color:var(--muted);font-size:12px;text-align:center}}
 <div style="margin-top:18px">{stacked(count[DONE], count[PARTIAL], count[OUT], count[TODO])}</div>
 <p class="muted" style="margin-top:14px">Testé = 1, partiel = ½, hors périmètre exclu du calcul.
 P0 : indispensable pour tes appareils · P1 : courant · P2 : cloud Logitech, matériel absent ou niche.</p></div></div>
+<div class="card" style="margin-top:18px"><h2>En cours</h2>{run_html}</div>
 <div class="grid pris" style="margin-top:18px">{''.join(pri_cards)}</div>
 <div class="card" style="margin-top:18px"><h2>Par domaine</h2>{doms}</div>
 <div class="card" style="margin-top:18px"><h2>Plateformes — ce qui a réellement tourné</h2>
@@ -208,6 +216,20 @@ P0 : indispensable pour tes appareils · P1 : courant · P2 : cloud Logitech, ma
 <div class="card" style="margin-top:18px"><h2>Partielles — ce qui reste</h2><ul>{part_html}</ul></div>
 <footer>Généré par scripts/board.py depuis docs/features.md, docs/p0-status.md et docs/p1-status.md.</footer>
 </div></body></html>"""
+
+
+def in_progress():
+    """Rows of docs/in-progress.md: (id, name, who, state)."""
+    rows = []
+    try:
+        text = read("in-progress.md")
+    except OSError:
+        return rows
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == 4 and cells[0].startswith("F-"):
+            rows.append(tuple(cells))
+    return rows
 
 
 def git(*args):
@@ -295,6 +317,18 @@ def main():
     w("✅ vérifié · 🟡 écrit mais pas vérifié sur vrai matériel · ⬜ pas fait")
     w("")
 
+    running = in_progress()
+    w("## En cours")
+    w("")
+    if running:
+        w("| ID | Fonction | Qui | Où en est |")
+        w("|---|---|---|---|")
+        for r in running:
+            w("| " + " | ".join(r) + " |")
+    else:
+        w("Rien en cours.")
+    w("")
+
     w("## Prochaines fonctions (ordre du catalogue)")
     w("")
     nxt = [(fid, name, pri) for fid, name, _, pri in cat if state[fid] == TODO and pri in ("P0", "P1")][:10]
@@ -325,7 +359,7 @@ def main():
     commits = [c.split(" ", 2) for c in git("log", "-12", "--format=%h %ad %s", "--date=short").splitlines()]
     html_out = os.path.join(DOCS, "board.html")
     with open(html_out, "w", encoding="utf-8") as f:
-        f.write(render_html(total, count, by_pri, meaning, dom_rows, nxt, partial_rows, commits, len(cat)))
+        f.write(render_html(total, count, by_pri, meaning, dom_rows, nxt, partial_rows, commits, len(cat), running))
 
     out = os.path.join(DOCS, "BOARD.md")
     with open(out, "w", encoding="utf-8") as f:

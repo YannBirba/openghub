@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `e85ac00 feat(F-LUA-04): IsModifierPressed, IsKeyLockOn, GetMousePosition (Windows ; voyant`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `645b0fa feat(F-LUA-04): PlayMacro, PressMacro, ReleaseMacro, AbortMacro (macro du profil j`.
 
 ## Vue d'ensemble
 
@@ -74,6 +74,14 @@ xychart-beta
 
 ✅ vérifié · 🟡 écrit mais pas vérifié sur vrai matériel · ⬜ pas fait
 
+## En cours
+
+| ID | Fonction | Qui | Où en est |
+|---|---|---|---|
+| F-PAI-01 | Couplage en étapes (type, récepteur, consigne, résultat) | sous-agent (branche wt/pai01-steps) | développement |
+| F-NOT-08 | Notifications par appareil (`/notifications/devices/config`) | sous-agent (branche wt/not08-devices) | développement |
+| F-SET-04 | 20 langues proposées au lieu de 13 | sous-agent (branche wt/set04-langs) | développement |
+
 ## Prochaines fonctions (ordre du catalogue)
 
 - [ ] `F-LGT-06` Effets logiciels (P1)
@@ -144,6 +152,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `645b0fa` 2026-11-27 — feat(F-LUA-04): PlayMacro, PressMacro, ReleaseMacro, AbortMacro (macro du profil jouée par son nom)
 - `e85ac00` 2026-11-26 — feat(F-LUA-04): IsModifierPressed, IsKeyLockOn, GetMousePosition (Windows ; voyants des verrous sous Linux)
 - `a18622a` 2026-11-26 — docs(F-CAM-07): statut corrigé (anti-scintillement seulement pendant un flux)
 - `eba070c` 2026-11-26 — docs(F-CAM-07): anti-scintillement appliqué seulement pendant un flux et remis à 50 Hz à chaque flux sur la St
@@ -153,6 +162,5 @@ xychart-beta
 - `0c945e5` 2026-11-26 — docs(F-SET-14, F-SET-06): statuts (feature flags déjà servis comme G HUB ; support partiel)
 - `6f2c5ba` 2026-11-26 — feat(F-NOT-04, F-NOT-05): compte à rebours visible des bandeaux, bandeau de progression pendant l'archivage de
 - `a38722e` 2026-11-26 — feat(F-ONB-10, F-NOT-06): dialogue d'explication de la mémoire intégrée (ne plus afficher : showOnBoardMemoryD
-- `479a054` 2026-11-26 — docs(F-LUA-03): référence de l'API Lua dans l'éditeur
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
