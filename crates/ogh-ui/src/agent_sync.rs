@@ -204,6 +204,21 @@ pub fn activation_notice(
     ))
 }
 
+/// F-PRO-12: G HUB asks "{NEW} is now active. Keep configuring {OLD}?"
+/// (YES / NO) when the agent switches profiles while a device page is open
+/// (`appState.deviceId`). Open G HUB always edits the active profile (the
+/// configs, assignments and writes all follow it), so it cannot keep the
+/// old one in the editor: it tells instead, in a dialog, when that page is
+/// open, nothing covers the window (F-NOT-06) and no other dialog waits.
+pub fn switch_dialog_wanted(
+    device_page_open: bool,
+    notifications_enabled: bool,
+    cover: crate::app::BannerCover,
+    dialog_open: bool,
+) -> bool {
+    device_page_open && notifications_enabled && !cover.splash && !cover.onboarding && !dialog_open
+}
+
 /// One UVC control of a webcam, as served by the agent.
 #[derive(Clone, Debug, Default, PartialEq, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -1273,7 +1288,17 @@ impl OpenGHubApp {
                         apply(this, snap);
                         this.profile_seen = true;
                         if let Some(text) = notice {
-                            this.push_toast(text, NoticeKind::Info, cx);
+                            let device_page = matches!(this.route, crate::app::Route::Device(_));
+                            if switch_dialog_wanted(
+                                device_page,
+                                this.store.configuration.notifications_enabled,
+                                this.banner_cover(),
+                                this.confirm.is_some(),
+                            ) {
+                                this.profile_switch_dialog(text, cx);
+                            } else {
+                                this.push_toast(text, NoticeKind::Info, cx);
+                            }
                         }
                         this.sync_device_ui();
                     }
@@ -1544,6 +1569,23 @@ mod tests {
         assert_eq!(super::activation_notice(&store, &store.active_profile, &profiles, &apps), None);
         assert_eq!(super::activation_notice(&store, "", &profiles, &apps), None);
         assert_eq!(super::activation_notice(&store, "unknown", &profiles, &apps), None);
+    }
+
+    /// F-PRO-12: the switch is told in a dialog only on a device page, with
+    /// notifications on, nothing covering the window and no other dialog.
+    #[test]
+    fn profile_switch_dialog_only_on_a_free_device_page() {
+        use crate::app::BannerCover;
+        let free = BannerCover::default();
+        assert!(super::switch_dialog_wanted(true, true, free, false));
+        assert!(!super::switch_dialog_wanted(false, true, free, false));
+        assert!(!super::switch_dialog_wanted(true, false, free, false));
+        assert!(!super::switch_dialog_wanted(true, true, free, true));
+        assert!(!super::switch_dialog_wanted(true, true, BannerCover { splash: true, onboarding: false }, false));
+        assert!(!super::switch_dialog_wanted(true, true, BannerCover { splash: false, onboarding: true }, false));
+        for key in ["APPLICATION_OVERLAY_APPLICATION_PROFILE_SWITCHING_LABEL", "OGH_PROFILE_SWITCH_EDITS_ACTIVE", "BUTTON_OK"] {
+            assert!(crate::i18n::has(key), "{key}");
+        }
     }
 
     /// F-HOM-10: known entries read as model names and first-seen days.

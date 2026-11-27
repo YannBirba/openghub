@@ -501,12 +501,18 @@ impl OpenGHubApp {
         let mut gone = Vec::new();
         let mut items = Vec::new();
         let countdown = crate::app::ambient_motion(window, cx);
+        let cover = self.banner_cover();
         for toast in &self.toasts {
-            let sample = Presence::new(ElementId::NamedInteger("toast".into(), toast.id), toast.visible)
+            // F-NOT-06: a banner already up hides under the splash or the
+            // onboarding (its lifetime runs on) and comes back after.
+            let shown = toast.visible && !crate::app::banner_hidden(cover, toast.kind);
+            let sample = Presence::new(ElementId::NamedInteger("toast".into(), toast.id), shown)
                 .transition(Transition::new(motion::TOAST_SLIDE))
                 .sample(window, cx);
             if !sample.should_render() {
-                gone.push(toast.id);
+                if !toast.visible {
+                    gone.push(toast.id);
+                }
                 continue;
             }
             let p = sample.progress;
