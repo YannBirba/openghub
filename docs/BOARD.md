@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `253164f fix(agent): conformance — NO_SUCH_PATH sans capacité comme G HUB (angle snapping, `.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `8639baf fix(lighting): intensity en ratio G HUB dans le modèle (une carte G HUB avec 0,6 é`.
 
 ## Vue d'ensemble
 
@@ -80,7 +80,6 @@ xychart-beta
 |---|---|---|---|
 | F-CAM-08 | Webcam : champ de vision (F-CAM-08), orientation (F-CAM-11), mode diffusion (F-CAM-12), micro mono/stéréo (F-CAM-09) | sous-agent (wt/cam-p1) | développement |
 | F-BAT-02 | Minuterie de veille (F-BAT-02), effet trop volumineux (F-ONB-11), éclairage en mémoire intégrée (F-LGT-19), économie d'énergie (F-LGT-17) | sous-agent (wt/bat-onb-p1) | développement |
-| F-LGT-06 | Effets RIPPLE / KITT / DECOMPOSITION (F-LGT-06), aperçu canvas (F-LGT-13), effet personnalisé par appareil (F-LGT-22) | sous-agent (wt/lgt-fx-p1) | développement |
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -119,15 +118,15 @@ xychart-beta
 - `F-DPI-15` Calibration du capteur (P2) — fonctions de calibration de 0x2202 non publiques, aucun protocole inventé ; verbes de `factory` / `restore` supposés (`HYPOTHESIS`)
 - `F-DPI-16` Corrections de DPI (P2) — correction seulement stockée, ni mesurée (F-DPI-15) ni appliquée à l'appareil
 - `F-DPI-17` Moteur hybride / mode souris (P2) — fonctions HID++ non publiques, le choix est seulement gardé par appareil, rien n'est envoyé à la souris ; `modeStatusConfig` absent de `mouse.Info` ; pas d'UI
-- `F-LGT-06` Effets logiciels (P1) — RIPPLE, KITT, DECOMPOSITION ; cadence et forme des ondes de G HUB non mesurées ; pas vu sur la vraie G502
-- `F-LGT-13` Aperçu sur le canvas (P1) — `/lighting/viewer/state` (erreur), décomposition, test
+- `F-LGT-06` Effets logiciels (P1) — forme de RIPPLE supposée (anneau depuis le centre) et rendu à 3 zones et plus (`HYPOTHESIS`) ; pas vu sur la vraie G502
+- `F-LGT-13` Aperçu sur le canvas (P1) — le viewer montre l'effet en cours sur l'appareil, pas un effet en cours d'édition
 - `F-LGT-14` Extinction après inactivité (P1) — essai sur la vraie G502 et sous Linux
 - `F-LGT-15` Luminosité globale de l'appareil (P1) — luminosité globale appliquée, préréglages 75/50/25/0, UI ; luminosité générale `SET /lighting/<id>/brightness {value: 0–1}` appliquée aux couleurs envoyées (× carte de luminosité), curseur 1–100 % « Luminosité générale » dans le panneau éclairage, écrit au relâchement (test simulateur) ; G HUB n'a pas de préréglage. Non fait : `firmwareLightingSettings.brightness`, essai sur la vraie G502
 - `F-LGT-16` Effets de démarrage et d'arrêt (P1) — effet de démarrage seulement stocké, rien écrit sur l'appareil (fonctions HID++ non publiques, aucune écriture NV) ; `pc_shutdown` et `shutdown` supposés (`HYPOTHESIS`, G502 répond NO_SUCH_PATH) ; pas vu à l'écran
 - `F-LGT-17` Économie d'énergie / extinction des LED (P1) — luminosité réduite à l'inactivité, `firmwareEffects`, essai sur la vraie G502
 - `F-LGT-18` Effet de batterie faible (P2) — rouge et période 2 s supposés (`HYPOTHESIS`) ; pas vu sur un vrai appareil
 - `F-LGT-19` Éclairage en mémoire intégrée (P1) — test de l'éclairage relu, réglage de fréquence 50–100 %
-- `F-LGT-22` Effets personnalisés sauvegardés (P1) — `/lighting/<id>/custom/effect/save`, les 42 prefabs G HUB (non disponibles en clair : 3 prefabs intégrés seulement)
+- `F-LGT-22` Effets personnalisés sauvegardés (P1) — transfert vers la mémoire de l'appareil (0x8071 non public) ; les 42 prefabs G HUB (3 intégrés seulement)
 - `F-ONB-07` Défragmenter la mémoire (P2) — non atomique, macros non déplacées, jamais lancé sur un vrai appareil ; type `DefragmentStatus` supposé
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
 - `F-CAM-07` Anti-scintillement et stabilisation (P1) — réapplication fiable au démarrage d'un flux, stabilisation vidéo
@@ -164,15 +163,15 @@ xychart-beta
 
 ## Derniers commits
 
+- `8639baf` 2026-11-27 — fix(lighting): intensity en ratio G HUB dans le modèle (une carte G HUB avec 0,6 était rejetée en entier), écr
+- `6fb76c3` 2026-11-27 — Merge branch 'wt/lgt-fx-p1'
+- `ea22a0e` 2026-11-27 — feat(F-LGT-06,F-LGT-13,F-LGT-22): RIPPLE, KITT et DECOMPOSITION logiciels, aperçu partagé avec l'agent, /light
+- `0e3f650` 2026-11-27 — docs: conformance 100 % avec écarts acceptés, D-012, D-013 ; tâches en cours
 - `253164f` 2026-11-27 — fix(agent): conformance — NO_SUCH_PATH sans capacité comme G HUB (angle snapping, taux sans fil, webcam deep/v
 - `4f72c14` 2026-11-27 — docs: statuts F-DPI-14, F-DPI-15, F-DPI-17, F-ONB-07, F-PAI-07
 - `c28b833` 2026-11-27 — Merge branch 'wt/p2-hidpp' ; une seule constante 0x2202
 - `6e97d4d` 2026-11-27 — docs: statuts F-DLK-01, F-DLK-02, F-ONG-04, F-INT-07 ; D-007
 - `247bc43` 2026-11-27 — Merge branch 'wt/p2-ui' ; expectations D-007 limitées à /api/v1/integrations
 - `0f19b71` 2026-11-27 — docs: statuts F-DPI-12, F-DPI-16
-- `aafecf7` 2026-11-27 — Merge branch 'wt/dpi12-xy' ; table DPI avancée et taux sans fil du profil dans engine.rs
-- `c6c0d50` 2026-11-27 — docs: statut F-DPI-11
-- `f42b463` 2026-11-27 — feat(F-DPI-14,F-DPI-15,F-DPI-17,F-ONB-07,F-PAI-07): routes HID++ P2 au format G HUB
-- `483fa0e` 2026-11-27 — feat(F-DLK-01,F-DLK-02,F-ONG-04,F-INT-07): liens openghub://, présentation d'un nouvel appareil, instances d'i
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
