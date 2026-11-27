@@ -182,11 +182,20 @@ impl OpenGHubApp {
 
         let reduce = !crate::app::ambient_motion(window, cx);
         let preview = self.lighting_preview(device, config, zone_index, reduce, cx);
-        let mut body = div()
+        // F-LGT-21: while Windows Dynamic Lighting drives the device, its
+        // settings are shown disabled, as G HUB's panel.
+        let wdl = self.windows_lighting.contains(&device_id);
+        let wdl_notice = wdl.then(|| self.wdl_notice(&device_id, cx));
+        let body = div()
             .flex()
             .flex_col()
             .gap(space::XL)
             .when_some(preview, |d, p| d.child(p))
+            .children(wdl_notice);
+        let mut rest = div()
+            .flex()
+            .flex_col()
+            .gap(space::XL)
             .child(self.sync_card(device, cx))
             .child(segmented_spring("light-tabs", tabs, window, cx));
 
@@ -230,16 +239,65 @@ impl OpenGHubApp {
                     .child(self.saved_effects_list(&device_id, cx));
             }
         }
-        body = body.child(content.with_animation(
+        rest = rest.child(content.with_animation(
             ElementId::Name(format!("light-tab-{tab:?}").into()),
             Animation::new(crate::theme::motion::OVERLAY).with_easing(ease_out_quint()),
             |el, d| el.opacity(d).mt(px((1.0 - d) * 8.0)),
         ));
-        body = body.child(self.overall_brightness(device, window, cx));
-        body = body.child(self.lights_off_timer(device, window, cx));
-        body = body.child(self.dim_when_idle(device, window, cx));
-        body = body.child(self.power_effects(device, config, window, cx));
-        body.into_any_element()
+        rest = rest.child(self.overall_brightness(device, window, cx));
+        rest = rest.child(self.lights_off_timer(device, window, cx));
+        rest = rest.child(self.dim_when_idle(device, window, cx));
+        rest = rest.child(self.power_effects(device, config, window, cx));
+        if wdl {
+            rest = rest
+                .relative()
+                .opacity(0.45)
+                .child(div().id("wdl-veil").absolute().top_0().left_0().size_full().occlude());
+        }
+        body.child(rest).into_any_element()
+    }
+
+    /// F-LGT-21: "Dynamic Lighting for Windows: ON" and G HUB's text; the
+    /// button shows G HUB's dialog, or Windows' settings once the dialog
+    /// is hidden.
+    fn wdl_notice(&mut self, device_id: &str, cx: &mut Context<Self>) -> Div {
+        let id = device_id.to_string();
+        div()
+            .flex()
+            .items_start()
+            .gap(space::MD)
+            .p(space::MD)
+            .rounded(radius::MD)
+            .border_1()
+            .border_color(color::border())
+            .bg(color::surface())
+            .child(icon(IconName::Info, px(16.), color::accent()))
+            .child(
+                div()
+                    .flex_1()
+                    .flex()
+                    .flex_col()
+                    .gap(px(4.))
+                    .child(div().text_size(text_size::BODY).font_weight(FontWeight::SEMIBOLD).child(t("WINDOWS_DYNAMIC_LIGHTING_ON")))
+                    .child(
+                        div()
+                            .text_size(text_size::CAPTION)
+                            .text_color(color::text_muted())
+                            .child(t("DEVICE_LIGHTING_PANEL_WDL_OVERRIDE_TITLE")),
+                    ),
+            )
+            .child(crate::widgets::ghost_button(
+                "wdl-info",
+                t("HOME_ARIA_WDL"),
+                cx.listener(move |this, _, _, cx| {
+                    if this.wdl_dialog_hidden.contains(&id) {
+                        cx.open_url("ms-settings:personalization-lighting");
+                    } else {
+                        this.wdl_dialog = Some(id.clone());
+                    }
+                    cx.notify();
+                }),
+            ))
     }
 
     /// F-LGT-16: G HUB's startup and shutdown effect settings
@@ -670,6 +728,12 @@ impl OpenGHubApp {
                     selected: zone.effect == e,
                     on_click: Box::new(cx.listener(move |this, _, _, cx| {
                         this.edit_lighting(&id, |z| {
+                            if e == Effect::Keyframe {
+                                // F-LGT-08: the zone's own frames, else its
+                                // colour then black.
+                                let c = crate::keyframes::rgb_of_hsl(zone_hsl(z));
+                                z.keyframes = crate::keyframes::keyframes_for(&z.keyframes, c);
+                            }
                             z.effect = e;
                             z.period_ms = lighting::rate_for(e, z.period_ms);
                         });
@@ -843,6 +907,7 @@ impl OpenGHubApp {
             ),
             Effect::ScreenSampler => body.child(self.screen_sampler_controls(device_id, &zone, window, cx)),
             Effect::AudioVisualizer => body.child(self.audio_controls(device_id, &zone, window, cx)),
+            Effect::Keyframe => body.child(self.keyframe_summary(device_id, &zone, cx)),
             _ => body,
         };
         if zone.effect != Effect::ScreenSampler && self.screen_preview.is_some() {
@@ -1235,7 +1300,7 @@ impl OpenGHubApp {
 
 /// `segments` as rows of `per_row` (one choice among them all): long
 /// lists stay readable.
-fn segment_rows(id: &str, mut segments: Vec<Segment>, per_row: usize, window: &mut Window, cx: &mut App) -> Div {
+pub(crate) fn segment_rows(id: &str, mut segments: Vec<Segment>, per_row: usize, window: &mut Window, cx: &mut App) -> Div {
     let mut rows = div().flex().flex_col().gap(px(6.));
     let mut i = 0;
     while !segments.is_empty() {

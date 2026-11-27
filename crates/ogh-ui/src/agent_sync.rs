@@ -116,6 +116,14 @@ pub struct Snapshot {
     pub verbose_logging: bool,
     /// F-LGT-14: lighting off after inactivity.
     pub lighting_sleep: bool,
+    /// F-LGT-20: games may drive the lighting (`allowLedSdk`).
+    pub led_sdk: bool,
+    /// F-LGT-21: devices whose lighting Windows Dynamic Lighting drives
+    /// (`/lighting/lamparray/state` `ACTIVE`).
+    pub windows_lighting: HashSet<String>,
+    /// F-LGT-21: devices whose Windows Dynamic Lighting dialog is not shown
+    /// again.
+    pub wdl_dialog_hidden: HashSet<String>,
     /// F-NOT-08: device models whose desktop notifications are off
     /// (`deviceNotificationSettings` of `GET /notifications/config`).
     pub muted_models: HashSet<String>,
@@ -154,6 +162,20 @@ pub fn preferred_image_payload(p: &PreferredImage) -> Value {
         "preferredImage": {"imageKey": p.image_key, "thumbKey": p.thumb_key},
         "deviceSplashShown": {"value": true},
     })
+}
+
+/// F-LGT-21: whether a `/devices/<id>/persistent_data` answer hides the
+/// Windows Dynamic Lighting dialog. HYPOTHESIS: G HUB keeps its "don't
+/// show it again" (`showWdlDialog`) in its renderer's own store; Open G
+/// HUB keeps it with the device, `showWdlDialog: {value: false}`.
+pub fn wdl_dialog_hidden_in(persistent: &Value) -> bool {
+    persistent["showWdlDialog"]["value"] == false
+}
+
+/// `SET /devices/<id>/persistent_data` body of the dialog's "don't show it
+/// again".
+pub fn wdl_dialog_payload(show: bool) -> Value {
+    json!({ "showWdlDialog": { "value": show } })
 }
 
 /// F-LGT-17: the lights-off delay of a `firmware_lighting.Power.Saving`
@@ -709,6 +731,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
     }
     let mut preferred_images = HashMap::new();
     let mut splash_seen = HashSet::new();
+    let mut wdl_dialog_hidden = HashSet::new();
     for d in &devices.device_infos {
         let v = payload::<Value>(&client.get(&format!("/devices/{}/persistent_data", d.id)));
         if let Some(p) = v.as_ref().and_then(preferred_image_of) {
@@ -716,6 +739,17 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         }
         if v.as_ref().is_some_and(crate::device_splash::seen_in) {
             splash_seen.insert(d.id.clone());
+        }
+        if v.as_ref().is_some_and(wdl_dialog_hidden_in) {
+            wdl_dialog_hidden.insert(d.id.clone());
+        }
+    }
+    // F-LGT-21: G HUB's renderer asks it for every device with lighting.
+    let mut windows_lighting = HashSet::new();
+    for d in devices.device_infos.iter().filter(|d| d.capabilities.lighting_support.is_some()) {
+        let v = payload::<Value>(&client.request(Verb::Get, "/lighting/lamparray/state", Some(json!({ "deviceId": d.id }))));
+        if v.is_some_and(|v| v["status"] == "ACTIVE") {
+            windows_lighting.insert(d.id.clone());
         }
     }
     let mut power_effects = HashMap::new();
@@ -829,6 +863,9 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         .is_some_and(|v| v["enabledByUser"] == true);
     let lighting_sleep = payload::<Value>(&client.get("/lighting/turn_off_for_inactivity"))
         .is_some_and(|v| v["enabled"] == true);
+    // G HUB's default is on.
+    let led_sdk = payload::<Value>(&client.get("/integration_manager/settings/led_sdk_enabled"))
+        .is_none_or(|v| v["allowLedSdk"] != false);
     let muted_models = payload::<Value>(&client.get("/notifications/config")).map(|v| muted_models(&v)).unwrap_or_default();
     let release_notes = payload::<crate::views::release_notes::ReleaseNotes>(&client.get("/resources/release_notes"));
     Ok(Snapshot {
@@ -837,6 +874,9 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         splash_seen,
         muted_models,
         lighting_sleep,
+        led_sdk,
+        windows_lighting,
+        wdl_dialog_hidden,
         verbose_logging,
         receivers,
         blockers,
@@ -1280,6 +1320,11 @@ pub fn zone_effect(z: &ZoneLighting) -> Value {
         Effect::Starlight | Effect::EchoPress | Effect::ScreenSampler | Effect::AudioVisualizer => {
             advanced_effect(z, zone).unwrap_or_else(|| json!({ "id": "OFF", "zoneType": zone }))
         }
+        // F-LGT-08: G HUB's `keyframeInfo`, the zone's own slot.
+        Effect::Keyframe => json!({
+            "id": ogh_model::lighting_keyframe::KEYFRAME, "zoneType": zone,
+            (ogh_model::lighting_keyframe::KEYFRAME_INFO): z.keyframes.to_info(zone),
+        }),
         // F-LGT-19: an onboard animation (`customParams`, intensity 0–1).
         Effect::Custom => json!({
             "id": custom_effect::ID, "zoneType": zone,
@@ -1389,6 +1434,11 @@ pub fn zones_from_effects(effects: &[Value], base: &[ZoneLighting]) -> Vec<ZoneL
                 "RIPPLE" | "RIPPLE_S" => Effect::Ripple,
                 "KITT" => Effect::Kitt,
                 "DECOMPOSITION" => Effect::Decomposition,
+                ogh_model::lighting_keyframe::KEYFRAME => {
+                    use ogh_model::lighting_keyframe::{Keyframes, KEYFRAME_INFO, KEYFRAME_METADATA};
+                    z.keyframes = Keyframes::of(e.get(KEYFRAME_INFO), e.get(KEYFRAME_METADATA), zone_name(z.zone));
+                    Effect::Keyframe
+                }
                 custom_effect::ID => {
                     // F-LGT-19: `customParams {slot, frameRate, intensity 0–1}`.
                     let p = e.get(custom_effect::PARAMS);
@@ -1616,6 +1666,9 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     app.known_devices = snap.known.clone();
     app.receivers = snap.receivers.clone();
     app.lighting_sleep = snap.lighting_sleep;
+    app.led_sdk = snap.led_sdk;
+    app.windows_lighting.clone_from(&snap.windows_lighting);
+    app.wdl_dialog_hidden.extend(snap.wdl_dialog_hidden.iter().cloned());
     use crate::app::LoggingState;
     match (&app.logging, snap.verbose_logging) {
         (LoggingState::Disabled | LoggingState::Finished(_), true) => app.logging = LoggingState::Enabled,
@@ -2455,7 +2508,7 @@ mod tests {
         let card_id = card.payload.as_ref().and_then(|p| p.fields.get("id")).and_then(|v| v.as_str()).expect("id").to_string();
         let slot = ogh_model::SlotId::mouse_settings(&dev.slot_prefix).to_string();
         ok(client.request(Verb::Set, "/assignment", Some(json!({"profileId": profile, "slotId": slot, "cardId": card_id}))));
-        let zones = vec![ZoneLighting { zone: ZoneType::Primary, effect: Effect::Cycle, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 80, bg: crate::lighting::BLACK, overlap: 100, custom: crate::mock::CustomEffect::default(), advanced: Default::default() }];
+        let zones = vec![ZoneLighting { zone: ZoneType::Primary, effect: Effect::Cycle, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 80, bg: crate::lighting::BLACK, overlap: 100, custom: crate::mock::CustomEffect::default(), advanced: Default::default(), keyframes: Default::default() }];
         let mut light = json!({"name": "OGH_LIGHTING", "attribute": "FIRMWARE_LIGHTING_SETTINGS", "profileId": profile});
         light["firmwareLightingSettings"] = lighting_effects(&zones);
         ok(client.request(Verb::Set, "/card", Some(light)));
@@ -2478,8 +2531,8 @@ mod tests {
     #[test]
     fn lighting_round_trip() {
         let zones = vec![
-            ZoneLighting { zone: ZoneType::Primary, effect: Effect::Fixed, hue: 172.0, sat: 0.85, lum: 0.55, period_ms: 6000, brightness: 100, bg: crate::lighting::BLACK, overlap: 100, custom: crate::mock::CustomEffect::default(), advanced: Default::default() },
-            ZoneLighting { zone: ZoneType::Branding, effect: Effect::Breathing, hue: 20.0, sat: 0.9, lum: 0.5, period_ms: 4000, brightness: 60, bg: crate::lighting::BLACK, overlap: 100, custom: crate::mock::CustomEffect::default(), advanced: Default::default() },
+            ZoneLighting { zone: ZoneType::Primary, effect: Effect::Fixed, hue: 172.0, sat: 0.85, lum: 0.55, period_ms: 6000, brightness: 100, bg: crate::lighting::BLACK, overlap: 100, custom: crate::mock::CustomEffect::default(), advanced: Default::default(), keyframes: Default::default() },
+            ZoneLighting { zone: ZoneType::Branding, effect: Effect::Breathing, hue: 20.0, sat: 0.9, lum: 0.5, period_ms: 4000, brightness: 60, bg: crate::lighting::BLACK, overlap: 100, custom: crate::mock::CustomEffect::default(), advanced: Default::default(), keyframes: Default::default() },
         ];
         let card = ogh_model::Card {
             firmware_lighting_settings: serde_json::from_value(lighting_effects(&zones)).ok(),
@@ -2536,7 +2589,41 @@ mod saved_effect_tests {
     use serde_json::{json, Value};
 
     fn zone(zone: ZoneType, effect: Effect) -> ZoneLighting {
-        ZoneLighting { zone, effect, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 70, bg: crate::lighting::BLACK, overlap: 100, custom: crate::mock::CustomEffect::default(), advanced: Default::default() }
+        ZoneLighting { zone, effect, hue: 0.0, sat: 0.8, lum: 0.5, period_ms: 5000, brightness: 70, bg: crate::lighting::BLACK, overlap: 100, custom: crate::mock::CustomEffect::default(), advanced: Default::default(), keyframes: Default::default() }
+    }
+
+    /// F-LGT-08: a keyframe zone goes out as G HUB's `keyframeInfo` (the
+    /// zone's slot), is read by the agent's engine as the same animation
+    /// and comes back.
+    #[test]
+    fn keyframe_round_trip() {
+        use ogh_model::lighting_fx::SoftEffect;
+        use ogh_model::lighting_keyframe::{Curve, Direction, Frame, Keyframes};
+        let mut z = zone(ZoneType::Branding, Effect::Keyframe);
+        let mut k = Keyframes::new([255, 0, 0], [0, 0, 255]);
+        k.insert(2, Frame { color: [0, 255, 0], length: 9, curve: Curve::OutInBack });
+        k.speed_ms = 120;
+        k.direction = Direction::Bounce;
+        z.keyframes = k;
+        let out = lighting_effects(std::slice::from_ref(&z));
+        let e = &out["effects"][0];
+        assert_eq!((e["id"].as_str(), e["zoneType"].as_str()), (Some("KEYFRAME"), Some("ZONE_BRANDING")));
+        assert_eq!(e.pointer("/keyframeInfo/keyframeMap/2/lightingSlots/infoMap/ZONE_BRANDING/zoneColor/hex"), Some(&json!("#00FF00")));
+        let parsed: ogh_model::LightingEffect = serde_json::from_value(e.clone()).unwrap();
+        assert_eq!(SoftEffect::of(&parsed), Some(SoftEffect::Keyframe(k)), "the agent plays the same frames");
+        let effects = out["effects"].as_array().unwrap().clone();
+        let back = zones_from_effects(&effects, &[zone(ZoneType::Branding, Effect::Fixed)]);
+        assert_eq!((back[0].effect, back[0].keyframes), (Effect::Keyframe, k));
+        assert!(!Effect::Keyframe.is_animated() && !Effect::Keyframe.has_color() && Effect::ALL.contains(&Effect::Keyframe));
+    }
+
+    /// F-LGT-21: the "don't show it again" of the Windows Dynamic Lighting
+    /// dialog, kept in the device's `persistent_data`.
+    #[test]
+    fn wdl_dialog_choice_round_trip() {
+        assert!(super::wdl_dialog_hidden_in(&super::wdl_dialog_payload(false)));
+        assert!(!super::wdl_dialog_hidden_in(&super::wdl_dialog_payload(true)));
+        assert!(!super::wdl_dialog_hidden_in(&json!({})), "shown by default");
     }
 
     /// F-LGT-06: COLORWAVE goes out as G HUB's `colorwaveParams` and comes
@@ -2788,7 +2875,7 @@ mod onboard_lighting_tests {
             bg: crate::lighting::BLACK,
             overlap: 100,
             custom: CustomEffect::default(),
-            advanced: Default::default(),
+            advanced: Default::default(), keyframes: Default::default(),
         }];
         let read = json!({"id": "CUSTOM", "zoneType": "ZONE_PRIMARY",
             "customParams": {"slot": 2, "frameRate": 40, "intensity": 0.6}});

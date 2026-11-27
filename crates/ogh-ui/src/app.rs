@@ -1,7 +1,7 @@
 //! Root view: navigation, shared UI state, pointer dragging, overlays and
 //! toasts. Each screen lives in `views/` as an `impl OpenGHubApp` block.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use gpui_kit::base::{Presence, Transition};
@@ -593,6 +593,16 @@ pub struct OpenGHubApp {
     pub non_interactive: crate::views::non_interactive::NonInteractiveNotice,
     /// F-LGT-14: lighting off after inactivity.
     pub lighting_sleep: bool,
+    /// F-LGT-20: games may drive the lighting (G HUB's `allowLedSdk`).
+    pub led_sdk: bool,
+    /// F-LGT-21: devices driven by Windows Dynamic Lighting.
+    pub windows_lighting: HashSet<String>,
+    /// F-LGT-21: devices whose Windows Dynamic Lighting dialog is hidden.
+    pub wdl_dialog_hidden: HashSet<String>,
+    /// F-LGT-21: the Windows Dynamic Lighting dialog, for this device.
+    pub wdl_dialog: Option<String>,
+    /// F-LGT-08: the keyframe animation editor.
+    pub keyframe_editor: Option<crate::views::keyframe_editor::KeyframeEditor>,
     /// F-CAM-10: live video of the camera panel being shown.
     pub cam_preview: Option<crate::camera_preview::Preview>,
     /// Webcam setting cards from the agent (F-CAM-02 duplication).
@@ -716,6 +726,11 @@ impl OpenGHubApp {
             pending_link: None,
             non_interactive: Default::default(),
             lighting_sleep: false,
+            led_sdk: true,
+            windows_lighting: HashSet::new(),
+            wdl_dialog_hidden: HashSet::new(),
+            wdl_dialog: None,
+            keyframe_editor: None,
             cam_preview: None,
             saved_menus: HashMap::new(),
             profile_seen: false,
@@ -1551,6 +1566,34 @@ impl OpenGHubApp {
                 let b = (f.clamp(0.0, 1.0) * 100.0).round() / 100.0;
                 Some(Box::new(move |z| z.advanced.audio_boost = b))
             }
+            // F-LGT-08: the selected frame of the keyframe editor.
+            DragTarget::Slider(SliderId::FrameHue) => {
+                let h = (f * 360.0).round();
+                let i = self.keyframe_frame();
+                let c = crate::keyframes::rgb_of_hsl(crate::lighting::Hsl {
+                    h,
+                    s: crate::lighting::VIVID_S,
+                    l: crate::lighting::VIVID_L,
+                });
+                Some(Box::new(move |z| {
+                    if let Some(fr) = z.keyframes.frame_mut(i) {
+                        fr.color = c;
+                    }
+                }))
+            }
+            DragTarget::Slider(SliderId::FrameLength) => {
+                let len = crate::keyframes::frame_length_of_frac(f);
+                let i = self.keyframe_frame();
+                Some(Box::new(move |z| {
+                    if let Some(fr) = z.keyframes.frame_mut(i) {
+                        fr.length = len;
+                    }
+                }))
+            }
+            DragTarget::Slider(SliderId::KeyframeSpeed) => {
+                let ms = crate::keyframes::keyframe_speed_of_frac(f);
+                Some(Box::new(move |z| z.keyframes.speed_ms = ms))
+            }
             DragTarget::Slider(
                 id @ (SliderId::RegionX | SliderId::RegionY | SliderId::RegionWidth | SliderId::RegionHeight),
             ) => {
@@ -1605,7 +1648,10 @@ impl OpenGHubApp {
                 | SliderId::RegionY
                 | SliderId::RegionWidth
                 | SliderId::RegionHeight
-                | SliderId::AudioBoost,
+                | SliderId::AudioBoost
+                | SliderId::FrameHue
+                | SliderId::FrameLength
+                | SliderId::KeyframeSpeed,
             ) => {}
             DragTarget::Slider(SliderId::OverallBrightness) => {
                 self.overall_brightness
@@ -1695,6 +1741,10 @@ impl OpenGHubApp {
             self.apps.adding = false;
         } else if self.apps.renaming.is_some() {
             self.cancel_rename(cx);
+        } else if self.wdl_dialog.is_some() {
+            self.wdl_dialog = None;
+        } else if self.keyframe_editor.as_ref().is_some_and(|e| e.open) {
+            self.close_keyframe_editor();
         } else if self.launch_open {
             self.launch_open = false;
         } else if self.script_open {
@@ -1836,6 +1886,8 @@ impl Render for OpenGHubApp {
         let macro_overlay = self.render_macro_editor(window, cx);
         let script_overlay = self.render_script_editor(window, cx);
         let launch_overlay = self.render_launch_dialog(window, cx);
+        let keyframe_overlay = self.render_keyframe_editor(window, cx);
+        let wdl_overlay = self.render_wdl_dialog(window, cx);
         let confirm = self.render_confirm(window, cx);
         let overlays = self.render_overlays(window, cx);
         // F-CAM-10: the capture runs only while a camera panel shows.
@@ -1901,6 +1953,8 @@ impl Render for OpenGHubApp {
                 .children(macro_overlay)
                 .children(script_overlay)
                 .children(launch_overlay)
+                .children(keyframe_overlay)
+                .children(wdl_overlay)
                 .children(overlays)
                 .children(coach)
                 .children(non_interactive)

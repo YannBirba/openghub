@@ -793,6 +793,7 @@ impl OpenGHubApp {
                         }),
                     )),
             )
+            .child(self.settings_illumination(cx))
             .child(self.settings_persistent(cx))
             .child(self.settings_notifications(cx))
             .child(card().child(section(t("SETTINGS_LANGUAGE_HEADER")).child(languages)))
@@ -811,6 +812,34 @@ impl OpenGHubApp {
                     ))),
             )
             .child(card().child(section(t("NEW_NAVIGATON_HOME")).child(segmented("home-layout", layout_segments))))
+    }
+
+    /// F-LGT-20: G HUB's `#allow-illumination-toggle` (games and
+    /// applications may drive the lighting, `allowLedSdk`), off and
+    /// disabled while Windows Dynamic Lighting drives a device (G HUB's
+    /// `checked: allowLedSdk && !windowsLighting`).
+    fn settings_illumination(&mut self, cx: &mut Context<Self>) -> Div {
+        let wdl = !self.windows_lighting.is_empty();
+        let description = if wdl { "APPLICATION_SETTINGS_ALLOW_ILLUMINATION_WDL_DISABLED_TOOLTIP" } else { "OGH_LED_SDK_NOTE" };
+        card().child(caption(t("SETTINGS_ILLUMINATION"))).child(toggle_row(
+            "allow-illumination-toggle",
+            t("APPLICATION_SETTINGS_LIGHTING_ALLOW_ILLUMINATION"),
+            Some(t(description)),
+            self.led_sdk && !wdl,
+            cx.listener(move |this, checked: &bool, _, cx| {
+                if wdl {
+                    return;
+                }
+                this.led_sdk = *checked;
+                this.agent_call(
+                    ogh_protocol::Verb::Set,
+                    "/integration_manager/settings/led_sdk_enabled",
+                    serde_json::json!({ "allowLedSdk": *checked }),
+                    cx,
+                );
+                cx.notify();
+            }),
+        ))
     }
 
     /// F-SET-07: detailed logging, then the logs archived on the desktop

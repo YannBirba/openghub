@@ -7,6 +7,8 @@
 
 use std::collections::HashMap;
 
+use ogh_model::lighting_keyframe::Keyframes;
+
 use crate::macros::{Lane, MacroDef, RepeatMode, Step};
 
 /// Device family, as `deviceType` in `/devices/list`.
@@ -71,13 +73,16 @@ pub enum Effect {
     EchoPress,
     ScreenSampler,
     AudioVisualizer,
+    /// F-LGT-08: G HUB's keyframe animation (`KEYFRAME`), edited in its
+    /// timeline overlay and animated by the agent.
+    Keyframe,
     /// F-LGT-19: G HUB's onboard animation (`CUSTOM`, played from an
     /// onboard effect slot). Read from cards only, never offered.
     Custom,
 }
 
 impl Effect {
-    pub const ALL: [Effect; 12] = [
+    pub const ALL: [Effect; 13] = [
         Effect::Off,
         Effect::Fixed,
         Effect::Cycle,
@@ -90,6 +95,7 @@ impl Effect {
         Effect::EchoPress,
         Effect::ScreenSampler,
         Effect::AudioVisualizer,
+        Effect::Keyframe,
     ];
 
     pub fn label_key(self) -> &'static str {
@@ -106,13 +112,15 @@ impl Effect {
             Self::EchoPress => "LIGHTING_EFFECT_ECHO_PRESS",
             Self::ScreenSampler => "DEVICE_LIGHTING_EFFECT_NAME_SCREEN_SAMPLER",
             Self::AudioVisualizer => "DEVICE_LIGHTING_EFFECT_NAME_AUDIO_VISUALIZER",
+            Self::Keyframe => "ANIMATION",
             Self::Custom => "DEVICE_SETTINGS_ONBOARD_LIGHTING_LABEL",
         }
     }
 
     /// Effects with a rate (period).
     pub fn is_animated(self) -> bool {
-        !matches!(self, Self::Off | Self::Fixed | Self::ScreenSampler | Self::AudioVisualizer)
+        // The keyframe animation has its own speed, in its editor.
+        !matches!(self, Self::Off | Self::Fixed | Self::ScreenSampler | Self::AudioVisualizer | Self::Keyframe)
     }
 
     /// Effects with a colour of their own.
@@ -135,7 +143,13 @@ impl Effect {
     pub fn has_brightness(self) -> bool {
         !matches!(
             self,
-            Self::Off | Self::Ripple | Self::Starlight | Self::EchoPress | Self::ScreenSampler | Self::AudioVisualizer
+            Self::Off
+                | Self::Ripple
+                | Self::Starlight
+                | Self::EchoPress
+                | Self::ScreenSampler
+                | Self::AudioVisualizer
+                | Self::Keyframe
         )
     }
 }
@@ -509,6 +523,8 @@ pub struct ZoneLighting {
     pub custom: CustomEffect,
     /// Parameters of the advanced effects.
     pub advanced: AdvancedLighting,
+    /// Frames of a [`Effect::Keyframe`] zone (F-LGT-08).
+    pub keyframes: Keyframes,
 }
 
 /// Colour mode of the audio visualizer offered on zonal devices (G HUB:
@@ -1369,6 +1385,7 @@ pub fn default_config(device: &Device) -> DeviceConfig {
             overlap: 100,
             custom: CustomEffect::default(),
             advanced: AdvancedLighting::default(),
+            keyframes: Keyframes::default(),
         })
         .collect();
     let camera = device.capabilities.webcam.then_some(CameraSettings {

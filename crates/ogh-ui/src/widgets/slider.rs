@@ -50,6 +50,11 @@ pub enum SliderId {
     RegionHeight,
     /// Audio visualizer boost (F-LGT-10).
     AudioBoost,
+    /// Keyframe editor: the selected frame's hue and length, the speed
+    /// (F-LGT-08).
+    FrameHue,
+    FrameLength,
+    KeyframeSpeed,
 }
 
 impl SliderId {
@@ -77,6 +82,9 @@ impl SliderId {
             Self::RegionWidth => 19,
             Self::RegionHeight => 20,
             Self::AudioBoost => 21,
+            Self::FrameHue => 22,
+            Self::FrameLength => 23,
+            Self::KeyframeSpeed => 24,
             Self::CamControl(n) => 100 + u64::from(n),
         }
     }

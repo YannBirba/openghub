@@ -84,6 +84,7 @@ mod webcam_routes;
 mod keyboard_routes;
 mod hosts_routes;
 mod battery_routes;
+mod light_routes;
 mod ws;
 
 pub use agent::{Agent, AgentHandle};
