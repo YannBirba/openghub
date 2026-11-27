@@ -73,6 +73,8 @@ pub(crate) struct Inner {
     pub(crate) idle_override: Mutex<Option<Duration>>,
     /// Draws the on-screen display (F-NOT-09); `None`: no OSD.
     pub(crate) osd: Mutex<Option<Arc<dyn crate::osd::OsdBackend>>>,
+    /// Software lighting effects running (F-LGT-06).
+    pub(crate) soft_fx: crate::lighting_fx::SoftFx,
 }
 
 /// A device the agent sees but cannot use, and why (G HUB's blocker types).
@@ -284,6 +286,7 @@ impl Agent {
             battery_levels: Mutex::new(std::collections::HashMap::new()),
             idle_override: Mutex::new(None),
             osd: Mutex::new(None),
+            soft_fx: crate::lighting_fx::SoftFx::default(),
             receivers: Mutex::new(Vec::new()),
             scan_hardware: config.scan_hardware,
         });
@@ -1521,6 +1524,11 @@ impl AgentHandle {
     #[doc(hidden)]
     pub fn simulate_idle_time(&self, idle: Option<Duration>) {
         *lock(&self.inner.idle_override) = idle;
+    }
+
+    /// Devices with a software lighting effect running (F-LGT-06; tests).
+    pub fn software_effects_running(&self) -> usize {
+        self.inner.soft_fx.active()
     }
 
     /// Writes pending settings changes now.

@@ -206,7 +206,11 @@ impl OpenGHubApp {
                     content = content.child(self.effect_controls(&device_id, zone, window, cx));
                 }
             }
-            LightTab::Animations => content = content.child(self.animation_list(&device_id, config.animation, cx)),
+            LightTab::Animations => {
+                content = content
+                    .child(self.animation_list(&device_id, config.animation, cx))
+                    .child(self.saved_effects_list(&device_id, cx));
+            }
         }
         body = body.child(content.with_animation(
             ElementId::Name(format!("light-tab-{tab:?}").into()),
@@ -478,6 +482,58 @@ impl OpenGHubApp {
             }))
     }
 
+    /// F-LGT-22: the effects saved in the agent: apply one to the device,
+    /// delete it, or save the device's current lighting as a new one.
+    fn saved_effects_list(&mut self, device_id: &str, cx: &mut Context<Self>) -> impl IntoElement {
+        let id = device_id.to_string();
+        let save = crate::widgets::ghost_button(
+            "effect-save",
+            t("OGH_SAVE_EFFECT"),
+            cx.listener(move |this, _, _, cx| {
+                let Some(zones) = this.store.config_mut(&id).map(|c| c.lighting.clone()) else { return };
+                let name = crate::agent_sync::new_effect_name(&t("OGH_EFFECT_NAME_BASE"), &this.store.saved_effects);
+                let body = crate::agent_sync::saved_effect_payload(None, &name, &zones);
+                this.write_saved_effect(Verb::Set, body, cx);
+            }),
+        );
+        let rows = self.store.saved_effects.clone().into_iter().enumerate().map(|(i, e)| {
+            let (apply_id, del_id, effects) = (device_id.to_string(), e.id.clone(), e.effects.clone());
+            div()
+                .id(ElementId::NamedInteger("saved-effect".into(), i as u64))
+                .flex()
+                .items_center()
+                .gap(space::MD)
+                .px(space::MD)
+                .py(px(7.))
+                .rounded(radius::MD)
+                .cursor_pointer()
+                .focus_ring()
+                .border_1()
+                .border_color(color::border())
+                .bg(color::surface())
+                .hover(|s| s.bg(color::surface_2()))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if let Some(c) = this.store.config_mut(&apply_id) {
+                        c.lighting = crate::agent_sync::zones_from_effects(&effects, &c.lighting);
+                        c.animation = None;
+                    }
+                    cx.notify();
+                }))
+                .child(div().flex_1().text_size(text_size::BODY).text_color(color::text()).child(e.name.clone()))
+                .child(crate::widgets::icon_button(
+                    ElementId::NamedInteger("saved-effect-del".into(), i as u64),
+                    IconName::Trash,
+                    t_args("DEVICE_LIGHTING_EFFECT_DELETE_CONFIRM_LABEL", &[("EFFECT", &e.name)]),
+                    false,
+                    cx.listener(move |this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.write_saved_effect(Verb::Remove, serde_json::json!({ "id": del_id }), cx);
+                    }),
+                ))
+        });
+        section(t("OGH_SAVED_EFFECTS")).child(div().flex().flex_col().gap(px(6.)).children(rows)).child(save)
+    }
+
     /// Effect, colour (palettes + hue), rate and brightness for `zone`.
     fn effect_controls(&mut self, device_id: &str, zone: ZoneLighting, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let drag = self.drag;
@@ -645,7 +701,7 @@ impl OpenGHubApp {
             );
         }
 
-        if matches!(zone.effect, Effect::Cycle | Effect::Breathing) {
+        if zone.effect.is_animated() {
             let rate = value_slider(
                 SliderId::Speed,
                 t("DEVICE_LIGHTING_EFFECT_RATE_HEADER"),

@@ -112,13 +112,21 @@ pub(crate) async fn task(inner: Arc<Inner>, mut stop: tokio::sync::watch::Receiv
             if step(delay, idle, saved.contains_key(&dev.info.id)) != Step::Sleep {
                 continue;
             }
+            // A software effect (F-LGT-06) stops writing first.
+            inner.soft_fx.set_asleep(&dev.info.id, true);
             match dev.worker.call(|d| d.lights_off()).await {
                 Ok(Ok(zones)) => {
                     saved.insert(dev.info.id.clone(), zones);
                     slept += 1;
                 }
-                Ok(Err(e)) => tracing::debug!(id = %dev.info.id, "lights not turned off: {e}"),
-                Err(e) => tracing::debug!("worker: {e}"),
+                Ok(Err(e)) => {
+                    inner.soft_fx.set_asleep(&dev.info.id, false);
+                    tracing::debug!(id = %dev.info.id, "lights not turned off: {e}");
+                }
+                Err(e) => {
+                    inner.soft_fx.set_asleep(&dev.info.id, false);
+                    tracing::debug!("worker: {e}");
+                }
             }
         }
         if slept > 0 {
@@ -132,10 +140,14 @@ pub(crate) async fn task(inner: Arc<Inner>, mut stop: tokio::sync::watch::Receiv
             .collect();
         for id in waking {
             let Some(zones) = saved.remove(&id) else { continue };
-            let Ok(dev) = inner.devices.get(&id) else { continue };
+            let Ok(dev) = inner.devices.get(&id) else {
+                inner.soft_fx.set_asleep(&id, false);
+                continue;
+            };
             if let Ok(Err(e)) = dev.worker.call(move |d| d.restore_lights(&zones)).await {
                 tracing::debug!(%id, "lights not restored: {e}");
             }
+            inner.soft_fx.set_asleep(&id, false);
             tracing::info!(%id, "lighting back");
         }
     }
@@ -143,6 +155,7 @@ pub(crate) async fn task(inner: Arc<Inner>, mut stop: tokio::sync::watch::Receiv
         if let Ok(dev) = inner.devices.get(&id) {
             let _ = dev.worker.call(move |d| d.restore_lights(&zones)).await;
         }
+        inner.soft_fx.set_asleep(&id, false);
     }
 }
 

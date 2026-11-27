@@ -331,3 +331,164 @@ async fn power_saving_timer_turns_the_lights_off() {
     assert_eq!(written_effects(&a), lit, "never: stays lit");
     a.shutdown().await;
 }
+
+/// Colours of the simulated zones, `None` for a zone that is not FIXED.
+fn fixed_colors(a: &AgentHandle) -> Vec<Option<Rgb>> {
+    written_effects(a)
+        .into_iter()
+        .map(|e| match e {
+            LedEffect::Fixed { color } => Some(color),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Distinct primary-zone colours seen over `ms` milliseconds.
+async fn colors_seen(a: &AgentHandle, ms: u64) -> Vec<Rgb> {
+    let mut seen: Vec<Rgb> = Vec::new();
+    let end = std::time::Instant::now() + std::time::Duration::from_millis(ms);
+    while std::time::Instant::now() < end {
+        if let Some(Some(c)) = fixed_colors(a).first().copied() {
+            if !seen.contains(&c) {
+                seen.push(c);
+            }
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    seen
+}
+
+/// F-LGT-06: COLORWAVE, which the G502's firmware does not run, is
+/// animated by the agent (FIXED colours written over time, both zones
+/// apart on the wave); a firmware effect stops it.
+#[tokio::test]
+async fn software_colorwave_is_animated_then_stopped() {
+    let a = agent().await;
+    assert_eq!(a.software_effects_running(), 0, "nothing runs at rest");
+    let card = set(
+        &a,
+        "/card",
+        json!({"attribute": "FIRMWARE_LIGHTING_SETTINGS", "firmwareLightingSettings": {"effects": [
+            {"id": "COLORWAVE", "zoneType": "ZONE_PRIMARY",
+             "colorwaveParams": {"periodInMs": 1000, "intensity": 1.0, "saturation": 255}},
+            {"id": "COLORWAVE", "zoneType": "ZONE_BRANDING",
+             "colorwaveParams": {"periodInMs": 1000, "intensity": 1.0, "saturation": 255}}]}}),
+    )
+    .await;
+    set(&a, "/assignment", json!({"slotId": "g502hero_lighting_setting_firmware", "cardId": card["id"]})).await;
+    a.reapply(DEV).await.unwrap();
+    assert_eq!(a.software_effects_running(), 1);
+    let seen = colors_seen(&a, 700).await;
+    assert!(seen.len() >= 5, "the colour moves: {seen:?}");
+    let both = fixed_colors(&a);
+    assert!(both.iter().all(Option::is_some), "FIXED frames: {both:?}");
+    assert_ne!(both[0], both[1], "zones apart on the wave");
+    // Applying again keeps the same animation running.
+    a.reapply(DEV).await.unwrap();
+    assert_eq!(a.software_effects_running(), 1);
+
+    let fixed = set(
+        &a,
+        "/card",
+        json!({"attribute": "FIRMWARE_LIGHTING_SETTINGS", "firmwareLightingSettings": {"effects": [
+            {"id": "FIXED", "zoneType": "ZONE_PRIMARY", "fixedParams": {"color": {"hex": "#123456"}}},
+            {"id": "FIXED", "zoneType": "ZONE_BRANDING", "fixedParams": {"color": {"hex": "#123456"}}}]}}),
+    )
+    .await;
+    set(&a, "/assignment", json!({"slotId": "g502hero_lighting_setting_firmware", "cardId": fixed["id"]})).await;
+    a.reapply(DEV).await.unwrap();
+    assert_eq!(a.software_effects_running(), 0);
+    let want = Some(Rgb::new(0x12, 0x34, 0x56));
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    assert_eq!(fixed_colors(&a), [want, want], "no frame after the stop");
+    a.shutdown().await;
+}
+
+/// F-LGT-06 with F-LGT-17: lights off after inactivity stay off while a
+/// software effect runs, and it plays again at the next input.
+#[tokio::test]
+async fn software_effect_pauses_while_the_lights_are_off() {
+    let a = agent().await;
+    let card = set(
+        &a,
+        "/card",
+        json!({"attribute": "FIRMWARE_LIGHTING_SETTINGS", "firmwareLightingSettings": {"effects": [
+            {"id": "COLORWAVE", "zoneType": "ZONE_PRIMARY", "colorwaveParams": {"periodInMs": 1000}},
+            {"id": "OFF", "zoneType": "ZONE_BRANDING"}]}}),
+    )
+    .await;
+    set(&a, "/assignment", json!({"slotId": "g502hero_lighting_setting_firmware", "cardId": card["id"]})).await;
+    a.reapply(DEV).await.unwrap();
+    set(&a, &format!("/lighting/{DEV}/power_saving"), json!({"sleep": {"seconds": 60}})).await;
+    a.simulate_idle_time(Some(std::time::Duration::from_secs(120)));
+    let mut off = false;
+    for _ in 0..40 {
+        if written_effects(&a).iter().all(|e| *e == LedEffect::Off) {
+            off = true;
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+    }
+    assert!(off, "lights not turned off: {:?}", written_effects(&a));
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(written_effects(&a).iter().all(|e| *e == LedEffect::Off), "an effect frame lit the zone");
+    a.simulate_idle_time(Some(std::time::Duration::ZERO));
+    let mut back = Vec::new();
+    for _ in 0..40 {
+        back = colors_seen(&a, 250).await;
+        if back.len() >= 2 {
+            break;
+        }
+    }
+    assert!(back.len() >= 2, "animated again: {back:?}");
+    a.shutdown().await;
+}
+
+/// F-LGT-22: an effect saved with G HUB's `SET /lighting/effect/save
+/// {prefab, info}` is listed with the prefabs, read back with `info`,
+/// renamed by saving its id again, and deleted.
+#[tokio::test]
+async fn saved_effects_round_trip() {
+    let a = agent().await;
+    let info = json!({"effects": [{"id": "COLORWAVE", "zoneType": "ZONE_PRIMARY",
+                                   "colorwaveParams": {"periodInMs": 4000}}]});
+    let saved = set(
+        &a,
+        "/lighting/effect/save",
+        json!({"prefab": {"name": "Vague", "type": "COLORWAVE", "deviceSupport": ["MOUSE_RGB_ZONAL"]}, "info": info}),
+    )
+    .await;
+    let id = saved["id"].as_str().unwrap().to_owned();
+    assert!(!id.is_empty(), "{saved}");
+    assert_eq!(saved["readOnly"], false);
+    let prefabs = get(&a, "/lighting/effect/prefabs").await;
+    let list = prefabs["list"].as_array().unwrap();
+    assert!(list.iter().any(|p| p["id"] == id.as_str() && p["name"] == "Vague"), "{prefabs}");
+    assert!(list.iter().any(|p| p["readOnly"] == true), "built-ins kept");
+
+    let r = a.send(Verb::Get, "/lighting/effect/info", &json!({"id": id})).await;
+    assert_eq!(r.code(), ResultCode::Success);
+    let package = r.payload.unwrap().to_value();
+    assert_eq!(package["info"], info);
+    assert_eq!(package["prefab"]["name"], "Vague");
+    let r = a.send(Verb::Get, "/lighting/effect/presets", &json!({"id": id})).await;
+    assert_eq!(r.code(), ResultCode::Success);
+
+    // Same id: replaced, not added.
+    set(&a, "/lighting/effect/save", json!({"prefab": {"id": id, "name": "Vague 2", "type": "COLORWAVE"}, "info": info})).await;
+    let n = |v: &Value| v["list"].as_array().unwrap().iter().filter(|p| p["readOnly"] == false).count();
+    assert_eq!(n(&get(&a, "/lighting/effect/prefabs").await), 1);
+
+    let r = a.send(Verb::Remove, "/lighting/effect/delete", &json!({"id": id})).await;
+    assert_eq!(r.code(), ResultCode::Success, "{:?}", r.result);
+    assert_eq!(n(&get(&a, "/lighting/effect/prefabs").await), 0);
+    let r = a.send(Verb::Get, "/lighting/effect/info", &json!({"id": id})).await;
+    assert_eq!(r.code(), ResultCode::InvalidArg, "gone");
+    let r = a.send(Verb::Remove, "/lighting/effect/delete", &json!({"id": id})).await;
+    assert_eq!(r.code(), ResultCode::InvalidArg);
+    // Built-ins cannot be deleted.
+    let builtin = get(&a, "/lighting/effect/prefabs").await["list"][0]["id"].clone();
+    let r = a.send(Verb::Remove, "/lighting/effect/delete", &json!({"id": builtin})).await;
+    assert_eq!(r.code(), ResultCode::InvalidArg);
+    a.shutdown().await;
+}
