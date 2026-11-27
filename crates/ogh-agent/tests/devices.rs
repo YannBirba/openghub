@@ -307,6 +307,14 @@ async fn pairing_and_unpairing_through_a_receiver() {
         tokio::time::sleep(Duration::from_millis(20)).await;
     };
 
+    // A search cancelled before a device comes.
+    a.send(Verb::Set, "/receivers/pair", &json!({"receiverId": id, "method": 1})).await;
+    wait_state("IN_PROGRESS").await;
+    let r = a.send(Verb::Remove, "/receivers/pair", &json!({"receiverId": id})).await;
+    assert!(r.code().is_success(), "{r:?}");
+    assert!(!rx.pairing_open(), "lock closed");
+    assert!(receiver(&a).await.get("pairingState").is_none());
+
     // A window that ends without a device.
     a.send(Verb::Set, "/receivers/pair", &json!({"receiverId": id, "method": 1})).await;
     wait_state("IN_PROGRESS").await;

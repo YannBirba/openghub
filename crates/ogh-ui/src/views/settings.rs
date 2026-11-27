@@ -479,6 +479,17 @@ impl OpenGHubApp {
                             back_label,
                             ButtonKind::Ghost,
                             cx.listener(move |this, _, _, cx| {
+                                // Leaving a search cancels it on the receiver.
+                                if let PairingStep::Progress { .. } = &back_step {
+                                    if let Some(rid) = this.pairing_wizard.receiver.clone() {
+                                        this.agent_call(
+                                            ogh_protocol::Verb::Remove,
+                                            "/receivers/pair",
+                                            serde_json::json!({ "receiverId": rid }),
+                                            cx,
+                                        );
+                                    }
+                                }
                                 let next = pairing_back(&this.pairing_wizard, &back_step);
                                 this.pairing_go(next, cx);
                             }),

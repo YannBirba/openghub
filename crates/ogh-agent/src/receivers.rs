@@ -227,6 +227,14 @@ impl Inner {
             return Err(ApiError::not_supported("Bolt pairing is not supported"));
         }
         let remove = req.verb == ogh_protocol::Verb::Remove;
+        // F-PAI-01: no device given: the pairing in progress is cancelled
+        // (the receiver's lock closes).
+        if remove && p.device_id.is_empty() {
+            tracing::info!(receiver = %r.id, "pairing cancelled");
+            run_on(open, ogh_hid::receiver::stop_pairing).await?;
+            self.update_receiver(&r.hid.path, |r| r.pairing = None);
+            return Ok(None);
+        }
         if remove {
             let slot = self
                 .paired_of(&r)
