@@ -1,22 +1,22 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `4da8e05 feat(F-UPD-07,F-UPD-08): réparer / réinitialiser la configuration (GET /updates/re`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `35eef2b Merge branch 'wt/hom12-image' ; carrousel indexé sur les cartes affichées (sous-ap`.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 53 %** `████████████████░░░░░░░░░░░░░░`  
-268 fonctions : 108 testées, 56 partielles, 12 hors périmètre, 92 à faire.
+268 fonctions : 109 testées, 55 partielles, 12 hors périmètre, 92 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 70 % | `██████████████░░░░░░` | 41 | 41 | 2 | 6 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 8 % | `██░░░░░░░░░░░░░░░░░░` | 2 | 13 | 10 | 86 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 9 % | `██░░░░░░░░░░░░░░░░░░` | 3 | 12 | 10 | 86 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 108
-    "Partiel" : 56
+    "Testé" : 109
+    "Partiel" : 55
     "Hors périmètre" : 12
     "À faire" : 92
 ```
@@ -26,14 +26,14 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 70, 8]
+    bar [99, 70, 9]
 ```
 
 ## Par domaine
 
 | Domaine | Fonctions | Avancement | |
 |---|---|---|---|
-| Accueil et appareils | 14 | 77 % | `████████████░░░` |
+| Accueil et appareils | 14 | 81 % | `████████████░░░` |
 | Page appareil (structure commune) | 10 | 89 % | `█████████████░░` |
 | Profils et applications | 20 | 72 % | `███████████░░░░` |
 | Assignations | 24 | 54 % | `████████░░░░░░░` |
@@ -80,10 +80,11 @@ xychart-beta
 |---|---|---|---|
 | F-LGT-16 | Effets de démarrage et d'arrêt | sous-agent (wt/lgt16-startstop) | développement |
 | F-DPI-11 | Taux de rapport sans fil (HID++ 0x8061) | sous-agent (wt/dpi11-rate) | développement |
-| F-HOM-12 | Image d'appareil préférée + carrousel (F-HOM-05) | sous-agent (wt/hom12-image) | développement |
 | F-MAC-12 | Couleur de macro + couleur par catégorie (F-ASG-24) | sous-agent (wt/mac12-colors) | développement |
 | F-DPI-12 | DPI avancé X/Y + LOD (HID++ 0x2202) + corrections de DPI (F-DPI-16) | sous-agent (wt/dpi12-xy) | développement |
 | F-LUA-05 | Doc API servie par l'agent, notes de version (F-UPD-04), effet batterie faible (F-LGT-18), ne pas déranger (F-BAT-08) | sous-agent (wt/p2-small) | développement |
+| F-DLK-02 | Liens openghub:// (F-DLK-01/02), présentation d'un nouvel appareil (F-ONG-04), instances d'intégrations (F-INT-07) | sous-agent (wt/p2-ui) | développement |
+| F-DPI-17 | Moteur hybride, calibration et surface (F-DPI-14/15), défragmentation simulée (F-ONB-07), LIGHTSPEED audio (F-PAI-07) | sous-agent (wt/p2-hidpp) | développement |
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -96,11 +97,10 @@ xychart-beta
 
 ## Partielles : ce qui reste
 
-- `F-HOM-05` Carrousel horizontal (ancien) (P2) — élément sélectionné non persisté, pas de test du carrousel
 - `F-HOM-06` Infobulles de carte (P1) — heures restantes (aucun appareil ne les fournit encore), PowerPlay, volume, état DFU. Seuils 10/30/90 % choisis par Open G HUB (ceux de G HUB ne sont pas connus)
 - `F-HOM-09` Pilote bloqué / bloqueurs (P2) — `/devices/<id>/blocker/resolve`, résolution assistée
 - `F-HOM-11` Sous-appareils (P2) — forme des entrées déduite du renderer (pas de capture), vrai récepteur
-- `F-HOM-12` Image d'appareil préférée (P2) — sélecteur de variante dans l'UI, `preferredImage` jamais lu
+- `F-HOM-12` Image d'appareil préférée (P2) — pas vu à l'écran ; seules les images G502 et StreamCam sont disponibles ici
 - `F-HOM-14` Assistance appareil / redémarrage (P1) — mode Aux, récepteur à mettre à jour (aucun appareil ne les signale ici)
 - `F-DEV-06` Réinitialisation d'usine (P1) — voir la preuve dans le fichier d'état
 - `F-DEV-08` Notice « appareil non interactif » (P2) — condition exacte de G HUB déduite du renderer, pas observée ; pas vue à l'écran
@@ -155,6 +155,9 @@ xychart-beta
 
 ## Derniers commits
 
+- `35eef2b` 2026-11-27 — Merge branch 'wt/hom12-image' ; carrousel indexé sur les cartes affichées (sous-appareils masqués)
+- `913648b` 2026-11-27 — fix(F-UPD-08): lecture VmRSS compilée sous Linux seulement (clippy Windows) ; statuts F-UPD-07, F-UPD-08
+- `be702c6` 2026-11-27 — feat(F-HOM-12,F-HOM-05): image d'appareil préférée (variantes splash.colorSelection ou ressources device_image
 - `4da8e05` 2026-11-27 — feat(F-UPD-07,F-UPD-08): réparer / réinitialiser la configuration (GET /updates/repair_configuration : integri
 - `d38f18d` 2026-11-27 — Merge branch 'main' into wt/upd07-repair
 - `3110012` 2026-11-27 — wip(F-UPD-07): réparation/réinitialisation de la configuration et bloc de débogage (en cours)
@@ -162,8 +165,5 @@ xychart-beta
 - `e81dc0f` 2026-11-27 — Merge branch 'wt/dev08-misc'
 - `5e37458` 2026-11-27 — test(F-PRO-15): attendre le détournement de G4 avant d'appuyer (instable sous charge) ; statuts F-LGT-06, F-LG
 - `1785f54` 2026-11-27 — feat(F-DEV-08,F-HOM-11,F-SET-05,F-ONG-07): notice « appareil non interactif » (capabilities.nonInteractive : h
-- `238c04b` 2026-11-27 — Merge branch 'wt/lgt06-effects'
-- `d4a895d` 2026-11-27 — wip(F-LGT-06): UI — effet COLORWAVE (colorwaveParams) dans le panneau éclairage, effets sauvegardés (liste lue
-- `eb9440f` 2026-11-27 — feat(board): tableau de bord en direct (scripts/board-live.py, SSE, sans rafraîchir) : carte du catalogue par 
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
