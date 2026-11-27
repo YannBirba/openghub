@@ -816,14 +816,21 @@ impl Inner {
                 tracing::info!(device = %dev.info.id, pct, "lighting brightness");
                 (Handling::Lighting, Held::Nothing)
             }
-            // F-ASG-07: mute the default output / microphone (tests and
-            // previews never touch the machine's audio).
-            MacroKind::Audio(a) => match crate::audio::mute_target(&a.action) {
-                Some(dir) => {
+            // F-ASG-07: mute the default output / microphone, or switch to
+            // the next one (tests and previews never touch the machine's
+            // audio).
+            MacroKind::Audio(a) => match crate::audio::card_action(&a.action) {
+                Some(action) => {
                     if matches!(self.buttons.backend, InputBackend::Platform) {
-                        tokio::task::spawn_blocking(move || match crate::audio::toggle_mute(dir) {
-                            Ok(state) => tracing::info!(?dir, ?state, "audio mute toggled"),
-                            Err(e) => tracing::warn!(?dir, "audio mute not toggled: {e}"),
+                        tokio::task::spawn_blocking(move || match action {
+                            crate::audio::AudioAction::Mute(dir) => match crate::audio::toggle_mute(dir) {
+                                Ok(state) => tracing::info!(?dir, ?state, "audio mute toggled"),
+                                Err(e) => tracing::warn!(?dir, "audio mute not toggled: {e}"),
+                            },
+                            crate::audio::AudioAction::Cycle(dir) => match crate::audio::cycle_default(dir) {
+                                Ok(device) => tracing::info!(?dir, ?device, "default audio device cycled"),
+                                Err(e) => tracing::warn!(?dir, "default audio device not cycled: {e}"),
+                            },
                         });
                     }
                     (Handling::Audio, Held::Nothing)

@@ -43,9 +43,13 @@ fn tab(category: BuiltinCategory, name: &str) -> Option<CardCategory> {
         BuiltinCategory::MouseButton | BuiltinCategory::MouseAction => Some(CardCategory::System),
         BuiltinCategory::Device | BuiltinCategory::Ghub => Some(CardCategory::System),
         BuiltinCategory::Media => Some(CardCategory::Commands),
-        // F-ASG-07: system mute of the output / microphone; the other audio
-        // actions drive a headset (not handled).
-        BuiltinCategory::Audio if matches!(name, "MUTE_SPEAKERS" | "MUTE_MICROPHONE") => Some(CardCategory::Commands),
+        // F-ASG-07: system mute and default device cycle of the output /
+        // microphone; the other audio actions drive a headset (not handled).
+        BuiltinCategory::Audio
+            if matches!(name, "MUTE_SPEAKERS" | "MUTE_MICROPHONE" | "AUDIO_OUTPUT_CYCLE" | "AUDIO_INPUT_CYCLE") =>
+        {
+            Some(CardCategory::Commands)
+        }
         // F-ASG-08: brightness cycle (firmware and software do the same here:
         // one card offered; both run when imported from G HUB).
         BuiltinCategory::Lighting if name == "CYCLE_FIRMWARE_BRIGHTNESS" => Some(CardCategory::System),
@@ -201,16 +205,23 @@ mod tests {
     }
 
 
-    /// F-ASG-07: the two mute cards are offered under Commands, the headset
-    /// actions are not.
+    /// F-ASG-07: the two mute and two device cycle cards are offered under
+    /// Commands, the headset actions are not.
     #[test]
     fn audio_mute_cards_are_offered() {
         let cards = builtin_cards();
-        for name in ["ASSIGNMENT_NAME_MUTE_SPEAKERS", "ASSIGNMENT_NAME_MUTE_MICROPHONE"] {
+        for name in [
+            "ASSIGNMENT_NAME_MUTE_SPEAKERS",
+            "ASSIGNMENT_NAME_MUTE_MICROPHONE",
+            "ASSIGNMENT_NAME_AUDIO_OUTPUT_CYCLE",
+            "ASSIGNMENT_NAME_AUDIO_INPUT_CYCLE",
+        ] {
             let c = cards.iter().find(|c| c.name == name).unwrap_or_else(|| panic!("{name}"));
             assert_eq!(c.category, CardCategory::Commands);
+            assert!(crate::i18n::has(name), "{name}");
         }
         assert!(!cards.iter().any(|c| c.name.contains("BASS_INCREASE")));
+        assert!(!cards.iter().any(|c| c.name.contains("MAKE_DEFAULT_AUDIO_DEVICE")));
     }
 
 
@@ -282,8 +293,8 @@ mod tests {
                 "CYCLE_SOFTWARE_BRIGHTNESS" => "same effect as the firmware card here",
                 "MICROPHONE_GAIN_INCREASE" | "MICROPHONE_GAIN_DECREASE" | "SIDETONE_INCREASE" | "SIDETONE_DECREASE"
                 | "BASS_INCREASE" | "BASS_DECREASE" | "TREBLE_INCREASE" | "TREBLE_DECREASE"
-                | "ADVANCED_EQUALIZER_TOGGLE" | "SURROUND_TOGGLE" | "EQUALIZER_CYCLE" | "AUDIO_OUTPUT_CYCLE"
-                | "AUDIO_INPUT_CYCLE" | "MAKE_DEFAULT_AUDIO_DEVICE" => "drives a Logitech headset",
+                | "ADVANCED_EQUALIZER_TOGGLE" | "SURROUND_TOGGLE" | "EQUALIZER_CYCLE"
+                | "MAKE_DEFAULT_AUDIO_DEVICE" => "drives a Logitech headset",
                 _ => return None,
             })
         };
