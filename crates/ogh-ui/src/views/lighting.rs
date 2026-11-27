@@ -1385,8 +1385,12 @@ pub fn value_row(slider: impl IntoElement, value: String) -> Div {
         .gap(space::MD)
         .child(div().flex_1().child(slider))
         .child(
+            // At least the width of "100%", never wrapped: a longer value
+            // ("5 × 200 ms = 1000 ms") takes the room it needs.
             div()
-                .w(px(72.))
+                .min_w(px(72.))
+                .flex_none()
+                .whitespace_nowrap()
                 .text_right()
                 .text_size(text_size::BODY)
                 .font_weight(FontWeight::BOLD)
