@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `247bc43 Merge branch 'wt/p2-ui' ; expectations D-007 limitées à /api/v1/integrations`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `c28b833 Merge branch 'wt/p2-hidpp' ; une seule constante 0x2202`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 56 %** `█████████████████░░░░░░░░░░░░░`  
-268 fonctions : 112 testées, 64 partielles, 12 hors périmètre, 80 à faire.
+**Catalogue G HUB complet : 57 %** `█████████████████░░░░░░░░░░░░░`  
+268 fonctions : 112 testées, 69 partielles, 12 hors périmètre, 75 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 70 % | `██████████████░░░░░░` | 41 | 42 | 2 | 5 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 16 % | `███░░░░░░░░░░░░░░░░░` | 6 | 20 | 10 | 75 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 18 % | `████░░░░░░░░░░░░░░░░` | 6 | 25 | 10 | 70 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 112
-    "Partiel" : 64
+    "Partiel" : 69
     "Hors périmètre" : 12
-    "À faire" : 80
+    "À faire" : 75
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 70, 16]
+    bar [99, 70, 18]
 ```
 
 ## Par domaine
@@ -38,15 +38,15 @@ xychart-beta
 | Profils et applications | 20 | 72 % | `███████████░░░░` |
 | Assignations | 24 | 56 % | `████████░░░░░░░` |
 | Macros | 18 | 88 % | `█████████████░░` |
-| Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 68 % | `██████████░░░░░` |
+| Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 76 % | `███████████░░░░` |
 | LIGHTSYNC (éclairage) | 24 | 44 % | `███████░░░░░░░░` |
-| Mémoire intégrée (onboard) | 12 | 79 % | `████████████░░░` |
+| Mémoire intégrée (onboard) | 12 | 83 % | `████████████░░░` |
 | Audio (casques, haut-parleurs, écouteurs) | 13 | 0 % | `░░░░░░░░░░░░░░░` |
 | Webcam (StreamCam) | 18 | 47 % | `███████░░░░░░░░` |
 | Micros (Blue / Yeti) | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Volants, pédaliers et axes HID | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Batterie, veille et alimentation | 8 | 25 % | `████░░░░░░░░░░░` |
-| Appairage, LIGHTSPEED et récepteurs | 9 | 39 % | `██████░░░░░░░░░` |
+| Appairage, LIGHTSPEED et récepteurs | 9 | 44 % | `███████░░░░░░░░` |
 | Mises à jour logicielles et firmware (DFU) | 9 | 17 % | `███░░░░░░░░░░░░` |
 | Scripts Lua | 5 | 90 % | `██████████████░` |
 | Intégrations et applets | 7 | 25 % | `████░░░░░░░░░░░` |
@@ -76,9 +76,7 @@ xychart-beta
 
 ## En cours
 
-| ID | Fonction | Qui | Où en est |
-|---|---|---|---|
-| F-DPI-17 | Moteur hybride, calibration et surface (F-DPI-14/15), défragmentation simulée (F-ONB-07), LIGHTSPEED audio (F-PAI-07) | sous-agent (wt/p2-hidpp) | prêt, fusion en attente |
+Rien en cours.
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -113,7 +111,10 @@ xychart-beta
 - `F-DPI-11` Taux de rapport sans fil (P2) — liste réduite d'un récepteur limité supposée (`HYPOTHESIS`) ; en filaire le choix n'est pas appliqué ; pas vu sur un vrai appareil
 - `F-DPI-12` DPI avancé (P2) — format 0x2202 tiré de Solaar (`HYPOTHESIS`), presets et 0x2202 pas vérifiés sur un vrai appareil (la G502 HERO n'a que 0x2201)
 - `F-DPI-13` Angle snapping (P2) — mode logiciel (fonctions de 0x2230 inconnues : valeur seulement gardée), aucun appareil ici ne l'a (G502 : non)
+- `F-DPI-14` Réglage de surface (surface tuning) (P2) — fonctions de 0x2240 non publiques ; `abort` et `GET surface` supposés (`HYPOTHESIS`)
+- `F-DPI-15` Calibration du capteur (P2) — fonctions de calibration de 0x2202 non publiques, aucun protocole inventé ; verbes de `factory` / `restore` supposés (`HYPOTHESIS`)
 - `F-DPI-16` Corrections de DPI (P2) — correction seulement stockée, ni mesurée (F-DPI-15) ni appliquée à l'appareil
+- `F-DPI-17` Moteur hybride / mode souris (P2) — fonctions HID++ non publiques, le choix est seulement gardé par appareil, rien n'est envoyé à la souris ; `modeStatusConfig` absent de `mouse.Info` ; pas d'UI
 - `F-LGT-06` Effets logiciels (P1) — RIPPLE, KITT, DECOMPOSITION ; cadence et forme des ondes de G HUB non mesurées ; pas vu sur la vraie G502
 - `F-LGT-13` Aperçu sur le canvas (P1) — `/lighting/viewer/state` (erreur), décomposition, test
 - `F-LGT-14` Extinction après inactivité (P1) — essai sur la vraie G502 et sous Linux
@@ -123,6 +124,7 @@ xychart-beta
 - `F-LGT-18` Effet de batterie faible (P2) — rouge et période 2 s supposés (`HYPOTHESIS`) ; pas vu sur un vrai appareil
 - `F-LGT-19` Éclairage en mémoire intégrée (P1) — test de l'éclairage relu, réglage de fréquence 50–100 %
 - `F-LGT-22` Effets personnalisés sauvegardés (P1) — `/lighting/<id>/custom/effect/save`, les 42 prefabs G HUB (non disponibles en clair : 3 prefabs intégrés seulement)
+- `F-ONB-07` Défragmenter la mémoire (P2) — non atomique, macros non déplacées, jamais lancé sur un vrai appareil ; type `DefragmentStatus` supposé
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
 - `F-CAM-07` Anti-scintillement et stabilisation (P1) — réapplication fiable au démarrage d'un flux, stabilisation vidéo
 - `F-CAM-09` Micro de la webcam (P1) — mode mono / stéréo, activation du micro (`/uvc/<id>/microphone/enable`, redémarre la caméra)
@@ -131,6 +133,7 @@ xychart-beta
 - `F-BAT-03` Notifications de batterie faible (P1) — batterie réelle (aucune souris sans fil ici)
 - `F-PAI-01` Outil d'appairage (P1) — assistant pas encore vu à l'écran, vrai récepteur
 - `F-PAI-04` Appairer / désappairer (P1) — vérification sur un vrai récepteur LIGHTSPEED / Unifying (aucun ici ; disposition du registre 0xB2 d'après Solaar et la spécification Unifying)
+- `F-PAI-07` État de la connexion LIGHTSPEED (P2) — rien pour un vrai casque
 - `F-PAI-08` Type de connexion affiché (P0) — vérification sur un vrai récepteur et une vraie souris Bluetooth (aucun ici)
 - `F-UPD-04` Notes de version (P2) — pas d'écran au premier lancement (choix Open G HUB) ; champ `version` supposé (`HYPOTHESIS`) ; pas vu à l'écran
 - `F-UPD-07` Réparer / réinitialiser la configuration (P2) — sans effet sur une base corrompue (restaurée au démarrage), pas lancé sur la vraie installation
@@ -157,15 +160,15 @@ xychart-beta
 
 ## Derniers commits
 
+- `c28b833` 2026-11-27 — Merge branch 'wt/p2-hidpp' ; une seule constante 0x2202
+- `6e97d4d` 2026-11-27 — docs: statuts F-DLK-01, F-DLK-02, F-ONG-04, F-INT-07 ; D-007
 - `247bc43` 2026-11-27 — Merge branch 'wt/p2-ui' ; expectations D-007 limitées à /api/v1/integrations
 - `0f19b71` 2026-11-27 — docs: statuts F-DPI-12, F-DPI-16
 - `aafecf7` 2026-11-27 — Merge branch 'wt/dpi12-xy' ; table DPI avancée et taux sans fil du profil dans engine.rs
 - `c6c0d50` 2026-11-27 — docs: statut F-DPI-11
+- `f42b463` 2026-11-27 — feat(F-DPI-14,F-DPI-15,F-DPI-17,F-ONB-07,F-PAI-07): routes HID++ P2 au format G HUB
 - `483fa0e` 2026-11-27 — feat(F-DLK-01,F-DLK-02,F-ONG-04,F-INT-07): liens openghub://, présentation d'un nouvel appareil, instances d'i
 - `3d377ea` 2026-11-27 — docs: statuts F-LUA-05, F-UPD-04, F-LGT-18, F-BAT-08
 - `8c897dc` 2026-11-27 — feat(F-DPI-12,F-DPI-16): DPI avancé X/Y/LOD via 0x2202 et corrections de DPI
-- `19ad3eb` 2026-11-27 — feat(F-DPI-11): taux de rapport sans fil (HID++ 0x8061, /wireless/<id>/report_rate)
-- `754cf4e` 2026-11-27 — feat(F-LUA-05,F-UPD-04,F-LGT-18,F-BAT-08): doc Lua servie, notes de version, effet de batterie faible, ne pas 
-- `bcc9de6` 2026-11-27 — docs: statut F-LGT-16, tâches en cours
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
