@@ -34,8 +34,11 @@ impl Diagnostics {
     }
 }
 
-/// Toast of a repair answer: translation key and its arguments.
-pub fn repair_message(v: &Value) -> (&'static str, Vec<(&'static str, String)>) {
+/// A toast: translation key and its arguments.
+pub type Message = (&'static str, Vec<(&'static str, String)>);
+
+/// Toast of a repair answer.
+pub fn repair_message(v: &Value) -> Message {
     if v["integrity"] != true {
         return ("OGH_REPAIR_DAMAGED", Vec::new());
     }
@@ -95,7 +98,7 @@ impl OpenGHubApp {
         &mut self,
         verb: Verb,
         path: &'static str,
-        done: fn(&Value) -> (&'static str, Vec<(&'static str, String)>),
+        done: fn(&Value) -> Message,
         cx: &mut Context<Self>,
     ) {
         let Some(client) = self.agent.clone() else { return };

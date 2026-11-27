@@ -1058,7 +1058,6 @@ impl OpenGHubApp {
         );
         let detailed = matches!(self.logging, LoggingState::Enabled | LoggingState::Archiving);
         card()
-            .id("debug-mode")
             .child(caption(t("APPLICATION_SETTINGS_DEBUG_MODE")))
             .children(rows.into_iter().map(|(key, value)| {
                 div()
