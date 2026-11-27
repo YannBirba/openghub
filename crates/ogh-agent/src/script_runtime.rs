@@ -43,8 +43,9 @@ const HOOK_EVERY: u32 = 10_000;
 
 /// Message to the script thread.
 enum Msg {
-    /// Run `source` (`None`: no script) for profile activation.
-    Load(Option<(String, String)>),
+    /// Run `source` (`None`: no script) for profile activation; the load
+    /// generation it belongs to.
+    Load(Option<(String, String)>, u64),
     /// A button event: `(pressed, button number)`.
     Button(bool, u8),
     /// Macros a script can play by name (`PlayMacro`…), F-LUA-04.
@@ -55,6 +56,9 @@ enum Msg {
 pub(crate) struct ScriptHost {
     tx: Mutex<Option<mpsc::Sender<Msg>>>,
     abort: Arc<AtomicBool>,
+    /// Latest load: a queued older load is skipped, and its start never
+    /// clears the abort meant for the code a newer load replaces.
+    generation: Arc<std::sync::atomic::AtomicU64>,
     /// `(script id, source)` loaded, to skip identical reloads.
     loaded: Mutex<Option<(String, String)>>,
     backend: InputBackend,
@@ -66,6 +70,7 @@ impl ScriptHost {
         Self {
             tx: Mutex::new(None),
             abort: Arc::new(AtomicBool::new(false)),
+            generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             loaded: Mutex::new(None),
             backend,
             out,
@@ -77,12 +82,13 @@ impl ScriptHost {
         if guard.is_none() {
             let (tx, rx) = mpsc::channel();
             let abort = self.abort.clone();
+            let generation = self.generation.clone();
             let backend = self.backend.clone();
             let out = self.out.clone();
             let spawned = std::thread::Builder::new()
                 .name("ogh-script".into())
                 .stack_size(1024 * 1024)
-                .spawn(move || run(rx, abort, backend, out));
+                .spawn(move || run(rx, abort, generation, backend, out));
             if let Err(e) = spawned {
                 tracing::warn!("script thread not started: {e}");
                 return None;
@@ -107,9 +113,10 @@ impl ScriptHost {
             loaded.clone_from(&script);
         }
         // The running code stops at its next check.
+        let generation = self.generation.fetch_add(1, Ordering::AcqRel) + 1;
         self.abort.store(true, Ordering::Release);
         if let Some(tx) = self.sender() {
-            let _ = tx.send(Msg::Load(script));
+            let _ = tx.send(Msg::Load(script, generation));
         }
     }
 
@@ -146,7 +153,13 @@ struct Shared {
     backend: InputBackend,
 }
 
-fn run(rx: mpsc::Receiver<Msg>, abort: Arc<AtomicBool>, backend: InputBackend, out: broadcast::Sender<Broadcast>) {
+fn run(
+    rx: mpsc::Receiver<Msg>,
+    abort: Arc<AtomicBool>,
+    generation: Arc<std::sync::atomic::AtomicU64>,
+    backend: InputBackend,
+    out: broadcast::Sender<Broadcast>,
+) {
     let synth: Box<dyn InputSynth> = match backend.clone() {
         InputBackend::Platform => ogh_input::platform_synth(),
         InputBackend::Recording(r) => Box::new(r),
@@ -163,9 +176,13 @@ fn run(rx: mpsc::Receiver<Msg>, abort: Arc<AtomicBool>, backend: InputBackend, o
     let mut current: Option<(Lua, String)> = None;
     while let Ok(msg) = rx.recv() {
         match msg {
-            Msg::Load(script) => {
-                // Only the latest load matters.
+            Msg::Load(script, g) => {
+                // Only the latest load matters. Clear the abort first, then
+                // check: a load coming in between sets it again.
                 abort.store(false, Ordering::Release);
+                if g != generation.load(Ordering::Acquire) {
+                    continue;
+                }
                 if let Some((lua, name)) = current.take() {
                     deadline_call(&lua, &abort, "PROFILE_DEACTIVATED", 0, &out, &name);
                 }

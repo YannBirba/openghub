@@ -1,22 +1,22 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `645b0fa feat(F-LUA-04): PlayMacro, PressMacro, ReleaseMacro, AbortMacro (macro du profil j`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `93f54f0 Merge branch 'wt/not08-devices'`.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 49 %** `███████████████░░░░░░░░░░░░░░░`  
-268 fonctions : 99 testées, 52 partielles, 12 hors périmètre, 105 à faire.
+268 fonctions : 100 testées, 51 partielles, 12 hors périmètre, 105 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 64 % | `█████████████░░░░░░░` | 34 | 44 | 2 | 10 |
+| **P1** | courant / utile au plus grand nombre | 64 % | `█████████████░░░░░░░` | 35 | 43 | 2 | 10 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 99
-    "Partiel" : 52
+    "Testé" : 100
+    "Partiel" : 51
     "Hors périmètre" : 12
     "À faire" : 105
 ```
@@ -51,7 +51,7 @@ xychart-beta
 | Scripts Lua | 5 | 60 % | `█████████░░░░░░` |
 | Intégrations et applets | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Notifications | 9 | 67 % | `██████████░░░░░` |
-| Paramètres de l'application | 14 | 75 % | `███████████░░░░` |
+| Paramètres de l'application | 14 | 79 % | `████████████░░░` |
 | Onboarding, visites guidées et coach marks | 7 | 25 % | `████░░░░░░░░░░░` |
 | Rapports de plantage et analytique | 6 | 50 % | `████████░░░░░░░` |
 | Liens profonds (deeplinks) | 2 | 25 % | `████░░░░░░░░░░░` |
@@ -76,11 +76,7 @@ xychart-beta
 
 ## En cours
 
-| ID | Fonction | Qui | Où en est |
-|---|---|---|---|
-| F-PAI-01 | Couplage en étapes (type, récepteur, consigne, résultat) | sous-agent (branche wt/pai01-steps) | développement |
-| F-NOT-08 | Notifications par appareil (`/notifications/devices/config`) | sous-agent (branche wt/not08-devices) | développement |
-| F-SET-04 | 20 langues proposées au lieu de 13 | sous-agent (branche wt/set04-langs) | développement |
+Rien en cours.
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -126,7 +122,7 @@ xychart-beta
 - `F-CAM-10` Aperçu vidéo en direct (P1) — capture Linux non essayée (pas de caméra Linux ici)
 - `F-BAT-01` Niveau et état de batterie (P1) — appareils derrière un récepteur LIGHTSPEED / Unifying (index HID++ 1–6), notifications de batterie de l'appareil, vérification sur une vraie souris sans fil (aucune ici)
 - `F-BAT-03` Notifications de batterie faible (P1) — batterie réelle (aucune souris sans fil ici)
-- `F-PAI-01` Outil d'appairage (P1) — voir la preuve dans le fichier d'état
+- `F-PAI-01` Outil d'appairage (P1) — assistant pas encore vu à l'écran, vrai récepteur
 - `F-PAI-04` Appairer / désappairer (P1) — vérification sur un vrai récepteur LIGHTSPEED / Unifying (aucun ici ; disposition du registre 0xB2 d'après Solaar et la spécification Unifying)
 - `F-PAI-08` Type de connexion affiché (P0) — vérification sur un vrai récepteur et une vraie souris Bluetooth (aucun ici)
 - `F-LUA-03` Éditeur de code (P1) — coloration syntaxique
@@ -134,9 +130,8 @@ xychart-beta
 - `F-NOT-05` Notification de progression (P1) — progression chiffrée (aucune opération ne donne d'avancement ; pas de DFU), bandeau pas encore vu à l'écran (l'archivage de démo est instantané)
 - `F-NOT-06` Masquage contextuel (P1) — onboarding et visite de l'appareil (pas d'onboarding dans Open G HUB), pas de test automatique
 - `F-NOT-07` Notifications système (OS) (P1) — affichage pas encore observé sur une vraie session (DPI+ sur la G502, souris sans fil réelle)
-- `F-NOT-08` Réglages des notifications (P1) — préférences par appareil (`/notifications/devices/config` en erreur), interrupteur « verrouillage » sans notification émise
+- `F-NOT-08` Réglages des notifications (P1) — préférences par appareil (`/notifications/devices/config` en erreur), interrupteur « verrouillage » sans notification émise ; par appareil : route G HUB `/notifications/devices/config` GET/SET (`deviceNotificationSettings` : `desktopNotifications`, `audioPromptNotifications`), stockée par modèle et reprise dans `/notifications/config`, respectée par les notifications batterie et DPI ; interrupteur dans les réglages de l'appareil (tests/devices.rs `muted_device_gets_no_notification`). Non appliqués : sous-réglages EQ, surround, firmware, invites vocales
 - `F-SET-02` Démarrage avec la session (P1) — macOS, test de l'écriture
-- `F-SET-04` Langue (P1) — 13 langues proposées sur 20 fichiers, paquets de langue servis par l'agent
 - `F-SET-06` Support (P1) — lien vers le manuel de l'appareil
 - `F-SET-08` À propos (P1) — liens EULA / confidentialité, test du contenu
 - `F-SET-09` Mon matériel (P1) — test du clic
@@ -152,15 +147,15 @@ xychart-beta
 
 ## Derniers commits
 
+- `93f54f0` 2026-11-27 — Merge branch 'wt/not08-devices'
+- `c131bea` 2026-11-27 — feat(F-PAI-01): annuler la recherche en quittant l'étape (REMOVE /receivers/pair sans deviceId) ; statuts F-PA
+- `702fd78` 2026-11-27 — feat(F-NOT-08): préférences de notification par appareil (/notifications/devices/config GET/SET au format G HU
+- `9c4daab` 2026-11-27 — Merge branch 'wt/pai01-steps'
+- `b701492` 2026-11-27 — feat(F-PAI-01): outil de couplage en étapes (type d'appareil, récepteur compatible, consigne, progression/résu
+- `70b6d96` 2026-11-27 — Merge branch 'wt/set04-langs'
+- `6575283` 2026-11-27 — feat(F-SET-04): 20 langues proposées (tous les catalogues), mappage OS étendu (nb/no/nn, zh Hant/HK/MO) côté U
+- `5d752e9` 2026-11-27 — docs(board): section « En cours » (docs/in-progress.md)
 - `645b0fa` 2026-11-27 — feat(F-LUA-04): PlayMacro, PressMacro, ReleaseMacro, AbortMacro (macro du profil jouée par son nom)
 - `e85ac00` 2026-11-26 — feat(F-LUA-04): IsModifierPressed, IsKeyLockOn, GetMousePosition (Windows ; voyants des verrous sous Linux)
-- `a18622a` 2026-11-26 — docs(F-CAM-07): statut corrigé (anti-scintillement seulement pendant un flux)
-- `eba070c` 2026-11-26 — docs(F-CAM-07): anti-scintillement appliqué seulement pendant un flux et remis à 50 Hz à chaque flux sur la St
-- `5626e2d` 2026-11-26 — feat(F-CAM-10): aperçu vidéo en direct dans le panneau caméra (Media Foundation, V4L2), capture seulement pann
-- `3f92816` 2026-11-26 — feat(F-LGT-14): éclairage éteint après 5 min d'inactivité et restauré à l'identique à la reprise (Windows GetL
-- `75fee70` 2026-11-26 — feat(F-ONG-06): bulles d'aide au premier usage (seenCoachMarks), revoir le didacticiel
-- `0c945e5` 2026-11-26 — docs(F-SET-14, F-SET-06): statuts (feature flags déjà servis comme G HUB ; support partiel)
-- `6f2c5ba` 2026-11-26 — feat(F-NOT-04, F-NOT-05): compte à rebours visible des bandeaux, bandeau de progression pendant l'archivage de
-- `a38722e` 2026-11-26 — feat(F-ONB-10, F-NOT-06): dialogue d'explication de la mémoire intégrée (ne plus afficher : showOnBoardMemoryD
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
