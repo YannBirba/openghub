@@ -17,6 +17,9 @@ pub const SHIFTED_SUFFIX: &str = "_shifted";
 pub const MOUSE_SETTINGS_SETTING: &str = "mouse_settings";
 /// Setting name of the firmware lighting slot.
 pub const FIRMWARE_LIGHTING_SETTING: &str = "lighting_setting_firmware";
+/// Setting name of a racing wheel's settings slot (G HUB's
+/// `WHEEL_SETTINGS_POSTFIX`).
+pub const WHEEL_SETTINGS_SETTING: &str = "wheel_settings";
 
 /// A parsed slot id. `Display` gives back the canonical text and
 /// `parse(s).to_string() == s` for every input.
@@ -125,6 +128,14 @@ impl SlotId {
         SlotId::Setting {
             prefix: prefix.to_owned(),
             setting: FIRMWARE_LIGHTING_SETTING.to_owned(),
+        }
+    }
+
+    /// `<prefix>_wheel_settings`.
+    pub fn wheel_settings(prefix: &str) -> Self {
+        SlotId::Setting {
+            prefix: prefix.to_owned(),
+            setting: WHEEL_SETTINGS_SETTING.to_owned(),
         }
     }
 

@@ -55,6 +55,11 @@ pub enum SliderId {
     FrameHue,
     FrameLength,
     KeyframeSpeed,
+    /// Racing wheel: operating range, sensitivity, centering spring
+    /// (F-WHL-01).
+    WheelRange,
+    WheelSensitivity,
+    WheelSpring,
 }
 
 impl SliderId {
@@ -85,6 +90,9 @@ impl SliderId {
             Self::FrameHue => 22,
             Self::FrameLength => 23,
             Self::KeyframeSpeed => 24,
+            Self::WheelRange => 25,
+            Self::WheelSensitivity => 26,
+            Self::WheelSpring => 27,
             Self::CamControl(n) => 100 + u64::from(n),
         }
     }

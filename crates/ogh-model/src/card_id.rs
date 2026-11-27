@@ -366,6 +366,10 @@ pub const DEVICE_DEFAULT_CARD_PREFIX: &str = "9b85425b-8c71-4b15-808c-";
 pub const DEVICE_DEFAULT_MOUSE_SETTINGS: u8 = 0x04;
 /// `KK` byte of the default `FIRMWARE_LIGHTING_SETTINGS` card.
 pub const DEVICE_DEFAULT_FIRMWARE_LIGHTING: u8 = 0x06;
+/// `KK` byte of the default `WHEEL_SETTINGS` card. HYPOTHESIS: from
+/// `9b85425b-8c71-4b15-808c-121ac2680000`, the only id of this form the
+/// renderer declares next to its wheel card names.
+pub const DEVICE_DEFAULT_WHEEL_SETTINGS: u8 = 0x1A;
 
 /// Id of a model's factory default settings card.
 ///

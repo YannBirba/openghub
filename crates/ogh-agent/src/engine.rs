@@ -48,6 +48,8 @@ pub struct Applied {
     pub wireless_report_rate: Option<u32>,
     /// Lighting zones written.
     pub zones: usize,
+    /// Operating range written to a racing wheel (degrees, F-WHL-01).
+    pub wheel_range: Option<u16>,
 }
 
 /// Persistent features document.
@@ -406,6 +408,21 @@ impl Inner {
             applied.dpi = d;
             applied.report_rate = r;
             mark(&mouse_slot);
+        }
+
+        // F-WHL-01: a racing wheel's range and centering spring (0x8123),
+        // under the same non-destructive rule as the mouse settings.
+        if dev.probe.wheel.is_some() {
+            let slot = SlotId::wheel_settings(&prefix).to_string();
+            let want = self.db.read(|c| is_assigned(c, &active, &slot)) || touched(&slot);
+            let settings = want
+                .then(|| self.db.read(|c| card_for_slot(c, &active, dev, &slot)))
+                .flatten()
+                .and_then(|c| c.wheel_settings);
+            if let Some(w) = settings {
+                applied.wheel_range = Some(crate::wheel_routes::apply(dev, &w).await?);
+                mark(&slot);
+            }
         }
 
         // F-DPI-11: the profile's `wirelessRate`, else the device's choice

@@ -124,9 +124,18 @@ fn cards_sample() {
     assert!(c.cards.len() >= 40);
     let attrs: std::collections::BTreeSet<_> =
         c.cards.iter().map(|c| c.attribute.clone()).collect();
-    // MOUSE_SETTINGS_ADVANCED (F-DPI-12) comes from the renderer, not from
-    // the captured G502 HERO store.
-    for a in CardAttribute::ALL.iter().filter(|a| **a != CardAttribute::MouseSettingsAdvanced) {
+    // MOUSE_SETTINGS_ADVANCED (F-DPI-12) and the racing wheel cards
+    // (F-WHL-*) come from the renderer, not from the captured G502 HERO
+    // store.
+    let from_renderer = [
+        CardAttribute::MouseSettingsAdvanced,
+        CardAttribute::WheelSettings,
+        CardAttribute::TrueforceSettings,
+        CardAttribute::PedalSettings,
+        CardAttribute::PaddlesSettings,
+        CardAttribute::RsShifterHandbrakeSettings,
+    ];
+    for a in CardAttribute::ALL.iter().filter(|a| !from_renderer.contains(a)) {
         assert!(attrs.contains(a), "missing attribute {a}");
     }
     let types: std::collections::BTreeSet<_> = c

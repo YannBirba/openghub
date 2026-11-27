@@ -387,6 +387,7 @@ fn router() -> &'static Router<Spec> {
             .chain(crate::hosts_routes::ROUTES)
             .chain(crate::battery_routes::ROUTES)
             .chain(crate::light_routes::ROUTES)
+            .chain(crate::wheel_routes::ROUTES)
             .chain(crate::integrations::ROUTES)
         {
             if let Err(e) = r.insert(tpl, spec(Route::Compat(tpl), verbs)) {
@@ -410,6 +411,7 @@ pub fn routes() -> Vec<(&'static str, Vec<Verb>)> {
                 .chain(crate::hosts_routes::ROUTES)
                 .chain(crate::battery_routes::ROUTES)
                 .chain(crate::light_routes::ROUTES)
+                .chain(crate::wheel_routes::ROUTES)
                 .chain(crate::integrations::ROUTES)
                 .map(|(t, v)| (*t, spec(Route::Compat(t), v))),
         )
@@ -1515,7 +1517,7 @@ impl Inner {
     /// Validates, stores and broadcasts a card (`SET /card`, or an inline
     /// card of `SET /assignment`); the active profile is applied again
     /// when it uses the card.
-    async fn store_card(&self, mut card: ogh_model::Card) -> ApiResult<ogh_model::Card> {
+    pub(crate) async fn store_card(&self, mut card: ogh_model::Card) -> ApiResult<ogh_model::Card> {
         if card.id.is_empty() {
             card.id = new_id();
         }

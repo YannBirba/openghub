@@ -6,6 +6,7 @@ use serde_json::{Map, Value};
 use crate::lighting::{FirmwareLightingSettings, SyncLightingSettings};
 use crate::macros::Macro;
 use crate::string_enum::string_enum;
+use crate::wheel::WheelSettings;
 
 string_enum! {
     /// `card.attribute`: what kind of configuration the card holds.
@@ -43,6 +44,16 @@ string_enum! {
         CameraSettings = "CAMERA_SETTINGS",
         /// Webcam microphone.
         WebcamMicrophoneSettings = "WEBCAM_MICROPHONE_SETTINGS",
+        /// Racing wheel (operating range, centering spring…).
+        WheelSettings = "WHEEL_SETTINGS",
+        /// TRUEFORCE of a racing wheel.
+        TrueforceSettings = "TRUEFORCE_SETTINGS",
+        /// Pedal sensitivities and brake force.
+        PedalSettings = "PEDAL_SETTINGS",
+        /// Paddles and dual clutch of a racing wheel.
+        PaddlesSettings = "PADDLES_SETTINGS",
+        /// RS shifter / handbrake.
+        RsShifterHandbrakeSettings = "RS_SHIFTER_HANDBRAKE_SETTINGS",
     }
 }
 
@@ -349,6 +360,21 @@ pub struct Card {
     /// `WEBCAM_MICROPHONE_SETTINGS` body.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub webcam_microphone_settings: Option<WebcamSettings>,
+    /// `WHEEL_SETTINGS` body.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wheel_settings: Option<WheelSettings>,
+    /// `TRUEFORCE_SETTINGS` body, kept as is ([`crate::wheel`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trueforce_settings: Option<Map<String, Value>>,
+    /// `PEDAL_SETTINGS` body, kept as is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pedal_settings: Option<Map<String, Value>>,
+    /// `PADDLES_SETTINGS` body, kept as is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub paddles_settings: Option<Map<String, Value>>,
+    /// `RS_SHIFTER_HANDBRAKE_SETTINGS` body, kept as is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rs_shifter_handbrake_settings: Option<Map<String, Value>>,
     /// Bodies of unknown attributes.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -375,6 +401,10 @@ pub enum CardBody<'a> {
     Crop(&'a CropSettings),
     /// Other webcam settings (attribute tells which).
     Webcam(&'a WebcamSettings),
+    /// Racing wheel settings.
+    Wheel(&'a WheelSettings),
+    /// A racing body kept as is (attribute tells which).
+    Opaque(&'a Map<String, Value>),
     /// No body (`INVALID` sentinel) or unknown attribute.
     None,
 }
@@ -419,12 +449,21 @@ impl Card {
             A::VideoSettings => Self::webcam_body(&self.video_settings),
             A::CameraSettings => Self::webcam_body(&self.camera_settings),
             A::WebcamMicrophoneSettings => Self::webcam_body(&self.webcam_microphone_settings),
+            A::WheelSettings => self.wheel_settings.as_ref().map_or(CardBody::None, CardBody::Wheel),
+            A::TrueforceSettings => Self::opaque(&self.trueforce_settings),
+            A::PedalSettings => Self::opaque(&self.pedal_settings),
+            A::PaddlesSettings => Self::opaque(&self.paddles_settings),
+            A::RsShifterHandbrakeSettings => Self::opaque(&self.rs_shifter_handbrake_settings),
             A::Invalid | A::Unknown(_) => CardBody::None,
         }
     }
 
     fn webcam_body(w: &Option<WebcamSettings>) -> CardBody<'_> {
         w.as_ref().map_or(CardBody::None, CardBody::Webcam)
+    }
+
+    fn opaque(m: &Option<Map<String, Value>>) -> CardBody<'_> {
+        m.as_ref().map_or(CardBody::None, CardBody::Opaque)
     }
 
     /// `true` when the body required by the attribute is present.

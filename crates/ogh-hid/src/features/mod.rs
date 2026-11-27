@@ -11,8 +11,9 @@
 //! (`src/hidpp20.c`) and Solaar (`lib/logitech_receiver/hidpp20.py`). 0x8110
 //! is documented in [`button_spy`], 0x8061 in [`ext_report_rate`], the
 //! keyboard features 0x40A0/0x40A2/0x40A3 in [`fn_inversion`], 0x4521 in
-//! [`disable_keys`] (Solaar `settings_templates.py`) and 0x1814 / 0x1815 in
-//! [`hosts`].
+//! [`disable_keys`] (Solaar `settings_templates.py`), 0x1814 / 0x1815 in
+//! [`hosts`] and the racing wheels' 0x8123 in [`force_feedback`] (Linux
+//! `hid-logitech-hidpp.c`).
 
 use crate::error::{Error, Result};
 use crate::hidpp::{Channel, Report};
@@ -28,6 +29,7 @@ pub mod ext_report_rate;
 pub mod dpi_ext;
 pub mod feature_set;
 pub mod fn_inversion;
+pub mod force_feedback;
 pub mod fw_version;
 pub mod hosts;
 pub mod onboard;
@@ -103,6 +105,43 @@ pub mod ids {
     pub const RPM_INDICATOR: u16 = 0x807A;
     pub const ONBOARD_PROFILES: u16 = 0x8100;
     pub const MOUSE_BUTTON_SPY: u16 = 0x8110;
+    /// Force feedback of racing wheels ([`super::force_feedback`], public
+    /// through the Linux kernel's G920 driver).
+    pub const FORCE_FEEDBACK: u16 = 0x8123;
+    // Racing features named in G HUB's agent (`Feature80A4AxisResponseCurve`,
+    // `Feature8139TrueForce`…); their functions are not public.
+    /// RPM LED patterns (`Feature807BRpmLedPattern`).
+    pub const RPM_LED_PATTERN: u16 = 0x807B;
+    /// Axis response curves of pedals (`Feature80A4AxisResponseCurve`).
+    pub const AXIS_RESPONSE_CURVE: u16 = 0x80A4;
+    /// Banded axes (`Feature80B1BandedAxis`, `/banded_axis/<id>/*`).
+    pub const BANDED_AXIS: u16 = 0x80B1;
+    /// Combined pedals (`Feature80D0CombinedPedals`).
+    pub const COMBINED_PEDALS: u16 = 0x80D0;
+    /// Gaming attachments (`Feature8120GamingAttachments`).
+    pub const GAMING_ATTACHMENTS: u16 = 0x8120;
+    /// Dual clutch (`Feature8127DualClutch`, `/dual_clutch/<id>/settings`).
+    pub const DUAL_CLUTCH: u16 = 0x8127;
+    /// Centering spring (`Feature8131CenterSpring`).
+    pub const CENTER_SPRING: u16 = 0x8131;
+    /// Axis mapping (`Feature8132AxisMapping`).
+    pub const AXIS_MAPPING: u16 = 0x8132;
+    /// Global damping (`Feature8133GlobalDamping`).
+    pub const GLOBAL_DAMPING: u16 = 0x8133;
+    /// Brake force (`Feature8134BrakeForce`).
+    pub const BRAKE_FORCE: u16 = 0x8134;
+    /// Pedal status (`Feature8135PedalStatus`, `/pedals/<id>/status`).
+    pub const PEDAL_STATUS: u16 = 0x8135;
+    /// Torque limit (`Feature8136TorqueLimit`).
+    pub const TORQUE_LIMIT: u16 = 0x8136;
+    /// Onboard configuration profiles (`Feature8137ConfigurationProfiles`).
+    pub const CONFIGURATION_PROFILES: u16 = 0x8137;
+    /// Operating range of direct-drive bases (`Feature8138OperatingRange`).
+    pub const OPERATING_RANGE: u16 = 0x8138;
+    /// TRUEFORCE (`Feature8139TrueForce`).
+    pub const TRUEFORCE: u16 = 0x8139;
+    /// FFB filter (`Feature8140FfbFilter`).
+    pub const FFB_FILTER: u16 = 0x8140;
 }
 
 /// Human-readable name of a feature id (best effort, for diagnostics).
@@ -143,9 +182,27 @@ pub fn feature_name(id: u16) -> &'static str {
         0x8070 => "ColorLedEffects",
         0x8071 => "RgbEffects",
         0x807A => "RpmIndicator",
+        0x807B => "RpmLedPattern",
+        0x80A3 => "LegacyAxisResponseCurve",
+        0x80A4 => "AxisResponseCurve",
+        0x80B1 => "BandedAxis",
+        0x80D0 => "CombinedPedals",
         0x80E0 => "BunnyHopping",
         0x8100 => "OnboardProfiles",
         0x8110 => "MouseButtonSpy",
+        0x8120 => "GamingAttachments",
+        0x8123 => "ForceFeedback",
+        0x8127 => "DualClutch",
+        0x8131 => "CenterSpring",
+        0x8132 => "AxisMapping",
+        0x8133 => "GlobalDamping",
+        0x8134 => "BrakeForce",
+        0x8135 => "PedalStatus",
+        0x8136 => "TorqueLimit",
+        0x8137 => "ConfigurationProfiles",
+        0x8138 => "OperatingRange",
+        0x8139 => "TrueForce",
+        0x8140 => "FfbFilter",
         _ => "Unknown",
     }
 }

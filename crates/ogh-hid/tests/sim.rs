@@ -907,3 +907,26 @@ fn multi_host_slots_and_removal() {
     let (mut plain, _) = open();
     assert!(matches!(plain.hosts(), Err(Error::FeatureNotSupported(_))));
 }
+
+/// F-WHL-01: the simulated G920 answers 0x8123 as the Linux kernel drives
+/// it: operating range, gain and the autocenter spring kept in one slot.
+#[test]
+fn wheel_force_feedback() {
+    use ogh_hid::sim::SimDevice;
+    let (mut dev, h) = Device::open_simulated_device(SimDevice::wheel()).unwrap();
+    assert_eq!(dev.info().kind, Some(DeviceKind::SteeringWheel));
+    let s = dev.force_feedback().unwrap();
+    assert_eq!((s.slots, s.range, s.gain), (16, 900, 0xFFFF));
+    assert_eq!(dev.set_wheel_range(540).unwrap(), 540);
+    assert_eq!(dev.set_wheel_range(2000).unwrap(), 900, "clamped like the kernel");
+    assert_eq!(dev.set_wheel_range(90).unwrap(), 180);
+    dev.set_wheel_gain(0x8000).unwrap();
+    assert_eq!(h.with(|d| d.wheel.as_ref().map(|w| w.gain)), Some(0x8000));
+    dev.set_wheel_autocenter(0x4000).unwrap();
+    let first = h.with(|d| d.wheel.as_ref().and_then(|w| w.autocenter));
+    assert_eq!(first, Some((1, 0x4000)));
+    dev.set_wheel_autocenter(0).unwrap();
+    assert_eq!(h.with(|d| d.wheel.as_ref().and_then(|w| w.autocenter)), Some((1, 0)), "same slot reused");
+    let (mut mouse, _) = open();
+    assert!(matches!(mouse.force_feedback(), Err(Error::FeatureNotSupported(_))));
+}
