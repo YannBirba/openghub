@@ -105,6 +105,45 @@ async fn wheel_settings_are_stored_and_applied() {
     ok(&a, Verb::Set, &path, json!({"wheelAperture": {"value": 2000}, "useCenterSpringStrength": false})).await;
     assert_eq!(wheel_cards(&ok(&a, Verb::Get, "/cards", json!({})).await), 1);
     let w = h.with(|d| d.wheel.clone()).unwrap();
-    assert_eq!((w.range, w.autocenter.map(|(_, m)| m)), (900, Some(0)), "range clamped, spring off");
+    assert_eq!((w.range, w.autocenter, w.used), (900, None, 0), "range clamped, spring destroyed");
+    a.shutdown().await;
+}
+
+/// F-WHL-01: applying the profile again and again keeps one spring slot
+/// at most, and none while the spring is off.
+#[tokio::test]
+async fn wheel_spring_slots_do_not_leak() {
+    let a = agent().await;
+    let wheel = a.attach_simulated_device(SimDevice::wheel()).await.unwrap();
+    let h = a.sim_handle(&wheel.id).unwrap();
+    let path = format!("/wheel/{}/wheel_settings", wheel.id);
+    ok(&a, Verb::Set, &path, json!({"useCenterSpringStrength": false})).await;
+    for _ in 0..10 {
+        a.reapply(&wheel.id).await.unwrap();
+    }
+    assert_eq!(h.with(|d| d.wheel.as_ref().map(|w| w.used)), Some(0), "nothing downloaded at force 0");
+    ok(&a, Verb::Set, &path, json!({"centerSpringStrength": {"value": 30}, "useCenterSpringStrength": true})).await;
+    for _ in 0..10 {
+        a.reapply(&wheel.id).await.unwrap();
+    }
+    let w = h.with(|d| d.wheel.clone()).unwrap();
+    assert_eq!(w.used.count_ones(), 1, "one slot: {:#b}", w.used);
+    assert!(w.autocenter.is_some_and(|(_, m)| m > 0));
+    a.shutdown().await;
+}
+
+/// F-WHL-01: a wheel that refuses its settings does not stop the rest of
+/// the profile.
+#[tokio::test]
+async fn a_refusing_wheel_does_not_fail_the_profile() {
+    let a = agent().await;
+    let wheel = a.attach_simulated_device(SimDevice::wheel()).await.unwrap();
+    let h = a.sim_handle(&wheel.id).unwrap();
+    let path = format!("/wheel/{}/wheel_settings", wheel.id);
+    ok(&a, Verb::Set, &path, json!({"wheelAperture": {"value": 540}})).await;
+    // The wheel now refuses every 0x8123 call.
+    h.with(|d| d.wheel = None);
+    let applied = a.reapply(&wheel.id).await.expect("profile applied");
+    assert_eq!(applied.wheel_range, None);
     a.shutdown().await;
 }

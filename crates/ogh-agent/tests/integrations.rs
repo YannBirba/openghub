@@ -146,6 +146,33 @@ async fn counter_strike_lights_the_devices() {
     let red = LedEffect::Fixed { color: Rgb::new(255, 0, 0) };
     wait_for("new team colour", || zones(&a).first() == Some(&red)).await;
 
+    // Lights off after inactivity: no game frame until they come back.
+    ok(&a, Verb::Set, &format!("/lighting/{DEV}/power_saving"), json!({"sleep": {"seconds": 60}})).await;
+    a.simulate_idle_time(Some(Duration::from_secs(120)));
+    let off = || zones(&a).iter().all(|z| *z == LedEffect::Off);
+    for _ in 0..60 {
+        if off() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    assert!(off(), "lights not turned off: {:?}", zones(&a));
+    let green = json!({"fullKey": "colors/counterTerrorist", "colorVal": {"value": {"rgba": {"red": 0, "green": 1, "blue": 0, "alpha": 1}}}});
+    ok(&a, Verb::Set, "/api/v1/integration/config_option", json!({"guid": CS, "fullKeyPath": "colors/counterTerrorist", "configOption": green, "sdkType": "LIGHTING"})).await;
+    assert!(post(port, &state(&token)).await.contains("200"));
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(off(), "a game frame lit the zones: {:?}", zones(&a));
+    a.simulate_idle_time(Some(Duration::ZERO));
+    let green = LedEffect::Fixed { color: Rgb::new(0, 255, 0) };
+    for _ in 0..60 {
+        if zones(&a).first() == Some(&green) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    assert_eq!(zones(&a).first(), Some(&green), "game frames again");
+    assert!(post(port, &state(&token)).await.contains("200"));
+
     ok(&a, Verb::Set, "/api/v1/integration/enable", json!({"guid": CS, "enabled": false, "sdkType": "LIGHTING"})).await;
     assert_eq!(a.game_state_port(), None);
     assert!(!a.game_lighting_active());

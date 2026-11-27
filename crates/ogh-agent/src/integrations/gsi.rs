@@ -344,7 +344,16 @@ pub(crate) async fn start<S: Sink>(port: u16, token: String, sink: Weak<S>) -> s
     let token: std::sync::Arc<str> = token.into();
     let task = tokio::spawn(async move {
         loop {
-            let Ok((tcp, _)) = listener.accept().await else { continue };
+            let tcp = match listener.accept().await {
+                Ok((tcp, _)) => tcp,
+                Err(e) => {
+                    // Out of descriptors (EMFILE) and the like: back off
+                    // instead of spinning on the failing accept.
+                    tracing::debug!("game state accept failed: {e}");
+                    tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+                    continue;
+                }
+            };
             let (token, sink) = (token.clone(), sink.clone());
             tokio::spawn(async move {
                 if let Err(e) = connection(tcp, &token, &sink).await {

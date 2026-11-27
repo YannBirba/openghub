@@ -8,7 +8,8 @@
 //! "allow games to control the lighting" setting (F-LGT-20). Without a
 //! post for [`TIMEOUT`] (the game sends one at least every heartbeat) the
 //! task ends and the profile's lighting is applied again. No task, no
-//! timer, while the game does not post.
+//! timer, while the game does not post; no frame timer either while the
+//! lights of every device are off after inactivity (F-LGT-14/17).
 //!
 //! Colours come from the integration's options (G HUB's CS:GO applet:
 //! `colors/{terrorist, counterTerrorist, menu, ammo, chat}`,
@@ -24,11 +25,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
-use ogh_hid::features::color_led::{effect_id, ramp, LedEffect, Rgb};
+use ogh_hid::features::color_led::Rgb;
 
 use super::gsi::{Bomb, CsState, Team};
 use crate::agent::Inner;
 use crate::db::lock;
+use crate::devices::{FrameJob, FrameWriter};
 use crate::lighting_fx::{FRAME, MAX_ZONES};
 
 /// The game is considered gone after this long without a post.
@@ -226,13 +228,16 @@ fn targets(inner: &Inner) -> Vec<Target> {
 }
 
 async fn run(inner: Weak<Inner>, shared: Arc<Shared>) {
-    let Some(mut stop) = inner.upgrade().map(|i| i.shutdown_signal()) else { return };
+    let Some((mut stop, mut woke)) = inner.upgrade().map(|i| (i.shutdown_signal(), i.soft_fx.wakes())) else {
+        return;
+    };
     tracing::info!("game lighting started");
     let start = tokio::time::Instant::now();
     let mut tick = tokio::time::interval(FRAME);
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut devices: Vec<Target> = Vec::new();
     let mut frames = 0u32;
+    let mut writer = FrameWriter::new();
     loop {
         tokio::select! {
             _ = tick.tick() => {}
@@ -265,11 +270,16 @@ async fn run(inner: Weak<Inner>, shared: Arc<Shared>) {
         frames = frames.wrapping_add(1);
         let look = *lock(&shared.look);
         let t = start.elapsed().as_millis() as u64;
+        // Seen before the flags are read: a device waking after this is
+        // not missed by the wait below.
+        woke.mark_unchanged();
+        let mut lit = false;
         for d in &mut devices {
-            if agent.soft_fx.is_asleep(&d.id) {
+            if d.len > 0 && agent.soft_fx.is_asleep(&d.id) {
                 d.last = [None; MAX_ZONES];
                 continue;
             }
+            lit |= d.len > 0;
             let n = d.len;
             let mut frame = [(0u8, Rgb::default()); MAX_ZONES];
             let mut changed = [false; MAX_ZONES];
@@ -281,18 +291,8 @@ async fn run(inner: Weak<Inner>, shared: Arc<Shared>) {
             if !changed[..n].contains(&true) {
                 continue;
             }
-            let r = d
-                .worker
-                .call(move |h| -> ogh_hid::Result<()> {
-                    for i in (0..n).filter(|i| changed[*i]) {
-                        let (zone, color) = frame[i];
-                        let params = LedEffect::Fixed { color }.with_ramp(ramp::NO);
-                        h.set_zone_effect_raw(zone, effect_id::FIXED, &params, false)?;
-                    }
-                    Ok(())
-                })
-                .await;
-            match r {
+            let job = FrameJob { frame, changed, len: n, asleep: None };
+            match writer.write(&d.worker, job).await {
                 Ok(Ok(())) => {
                     for (l, (_, c)) in d.last.iter_mut().zip(&frame[..n]) {
                         *l = Some(*c);
@@ -301,6 +301,19 @@ async fn run(inner: Weak<Inner>, shared: Arc<Shared>) {
                 Ok(Err(e)) => tracing::debug!(device = %d.id, "game lighting frame not written: {e}"),
                 Err(_) => d.len = 0,
             }
+        }
+        if !lit && devices.iter().any(|d| d.len > 0) {
+            // Every device has its lights off: no frame until one comes
+            // back, the device list and the game's timeout checked again
+            // about every second.
+            drop(agent);
+            tokio::select! {
+                _ = woke.changed() => {}
+                _ = stop.changed() => break,
+                _ = tokio::time::sleep(FRAME * REFRESH_FRAMES) => {}
+            }
+            frames = 0;
+            tick.reset_immediately();
         }
     }
     tracing::info!("game lighting ended");

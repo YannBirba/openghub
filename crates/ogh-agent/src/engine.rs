@@ -420,8 +420,15 @@ impl Inner {
                 .flatten()
                 .and_then(|c| c.wheel_settings);
             if let Some(w) = settings {
-                applied.wheel_range = Some(crate::wheel_routes::apply(dev, &w).await?);
-                mark(&slot);
+                // A wheel that refuses is logged; the rest of the profile
+                // is applied all the same.
+                match crate::wheel_routes::apply(dev, &w).await {
+                    Ok(range) => {
+                        applied.wheel_range = Some(range);
+                        mark(&slot);
+                    }
+                    Err(e) => tracing::warn!(id = %dev.info.id, "wheel settings not applied: {e}"),
+                }
             }
         }
 
