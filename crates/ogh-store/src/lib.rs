@@ -84,6 +84,18 @@ impl Store {
         Ok(r == "ok")
     }
 
+    /// `PRAGMA integrity_check` (thorough, unlike [`Self::quick_check`])
+    /// finds no damage.
+    pub fn integrity_check(&self) -> Result<bool> {
+        let r: String = self.conn.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
+        Ok(r == "ok")
+    }
+
+    /// Path of the database file (`None` for an in-memory database).
+    pub fn path(&self) -> Option<std::path::PathBuf> {
+        self.conn.path().filter(|p| !p.is_empty()).map(std::path::PathBuf::from)
+    }
+
     /// Writes a copy of the database file to `path` (through a temporary
     /// file renamed over it): the WAL is folded into the file first, then
     /// the file is copied as is, without going through SQLite's page

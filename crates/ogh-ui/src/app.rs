@@ -325,6 +325,10 @@ pub enum ConfirmAction {
     ImportGhub,
     /// Replace the configuration with a file.
     ImportConfig(std::path::PathBuf),
+    /// F-UPD-07: check the settings database and fix the configuration.
+    RepairConfiguration,
+    /// F-UPD-07: back the settings up, then return to the defaults.
+    ResetConfiguration,
 }
 
 pub struct Confirm {
@@ -533,6 +537,10 @@ pub struct OpenGHubApp {
     pub pairing_wizard: crate::views::settings::PairingWizard,
     /// F-SET-07: detailed logging.
     pub logging: LoggingState,
+    /// F-UPD-08: debug block of the About tab (Shift+click on the version).
+    pub debug_open: bool,
+    /// F-UPD-08: the agent's diagnostics, read when the block opens.
+    pub diagnostics: Option<crate::maintenance::Diagnostics>,
     /// F-ONB-10: "don't show again" chosen for the onboard memory dialog.
     pub onboard_dialog_hidden: bool,
     /// F-ONG-06: coach marks already dismissed (`seenCoachMarks`).
@@ -630,6 +638,8 @@ impl OpenGHubApp {
             receivers: Vec::new(),
             pairing_wizard: Default::default(),
             logging: LoggingState::Disabled,
+            debug_open: false,
+            diagnostics: None,
             onboard_dialog_hidden: false,
             seen_coach_marks: Vec::new(),
             onboarding: Default::default(),
@@ -1135,6 +1145,8 @@ impl OpenGHubApp {
                 );
                 self.refresh_later(std::time::Duration::from_millis(400), cx);
             }
+            ConfirmAction::RepairConfiguration => self.repair_configuration(cx),
+            ConfirmAction::ResetConfiguration => self.reset_configuration(cx),
             ConfirmAction::RestoreOnboardSlot(device_id, slot) => {
                 self.onboard_slot_op(&device_id, slot, "restore_default_profile", serde_json::json!({}), cx);
             }

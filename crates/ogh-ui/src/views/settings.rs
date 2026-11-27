@@ -312,7 +312,7 @@ impl OpenGHubApp {
         let content = match current {
             SettingsTab::General => self.settings_general(cx),
             SettingsTab::MyGear => self.settings_my_gear(window, cx),
-            SettingsTab::About => self.settings_about(),
+            SettingsTab::About => self.settings_about(cx),
         };
 
         div()
@@ -797,6 +797,7 @@ impl OpenGHubApp {
             .child(self.settings_notifications(cx))
             .child(card().child(section(t("SETTINGS_LANGUAGE_HEADER")).child(languages)))
             .child(self.settings_config(cx))
+            .child(self.settings_maintenance(cx))
             .child(self.settings_logging(cx))
             // F-ONG-06: the coach marks show again.
             .child(
@@ -998,6 +999,84 @@ impl OpenGHubApp {
         )
     }
 
+    /// F-UPD-07: repair / reset of the configuration, both confirmed.
+    fn settings_maintenance(&mut self, cx: &mut Context<Self>) -> Div {
+        let connected = self.agent.is_some();
+        card().child(
+            section(t("OGH_MAINTENANCE_HEADER"))
+                .child(
+                    div()
+                        .text_size(text_size::SMALL)
+                        .text_color(color::text_secondary())
+                        .child(t("OGH_MAINTENANCE_DESCRIPTION")),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap(space::SM)
+                        .child(button(
+                            "config-repair",
+                            t("OGH_REPAIR"),
+                            ButtonKind::Ghost,
+                            cx.listener(|this, _, _, cx| {
+                                this.ask_confirm_as(
+                                    t("OGH_REPAIR_TITLE"),
+                                    t("OGH_REPAIR_MESSAGE"),
+                                    t("OGH_REPAIR"),
+                                    crate::app::ConfirmAction::RepairConfiguration,
+                                    cx,
+                                )
+                            }),
+                        ))
+                        .child(button(
+                            "config-reset",
+                            t("OGH_RESET_CONFIG"),
+                            ButtonKind::Ghost,
+                            cx.listener(|this, _, _, cx| {
+                                this.ask_confirm_as(
+                                    t("OGH_RESET_TITLE"),
+                                    t("OGH_RESET_MESSAGE"),
+                                    t("OGH_RESET_CONFIG").trim_end_matches('…').to_owned().into(),
+                                    crate::app::ConfirmAction::ResetConfiguration,
+                                    cx,
+                                )
+                            }),
+                        ))
+                        .when(!connected, |d| d.opacity(0.5)),
+                ),
+        )
+    }
+
+    /// F-UPD-08: diagnostics of the debug block, and the log level.
+    fn settings_debug(&mut self, cx: &mut Context<Self>) -> Div {
+        use crate::app::LoggingState;
+        let rows = crate::maintenance::debug_rows(
+            self.diagnostics.as_ref(),
+            self.store.devices.len(),
+            crate::maintenance::process_memory_bytes(),
+        );
+        let detailed = matches!(self.logging, LoggingState::Enabled | LoggingState::Archiving);
+        card()
+            .id("debug-mode")
+            .child(caption(t("APPLICATION_SETTINGS_DEBUG_MODE")))
+            .children(rows.into_iter().map(|(key, value)| {
+                div()
+                    .flex()
+                    .gap(space::LG)
+                    .text_size(text_size::SMALL)
+                    .child(div().w(px(200.)).flex_none().text_color(color::text_muted()).child(t(key)))
+                    .child(div().flex_1().min_w(px(0.)).text_color(color::text_secondary()).child(value))
+            }))
+            .child(toggle_row(
+                "debug-detailed-logs",
+                t("OGH_DEBUG_DETAILED_LOGS"),
+                None,
+                detailed,
+                cx.listener(|this, checked: &bool, _, cx| this.set_detailed_logging(*checked, cx)),
+            ))
+    }
+
     fn settings_notifications(&mut self, cx: &mut Context<Self>) -> Div {
         let config = self.store.configuration.clone();
         card()
@@ -1037,7 +1116,7 @@ impl OpenGHubApp {
             ))
     }
 
-    fn settings_about(&mut self) -> Div {
+    fn settings_about(&mut self, cx: &mut Context<Self>) -> Div {
         let links = about_links().into_iter().enumerate().map(|(i, link)| {
             let url = link.url.clone();
             crate::widgets::ghost_button(ElementId::NamedInteger("about-link".into(), i as u64), t(link.label_key), move |_, _, cx| {
@@ -1062,10 +1141,15 @@ impl OpenGHubApp {
                                     .font_weight(FontWeight::BOLD)
                                     .child("Open G HUB"),
                             )
+                            // F-UPD-08: Shift+click opens the debug block.
                             .child(
                                 div()
+                                    .id("about-version")
                                     .text_size(text_size::SMALL)
                                     .text_color(color::text_muted())
+                                    .on_click(cx.listener(|this, ev: &ClickEvent, _, cx| {
+                                        this.version_clicked(ev.modifiers().shift, cx)
+                                    }))
                                     .child(t_args("APPLICATION_SETTINGS_VERSION", &[("VERSION", env!("CARGO_PKG_VERSION"))])),
                             ),
                     ),
@@ -1083,6 +1167,7 @@ impl OpenGHubApp {
                     .child(t("OGH_ABOUT_LICENSE")),
             )
             .child(div().flex().flex_wrap().gap(space::SM).children(links))
+            .when(self.debug_open, |d| d.child(self.settings_debug(cx)))
     }
 }
 

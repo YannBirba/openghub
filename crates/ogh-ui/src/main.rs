@@ -21,6 +21,7 @@ mod lighting;
 mod lightsync;
 mod macro_card;
 mod macros;
+mod maintenance;
 mod mock;
 mod theme;
 mod validate;

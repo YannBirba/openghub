@@ -156,6 +156,11 @@ enum Route {
     Compat(&'static str),
     LightingSleep,
     UpdatesStatus,
+    /// F-UPD-07.
+    UpdatesRepair,
+    UpdatesReset,
+    /// F-UPD-08 (Open G HUB extension).
+    AgentDiagnostics,
     FeatureFlags,
     InputEvents,
 }
@@ -212,6 +217,8 @@ const ROUTES: &[(&str, Spec)] = &[
     ("/agent/quit", spec(Route::AgentQuit, "U")),
     // Open G HUB extension: `{scanDone}` once the first device scan ended.
     ("/agent/status", spec(Route::AgentStatus, "G")),
+    // Open G HUB extension: version and paths (About tab's debug block).
+    ("/agent/diagnostics", spec(Route::AgentDiagnostics, "G")),
     ("/profiles", spec(Route::Profiles, "G")),
     ("/profiles/update", spec(Route::ProfilesUpdate, "U")),
     ("/profile/active", spec(Route::ProfileActive, "GSU")),
@@ -318,6 +325,12 @@ const ROUTES: &[(&str, Spec)] = &[
         spec(Route::LightingSleep, "GSU"),
     ),
     ("/updates/status", spec(Route::UpdatesStatus, "GU")),
+    // F-UPD-07: G HUB's renderer sends GET repair, SET reset (no payload).
+    (
+        "/updates/repair_configuration",
+        spec(Route::UpdatesRepair, "G"),
+    ),
+    ("/updates/reset", spec(Route::UpdatesReset, "S")),
     ("/feature_flags", spec(Route::FeatureFlags, "G")),
     // Open G HUB extension: host-mode button events (UI feedback).
     (
@@ -768,6 +781,15 @@ impl Inner {
             Route::Palette(name) => self.palette(req, name),
             Route::LightingSleep => self.lighting_sleep(req),
             Route::UpdatesStatus => pack(urls::updates_status(), &UpdatesStatus::default()),
+            Route::UpdatesRepair => pack(
+                TypeUrl::logi("updates", "RepairReport"),
+                &self.repair_configuration().await?,
+            ),
+            Route::UpdatesReset => {
+                let backup = self.reset_configuration().await?;
+                pack(TypeUrl::logi("updates", "ResetReport"), &serde_json::json!({ "backupPath": backup }))
+            }
+            Route::AgentDiagnostics => pack(TypeUrl::logi("agent", "Diagnostics"), &self.diagnostics()),
             Route::InputEvents => pack(crate::buttons::event_list_url(), &self.buttons.recent()),
             // Observed: no flag set (empty message); the Electron-only
             // `backend_restart_disabled` flag is irrelevant to Open G HUB.
@@ -2035,7 +2057,7 @@ impl Inner {
 }
 
 /// A built-in card, the `INVALID` sentinel or a bundled default card.
-fn builtin_or_default(id: &str) -> Option<ogh_model::Card> {
+pub(crate) fn builtin_or_default(id: &str) -> Option<ogh_model::Card> {
     if id == card_id::INVALID_CARD_ID {
         return Some(card_id::invalid_card());
     }

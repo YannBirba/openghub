@@ -57,6 +57,7 @@ mod error;
 pub mod ghub_import;
 mod hotplug;
 mod macro_validate;
+mod maintenance;
 mod onboard_save;
 pub mod keys;
 mod locale;

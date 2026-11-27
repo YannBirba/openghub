@@ -192,7 +192,7 @@ impl Inner {
     }
 
     /// Broadcasts the new configuration and applies it to the devices.
-    async fn after_config_change(&self) {
+    pub(crate) async fn after_config_change(&self) {
         if let Ok(p) = ogh_protocol::AnyPayload::pack(
             &crate::types::urls::applications(),
             &self.db.read(|c| c.applications()),
