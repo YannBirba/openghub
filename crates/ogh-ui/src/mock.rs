@@ -168,6 +168,10 @@ pub struct Device {
     /// (`/notifications/devices/config`).
     pub notifications: bool,
     pub sleep_minutes: u32,
+    /// F-LGT-17: "turn off all lighting after", in minutes (`0`: never),
+    /// from `sleep.seconds` of `/lighting/<id>/power_saving`; `None`: not
+    /// set, the global inactivity setting decides.
+    pub lights_off_minutes: Option<u32>,
     pub simulated: bool,
     /// `thumbnail` from the agent (`pipeline://…`), if any.
     pub thumbnail: Option<String>,
@@ -635,6 +639,7 @@ impl MockStore {
                 device_model: "g502_hero".into(),
                 notifications: true,
                 sleep_minutes: 0,
+                lights_off_minutes: None,
                 simulated: false,
                 thumbnail: None,
                 state: "ACTIVE".into(),
@@ -666,6 +671,7 @@ impl MockStore {
                 device_model: "streamcam".into(),
                 notifications: true,
                 sleep_minutes: 0,
+                lights_off_minutes: None,
                 simulated: false,
                 thumbnail: None,
                 state: "ACTIVE".into(),
@@ -705,6 +711,7 @@ impl MockStore {
                 device_model: "demo_keyboard".into(),
                 notifications: true,
                 sleep_minutes: 5,
+                lights_off_minutes: None,
                 simulated: true,
                 thumbnail: None,
                 state: "ACTIVE".into(),
@@ -742,6 +749,7 @@ impl MockStore {
                 device_model: "demo_headset".into(),
                 notifications: true,
                 sleep_minutes: 30,
+                lights_off_minutes: None,
                 simulated: true,
                 thumbnail: None,
                 state: "ACTIVE".into(),

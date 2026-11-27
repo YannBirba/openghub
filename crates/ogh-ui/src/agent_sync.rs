@@ -78,6 +78,8 @@ pub struct Snapshot {
     pub onboard_active: HashMap<String, usize>,
     /// "DPI always on" per device id (devices with DPI LEDs).
     pub dpi_always_on: HashMap<String, bool>,
+    /// F-LGT-17: lights-off delay set per device id, minutes (`0`: never).
+    pub lights_off: HashMap<String, u32>,
     /// F-BAT-01: `(percent, charging)` per wireless device id.
     pub battery: HashMap<String, (Option<u8>, bool)>,
     /// Onboard memory overview per device id: (memory used %, slots).
@@ -95,6 +97,14 @@ pub struct Snapshot {
     /// F-NOT-08: device models whose desktop notifications are off
     /// (`deviceNotificationSettings` of `GET /notifications/config`).
     pub muted_models: HashSet<String>,
+}
+
+/// F-LGT-17: the lights-off delay of a `firmware_lighting.Power.Saving`
+/// answer, in minutes (`0`: never); `None` when no `sleep` member is set.
+pub fn lights_off_minutes(power_saving: &Value) -> Option<u32> {
+    let sleep = power_saving.get("sleep")?;
+    let seconds = sleep.get("seconds").and_then(Value::as_u64).unwrap_or(0);
+    Some(u32::try_from(seconds / 60).unwrap_or(u32::MAX))
 }
 
 /// F-NOT-08: models whose desktop notifications are off, from a
@@ -455,6 +465,12 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
             dpi_always_on.insert(d.id.clone(), v["enabled"].as_bool().unwrap_or(false));
         }
     }
+    let mut lights_off = HashMap::new();
+    for d in devices.device_infos.iter().filter(|d| d.capabilities.lighting_support.is_some()) {
+        if let Some(m) = payload::<Value>(&client.get(&format!("/lighting/{}/power_saving", d.id))).and_then(|v| lights_off_minutes(&v)) {
+            lights_off.insert(d.id.clone(), m);
+        }
+    }
     let mut onboard_active = HashMap::new();
     for d in &devices.device_infos {
         let path = format!("/onboard_profiles/{}/active_profile", d.id);
@@ -571,6 +587,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         cards,
         onboard_active,
         dpi_always_on,
+        lights_off,
         battery,
         onboard_slots,
     })
@@ -690,6 +707,7 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
         device_model: model.clone(),
         notifications: true,
         sleep_minutes: 0,
+        lights_off_minutes: None,
         thumbnail: (!info.thumbnail.is_empty()).then(|| info.thumbnail.clone()),
         state: info.state.clone(),
         blocker: None,
@@ -889,6 +907,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             d.onboard_active = *slot;
         }
         d.dpi_always_on = snap.dpi_always_on.get(&d.id).copied().unwrap_or(false);
+        d.lights_off_minutes = snap.lights_off.get(&d.id).copied();
         d.notifications = !snap.muted_models.contains(&d.device_model);
         if let Some(&(percent, charging)) = snap.battery.get(&d.id) {
             d.battery = percent;

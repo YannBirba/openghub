@@ -345,8 +345,14 @@ impl Inner {
                 let key = self.device_key(p, "brightness", Some(ids::COLOR_LED_EFFECTS))?;
                 self.stored(req, &key, t("util", "Number"), json!({"value": 1}))
             }
+            // F-LGT-17: G HUB's renderer sends the whole document back
+            // (`SET_POWER_SAVING_SETTINGS`): `sleep.seconds` (lights off
+            // after, read by `lighting_sleep`), `inactivity.seconds`,
+            // `brightness`, `firmwareEffects` (only stored).
             "/lighting/%(id)s/power_saving" => {
-                let key = self.device_key(p, "power_saving", Some(ids::COLOR_LED_EFFECTS))?;
+                let dev = self.devices.get(device_id(p)?)?;
+                require_feature(&dev, ids::COLOR_LED_EFFECTS)?;
+                let key = crate::lighting_sleep::settings_key(&dev.info.device_signature);
                 self.stored(req, &key, t("firmware_lighting", "Power.Saving"), json!({}))
             }
             "/lighting/%(id)s/firmware/startup" => {

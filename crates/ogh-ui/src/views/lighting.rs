@@ -14,8 +14,40 @@ use crate::lighting::{self, Hsl, PREFABS, PaletteKind};
 use crate::mock::{Device, DeviceConfig, Effect, ZoneLighting, ZoneSpot};
 use crate::theme::{color, glow, radius, space, text_size};
 use crate::views::device::{official_zone, zone_lights};
-use crate::widgets::{Segment, SliderId, TrackStyle, icon, section, segmented_spring, value_slider};
+use crate::widgets::{Segment, SliderId, TrackStyle, icon, section, segmented_spring, toggle_row, value_slider};
 use crate::widgets::FocusRing;
+
+/// Delays offered by G HUB's "turn off all lighting after" list (renderer
+/// constant `[0, 1, 2, 5, 10, 15]`; `0`, "never", is the switch here).
+pub(crate) const LIGHTS_OFF_MINUTES: [u32; 5] = [1, 2, 5, 10, 15];
+/// Delay shown when the switch is turned on without one (the global
+/// inactivity setting's).
+const LIGHTS_OFF_DEFAULT: u32 = 5;
+
+/// `(switch on, delay in minutes)` shown for a device's lights-off delay
+/// (`None`: not set, the global setting applies with its 5 minutes).
+pub(crate) fn lights_off_state(minutes: Option<u32>, global: bool) -> (bool, u32) {
+    match minutes {
+        Some(0) => (false, LIGHTS_OFF_DEFAULT),
+        Some(m) => (true, m),
+        None => (global, LIGHTS_OFF_DEFAULT),
+    }
+}
+
+/// `SET /lighting/<id>/power_saving` body (the agent merges it over the
+/// rest of the stored `Power.Saving` document).
+pub(crate) fn power_saving_payload(minutes: u32) -> serde_json::Value {
+    serde_json::json!({ "sleep": { "seconds": u64::from(minutes) * 60 } })
+}
+
+fn minutes_label(m: u32) -> SharedString {
+    let key = if m == 1 {
+        "DEVICE_SETTINGS_SLEEP_TIMER_OPTIONS_MINUTE_SINGULAR"
+    } else {
+        "DEVICE_SETTINGS_SLEEP_TIMER_OPTIONS_MINUTES_PLURAL"
+    };
+    t_args(key, &[("VALUE", &m.to_string())])
+}
 
 fn hsl_color(c: Hsl) -> Hsla {
     hsla(c.h / 360.0, c.s, c.l, 1.0)
@@ -181,7 +213,48 @@ impl OpenGHubApp {
             Animation::new(crate::theme::motion::OVERLAY).with_easing(ease_out_quint()),
             |el, d| el.opacity(d).mt(px((1.0 - d) * 8.0)),
         ));
+        body = body.child(self.lights_off_timer(device, window, cx));
         body.into_any_element()
+    }
+
+    /// F-LGT-17: G HUB's "turn off all lighting after" setting of the
+    /// device (`lights-off-timer-dropdown`), sent as `sleep.seconds` of
+    /// `/lighting/<id>/power_saving` (`SET_POWER_SAVING_SETTINGS`).
+    fn lights_off_timer(&mut self, device: &Device, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let (on, minutes) = lights_off_state(device.lights_off_minutes, self.lighting_sleep);
+        let id = device.id.clone();
+        let toggle = toggle_row(
+            "lights-off-timer",
+            t("DEVICE_SETTINGS_LIGHTS_OFF_TIMER"),
+            Some(t("OGH_LIGHTS_OFF_DESCRIPTION")),
+            on,
+            cx.listener(move |this, checked: &bool, _, cx| {
+                let m = if *checked { minutes } else { 0 };
+                this.set_lights_off(&id, m, cx);
+            }),
+        );
+        let segments: Vec<Segment> = LIGHTS_OFF_MINUTES
+            .into_iter()
+            .map(|m| {
+                let id = device.id.clone();
+                Segment {
+                    label: minutes_label(m),
+                    selected: on && m == minutes,
+                    on_click: Box::new(cx.listener(move |this, _, _, cx| this.set_lights_off(&id, m, cx))),
+                }
+            })
+            .collect();
+        section(t("DEVICE_SETTINGS_POWER_SAVING_EFFECT_HEADER"))
+            .child(toggle)
+            .when(on, |s| s.child(segmented_spring("lights-off-minutes", segments, window, cx)))
+    }
+
+    fn set_lights_off(&mut self, id: &str, minutes: u32, cx: &mut Context<Self>) {
+        if let Some(d) = self.store.device_mut(id) {
+            d.lights_off_minutes = Some(minutes);
+        }
+        self.agent_call(Verb::Set, format!("/lighting/{id}/power_saving"), power_saving_payload(minutes), cx);
+        cx.notify();
     }
 
     /// LIGHTSYNC toggle: presets apply to every lighting-capable device.
@@ -549,4 +622,27 @@ pub fn value_row(slider: Div, value: String) -> Div {
                 .font_features(crate::fonts::tabular())
                 .child(value),
         )
+}
+
+#[cfg(test)]
+mod lights_off_tests {
+    use super::{LIGHTS_OFF_MINUTES, lights_off_state, power_saving_payload};
+    use crate::agent_sync::lights_off_minutes;
+    use serde_json::json;
+
+    /// F-LGT-17: the switch and delay follow the device's `sleep.seconds`,
+    /// else the global setting, and are sent back in G HUB's shape.
+    #[test]
+    fn lights_off_round_trip() {
+        assert_eq!(lights_off_state(None, false), (false, 5));
+        assert_eq!(lights_off_state(None, true), (true, 5));
+        assert_eq!(lights_off_state(Some(0), true), (false, 5), "never wins over the global setting");
+        assert_eq!(lights_off_state(Some(2), false), (true, 2));
+        for m in LIGHTS_OFF_MINUTES {
+            assert_eq!(lights_off_minutes(&power_saving_payload(m)), Some(m));
+        }
+        assert_eq!(power_saving_payload(10), json!({"sleep": {"seconds": 600}}));
+        assert_eq!(lights_off_minutes(&json!({"sleep": {}})), Some(0), "protobuf zero");
+        assert_eq!(lights_off_minutes(&json!({"brightness": 50})), None);
+    }
 }
