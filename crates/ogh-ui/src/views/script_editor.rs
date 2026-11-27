@@ -13,6 +13,7 @@ use serde_json::{json, Value};
 
 use crate::app::{NoticeKind, OpenGHubApp};
 use crate::i18n::{t, t_args};
+use super::lua_highlight;
 use crate::theme::{color, layout, motion, radius, space, text_size};
 use crate::widgets::{button, icon, icon_button, ButtonKind, FocusRing};
 
@@ -122,7 +123,12 @@ impl OpenGHubApp {
     pub fn open_script_editor(&mut self, profile_id: String, window: &mut Window, cx: &mut Context<Self>) {
         let Some(client) = self.agent.clone() else { return };
         let profile_name = self.store.profiles.iter().find(|p| p.id == profile_id).map(|p| t(&p.name)).unwrap_or_default();
-        let source = cx.new(|cx| EditorState::new(window, cx).language("lua").line_number(true));
+        let source = cx.new(|cx| {
+            let mut state = EditorState::new(window, cx).language(lua_highlight::LANGUAGE).line_number(true);
+            // F-LUA-03: built-in Lua lexer (tree-sitter is not compiled in).
+            state.set_highlighter_factory(lua_highlight::factory(), cx);
+            state
+        });
         self.subscriptions.push(cx.subscribe(&source, |this, _, ev: &InputEvent, cx| {
             if matches!(ev, InputEvent::Change) {
                 if let Some(ed) = this.script_editor.as_mut() {
