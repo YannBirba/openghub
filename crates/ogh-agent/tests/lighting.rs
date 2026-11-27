@@ -331,3 +331,69 @@ async fn power_saving_timer_turns_the_lights_off() {
     assert_eq!(written_effects(&a), lit, "never: stays lit");
     a.shutdown().await;
 }
+
+/// F-LGT-16: startup / shutdown effects (`firmware_lighting.Boot.Effect`)
+/// and PC-state LIGHTSYNC (`{value}`) are kept per device, in the shapes
+/// G HUB's renderer sends; the shutdown effect is shown on every zone when
+/// the session ends, and PC-state LIGHTSYNC turns the lights off instead.
+#[tokio::test]
+async fn startup_and_shutdown_effects() {
+    let a = agent().await;
+    let startup = format!("/lighting/{DEV}/firmware/startup");
+    let shutdown = format!("/lighting/{DEV}/firmware/shutdown");
+    let pc = format!("/lighting/{DEV}/firmware/pc_shutdown");
+    // G HUB's answer for the G502 HERO (conformance corpus).
+    let doc = get(&a, &startup).await;
+    assert_eq!(doc["@type"], "type.googleapis.com/logi.protocol.firmware_lighting.Boot.Effect");
+    assert_eq!(doc["enabled"], true);
+    assert_eq!(get(&a, &shutdown).await["enabled"], false);
+    let doc = get(&a, &pc).await;
+    assert_eq!(doc["@type"], "type.googleapis.com/logi.protocol.util.BoolValue");
+    assert_eq!(doc["value"], false);
+
+    // SET_STARTUP_EFFECT (`MU`): `{enabled, colorOne, colorTwo, intensity}`.
+    set(&a, &startup, json!({"enabled": false, "colorOne": {"rgba": {"red": 1, "green": 0, "blue": 0, "alpha": 1}}, "intensity": 1})).await;
+    let doc = get(&a, &startup).await;
+    assert_eq!(doc["enabled"], false);
+    assert_eq!(doc["colorOne"]["rgba"]["red"], 1);
+
+    // Nothing enabled: the lighting is left as it is.
+    let lit = written_effects(&a);
+    assert_eq!(a.show_shutdown_effects().await, 0);
+    assert_eq!(written_effects(&a), lit);
+
+    // SET_SHUTDOWN_EFFECT (`jU`): its colour on every zone, not persisted.
+    set(&a, &shutdown, json!({"enabled": true, "colorOne": {"rgba": {"red": 0, "green": 0.5, "blue": 1, "alpha": 1}}, "intensity": 1})).await;
+    assert_eq!(get(&a, &shutdown).await["enabled"], true);
+    assert_eq!(a.show_shutdown_effects().await, 1);
+    let fixed = LedEffect::Fixed { color: Rgb::new(0, 128, 255) };
+    assert!(written_effects(&a).iter().all(|e| *e == fixed), "{:?}", written_effects(&a));
+
+    // SET_PC_STATE_SYNC: `{value}`; the lights go off with the PC.
+    set(&a, &pc, json!({"value": true})).await;
+    assert_eq!(get(&a, &pc).await["value"], true);
+    assert_eq!(a.show_shutdown_effects().await, 1);
+    assert!(written_effects(&a).iter().all(|e| *e == LedEffect::Off));
+
+    // The agent stopping after that does not bring the lighting back.
+    a.shutdown().await;
+    assert!(written_effects(&a).iter().all(|e| *e == LedEffect::Off));
+}
+
+/// F-LGT-16: `session_ending` (Windows `WM_ENDSESSION`) saves the settings
+/// and shows the effects from a thread outside the agent's runtime.
+#[test]
+fn session_end_shows_the_shutdown_effect() {
+    let cfg = AgentConfig {
+        input: InputBackend::Recording(RecordingSynth::new()),
+        ..AgentConfig::simulated()
+    };
+    let a = Agent::start_in_background(cfg).unwrap();
+    let pc = format!("/lighting/{DEV}/firmware/pc_shutdown");
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    let r = rt.block_on(a.send(Verb::Set, &pc, &json!({"value": true})));
+    assert_eq!(r.code(), ResultCode::Success, "{:?}", r.result);
+    assert!(written_effects(&a).iter().any(|e| *e != LedEffect::Off));
+    assert_eq!(a.session_ending(), 1);
+    assert!(written_effects(&a).iter().all(|e| *e == LedEffect::Off));
+}

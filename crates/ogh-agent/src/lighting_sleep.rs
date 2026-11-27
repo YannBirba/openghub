@@ -86,6 +86,10 @@ pub(crate) async fn task(inner: Arc<Inner>, mut stop: tokio::sync::watch::Receiv
             () = tokio::time::sleep(POLL) => {}
             _ = stop.changed() => break,
         }
+        // F-LGT-16: the shutdown effects own the lighting now.
+        if inner.pc_shutting_down.load(std::sync::atomic::Ordering::SeqCst) {
+            continue;
+        }
         let devices: Vec<_> = inner
             .devices
             .connected_handles()
@@ -138,6 +142,9 @@ pub(crate) async fn task(inner: Arc<Inner>, mut stop: tokio::sync::watch::Receiv
             }
             tracing::info!(%id, "lighting back");
         }
+    }
+    if inner.pc_shutting_down.load(std::sync::atomic::Ordering::SeqCst) {
+        return;
     }
     for (id, zones) in saved.drain() {
         if let Ok(dev) = inner.devices.get(&id) {

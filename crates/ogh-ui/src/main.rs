@@ -22,6 +22,7 @@ mod lightsync;
 mod macro_card;
 mod macros;
 mod mock;
+mod power_effects;
 mod theme;
 mod validate;
 mod views;

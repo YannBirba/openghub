@@ -553,6 +553,8 @@ pub struct OpenGHubApp {
     pub lighting_categories: HashMap<String, String>,
     /// Overall lighting brightness by device id, percent (F-LGT-15).
     pub overall_brightness: HashMap<String, u8>,
+    /// Startup / shutdown effects by device id (F-LGT-16).
+    pub power_effects: HashMap<String, crate::power_effects::PowerEffects>,
     /// Webcam preset groups by device (F-CAM-02).
     pub cam_presets: HashMap<String, Vec<crate::agent_sync::CamPresetGroup>>,
     /// Devices whose onboard memory is being written (F-ONB-12).
@@ -626,6 +628,7 @@ impl OpenGHubApp {
             sync_card: None,
             lighting_categories: HashMap::new(),
             overall_brightness: HashMap::new(),
+            power_effects: HashMap::new(),
             known_devices: Vec::new(),
             receivers: Vec::new(),
             pairing_wizard: Default::default(),

@@ -215,7 +215,62 @@ impl OpenGHubApp {
         ));
         body = body.child(self.overall_brightness(device, window, cx));
         body = body.child(self.lights_off_timer(device, window, cx));
+        body = body.child(self.power_effects(device, config, window, cx));
         body.into_any_element()
+    }
+
+    /// F-LGT-16: G HUB's startup and shutdown effect settings
+    /// (`settings-startup-effect`, `settings-shutdown-effect`,
+    /// `settings-pcstatesync`), see [`crate::power_effects`].
+    fn power_effects(&mut self, device: &Device, config: &DeviceConfig, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        use crate::power_effects::{ShutdownChoice, shutdown_requests, startup_request};
+        let state = self.power_effects.get(&device.id).copied().unwrap_or_default();
+        let id = device.id.clone();
+        let startup = toggle_row(
+            "startup-effect",
+            t("DEVICE_SETTINGS_DEVICE_STARTUP_EFFECT_HEADER"),
+            Some(t("OGH_STARTUP_EFFECT_DESCRIPTION")),
+            state.startup,
+            cx.listener(move |this, checked: &bool, _, cx| {
+                this.power_effects.entry(id.clone()).or_default().startup = *checked;
+                this.agent_calls(vec![startup_request(&id, *checked)], cx);
+                cx.notify();
+            }),
+        );
+        let rgb = config.lighting.first().map_or([1.0; 3], |z| {
+            let c = hsl_color(zone_hsl(z)).to_rgb();
+            [c.r, c.g, c.b]
+        });
+        let segments: Vec<Segment> = ShutdownChoice::ALL
+            .into_iter()
+            .map(|choice| {
+                let id = device.id.clone();
+                Segment {
+                    label: t(choice.label_key()),
+                    selected: choice == state.shutdown,
+                    on_click: Box::new(cx.listener(move |this, _, _, cx| {
+                        this.power_effects.entry(id.clone()).or_default().shutdown = choice;
+                        this.agent_calls(shutdown_requests(&id, choice, rgb), cx);
+                        cx.notify();
+                    })),
+                }
+            })
+            .collect();
+        let note = |key: &str| div().text_size(text_size::SMALL).text_color(color::text_muted()).child(t(key));
+        section(t("DEVICE_SETTINGS_DEVICE_STARTUP_SHUTDOWN_EFFECT_HEADER"))
+            .child(startup)
+            .child(
+                div()
+                    .text_size(text_size::BODY)
+                    .text_color(color::text())
+                    .child(t("DEVICE_SETTINGS_DEVICE_SHUTDOWN_EFFECT_HEADER")),
+            )
+            .child(segmented_spring("shutdown-effect", segments, window, cx))
+            .child(note(if state.shutdown == ShutdownChoice::LightsOff {
+                "DEVICE_SETTINGS_PC_STATE_CENTRIC_TOOLTIP"
+            } else {
+                "OGH_SHUTDOWN_EFFECT_DESCRIPTION"
+            }))
     }
 
     /// F-LGT-15: G HUB's "overall brightness" slider (1–100 %, "Dim" to

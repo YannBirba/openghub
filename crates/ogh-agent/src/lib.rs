@@ -64,6 +64,7 @@ pub mod logs;
 mod pairing;
 mod notify;
 mod lighting_sleep;
+mod power_effects;
 #[cfg(feature = "tray")]
 pub mod tray;
 pub mod types;
