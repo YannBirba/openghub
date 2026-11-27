@@ -82,6 +82,8 @@ pub struct Snapshot {
     pub lights_off: HashMap<String, u32>,
     /// F-DPI-13: angle snapping per device id (devices that announce it).
     pub angle_snapping: HashMap<String, bool>,
+    /// Overall lighting brightness by device id, percent (F-LGT-15).
+    pub overall_brightness: HashMap<String, u8>,
     /// F-BAT-01: `(percent, charging)` per wireless device id.
     pub battery: HashMap<String, (Option<u8>, bool)>,
     /// Onboard memory overview per device id: (memory used %, slots).
@@ -461,6 +463,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         .filter(|c| {
             c.mouse_settings.is_some()
                 || c.firmware_lighting_settings.is_some()
+                || c.sync_lighting_settings.is_some()
                 || c.macro_.is_some()
                 || CAM_PRESET_ATTRS.iter().any(|(a, _)| c.attribute.as_str() == *a)
         })
@@ -492,6 +495,13 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
     for d in devices.device_infos.iter().filter(|d| d.capabilities.angle_snapping) {
         if let Some(v) = payload::<Value>(&client.get(&format!("/mouse/{}/angle_snapping", d.id))) {
             angle_snapping.insert(d.id.clone(), angle_snapping_of(&v));
+        }
+    }
+    let mut overall_brightness = HashMap::new();
+    for d in devices.device_infos.iter().filter(|d| d.capabilities.lighting_support.is_some()) {
+        let v = payload::<Value>(&client.get(&format!("/lighting/{}/brightness", d.id)));
+        if let Some(pct) = v.as_ref().and_then(crate::lightsync::overall_brightness_of) {
+            overall_brightness.insert(d.id.clone(), pct);
         }
     }
     let mut onboard_active = HashMap::new();
@@ -612,6 +622,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         dpi_always_on,
         lights_off,
         angle_snapping,
+        overall_brightness,
         battery,
         onboard_slots,
     })
@@ -1078,6 +1089,33 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     if !snap.active.is_empty() {
         store.active_profile = snap.active.clone();
     }
+    // F-LGT-12: the switch shows what the agent holds (the active
+    // profile's sync card).
+    let sync_id = snap
+        .profiles
+        .iter()
+        .find(|p| p.id == store.active_profile)
+        .map(|p| p.sync_lighting_card.clone())
+        .unwrap_or_default();
+    let sync_card = crate::lightsync::active_sync_card(&sync_id, &snap.cards).cloned();
+    let lit: Vec<String> = snap
+        .devices
+        .iter()
+        .filter(|d| d.capabilities.lighting_support.is_some())
+        .map(|d| d.device_signature.clone())
+        .collect();
+    store.lighting_synced = crate::lightsync::synced_signatures(sync_card.as_ref(), &lit);
+    app.sync_card = sync_card;
+    app.lighting_categories = snap
+        .devices
+        .iter()
+        .filter_map(|d| Some((d.device_signature.clone(), d.capabilities.lighting_support.as_ref()?.device_category.clone())))
+        .collect();
+    // F-LGT-15, unless the slider is held.
+    if app.drag.is_none() {
+        app.overall_brightness = snap.overall_brightness.clone();
+    }
+    let store = &mut app.store;
     store.persistent_profile = (!snap.persistent.is_empty()).then(|| snap.persistent.clone());
 
     // Settings cards assigned in the active profile → device configs.

@@ -122,8 +122,12 @@ pub struct FirmwareLightingSettings {
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SyncLightingSettings {
-    /// Per-device overrides (always empty in captures).
-    pub devices: Map<String, Value>,
+    /// Synced devices: device signature → lighting category (G HUB
+    /// renderer `syncLightingSettings.devices[deviceSignature]`); a device
+    /// not listed keeps its own lighting. Absent (the cards stored by G HUB
+    /// itself carry only `effects`): every device is synced.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub devices: Option<Map<String, Value>>,
     /// Effects.
     pub effects: Vec<LightingEffect>,
 }

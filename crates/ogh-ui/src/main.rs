@@ -18,6 +18,7 @@ mod i18n;
 mod keys;
 mod lifecycle;
 mod lighting;
+mod lightsync;
 mod macro_card;
 mod macros;
 mod mock;

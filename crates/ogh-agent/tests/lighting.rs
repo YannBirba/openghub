@@ -112,10 +112,13 @@ async fn lightsync_card_replaces_the_firmware_effects_of_the_profile() {
     a.reapply(DEV).await.unwrap();
     assert!(written_effects(&a).contains(&LedEffect::Fixed { color: Rgb::new(255, 0, 0) }));
 
+    let signature = device_signature(&a).await;
     let sync = set(
         &a,
         "/card",
-        json!({"attribute": "SYNC_LIGHTING_SETTINGS", "syncLightingSettings": {"effects": [
+        json!({"attribute": "SYNC_LIGHTING_SETTINGS", "syncLightingSettings": {
+            "devices": {signature.clone(): "MOUSE_RGB_ZONAL"},
+            "effects": [
             {"id": "CYCLE", "zoneType": "ZONE_PRIMARY", "cycleParams": {"periodInMs": 3000, "intensity": 50}},
             {"id": "FIXED", "zoneType": "ZONE_BRANDING", "fixedParams": {"color": {"hex": "#2D7D99"}}}]}}),
     )
@@ -135,6 +138,97 @@ async fn lightsync_card_replaces_the_firmware_effects_of_the_profile() {
     set(&a, "/profile", entry).await;
     a.reapply(DEV).await.unwrap();
     assert!(written_effects(&a).contains(&LedEffect::Fixed { color: Rgb::new(255, 0, 0) }));
+    a.shutdown().await;
+}
+
+/// Signature of the simulated device (`syncLightingSettings.devices` key).
+async fn device_signature(a: &AgentHandle) -> String {
+    get(a, "/devices/list").await["deviceInfos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|d| d["id"] == DEV)
+        .unwrap()["deviceSignature"]
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+
+/// F-LGT-12: the renderer's own LIGHTSYNC write — `SET /assignment` on
+/// `lighting_setting_sync` with the card inline — sets the profile's sync
+/// card; a device missing from `devices` keeps its own lighting.
+#[tokio::test]
+async fn renderer_lightsync_assignment_syncs_the_listed_devices() {
+    let a = agent().await;
+    let firmware = set(
+        &a,
+        "/card",
+        json!({"attribute": "FIRMWARE_LIGHTING_SETTINGS", "firmwareLightingSettings": {"effects": [
+            {"id": "FIXED", "zoneType": "ZONE_PRIMARY", "fixedParams": {"color": {"hex": "#FF0000"}}}]}}),
+    )
+    .await;
+    set(&a, "/assignment", json!({"slotId": "g502hero_lighting_setting_firmware", "cardId": firmware["id"]})).await;
+    let desktop = get(&a, "/profile/active").await["id"].as_str().unwrap().to_string();
+    let signature = device_signature(&a).await;
+    let card = |devices: Value| {
+        json!({"name": "LIGHTING_SYNC", "profileId": desktop, "attribute": "SYNC_LIGHTING_SETTINGS",
+               "syncLightingSettings": {"devices": devices, "effects": [
+                   {"id": "FIXED", "zoneType": "ZONE_PRIMARY", "fixedParams": {"color": {"hex": "#00FF00"}}}]}})
+    };
+    let profile = set(
+        &a,
+        "/assignment",
+        json!({"profile": desktop, "slotId": "lighting_setting_sync",
+               "card": card(json!({signature.clone(): "MOUSE_RGB_ZONAL"})), "updateCard": true}),
+    )
+    .await;
+    let sync_id = profile["syncLightingCard"].as_str().unwrap().to_owned();
+    assert!(!sync_id.is_empty(), "{profile}");
+    assert!(
+        !profile["assignments"].as_array().unwrap().iter().any(|x| x["slotId"] == "lighting_setting_sync"),
+        "the sync slot is not a device assignment: {profile}"
+    );
+    a.reapply(DEV).await.unwrap();
+    assert!(written_effects(&a).contains(&LedEffect::Fixed { color: Rgb::new(0, 255, 0) }));
+
+    // Unsynced (the renderer deletes the device from `devices`, SET_CARD).
+    let mut c = card(json!({}));
+    c["id"] = json!(sync_id);
+    set(&a, "/card", c).await;
+    a.reapply(DEV).await.unwrap();
+    let effects = written_effects(&a);
+    assert!(effects.contains(&LedEffect::Fixed { color: Rgb::new(255, 0, 0) }), "{effects:?}");
+    assert!(!effects.contains(&LedEffect::Fixed { color: Rgb::new(0, 255, 0) }), "{effects:?}");
+    a.shutdown().await;
+}
+
+/// F-LGT-15: the overall brightness (`{value: percent / 100}`, G HUB
+/// `SET_DEVICE_BRIGHTNESS`) dims the colours written to the device, and
+/// is read back.
+#[tokio::test]
+async fn overall_brightness_dims_the_written_colours() {
+    let a = agent().await;
+    let card = set(
+        &a,
+        "/card",
+        json!({"attribute": "FIRMWARE_LIGHTING_SETTINGS", "firmwareLightingSettings": {"effects": [
+            {"id": "FIXED", "zoneType": "ZONE_PRIMARY", "fixedParams": {"color": {"hex": "#C86432"}}}]}}),
+    )
+    .await;
+    set(&a, "/assignment", json!({"slotId": "g502hero_lighting_setting_firmware", "cardId": card["id"]})).await;
+    a.reapply(DEV).await.unwrap();
+    assert!(written_effects(&a).contains(&LedEffect::Fixed { color: Rgb::new(200, 100, 50) }));
+
+    let path = format!("/lighting/{DEV}/brightness");
+    assert_eq!(get(&a, &path).await["value"], 1, "full brightness by default");
+    set(&a, &path, json!({"value": 0.5})).await;
+    assert_eq!(get(&a, &path).await["value"], 0.5);
+    let effects = written_effects(&a);
+    assert!(effects.contains(&LedEffect::Fixed { color: Rgb::new(100, 50, 25) }), "{effects:?}");
+    assert!(!effects.contains(&LedEffect::Fixed { color: Rgb::new(200, 100, 50) }), "{effects:?}");
+
+    set(&a, &path, json!({"value": 1})).await;
+    assert!(written_effects(&a).contains(&LedEffect::Fixed { color: Rgb::new(200, 100, 50) }));
     a.shutdown().await;
 }
 

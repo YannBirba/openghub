@@ -342,9 +342,18 @@ impl Inner {
                     json!({"control": "GHUB", "enabled": true, "sources": ["GHUB_LIGHTING"]}),
                 )
             }
+            // F-LGT-15: overall brightness, `{value: percent / 100}` (G HUB
+            // renderer `SET_DEVICE_BRIGHTNESS`); a change dims the lighting
+            // written to the device (see `engine::overall_brightness`).
             "/lighting/%(id)s/brightness" => {
-                let key = self.device_key(p, "brightness", Some(ids::COLOR_LED_EFFECTS))?;
-                self.stored(req, &key, t("util", "Number"), json!({"value": 1}))
+                let dev = self.devices.get(device_id(p)?)?;
+                require_feature(&dev, ids::COLOR_LED_EFFECTS)?;
+                let key = crate::engine::overall_brightness_key(&dev.info.device_signature);
+                let out = self.stored(req, &key, t("util", "Number"), json!({"value": 1}))?;
+                if req.verb == Verb::Set {
+                    self.apply_to(&dev).await?;
+                }
+                Ok(out)
             }
             // F-LGT-17: G HUB's renderer sends the whole document back
             // (`SET_POWER_SAVING_SETTINGS`): `sleep.seconds` (lights off

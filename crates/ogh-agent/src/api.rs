@@ -561,6 +561,10 @@ const CONFIG_KEYS: &[(&str, &str)] = &[
 /// Loose structural limits used to validate `MOUSE_SETTINGS` cards that
 /// are not tied to a device (values are snapped to the sensor grid when
 /// applied).
+/// LIGHTSYNC slot of the G HUB renderer (`lighting_setting_sync`, no
+/// device prefix): the profile's `syncLightingCard` (F-LGT-12).
+pub(crate) const SYNC_LIGHTING_SLOT: &str = "lighting_setting_sync";
+
 const LOOSE_DPI: DpiConstraints = DpiConstraints {
     min: 1,
     max: 65_535,
@@ -1315,7 +1319,15 @@ impl Inner {
     /// empty) and answers the stored card; built-in and read-only cards
     /// cannot be modified.
     async fn set_card(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
-        let mut card: ogh_model::Card = payload(req)?;
+        let card: ogh_model::Card = payload(req)?;
+        let card = self.store_card(card).await?;
+        pack(urls::card(), &card)
+    }
+
+    /// Validates, stores and broadcasts a card (`SET /card`, or an inline
+    /// card of `SET /assignment`); the active profile is applied again
+    /// when it uses the card.
+    async fn store_card(&self, mut card: ogh_model::Card) -> ApiResult<ogh_model::Card> {
         if card.id.is_empty() {
             card.id = new_id();
         }
@@ -1356,7 +1368,7 @@ impl Inner {
         if self.card_in_use(&card.id) {
             self.apply_all().await;
         }
-        pack(urls::card(), &card)
+        Ok(card)
     }
 
     /// Open G HUB extension: `REMOVE /card {id}`; assignments using the
@@ -1411,11 +1423,26 @@ impl Inner {
     async fn set_assignment(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
         let AssignmentRequest {
             profile_id,
+            profile,
             slot_id,
-            card_id,
+            mut card_id,
+            card,
+            update_card: _,
         } = payload(req)?;
         if slot_id.is_empty() {
             return Err(ApiError::invalid_arg("slotId is empty"));
+        }
+        let profile_id = if profile_id.is_empty() { profile } else { profile_id };
+        // Renderer form: the inline card is stored first.
+        if let Some(inline) = card.filter(|c| card_id.is_empty() && c.attribute != CardAttribute::Invalid) {
+            card_id = self.store_card(inline).await?.id;
+        }
+        // F-LGT-12: the LIGHTSYNC slot is the profile's `syncLightingCard`
+        // (G HUB renderer: `SET_ASSIGNMENT` on `lighting_setting_sync`,
+        // read back as `profile.syncLightingCard`).
+        // HYPOTHESIS: G HUB's agent keeps it out of `assignments`.
+        if slot_id == SYNC_LIGHTING_SLOT {
+            return self.set_sync_lighting_card(profile_id, card_id).await;
         }
         // F-ASG-15: wheel up / down slots take keys, media keys and non-DPI
         // mouse actions only (G HUB's rule).
@@ -1478,6 +1505,27 @@ impl Inner {
             } else {
                 p.assign(&slot_id, &card_id);
             }
+            Ok(p.clone())
+        })?;
+        self.publish_profiles();
+        if profile.id == self.active_profile() {
+            self.apply_all().await;
+        }
+        pack(urls::profile(), &profile)
+    }
+
+    /// `SET /assignment` on the LIGHTSYNC slot: sets (or clears, empty
+    /// card) the profile's sync card.
+    async fn set_sync_lighting_card(&self, profile_id: String, card_id: String) -> ApiResult<Option<AnyPayload>> {
+        let profile_id = if profile_id.is_empty() { self.active_profile() } else { profile_id };
+        let profile = self.db.write(|c| -> ApiResult<Profile> {
+            if !card_id.is_empty() && c.card(&card_id).is_none() {
+                return Err(ApiError::not_found(format!("card '{card_id}' not found")));
+            }
+            let p = c
+                .profile_mut(&profile_id)
+                .ok_or_else(|| ApiError::not_found(format!("profile '{profile_id}' not found")))?;
+            p.sync_lighting_card = card_id;
             Ok(p.clone())
         })?;
         self.publish_profiles();

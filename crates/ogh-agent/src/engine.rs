@@ -53,6 +53,31 @@ pub(crate) fn persistent_features(c: &Cache) -> PersistentFeatures {
     c.setting(keys::PERSISTENT_FEATURES).unwrap_or_default()
 }
 
+/// Settings key of a device's overall lighting brightness
+/// (`/lighting/<id>/brightness`, F-LGT-15).
+pub(crate) fn overall_brightness_key(signature: &str) -> String {
+    format!("devices/{signature}/brightness")
+}
+
+/// Overall brightness of a device, percent. G HUB's renderer sends
+/// `{value: percent / 100}` (`SET_DEVICE_BRIGHTNESS`) and shows
+/// `100 * value`; absent or unreadable means 100 %.
+pub(crate) fn overall_brightness(c: &Cache, signature: &str) -> u8 {
+    c.settings
+        .get(&overall_brightness_key(signature))
+        .and_then(|v| v.get("value"))
+        .and_then(serde_json::Value::as_f64)
+        .map_or(100, |v| (v.clamp(0.0, 1.0) * 100.0).round() as u8)
+}
+
+/// `true` when a LIGHTSYNC card's `devices` (keyed by device signature,
+/// G HUB renderer `syncLightingSettings.devices[deviceSignature]`) lists
+/// the device: only listed devices follow the sync card, as in G HUB. No
+/// `devices` at all (cards stored by G HUB itself): every device.
+pub(crate) fn is_synced(sync: &ogh_model::lighting::SyncLightingSettings, signature: &str) -> bool {
+    sync.devices.as_ref().is_none_or(|d| d.contains_key(signature))
+}
+
 /// `true` when the profile (or a persistent feature) assigns a card to
 /// `slot`, as opposed to falling back to the device's default card.
 pub(crate) fn is_assigned(c: &Cache, profile_id: &str, slot: &str) -> bool {
@@ -302,10 +327,14 @@ impl Inner {
                 .filter(|id| !id.is_empty())
                 .and_then(|id| c.card(&id).cloned())
                 .and_then(|card| card.sync_lighting_settings)
+                .filter(|s| is_synced(s, &dev.info.device_signature))
                 .map(|s| s.effects)
         });
-        // F-ASG-08: a dimmed device gets its lighting written (dimmed).
-        let brightness = self.brightness_of(&dev.info.device_signature);
+        // F-ASG-08: a dimmed device gets its lighting written (dimmed), at
+        // the cycle step scaled by the overall brightness (F-LGT-15).
+        let overall = self.db.read(|c| overall_brightness(c, &dev.info.device_signature));
+        let brightness = u8::try_from(u16::from(self.brightness_of(&dev.info.device_signature)) * u16::from(overall) / 100)
+            .unwrap_or(100);
         let want_light = light_assigned || touched(&light_slot) || sync_effects.is_some() || brightness < 100;
         let (mouse_card, light_card) = self.db.read(|c| {
             (
@@ -394,3 +423,21 @@ impl Inner {
         Ok(applied)
     }
 }
+
+#[cfg(test)]
+mod sync_tests {
+    use super::is_synced;
+    use ogh_model::lighting::SyncLightingSettings;
+
+    /// G HUB's own sync cards carry no `devices`: every device follows them.
+    #[test]
+    fn missing_device_list_syncs_every_device() {
+        let all: SyncLightingSettings = serde_json::from_str(r#"{"effects": []}"#).unwrap();
+        assert!(is_synced(&all, "MOUSE.g502hero.00.X"));
+        let listed: SyncLightingSettings = serde_json::from_str(r#"{"devices": {"A": "MOUSE_RGB_ZONAL"}}"#).unwrap();
+        assert!(is_synced(&listed, "A") && !is_synced(&listed, "B"));
+        let none: SyncLightingSettings = serde_json::from_str(r#"{"devices": {}}"#).unwrap();
+        assert!(!is_synced(&none, "A"));
+    }
+}
+

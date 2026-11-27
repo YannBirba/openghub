@@ -449,8 +449,9 @@ pub struct MockStore {
     pub active_profile: String,
     /// `/profile/persistent`: overrides automatic switching when set.
     pub persistent_profile: Option<String>,
-    /// LIGHTSYNC: preset lighting applies to every lighting-capable device.
-    pub lighting_sync: bool,
+    /// LIGHTSYNC (F-LGT-12): signatures of the devices the active
+    /// profile's sync card synchronises (read from the agent).
+    pub lighting_synced: Vec<String>,
     pub palette: crate::lighting::PaletteKind,
     pub custom_palette: Vec<crate::lighting::Hsl>,
     pub configuration: Configuration,
@@ -786,7 +787,7 @@ impl MockStore {
             configs: HashMap::new(),
             active_profile: DESKTOP_APP.into(),
             persistent_profile: None,
-            lighting_sync: false,
+            lighting_synced: Vec::new(),
             palette: crate::lighting::PaletteKind::Signature,
             custom_palette: Vec::new(),
             configuration: Configuration {

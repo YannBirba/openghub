@@ -213,8 +213,39 @@ impl OpenGHubApp {
             Animation::new(crate::theme::motion::OVERLAY).with_easing(ease_out_quint()),
             |el, d| el.opacity(d).mt(px((1.0 - d) * 8.0)),
         ));
+        body = body.child(self.overall_brightness(device, window, cx));
         body = body.child(self.lights_off_timer(device, window, cx));
         body.into_any_element()
+    }
+
+    /// F-LGT-15: G HUB's "overall brightness" slider (1–100 %, "Dim" to
+    /// "Bright"), written on release to `/lighting/<id>/brightness`.
+    fn overall_brightness(&mut self, device: &Device, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let pct = self.overall_brightness.get(&device.id).copied().unwrap_or(crate::lightsync::OVERALL_MAX);
+        let slider = value_slider(
+            SliderId::OverallBrightness,
+            t("DEVICE_LIGHTING_PANEL_OVERALL_BRIGHTNESS_PANEL_HEADER"),
+            crate::lightsync::overall_brightness_frac(pct),
+            self.drag == Some(DragTarget::Slider(SliderId::OverallBrightness)),
+            TrackStyle::Fill,
+            color::text(),
+            &self.bounds,
+            cx.listener(|this, ev: &MouseDownEvent, _, cx| {
+                this.begin_drag(DragTarget::Slider(SliderId::OverallBrightness), ev.position, cx)
+            }),
+            window,
+            cx,
+        );
+        let end = |key: &str| div().text_size(text_size::CAPTION).text_color(color::text_muted()).child(t(key));
+        section(t("DEVICE_LIGHTING_PANEL_OVERALL_BRIGHTNESS_PANEL_HEADER"))
+            .child(value_row(slider, format!("{pct}%")))
+            .child(
+                div()
+                    .flex()
+                    .justify_between()
+                    .child(end("DEVICE_ILLUMINATION_LIGHT_BRIGHTNESS_SLIDER_MIN_TITLE"))
+                    .child(end("DEVICE_ILLUMINATION_LIGHT_BRIGHTNESS_SLIDER_MAX_TITLE")),
+            )
     }
 
     /// F-LGT-17: G HUB's "turn off all lighting after" setting of the
@@ -257,14 +288,57 @@ impl OpenGHubApp {
         cx.notify();
     }
 
-    /// LIGHTSYNC toggle: presets apply to every lighting-capable device.
+    /// F-LGT-12: LIGHTSYNC switch, written to the active profile's sync
+    /// card like G HUB's renderer (see [`crate::lightsync`]); the agent's
+    /// copy is read back on the next snapshot.
+    fn set_lighting_sync(&mut self, device_id: &str, on: bool, cx: &mut Context<Self>) {
+        let Some(device) = self.store.device(device_id).cloned() else { return };
+        let members: Vec<(String, String)> = self
+            .store
+            .devices
+            .iter()
+            .filter(|d| !d.capabilities.lighting_zones.is_empty())
+            .map(|d| {
+                let category = self.lighting_categories.get(&d.signature).cloned().unwrap_or_default();
+                (d.signature.clone(), category)
+            })
+            .collect();
+        let effect = self.store.config(device_id).and_then(|c| {
+            crate::lightsync::sync_effect(&crate::agent_sync::lighting_effects(&c.lighting))
+        });
+        let request = crate::lightsync::sync_request(
+            self.sync_card.as_ref(),
+            &self.store.active_profile,
+            &device.signature,
+            on,
+            &members,
+            effect,
+        );
+        // Shown at once; the agent's state replaces it on the next snapshot.
+        let synced = &mut self.store.lighting_synced;
+        if on {
+            for (sig, _) in &members {
+                if !synced.contains(sig) {
+                    synced.push(sig.clone());
+                }
+            }
+        } else {
+            synced.retain(|s| *s != device.signature);
+        }
+        if let Some(request) = request {
+            self.agent_calls(vec![request], cx);
+            self.refresh_later(std::time::Duration::from_millis(400), cx);
+        }
+    }
+
+    /// LIGHTSYNC toggle: presets apply to every synced device.
     fn sync_card(&mut self, device: &Device, cx: &mut Context<Self>) -> impl IntoElement {
-        let synced = self.store.lighting_sync;
+        let synced = self.store.lighting_synced.contains(&device.signature);
         let others: Vec<String> = self
             .store
             .devices
             .iter()
-            .filter(|d| d.id != device.id && !d.capabilities.lighting_zones.is_empty())
+            .filter(|d| d.id != device.id && self.store.lighting_synced.contains(&d.signature))
             .map(|d| d.display_name.clone())
             .collect();
         let device_id = device.id.clone();
@@ -299,7 +373,7 @@ impl OpenGHubApp {
                             .checked(synced)
                             .color(color::accent())
                             .on_change(cx.listener(move |this, on: &bool, _, cx| {
-                                this.store.lighting_sync = *on;
+                                this.set_lighting_sync(&device_id, *on, cx);
                                 if *on {
                                     // Propagate the current preset to the other devices.
                                     let template = this
@@ -365,11 +439,9 @@ impl OpenGHubApp {
                             z.lum = p.color.l;
                             z.period_ms = p.period_ms;
                         });
-                        let ids: Vec<String> = if this.store.lighting_sync {
-                            this.store.devices.iter().map(|d| d.id.clone()).collect()
-                        } else {
-                            vec![id.clone()]
-                        };
+                        let devices: Vec<(String, String)> =
+                            this.store.devices.iter().map(|d| (d.id.clone(), d.signature.clone())).collect();
+                        let ids = crate::lightsync::sync_targets(&id, &devices, &this.store.lighting_synced);
                         for d in ids {
                             if let Some(c) = this.store.config_mut(&d) {
                                 c.animation = Some(i);
