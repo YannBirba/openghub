@@ -49,6 +49,7 @@ impl OpenGHubApp {
         let menu_open = self.profile_menu_open;
         let locked = self.store.persistent_profile.is_some();
         let unread = self.unread;
+        let nav_toggle = self.render_nav_toggle(cx);
 
         TitleBar::new()
             .h(layout::TOP_BAR_HEIGHT)
@@ -59,6 +60,7 @@ impl OpenGHubApp {
                     .flex()
                     .items_center()
                     .gap(space::MD)
+                    .children(nav_toggle)
                     .child(
                         div()
                             .id("brand")
@@ -108,6 +110,7 @@ impl OpenGHubApp {
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.profile_menu_open = !this.profile_menu_open;
                         this.notifications_open = false;
+                        this.nav_open = false;
                         // A fresh search each time the menu opens.
                         this.profile_search = None;
                         this.profile_query.clear();
@@ -175,6 +178,7 @@ impl OpenGHubApp {
                                 cx.listener(|this, _, _, cx| {
                                     this.notifications_open = !this.notifications_open;
                                     this.profile_menu_open = false;
+                                    this.nav_open = false;
                                     this.unread = 0;
                                     cx.notify();
                                 }),
@@ -213,6 +217,7 @@ impl OpenGHubApp {
     /// Dropdown menus with a click-away backdrop, animated with presence.
     pub fn render_overlays(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut out = Vec::new();
+        out.extend(self.render_nav_drawer(window, cx));
         if self.profile_menu_open {
             self.ensure_profile_search(window, cx);
         }

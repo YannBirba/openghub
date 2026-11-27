@@ -77,6 +77,10 @@ pub mod urls {
     pub fn agent_status() -> TypeUrl {
         t("agent", "Status")
     }
+    /// `agent.Crash` (Open G HUB extension, F-CRA-01).
+    pub fn agent_crash() -> TypeUrl {
+        t("agent", "Crash")
+    }
     /// `config.GhubImportStatus` (Open G HUB extension).
     pub fn ghub_import_status() -> TypeUrl {
         t("config", "GhubImportStatus")

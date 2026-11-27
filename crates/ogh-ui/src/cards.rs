@@ -160,6 +160,37 @@ pub fn card_for_id(id: &str) -> Option<Card> {
     })
 }
 
+/// `category` of G HUB's audio sample cards (F-ASG-25): its panel lists
+/// them only under the sampler of a headset or microphone.
+pub const SAMPLE_CATEGORY: &str = "Sample";
+
+/// F-ASG-25: whether a card of `category` is listed in the assignment
+/// panel (sample cards are not: no sampler device is handled).
+pub fn listed(category: &str) -> bool {
+    category != SAMPLE_CATEGORY
+}
+
+/// F-ASG-09: whether built-in card `id` is offered for a device with
+/// `caps`, G HUB's rule for its Device cards (renderer, `case DEVICE`):
+/// "Battery Level" needs a battery status, "Onboard Profile Cycle" on-board
+/// profiles, and G-Shift is left out of devices marked `excludeGShift`.
+/// Every other card is offered.
+pub fn offered_on(id: &str, caps: &crate::mock::Capabilities) -> bool {
+    let Some(b) = BuiltinCardId::decode(id).filter(|b| b.category == BuiltinCategory::Device) else {
+        return true;
+    };
+    let name = builtin_actions()
+        .iter()
+        .find(|&&(tt, vv, _, _)| tt == b.category.code() && vv == b.value)
+        .map_or("", |&(_, _, _, action)| action);
+    match name {
+        "BATTERY_LIFE" => caps.battery_status,
+        "PROFILE_CYCLE" => caps.onboard_profiles.is_some(),
+        "G_SHIFT" => !caps.exclude_g_shift,
+        _ => true,
+    }
+}
+
 /// Id of the "Disabled" card: G HUB's `INVALID` card (seen on disabled
 /// buttons in G HUB's settings); the agent does nothing for it.
 pub fn disabled_id() -> String {
@@ -178,7 +209,10 @@ fn disabled_card() -> Card {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{
+        BuiltinCardId, BuiltinCategory, CTRL, CardCategory, WIN, builtin_cards, card_for_id, disabled_id, keystroke_id,
+        listed, offered_on,
+    };
 
     #[test]
     fn ids_follow_the_agent_table() {
@@ -216,6 +250,34 @@ mod tests {
         }
     }
 
+
+    /// F-ASG-09: the Device cards follow the device (G HUB's filter).
+    #[test]
+    fn device_cards_follow_the_device() {
+        use crate::mock::Capabilities;
+        let id = |vv: u8| BuiltinCardId::new(BuiltinCategory::Device, vv).encode();
+        let (cycle, gshift, battery) = (id(0x01), id(0x05), id(0x06));
+        let wired = Capabilities { onboard_profiles: Some(5), ..Capabilities::default() };
+        assert!(offered_on(&gshift, &wired));
+        assert!(offered_on(&cycle, &wired));
+        assert!(!offered_on(&battery, &wired), "no battery");
+        let wireless = Capabilities { battery_status: true, exclude_g_shift: true, ..Capabilities::default() };
+        assert!(offered_on(&battery, &wireless));
+        assert!(!offered_on(&cycle, &wireless), "no on-board profiles");
+        assert!(!offered_on(&gshift, &wireless), "excludeGShift");
+        // Other cards are not filtered here.
+        assert!(offered_on(&BuiltinCardId::new(BuiltinCategory::MouseAction, 0x04).encode(), &wireless));
+        assert!(offered_on("custom-macro", &wireless));
+        // F-ASG-25: sample cards are never listed.
+        assert!(!listed(super::SAMPLE_CATEGORY));
+        assert!(listed("Controls") && listed(""));
+        // The three are offered under System with G HUB's names.
+        let cards = builtin_cards();
+        for name in ["ASSIGNMENT_NAME_G_SHIFT", "ASSIGNMENT_NAME_BATTERY_LIFE", "ASSIGNMENT_NAME_PROFILE_CYCLE"] {
+            let c = cards.iter().find(|c| c.name == name).unwrap_or_else(|| panic!("{name}"));
+            assert_eq!(c.category, CardCategory::System);
+        }
+    }
 
     /// F-ASG-07: the two mute and two device cycle cards are offered under
     /// Commands, the headset actions are not.

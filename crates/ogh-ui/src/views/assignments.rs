@@ -398,7 +398,11 @@ impl OpenGHubApp {
         let editable: std::collections::HashSet<String> = local_macros.iter().map(|m| m.0.clone()).collect();
         // Cards the agent holds for one application (macros, F-PRO-21 game
         // commands) are offered with that application's profiles only.
-        let of_app = |c: &&crate::mock::Card| self.macro_apps.get(&c.id).is_none_or(|a| *a == macro_app);
+        let of_app = |c: &&crate::mock::Card| {
+            self.macro_apps.get(&c.id).is_none_or(|a| *a == macro_app)
+                && crate::cards::offered_on(&c.id, &device.capabilities)
+                && crate::cards::listed(&c.group)
+        };
         let mut macros = local_macros.clone();
         macros.extend(
             self.store

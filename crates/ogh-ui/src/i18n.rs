@@ -289,6 +289,10 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_KEYFRAME_MOVE_LEFT", "Move the frame left", "Déplacer l'image à gauche"),
     ("OGH_KEYFRAME_MOVE_RIGHT", "Move the frame right", "Déplacer l'image à droite"),
     ("OGH_KEYFRAME_SUMMARY", "{COUNT} frames · {MS} ms per pass", "{COUNT} images · {MS} ms par tour"),
+    ("OGH_KEYFRAME_CREATE", "Create a keyframe animation", "Créer une animation par images clés"),
+    ("OGH_CRASH_AGENT", "The Open G HUB service stopped unexpectedly; it was started again.", "Le service Open G HUB s'est arrêté de façon inattendue ; il a été relancé."),
+    ("OGH_CRASH_OPEN_LOGS", "Open logs", "Ouvrir les journaux"),
+    ("OGH_CRASH_LOGS_NOT_OPENED", "The logs folder could not be opened.", "Le dossier des journaux n'a pas pu être ouvert."),
     ("OGH_LED_SDK_NOTE", "Open G HUB does not take lighting from games yet; the setting is kept.", "Open G HUB ne reçoit pas encore l'éclairage des jeux ; le réglage est conservé."),
 ];
 

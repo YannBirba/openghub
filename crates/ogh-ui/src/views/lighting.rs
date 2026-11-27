@@ -75,6 +75,17 @@ fn zone_hsl(z: &ZoneLighting) -> Hsl {
     Hsl { h: z.hue, s: z.sat, l: z.lum }
 }
 
+/// Switches `z` to effect `e`; a keyframe animation (F-LGT-08) starts from
+/// the zone's own frames, else from its colour then black.
+pub fn set_zone_effect(z: &mut ZoneLighting, e: Effect) {
+    if e == Effect::Keyframe {
+        let c = crate::keyframes::rgb_of_hsl(zone_hsl(z));
+        z.keyframes = crate::keyframes::keyframes_for(&z.keyframes, c);
+    }
+    z.effect = e;
+    z.period_ms = lighting::rate_for(e, z.period_ms);
+}
+
 fn hex_of(c: Hsla) -> String {
     let rgb = c.to_rgb();
     let to = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
@@ -235,6 +246,7 @@ impl OpenGHubApp {
             }
             LightTab::Animations => {
                 content = content
+                    .child(self.custom_animation(&device_id, config, cx))
                     .child(self.animation_list(&device_id, config.animation, cx))
                     .child(self.saved_effects_list(&device_id, cx));
             }
@@ -592,6 +604,38 @@ impl OpenGHubApp {
             )
     }
 
+    /// F-LGT-07 / F-LGT-08: G HUB's ANIMATIONS (`CUSTOM`) tab holds the
+    /// keyframe animations: the device's animation and its editor, or a
+    /// button starting one from the current colour.
+    fn custom_animation(&mut self, device_id: &str, config: &DeviceConfig, cx: &mut Context<Self>) -> AnyElement {
+        if let Some(zone) = config.lighting.iter().find(|z| z.effect == Effect::Keyframe).cloned() {
+            return self.keyframe_summary(device_id, &zone, cx).into_any_element();
+        }
+        let id = device_id.to_string();
+        section(t("ANIMATION"))
+            .child(
+                crate::widgets::button(
+                    "keyframe-create",
+                    t("OGH_KEYFRAME_CREATE"),
+                    crate::widgets::ButtonKind::Ghost,
+                    cx.listener(move |this, _, _, cx| this.start_keyframe_animation(&id, cx)),
+                )
+                .child(icon(IconName::Plus, px(14.), color::text_secondary())),
+            )
+            .into_any_element()
+    }
+
+    /// Every zone (of the synced devices) plays a keyframe animation, and
+    /// the editor opens on it.
+    pub fn start_keyframe_animation(&mut self, device_id: &str, cx: &mut Context<Self>) {
+        self.edit_lighting(device_id, |z| set_zone_effect(z, Effect::Keyframe));
+        if let Some(c) = self.store.config_mut(device_id) {
+            c.animation = None;
+        }
+        self.open_keyframe_editor(device_id);
+        cx.notify();
+    }
+
     fn animation_list(&mut self, device_id: &str, selected: Option<usize>, cx: &mut Context<Self>) -> impl IntoElement {
         div()
             .flex()
@@ -727,16 +771,7 @@ impl OpenGHubApp {
                     label: t(e.label_key()),
                     selected: zone.effect == e,
                     on_click: Box::new(cx.listener(move |this, _, _, cx| {
-                        this.edit_lighting(&id, |z| {
-                            if e == Effect::Keyframe {
-                                // F-LGT-08: the zone's own frames, else its
-                                // colour then black.
-                                let c = crate::keyframes::rgb_of_hsl(zone_hsl(z));
-                                z.keyframes = crate::keyframes::keyframes_for(&z.keyframes, c);
-                            }
-                            z.effect = e;
-                            z.period_ms = lighting::rate_for(e, z.period_ms);
-                        });
+                        this.edit_lighting(&id, |z| set_zone_effect(z, e));
                         cx.notify();
                     })),
                 }
@@ -1397,5 +1432,40 @@ mod lights_off_tests {
             }
         }
         assert_eq!(dim_after(&json!({"sleep": {"seconds": 60}})), (0, 0), "proto3 zeros");
+    }
+}
+
+#[cfg(test)]
+mod animation_tab_tests {
+    use super::set_zone_effect;
+    use crate::mock::{Effect, ZoneLighting, ZoneType};
+
+    /// F-LGT-07: the ANIMATIONS tab starts a keyframe animation (F-LGT-08)
+    /// from the zone's colour, as the effect list does.
+    #[test]
+    fn keyframe_animation_starts_from_the_zone_colour() {
+        let mut z = ZoneLighting {
+            zone: ZoneType::Primary,
+            effect: Effect::Fixed,
+            hue: 0.0,
+            sat: 1.0,
+            lum: 0.5,
+            period_ms: 5000,
+            brightness: 100,
+            bg: crate::lighting::BLACK,
+            overlap: 100,
+            custom: crate::mock::CustomEffect::default(),
+            advanced: Default::default(),
+            keyframes: Default::default(),
+        };
+        set_zone_effect(&mut z, Effect::Keyframe);
+        assert_eq!(z.effect, Effect::Keyframe);
+        assert!(z.keyframes.len() >= 2, "colour then black");
+        assert_eq!(z.keyframes.frames()[0].color, [255, 0, 0]);
+        // Frames already there are kept.
+        let frames = z.keyframes;
+        set_zone_effect(&mut z, Effect::Fixed);
+        set_zone_effect(&mut z, Effect::Keyframe);
+        assert_eq!(z.keyframes, frames);
     }
 }

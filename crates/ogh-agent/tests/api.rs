@@ -1378,3 +1378,30 @@ async fn iprofile_needs_data_sync() {
     assert_eq!(r.code(), ResultCode::InvalidArg, "subscribe only");
     a.shutdown().await;
 }
+
+/// F-CRA-01: a restarted agent reports the crash once, until the UI has
+/// acknowledged it; a normal start reports nothing.
+#[tokio::test]
+async fn crash_report_until_acknowledged() {
+    let plain = ogh_agent::Agent::start(ogh_agent::AgentConfig::simulated()).await.unwrap();
+    let r = plain.get("/agent/crash").await;
+    assert_eq!(r.code(), ogh_protocol::ResultCode::Success);
+    assert_eq!(r.payload.unwrap().to_value()["referenceId"], serde_json::Value::Null);
+    plain.shutdown().await;
+
+    let a = ogh_agent::Agent::start(ogh_agent::AgentConfig {
+        crash_times: vec![1_764_000_000, 1_764_000_100],
+        ..ogh_agent::AgentConfig::simulated()
+    })
+    .await
+    .unwrap();
+    let v = a.get("/agent/crash").await.payload.unwrap().to_value();
+    assert_eq!(v["referenceId"], "A-69248164");
+    assert_eq!((v["time"].as_u64(), v["count"].as_u64()), (Some(1_764_000_100), Some(2)));
+    // Read again: still there (a second UI window would show it too).
+    assert_eq!(a.get("/agent/crash").await.payload.unwrap().to_value()["referenceId"], "A-69248164");
+    let r = a.send(ogh_protocol::Verb::Set, "/agent/crash", &serde_json::json!({})).await;
+    assert_eq!(r.code(), ogh_protocol::ResultCode::Success);
+    assert_eq!(a.get("/agent/crash").await.payload.unwrap().to_value()["referenceId"], serde_json::Value::Null);
+    a.shutdown().await;
+}

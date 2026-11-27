@@ -45,7 +45,7 @@ pub trait OsdBackend: Send + Sync + 'static {
 
 /// Notification keys that get an OSD.
 pub(crate) fn is_osd_key(key: &str) -> bool {
-    matches!(key, "OSD_DPI_CHANGED" | "OSD_BATTERY_LOW" | "OSD_BATTERY_CRITICAL")
+    matches!(key, "OSD_DPI_CHANGED" | "OSD_BATTERY_LOW" | "OSD_BATTERY_CRITICAL" | crate::notify::BATTERY_LEVEL)
 }
 
 /// OSD of a `/notifications` body (see [`crate::notify::payload`]) in
@@ -55,6 +55,7 @@ pub(crate) fn request(t: &Table, body: &Value) -> Option<OsdRequest> {
     let caption = crate::notify::text(t, body);
     let headline = match key {
         "OSD_DPI_CHANGED" => format!("{} DPI", body["data"]["DPI"].as_str().filter(|v| !v.is_empty())?),
+        crate::notify::BATTERY_LEVEL => body["data"]["LEVEL"].as_str().filter(|v| !v.is_empty())?.to_owned(),
         _ => tr(t, "TRAY_MENU_BATTERY", "Battery"),
     };
     Some(OsdRequest { headline, caption, duration: DURATION })
@@ -122,6 +123,11 @@ mod tests {
         let r = request(&Table::default(), &low).unwrap();
         assert_eq!((r.headline.as_str(), r.caption.as_str()), ("Battery", "{DEVICE} battery is low!".replace("{DEVICE}", "G502 LIGHTSPEED").as_str()));
         assert_eq!(DURATION.as_millis(), 1500);
+        // F-ASG-09: the "Battery Level" card.
+        let level = payload(crate::notify::BATTERY_LEVEL, &[("LEVEL", "64%".into())]);
+        let r = request(&fr, &level).unwrap();
+        assert_eq!((r.headline.as_str(), r.caption.as_str()), ("64%", "Niveau de la batterie: 64%"));
+        assert_eq!(request(&fr, &payload(crate::notify::BATTERY_LEVEL, &[])), None);
     }
 
     #[test]

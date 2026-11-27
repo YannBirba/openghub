@@ -14,6 +14,10 @@ use serde_json::{json, Map, Value};
 use crate::agent::Inner;
 use crate::locale::{tr, Table};
 
+/// Battery level asked by the `BATTERY_LIFE` card (F-ASG-09), `LEVEL`
+/// like `42%`: G HUB's home tooltip string, reused (no OSD string exists).
+pub(crate) const BATTERY_LEVEL: &str = "HOME_TOOLTIP_BATTERY_LEVEL";
+
 /// Broadcast path.
 pub(crate) const PATH: &str = "/notifications";
 /// How long a notification stays.
@@ -31,6 +35,7 @@ fn fallback(key: &str) -> &'static str {
         "OSD_DPI_CHANGED" => "Device DPI set to {DPI}",
         "OSD_BATTERY_LOW" => "{DEVICE} battery is low!",
         "OSD_BATTERY_CRITICAL" => "{DEVICE} battery is critically low!",
+        BATTERY_LEVEL => "Battery Level: {LEVEL}",
         _ => "",
     }
 }

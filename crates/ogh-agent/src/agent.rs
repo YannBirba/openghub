@@ -55,6 +55,9 @@ pub(crate) struct Inner {
     pub blocked: Mutex<Vec<Blocked>>,
     /// The first device scan finished (`GET /devices/list` is complete).
     pub scan_done: std::sync::atomic::AtomicBool,
+    /// F-CRA-01: the crash this agent restarted after, until the UI has
+    /// shown it (`/agent/crash`).
+    pub(crate) last_crash: Mutex<Option<crate::crash::CrashReport>>,
     /// Real HID devices are scanned (not only simulated ones).
     pub(crate) scan_hardware: bool,
     /// Wireless receivers seen (F-PAI-02).
@@ -296,6 +299,7 @@ impl Agent {
             onboard_reading: Mutex::new(std::collections::HashSet::new()),
             me: std::sync::OnceLock::new(),
             scan_done: std::sync::atomic::AtomicBool::new(false),
+            last_crash: Mutex::new(crate::crash::CrashReport::latest(&config.crash_times)),
             battery_poke: tokio::sync::Notify::new(),
             battery_levels: Mutex::new(std::collections::HashMap::new()),
             idle_override: Mutex::new(None),

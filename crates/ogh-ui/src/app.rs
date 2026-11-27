@@ -477,6 +477,12 @@ pub struct OpenGHubApp {
     pub key_mods: u8,
     pub profile_query: String,
     pub notifications_open: bool,
+    /// F-X-04: side navigation drawer open.
+    pub nav_open: bool,
+    /// F-CRA-01: crash dialog shown.
+    pub crash: Option<crate::crash::CrashReport>,
+    /// Agent crash already answered (until the agent drops it).
+    pub crash_answered: Option<String>,
     pub notices: Vec<Notice>,
     pub unread: usize,
     pub toasts: Vec<Toast>,
@@ -661,6 +667,9 @@ impl OpenGHubApp {
             hovered_hotspot: None,
             profile_menu_open: false,
             notifications_open: false,
+            nav_open: false,
+            crash: crate::crash::read_ui_marker(&crate::crash::ui_marker_path(&crate::log_file_path())),
+            crash_answered: None,
             notices: Vec::new(),
             unread: 0,
             toasts: Vec::new(),
@@ -938,6 +947,7 @@ impl OpenGHubApp {
         self.route_seq += 1;
         self.profile_menu_open = false;
         self.notifications_open = false;
+        self.nav_open = false;
         self.hovered_card = None;
         self.hovered_hotspot = None;
         cx.notify();
@@ -1724,6 +1734,11 @@ impl OpenGHubApp {
     /// Escape: closes the topmost layer (dialog → editor → overlay → menu →
     /// device panel).
     fn dismiss(&mut self, cx: &mut Context<Self>) {
+        // F-CRA-01: closing the crash dialog restarts, as in G HUB.
+        if self.crash.is_some() {
+            self.restart_after_crash(cx);
+            return;
+        }
         if let Some(danger) = self.confirm.as_ref().map(|c| c.danger) {
             // Escape refuses the open confirmation (F-NOT-02).
             if confirm_answer(ConfirmKey::Escape, danger) == ConfirmAnswer::Refuse {
@@ -1755,6 +1770,8 @@ impl OpenGHubApp {
             } else {
                 self.cancel_macro(cx);
             }
+        } else if self.nav_open {
+            self.nav_open = false;
         } else if self.apps.open {
             self.close_apps_overlay(cx);
         } else if self.profile_menu_open || self.notifications_open {
@@ -1889,6 +1906,7 @@ impl Render for OpenGHubApp {
         let keyframe_overlay = self.render_keyframe_editor(window, cx);
         let wdl_overlay = self.render_wdl_dialog(window, cx);
         let confirm = self.render_confirm(window, cx);
+        let crash_dialog = self.render_crash_dialog(window, cx);
         let overlays = self.render_overlays(window, cx);
         // F-CAM-10: the capture runs only while a camera panel shows.
         let camera_open = matches!(&self.route, Route::Device(id)
@@ -1961,6 +1979,7 @@ impl Render for OpenGHubApp {
                 .children(release_notes)
                 .children(onboarding)
                 .children(confirm)
+                .children(crash_dialog)
                 .children(splash)
                 .child(toasts),
         )

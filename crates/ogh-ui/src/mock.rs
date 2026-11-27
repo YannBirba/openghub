@@ -242,6 +242,10 @@ pub struct Capabilities {
     pub sleep_timer: crate::sleep_timer::Kind,
     /// DPI level LEDs (G HUB `dpiLighting`): "DPI always on" switch.
     pub dpi_lighting: bool,
+    /// G HUB `hasBatteryStatus`: the "Battery Level" card is offered.
+    pub battery_status: bool,
+    /// G HUB `excludeGShift`: no G-Shift card for this device.
+    pub exclude_g_shift: bool,
 }
 
 /// One on-board profile slot.
@@ -850,6 +854,8 @@ impl MockStore {
                     angle_snapping: true,
                     sleep_timer: crate::sleep_timer::Kind::None,
                     dpi_lighting: true,
+                    battery_status: false,
+                    exclude_g_shift: false,
                 },
                 hotspots: mouse_hotspots(),
                 onboard_mode: false,
@@ -935,6 +941,8 @@ impl MockStore {
                     mstates: 3,
                     sleep_timer: crate::sleep_timer::Kind::Shutdown,
                     dpi_lighting: false,
+                    battery_status: true,
+                    exclude_g_shift: false,
                     ..Capabilities::default()
                 },
                 hotspots: keyboard_hotspots(),
@@ -980,6 +988,8 @@ impl MockStore {
                     }],
                     sleep_timer: crate::sleep_timer::Kind::Advanced,
                     dpi_lighting: false,
+                    battery_status: true,
+                    exclude_g_shift: false,
                     ..Capabilities::default()
                 },
                 hotspots: vec![],

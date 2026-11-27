@@ -913,3 +913,94 @@ async fn macro_lighting_step_applies_a_saved_effect() {
     sim.release_button(3);
     a.shutdown().await;
 }
+
+/// F-ASG-09: the "Battery Level" card announces the level (notification
+/// and OSD) on a device with a battery; on a wired one it does nothing.
+#[tokio::test]
+async fn battery_level_card_announces_the_level() {
+    const BATTERY_LIFE: &str = "0f82f693-5b78-4cf5-867e-090600000000";
+    use ogh_hid::sim::SimDevice;
+    let rec = RecordingSynth::new();
+    let a = Agent::start(AgentConfig {
+        input: InputBackend::Recording(rec.clone()),
+        simulate_g502: false,
+        ..AgentConfig::simulated()
+    })
+    .await
+    .unwrap();
+    let osd = std::sync::Arc::new(OsdRecorder::default());
+    a.set_osd_backend(Some(osd.clone()));
+    let mut notes = a.subscribe("/notifications").unwrap();
+    let info = a.attach_simulated_device(SimDevice::g502_hero().with_unified_battery(64, 0)).await.unwrap();
+    assign(&a, "g502hero_g4_m1", BATTERY_LIFE).await;
+    let sim = a.sim_handle(&info.id).unwrap();
+    sim.press_button(3);
+    sim.release_button(3);
+    let n = tokio::time::timeout(WAIT, async {
+        loop {
+            let b = notes.recv().await.unwrap();
+            let v = b.payload.unwrap().to_value();
+            if v["messageKey"] == "HOME_TOOLTIP_BATTERY_LEVEL" {
+                return v;
+            }
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(n["data"]["LEVEL"], "64%");
+    until("OSD", || osd.headlines() == ["64%"]).await;
+    assert!(a.button_events().events.iter().any(|e| e.pressed && e.handling == Handling::Battery));
+    assert!(rec.events().is_empty(), "nothing typed");
+    a.shutdown().await;
+
+    // Wired G502: no battery, the card is refused at run time.
+    let (a, _) = agent().await;
+    assign(&a, "g502hero_g4_m1", BATTERY_LIFE).await;
+    let sim = a.sim_handle(DEV).unwrap();
+    sim.press_button(3);
+    sim.release_button(3);
+    until("event", || a.button_events().events.len() == 2).await;
+    assert_eq!(a.button_events().events[0].handling, Handling::Unsupported);
+    a.shutdown().await;
+}
+
+/// F-ASG-17 / F-ASG-25: an integration action (applet) and an audio sample
+/// card are kept exactly as G HUB stores them, and refused when pressed
+/// (no applet, no sampler): nothing is typed.
+#[tokio::test]
+async fn applet_and_sample_cards_are_kept_and_refused() {
+    // Corpus card (G HUB 2025.3).
+    let action = json!({"id": "e99e579a-e4ee-4e31-ba09-2e01b88e1742", "name": "APPLET_SLOBS_TOGGLE_STREAM",
+        "attribute": "MACRO_PLAYBACK", "category": "", "readOnly": false,
+        "macro": {"type": "ACTION", "action": {"actionId": "slobs_stream_toggle", "parameters": {"scene": "Live"},
+            "erroneousParameters": {}, "integrationId": "7264dd41c5d6c6f6"}}});
+    // HYPOTHESIS: body of a sample card (G HUB's renderer only shows its
+    // `Sample` category); kept member for member whatever it holds.
+    let sample = json!({"id": "5a3b0c1e-0000-4000-8000-000000000001", "name": "Applause",
+        "attribute": "MACRO_PLAYBACK", "category": "Sample",
+        "macro": {"type": "SAMPLE", "sample": {"fileName": "applause.wav", "volume": 80}}});
+    let (a, rec) = agent().await;
+    set(&a, "/card", action.clone()).await;
+    set(&a, "/card", sample.clone()).await;
+    let cards = a.send(Verb::Get, "/cards", &json!({})).await.payload.unwrap().to_value();
+    let find = |id: &str| cards["cards"].as_array().unwrap().iter().find(|c| c["id"] == id).cloned().unwrap();
+    let kept = find("e99e579a-e4ee-4e31-ba09-2e01b88e1742");
+    assert_eq!(kept["macro"]["type"], "ACTION");
+    assert_eq!(kept["macro"]["action"], action["macro"]["action"]);
+    let kept = find("5a3b0c1e-0000-4000-8000-000000000001");
+    assert_eq!((kept["category"].as_str(), kept["macro"]["type"].as_str()), (Some("Sample"), Some("SAMPLE")));
+    assert_eq!(kept["macro"]["sample"], sample["macro"]["sample"]);
+
+    assign(&a, "g502hero_g4_m1", "e99e579a-e4ee-4e31-ba09-2e01b88e1742").await;
+    assign(&a, "g502hero_g5_m1", "5a3b0c1e-0000-4000-8000-000000000001").await;
+    let sim = a.sim_handle(DEV).unwrap();
+    for b in [3, 4] {
+        sim.press_button(b);
+        sim.release_button(b);
+    }
+    until("events", || a.button_events().events.len() == 4).await;
+    let pressed: Vec<Handling> = a.button_events().events.iter().filter(|e| e.pressed).map(|e| e.handling).collect();
+    assert_eq!(pressed, [Handling::Unsupported, Handling::Unsupported]);
+    assert!(rec.events().is_empty(), "nothing typed");
+    a.shutdown().await;
+}

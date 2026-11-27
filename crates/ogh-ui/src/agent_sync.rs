@@ -60,6 +60,9 @@ pub struct Snapshot {
     pub saved_effects: Vec<crate::mock::SavedEffect>,
     /// The agent finished its first device scan (the device list is final).
     pub scan_done: bool,
+    /// F-CRA-01: reference of the crash the agent restarted after, not yet
+    /// acknowledged (`GET /agent/crash`).
+    pub agent_crash: Option<String>,
     /// A device's onboard slot list was still being read: refresh again.
     pub onboard_pending: bool,
     /// Persistent features: slots configured once for every profile.
@@ -573,6 +576,12 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
     }
     // Older agents have no status route: their list is always final.
     let scan_done = payload::<Status>(&client.get("/agent/status")).is_none_or(|s| s.scan_done);
+    #[derive(serde::Deserialize, Default)]
+    #[serde(rename_all = "camelCase", default)]
+    struct Crash {
+        reference_id: String,
+    }
+    let agent_crash = payload::<Crash>(&client.get("/agent/crash")).map(|c| c.reference_id).filter(|r| !r.is_empty());
     let devices: DeviceInfoList = payload(&client.get("/devices/list")).ok_or("GET /devices/list failed")?;
     // F-HOM-14: why a blocked device cannot be used.
     #[derive(serde::Deserialize, Default)]
@@ -882,6 +891,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         blockers,
         known,
         scan_done,
+        agent_crash,
         onboard_pending,
         custom_palette,
         saved_effects,
@@ -1022,6 +1032,8 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
             angle_snapping: caps.angle_snapping,
             sleep_timer: crate::sleep_timer::Kind::of(&caps.extra),
             dpi_lighting: caps.dpi_lighting,
+            battery_status: caps.has_battery_status,
+            exclude_g_shift: caps.extra.get("excludeGShift").and_then(serde_json::Value::as_bool) == Some(true),
         },
         hotspots,
         onboard_mode: info.onboard_mode,
@@ -1365,12 +1377,14 @@ pub fn saved_effect_payload(id: Option<&str>, name: &str, zones: &[ZoneLighting]
 
 /// Assignment-panel tab of a card the agent holds (not built-in): a game
 /// command (`card.category` set, as G HUB's COMMANDS tab lists them,
-/// F-PRO-21), a launch card (F-ASG-11), else a macro.
+/// F-PRO-21), a launch card (F-ASG-11) or an integration action (F-ASG-17,
+/// G HUB's ACTIONS tab), else a macro.
 pub fn user_card_tab(c: &ogh_model::Card) -> crate::mock::CardCategory {
     use crate::mock::CardCategory;
+    use ogh_model::macros::MacroKind;
     if !c.category.is_empty() {
         CardCategory::Commands
-    } else if matches!(c.macro_.as_ref().map(|m| m.kind()), Some(ogh_model::macros::MacroKind::Launch(_))) {
+    } else if matches!(c.macro_.as_ref().map(|m| m.kind()), Some(MacroKind::Launch(_) | MacroKind::Action(_))) {
         CardCategory::Actions
     } else {
         CardCategory::Macros
@@ -1976,7 +1990,9 @@ impl OpenGHubApp {
                         let notice = (!this.store.active_profile.is_empty() && this.profile_seen)
                             .then(|| activation_notice(&this.store, &snap.active, &snap.profiles, &snap.applications))
                             .flatten();
+                        let agent_crash = snap.agent_crash.clone();
                         apply(this, snap);
+                        this.offer_agent_crash(agent_crash);
                         this.profile_seen = true;
                         if let Some(text) = notice {
                             let device_page = matches!(this.route, crate::app::Route::Device(_));
@@ -2744,6 +2760,13 @@ mod saved_effect_tests {
         assert_eq!(user_card_tab(&launch), CardCategory::Actions);
         let mac = card(json!({"id": "m", "attribute": "MACRO_PLAYBACK", "macro": {"type": "SEQUENCE", "sequence": {}}}));
         assert_eq!(user_card_tab(&mac), CardCategory::Macros);
+        // F-ASG-17: an applet action imported from G HUB (corpus card).
+        let action = card(json!({"id": "e99e579a-e4ee-4e31-ba09-2e01b88e1742", "name": "APPLET_SLOBS_TOGGLE_STREAM",
+            "attribute": "MACRO_PLAYBACK", "category": "",
+            "macro": {"type": "ACTION", "action": {"actionId": "slobs_stream_toggle", "parameters": {},
+                "erroneousParameters": {}, "integrationId": "7264dd41c5d6c6f6"}}}));
+        assert_eq!(user_card_tab(&action), CardCategory::Actions);
+        assert_eq!(crate::i18n::t("APPLET_SLOBS_TOGGLE_STREAM").as_ref(), "Toggle Streaming");
     }
 
     #[test]

@@ -50,6 +50,7 @@ pub mod buttons;
 pub mod capture;
 mod compat;
 pub mod config;
+pub mod crash;
 mod config_io;
 mod config_profiles;
 mod db;

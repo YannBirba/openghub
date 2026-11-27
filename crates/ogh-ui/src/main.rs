@@ -10,6 +10,7 @@ mod agent_sync;
 mod app;
 mod cards;
 mod config_sync;
+mod crash;
 mod assets;
 mod depot;
 mod dpi_advanced;
@@ -44,7 +45,7 @@ use gpui_kit::*;
 /// Where the UI writes its log file, so a launch with no console still leaves
 /// a trace: `OGH_LOG_FILE` if set, else `%LOCALAPPDATA%\OpenGHUB\ogh-ui.log`
 /// (or the same name in the temporary folder when that variable is missing).
-fn log_file_path() -> std::path::PathBuf {
+pub(crate) fn log_file_path() -> std::path::PathBuf {
     if let Some(p) = std::env::var_os("OGH_LOG_FILE") {
         return p.into();
     }
@@ -144,9 +145,16 @@ fn init_logging() {
     append_log(&path, &format!("--- Open G HUB {} started", env!("CARGO_PKG_VERSION")));
     // A panic is written to the file as well as to the console.
     let hook_path = path.clone();
+    let marker = crash::ui_marker_path(&path);
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        append_log(&hook_path, &format!("panic: {info}"));
+        // F-CRA-01: the next start shows the crash dialog; its reference
+        // id is logged with the panic.
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        crash::write_ui_marker(&marker, now);
+        append_log(&hook_path, &format!("panic (reference {}): {info}", crash::ui_reference_id(now)));
         default_hook(info);
     }));
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()

@@ -90,6 +90,8 @@ pub enum Handling {
     Lighting,
     /// Application started.
     Launch,
+    /// Battery level shown (F-ASG-09 `BATTERY_LIFE`).
+    Battery,
     /// Assignment the agent cannot execute (audio, lighting…).
     Unsupported,
 }
@@ -811,6 +813,14 @@ impl Inner {
                     self.cycle_profile().await;
                     (Handling::ProfileCycle, Held::Nothing)
                 }
+                // F-ASG-09: the firmware shows the level on the device's LEDs
+                // (on-board special function); in host mode the agent shows
+                // it as a notification / OSD instead.
+                // HYPOTHESIS: G HUB's host-mode behaviour is not observed.
+                "BATTERY_LIFE" => match self.show_battery_level(dev).await {
+                    true => (Handling::Battery, Held::Nothing),
+                    false => (Handling::Unsupported, Held::Nothing),
+                },
                 _ => (Handling::Unsupported, Held::Nothing),
             },
             MacroKind::Ghub(a) if a.action == "CYCLE_GHUB_PROFILE" => {
@@ -819,6 +829,13 @@ impl Inner {
             }
             // Diverted and swallowed: the button does nothing.
             MacroKind::Ghub(a) if a.action == "DISABLE_GHUB_SLOT" => (Handling::None, Held::Nothing),
+            // F-ASG-17: integration actions need G HUB's applets (OBS,
+            // Discord…), which Open G HUB does not have: the card is kept
+            // as imported and the press is refused.
+            MacroKind::Action(a) => {
+                tracing::info!(integration = %a.integration_id, action = %a.action_id, "integration action not run: no applet");
+                (Handling::Unsupported, Held::Nothing)
+            }
             // F-ASG-11: start a program (tests and previews never do).
             MacroKind::Launch(app) => {
                 if matches!(self.buttons.backend, InputBackend::Platform) {
@@ -1011,6 +1028,22 @@ impl Inner {
                 None
             }
         }
+    }
+
+    /// Announces the battery level of `dev` (`HOME_TOOLTIP_BATTERY_LEVEL`,
+    /// level as `DEVICE_BATTERY_STATUS`); `false` when it has none.
+    async fn show_battery_level(&self, dev: &Connected) -> bool {
+        let percent = match crate::battery::read(dev).await {
+            Ok(Some(b)) => b.percent,
+            Ok(None) => None,
+            Err(e) => {
+                tracing::warn!(id = %dev.info.id, "battery not read: {e}");
+                None
+            }
+        };
+        let Some(p) = percent else { return false };
+        self.notify_device(&dev.info.device_model, crate::notify::BATTERY_LEVEL, &[("LEVEL", format!("{p}%"))]);
+        true
     }
 
     /// Next enabled profile of the application owning the active profile.

@@ -100,6 +100,9 @@ pub struct AgentConfig {
     /// Screen and sound of the lighting effects (F-LGT-09/10): the
     /// platform's capture unless replaced (tests, previews).
     pub capture: crate::capture::CaptureSources,
+    /// F-CRA-01: times (unix seconds) of the crashes this agent restarted
+    /// after (`OGH_CRASH_TIMES` of the binary); empty after a normal start.
+    pub crash_times: Vec<u64>,
 }
 
 impl Default for AgentConfig {
@@ -122,6 +125,7 @@ impl Default for AgentConfig {
             scan_roots: None,
             logs_dir: None,
             capture: crate::capture::CaptureSources::default(),
+            crash_times: Vec::new(),
         }
     }
 }
@@ -146,6 +150,7 @@ impl AgentConfig {
             scan_roots: Some(crate::app_scan::ScanRoots::default()),
             logs_dir: None,
             capture: crate::capture::CaptureSources::default(),
+            crash_times: Vec::new(),
         }
     }
 

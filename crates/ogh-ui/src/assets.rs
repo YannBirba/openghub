@@ -88,7 +88,8 @@ icon_assets!(
         Clock,
         Repeat,
         SquareTerminal,
-        ListOrdered
+        ListOrdered,
+        House
     ]
 );
 

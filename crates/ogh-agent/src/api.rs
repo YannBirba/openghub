@@ -105,6 +105,7 @@ enum Route {
     DevicesStateChanged,
     AgentQuit,
     AgentStatus,
+    AgentCrash,
     Profiles,
     ProfilesUpdate,
     ProfileActive,
@@ -238,6 +239,9 @@ const ROUTES: &[(&str, Spec)] = &[
     ("/agent/quit", spec(Route::AgentQuit, "U")),
     // Open G HUB extension: `{scanDone}` once the first device scan ended.
     ("/agent/status", spec(Route::AgentStatus, "G")),
+    // Open G HUB extension (F-CRA-01): the crash this agent restarted
+    // after, `{}` if none; SET acknowledges it (the UI has shown it).
+    ("/agent/crash", spec(Route::AgentCrash, "GS")),
     // Open G HUB extension: version and paths (About tab's debug block).
     ("/agent/diagnostics", spec(Route::AgentDiagnostics, "G")),
     ("/profiles", spec(Route::Profiles, "G")),
@@ -783,6 +787,19 @@ impl Inner {
                     .cloned()
                     .unwrap_or_default(),
             ))),
+            Route::AgentCrash => {
+                let mut last = crate::db::lock(&self.last_crash);
+                if req.verb == Verb::Set {
+                    if let Some(c) = last.take() {
+                        tracing::info!(reference = %c.reference_id, "crash report acknowledged");
+                    }
+                }
+                let body = last.as_ref().map_or_else(|| serde_json::json!({}), |c| serde_json::json!(c));
+                Ok(Some(AnyPayload::new(
+                    urls::agent_crash().to_string(),
+                    body.as_object().cloned().unwrap_or_default(),
+                )))
+            }
             Route::GhubImport => {
                 if req.verb == Verb::Set {
                     let r: crate::config_io::GhubImportRequest = payload(req)?;

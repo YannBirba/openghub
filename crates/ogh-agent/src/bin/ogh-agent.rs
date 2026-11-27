@@ -302,13 +302,19 @@ fn main() -> ExitCode {
         .and_then(|l| l.parse::<LevelFilter>().ok())
         .unwrap_or(LevelFilter::INFO);
     init_logging(level);
-    let opts = match parse_args() {
+    let mut opts = match parse_args() {
         Ok(o) => o,
         Err(e) => {
             eprintln!("{e}");
             return ExitCode::from(2);
         }
     };
+    // F-CRA-01: a restarted agent keeps the crash for the UI's dialog, its
+    // reference written next to the panic in the log.
+    opts.config.crash_times = std::env::var(CRASH_TIMES).map(|v| ogh_agent::crash::parse_times(&v)).unwrap_or_default();
+    if let Some(c) = ogh_agent::crash::CrashReport::latest(&opts.config.crash_times) {
+        tracing::warn!(reference = %c.reference_id, crashes = c.count, "started after a crash");
+    }
     #[cfg(all(target_os = "macos", feature = "tray"))]
     if opts.tray {
         return macos::main(opts.config);
