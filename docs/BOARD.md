@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `08ba2bc fix(F-PRO-16): un chargement de script en attente n'efface plus l'arrêt destiné au`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `356b2a5 build: scripts/check-macos.sh (crates sans SDK Apple, arm64 + x86_64)`.
 
 ## Vue d'ensemble
 
@@ -78,9 +78,11 @@ xychart-beta
 
 | ID | Fonction | Qui | Où en est |
 |---|---|---|---|
-| F-ONG-02 | Onboarding du premier lancement (diapositives, sans compte) | sous-agent (branche wt/ong02-onboarding) | développement |
+| F-ONG-02 | Onboarding du premier lancement (diapositives, sans compte) | fusionné | vérification à l'écran |
 | F-LGT-17 | Extinction des LED configurable par appareil (`/lighting/<id>/power_saving`) | sous-agent (branche wt/lgt17-power) | développement |
-| F-CAM-11 | Orientation de la StreamCam (portrait) | moi | recherche du contrôle sur la vraie caméra |
+| F-LUA-03 | Coloration syntaxique de l'éditeur Lua | sous-agent (wt/lua03-syntax) | développement |
+| F-DPI-13 | Angle snapping relié à l'agent | sous-agent (wt/dpi13-angle) | développement |
+| F-SET-06 | Lien manuel de l'appareil, À propos, Mon matériel (F-SET-06/08/09) | sous-agent (wt/set-misc) | développement |
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -130,7 +132,7 @@ xychart-beta
 - `F-PAI-04` Appairer / désappairer (P1) — vérification sur un vrai récepteur LIGHTSPEED / Unifying (aucun ici ; disposition du registre 0xB2 d'après Solaar et la spécification Unifying)
 - `F-PAI-08` Type de connexion affiché (P0) — vérification sur un vrai récepteur et une vraie souris Bluetooth (aucun ici)
 - `F-LUA-03` Éditeur de code (P1) — coloration syntaxique
-- `F-LUA-04` API Lua G-series (P1) — (journalisés « not supported ») : MoveMouseTo(Virtual), SetBacklightColor, SetMouseDPITable(Index), Get/Set/Increment/DecrementMouseSpeed ; événements G_/M_ des claviers ; faits : `IsModifierPressed` (Windows `GetAsyncKeyState`), `IsKeyLockOn` (Windows `GetKeyState`, Linux voyants `/sys/class/leds/*::capslock`), `GetMousePosition` (Windows, 0–65535) ; sous Wayland modificateurs et position inconnus (false / 0,0, journalisé) (script_runtime.rs `state_functions`) ; `PlayMacro` / `PressMacro` / `ReleaseMacro` / `AbortMacro` : macro jouée par son nom (jeu du profil actif d'abord), lecteur propre au fil du script, nom inconnu signalé dans la console (tests/buttons.rs `script_plays_a_macro_by_name`)
+- `F-LUA-04` API Lua G-series (P1) — (journalisés « not supported ») : SetBacklightColor, SetMouseDPITable(Index) ; événements G_/M_ des claviers ; faits : `IsModifierPressed` (Windows `GetAsyncKeyState`), `IsKeyLockOn` (Windows `GetKeyState`, Linux voyants `/sys/class/leds/*::capslock`), `GetMousePosition` (Windows, 0–65535) ; sous Wayland modificateurs et position inconnus (false / 0,0, journalisé) (script_runtime.rs `state_functions`) ; `PlayMacro` / `PressMacro` / `ReleaseMacro` / `AbortMacro` : macro jouée par son nom (jeu du profil actif d'abord), lecteur propre au fil du script, nom inconnu signalé dans la console (tests/buttons.rs `script_plays_a_macro_by_name`) ; `MoveMouseTo` / `MoveMouseToVirtual` : position absolue 0–65535 (Windows `SendInput` ABSOLUTE / VIRTUALDESK ; Linux second périphérique uinput `EV_ABS` créé au premier usage ; macOS écran principal) ; `Get/Set/Increment/DecrementMouseSpeed` : vitesse du pointeur Windows (`SPI_GET/SETMOUSESPEED`, non enregistrée dans le profil utilisateur), ailleurs journalisé (tests/buttons.rs `profile_script_runs_on_button_events`). Pointeur absolu Linux pas essayé sur une vraie session
 - `F-NOT-05` Notification de progression (P1) — progression chiffrée (aucune opération ne donne d'avancement ; pas de DFU), bandeau pas encore vu à l'écran (l'archivage de démo est instantané)
 - `F-NOT-06` Masquage contextuel (P1) — onboarding et visite de l'appareil (pas d'onboarding dans Open G HUB), pas de test automatique
 - `F-NOT-07` Notifications système (OS) (P1) — affichage pas encore observé sur une vraie session (DPI+ sur la G502, souris sans fil réelle)
@@ -151,15 +153,15 @@ xychart-beta
 
 ## Derniers commits
 
+- `356b2a5` 2026-11-27 — build: scripts/check-macos.sh (crates sans SDK Apple, arm64 + x86_64)
+- `d62213d` 2026-11-27 — Merge branch 'wt/ong02-onboarding'
+- `b13e3be` 2026-11-27 — feat(F-LUA-04): MoveMouseTo, MoveMouseToVirtual (pointeur absolu Windows / Linux uinput / macOS), Get/Set/Incr
+- `d485683` 2026-11-27 — feat(F-ONG-02): onboarding du premier lancement (diapositives G HUB après le splash tant que onboardingShown e
+- `ea57a62` 2026-11-27 — docs(board): tâches en cours
 - `08ba2bc` 2026-11-27 — fix(F-PRO-16): un chargement de script en attente n'efface plus l'arrêt destiné au suivant (test instable) ; s
 - `93f54f0` 2026-11-27 — Merge branch 'wt/not08-devices'
 - `c131bea` 2026-11-27 — feat(F-PAI-01): annuler la recherche en quittant l'étape (REMOVE /receivers/pair sans deviceId) ; statuts F-PA
 - `702fd78` 2026-11-27 — feat(F-NOT-08): préférences de notification par appareil (/notifications/devices/config GET/SET au format G HU
 - `9c4daab` 2026-11-27 — Merge branch 'wt/pai01-steps'
-- `b701492` 2026-11-27 — feat(F-PAI-01): outil de couplage en étapes (type d'appareil, récepteur compatible, consigne, progression/résu
-- `70b6d96` 2026-11-27 — Merge branch 'wt/set04-langs'
-- `6575283` 2026-11-27 — feat(F-SET-04): 20 langues proposées (tous les catalogues), mappage OS étendu (nb/no/nn, zh Hant/HK/MO) côté U
-- `5d752e9` 2026-11-27 — docs(board): section « En cours » (docs/in-progress.md)
-- `645b0fa` 2026-11-27 — feat(F-LUA-04): PlayMacro, PressMacro, ReleaseMacro, AbortMacro (macro du profil jouée par son nom)
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
