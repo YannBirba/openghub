@@ -147,6 +147,14 @@ impl Inner {
         if !removable {
             return Err(ApiError::not_supported("this device does not announce host removal"));
         }
+        // Safety: the removal function (HYPOTHESIS: 0x1815 fn 6) is not in
+        // any public spec; until it is checked on a real device, only a
+        // simulated one is changed (a wrong command could unpair a host).
+        if self.devices.sim_handle(&dev.info.id).is_none() {
+            return Err(ApiError::not_supported(
+                "forgetting a host is only enabled on the simulator until its HID++ command is verified",
+            ));
+        }
         let (s, list) = dev.worker.call(|d| d.hosts()).await??;
         if !list.get(usize::from(host)).is_some_and(|h| h.paired) {
             return Err(ApiError::invalid_arg(format!("no host paired in slot {host}")));
