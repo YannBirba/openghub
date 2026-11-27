@@ -42,7 +42,7 @@ pub fn zone_color(z: &ZoneLighting, phase: f32) -> Option<Hsla> {
             let b = 0.15 + 0.85 * (0.5 - 0.5 * (phase * std::f32::consts::TAU).cos());
             Some(hsla(z.hue / 360.0, z.sat, z.lum, level * b))
         }
-        Effect::Cycle => Some(hsla(((z.hue / 360.0) + phase).fract(), z.sat.max(0.6), z.lum, level)),
+        Effect::Cycle | Effect::Colorwave => Some(hsla(((z.hue / 360.0) + phase).fract(), z.sat.max(0.6), z.lum, level)),
     }
 }
 
@@ -92,7 +92,7 @@ pub fn zone_lights(
             .h(px(h))
             .when(!behind, |d| d.rounded(if backlight { radius::LG } else { radius::PILL }));
         let blob = paint(blob, base);
-        let animated = matches!(z.effect, Effect::Cycle | Effect::Breathing) && !reduce;
+        let animated = z.effect.is_animated() && !reduce;
         if animated {
             let anim_key = format!(
                 "zone-{key}-{zi}-{behind}-{:?}-{}-{}-{}-{}",

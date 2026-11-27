@@ -59,10 +59,12 @@ pub enum Effect {
     Fixed,
     Cycle,
     Breathing,
+    /// Software effect (F-LGT-06): animated by the agent.
+    Colorwave,
 }
 
 impl Effect {
-    pub const ALL: [Effect; 4] = [Effect::Off, Effect::Fixed, Effect::Cycle, Effect::Breathing];
+    pub const ALL: [Effect; 5] = [Effect::Off, Effect::Fixed, Effect::Cycle, Effect::Breathing, Effect::Colorwave];
 
     pub fn label_key(self) -> &'static str {
         match self {
@@ -70,8 +72,23 @@ impl Effect {
             Self::Fixed => "FIXED",
             Self::Cycle => "CYCLE",
             Self::Breathing => "BREATHING",
+            Self::Colorwave => "COLOR_WAVE",
         }
     }
+
+    /// Effects with a rate (period).
+    pub fn is_animated(self) -> bool {
+        matches!(self, Self::Cycle | Self::Breathing | Self::Colorwave)
+    }
+}
+
+/// A saved lighting effect (F-LGT-22, `/lighting/effect/*`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SavedEffect {
+    pub id: String,
+    pub name: String,
+    /// `info.effects` of the saved effect (one per zone).
+    pub effects: Vec<serde_json::Value>,
 }
 
 /// Which side of the illustration a hotspot label sits on.
@@ -454,6 +471,8 @@ pub struct MockStore {
     pub lighting_synced: Vec<String>,
     pub palette: crate::lighting::PaletteKind,
     pub custom_palette: Vec<crate::lighting::Hsl>,
+    /// F-LGT-22: lighting effects saved in the agent.
+    pub saved_effects: Vec<SavedEffect>,
     pub configuration: Configuration,
 }
 
@@ -790,6 +809,7 @@ impl MockStore {
             lighting_synced: Vec::new(),
             palette: crate::lighting::PaletteKind::Signature,
             custom_palette: Vec::new(),
+            saved_effects: Vec::new(),
             configuration: Configuration {
                 autolaunch: true,
                 language,
