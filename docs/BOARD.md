@@ -1,22 +1,22 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `4f81813 Merge branch 'wt/pro14-locks'`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `b922b37 Merge branch 'wt/lgt12-sync' ; carte LIGHTSYNC sans « devices » (format G HUB) = t`.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 50 %** `███████████████░░░░░░░░░░░░░░░`  
-268 fonctions : 104 testées, 49 partielles, 12 hors périmètre, 103 à faire.
+268 fonctions : 105 testées, 48 partielles, 12 hors périmètre, 103 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 68 % | `██████████████░░░░░░` | 39 | 41 | 2 | 8 |
+| **P1** | courant / utile au plus grand nombre | 68 % | `██████████████░░░░░░` | 40 | 40 | 2 | 8 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 3 % | `█░░░░░░░░░░░░░░░░░░░` | 0 | 6 | 10 | 95 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 104
-    "Partiel" : 49
+    "Testé" : 105
+    "Partiel" : 48
     "Hors périmètre" : 12
     "À faire" : 103
 ```
@@ -39,7 +39,7 @@ xychart-beta
 | Assignations | 24 | 54 % | `████████░░░░░░░` |
 | Macros | 18 | 85 % | `█████████████░░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 62 % | `█████████░░░░░░` |
-| LIGHTSYNC (éclairage) | 24 | 33 % | `█████░░░░░░░░░░` |
+| LIGHTSYNC (éclairage) | 24 | 35 % | `█████░░░░░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 79 % | `████████████░░░` |
 | Audio (casques, haut-parleurs, écouteurs) | 13 | 0 % | `░░░░░░░░░░░░░░░` |
 | Webcam (StreamCam) | 18 | 47 % | `███████░░░░░░░░` |
@@ -78,8 +78,11 @@ xychart-beta
 
 | ID | Fonction | Qui | Où en est |
 |---|---|---|---|
-| F-LGT-17 | Extinction des LED configurable par appareil (`/lighting/<id>/power_saving`) | sous-agent (branche wt/lgt17-power) | développement |
-| F-LGT-12 | Synchro LIGHTSYNC écrite par l'UI + luminosité globale (F-LGT-15) | sous-agent (wt/lgt12-sync) | développement |
+| F-LGT-06 | Effets logiciels calculés par l'agent + effets personnalisés sauvegardés (F-LGT-22) | sous-agent (wt/lgt06-effects) | développement |
+| F-LGT-16 | Effets de démarrage et d'arrêt | sous-agent (wt/lgt16-startstop) | développement |
+| F-DPI-11 | Taux de rapport sans fil (HID++ 0x8061) | sous-agent (wt/dpi11-rate) | développement |
+| F-HOM-12 | Image d'appareil préférée + carrousel (F-HOM-05) | sous-agent (wt/hom12-image) | développement |
+| F-DLK-03 | Essai réel de la transmission à l'instance ouverte (Windows) | moi | après le paquet |
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -112,10 +115,9 @@ xychart-beta
 - `F-DPI-10` OSD de changement de DPI (P1) — affichage non encore observé sur une vraie session (appuyer sur DPI+), macOS
 - `F-DPI-11` Taux de rapport sans fil (P2) — `/wireless/<id>/report_rate`, application à l'appareil, UI, avertissement 2 kHz
 - `F-DPI-13` Angle snapping (P2) — mode logiciel (fonctions de 0x2230 inconnues : valeur seulement gardée), aucun appareil ici ne l'a (G502 : non)
-- `F-LGT-12` Synchronisation LIGHTSYNC (P1) — l'interrupteur de l'UI reste local (n'écrit pas de carte de synchro), pas de test UI
 - `F-LGT-13` Aperçu sur le canvas (P1) — `/lighting/viewer/state` (erreur), décomposition, test
 - `F-LGT-14` Extinction après inactivité (P1) — essai sur la vraie G502 et sous Linux
-- `F-LGT-15` Luminosité globale de l'appareil (P1) — luminosité globale appliquée, préréglages 75/50/25/0, UI
+- `F-LGT-15` Luminosité globale de l'appareil (P1) — luminosité globale appliquée, préréglages 75/50/25/0, UI ; luminosité générale `SET /lighting/<id>/brightness {value: 0–1}` appliquée aux couleurs envoyées (× carte de luminosité), curseur 1–100 % « Luminosité générale » dans le panneau éclairage, écrit au relâchement (test simulateur) ; G HUB n'a pas de préréglage. Non fait : `firmwareLightingSettings.brightness`, essai sur la vraie G502
 - `F-LGT-17` Économie d'énergie / extinction des LED (P1) — luminosité réduite à l'inactivité, `firmwareEffects`, essai sur la vraie G502
 - `F-LGT-19` Éclairage en mémoire intégrée (P1) — test de l'éclairage relu, réglage de fréquence 50–100 %
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
@@ -146,15 +148,15 @@ xychart-beta
 
 ## Derniers commits
 
+- `b922b37` 2026-11-27 — Merge branch 'wt/lgt12-sync' ; carte LIGHTSYNC sans « devices » (format G HUB) = tous les appareils
+- `411bbfd` 2026-11-27 — feat(F-LGT-12,F-LGT-15): interrupteur LIGHTSYNC écrit la carte de synchro comme le renderer G HUB (SET /assign
+- `673b39f` 2026-11-27 — docs(board): en cours
+- `6e0e963` 2026-11-27 — docs: statuts F-CRA-07, F-TRY-03, F-DLK-03, F-X-02, F-NOT-06, F-PRO-12, F-ASG-07, F-PRO-14
 - `4f81813` 2026-11-27 — Merge branch 'wt/pro14-locks'
 - `7ec321f` 2026-11-27 — Merge branch 'wt/asg07-audio'
 - `cc2de0f` 2026-11-27 — feat(F-PRO-14): verrou des affectations (ASSIGNMENTS) : cadenas et infobulle PERSISTENT_ASSIGNMENTS_* dans l'e
 - `2c3be57` 2026-11-27 — feat(F-ASG-07): cycle de la sortie / entrée audio par défaut — cartes AUDIO_OUTPUT_CYCLE / AUDIO_INPUT_CYCLE (
 - `b1482ac` 2026-11-27 — Merge branch 'wt/not06-pro12'
 - `9d52a61` 2026-11-27 — Merge branch 'wt/x02-a11y'
-- `248526d` 2026-11-27 — feat(F-NOT-06,F-PRO-12): bandeaux masqués sous l'écran de démarrage et l'onboarding (règle shouldHideNotificat
-- `dc7f579` 2026-11-27 — Merge branch 'wt/cra-try-dlk'
-- `df05492` 2026-11-27 — feat(F-X-02): arbre d'accessibilité AccessKit (GPUI 0.3.12) : icon_button exige un libellé (nom accessible But
-- `9b58625` 2026-11-27 — feat(F-CRA-07,F-TRY-03,F-DLK-03): rotation du journal de l'UI à 10 Mo (ogh-ui.log → ogh-ui.log.1, compteur d'o
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

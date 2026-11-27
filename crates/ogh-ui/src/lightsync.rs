@@ -104,9 +104,7 @@ pub fn sync_request(
         Some(d) => d.clone(),
         None => members.iter().map(|(sig, category)| (sig.clone(), Value::String(category.clone()))).collect(),
     };
-    if devices.remove(signature).is_none() {
-        return None;
-    }
+    devices.remove(signature)?;
     let effects = current.effects.iter().filter_map(|e| serde_json::to_value(e).ok()).collect();
     Some((Verb::Set, "/card".to_owned(), card_body(devices, effects)))
 }
