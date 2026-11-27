@@ -130,6 +130,10 @@ impl OpenGHubApp {
     fn onboarding_go(&mut self, step: Step, cx: &mut Context<Self>) {
         if self.onboarding.go(step) {
             self.push_configuration("onboardingShown", serde_json::Value::Bool(true), cx);
+            // F-UPD-04: the onboarding stood in for the release notes.
+            if !self.release_notes.open {
+                self.close_release_notes(cx);
+            }
         }
         cx.notify();
     }

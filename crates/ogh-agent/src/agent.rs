@@ -78,6 +78,8 @@ pub(crate) struct Inner {
     /// The session is ending and the shutdown effects were shown
     /// (F-LGT-16): the lighting is no longer changed by background tasks.
     pub(crate) pc_shutting_down: std::sync::atomic::AtomicBool,
+    /// Low battery lighting alerts (F-LGT-18).
+    pub(crate) low_battery: crate::low_battery::LowBattery,
 }
 
 /// A device the agent sees but cannot use, and why (G HUB's blocker types).
@@ -291,6 +293,7 @@ impl Agent {
             osd: Mutex::new(None),
             soft_fx: crate::lighting_fx::SoftFx::default(),
             pc_shutting_down: std::sync::atomic::AtomicBool::new(false),
+            low_battery: crate::low_battery::LowBattery::default(),
             receivers: Mutex::new(Vec::new()),
             scan_hardware: config.scan_hardware,
         });

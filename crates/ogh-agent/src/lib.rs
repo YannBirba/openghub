@@ -70,6 +70,8 @@ mod lighting_effects;
 mod lighting_fx;
 mod lighting_sleep;
 mod power_effects;
+mod low_battery;
+mod release_notes;
 #[cfg(feature = "tray")]
 pub mod tray;
 pub mod types;

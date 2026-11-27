@@ -254,6 +254,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_STEP_COUNT_ONE", "1 action", "1 action"),
     ("OGH_NO_MACROS", "No macro for this application yet.", "Aucune macro pour cette application."),
     ("OGH_APPLICATION_REMOVED", "{NAME} removed from Games & Applications", "{NAME} retiré des jeux et applications"),
+    ("OGH_RELEASE_NOTES_TITLE", "Open G HUB {VERSION}", "Open G HUB {VERSION}"),
 ];
 
 type Table = HashMap<String, String>;

@@ -1117,3 +1117,65 @@ async fn resume_applies_the_profile_again() {
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
 }
+
+/// F-LUA-05: `GET /script/documentation {language}` answers the path of
+/// the Lua API documentation, written next to the settings.
+#[tokio::test]
+async fn script_documentation_is_served_as_a_local_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let a = Agent::start(AgentConfig {
+        store: StoreLocation::File(dir.path().join("settings.db")),
+        ..AgentConfig::simulated()
+    })
+    .await
+    .unwrap();
+    let r = ok(&a.send(Verb::Get, "/script/documentation", &json!({"language": "fr_FR"})).await);
+    let path = std::path::PathBuf::from(r["localPath"].as_str().unwrap());
+    assert_eq!(path, dir.path().join("docs").join("lua-api.md"));
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains("OnEvent"), "{text}");
+    // Asked again: same file.
+    let again = ok(&a.send(Verb::Get, "/script/documentation", &json!({})).await);
+    assert_eq!(again["localPath"], r["localPath"]);
+    a.shutdown().await;
+}
+
+/// F-UPD-04: the notes of the running version are unread until marked
+/// so, then stay read across restarts.
+#[tokio::test]
+async fn release_notes_are_shown_until_seen() {
+    let dir = tempfile::tempdir().unwrap();
+    let cfg = || AgentConfig {
+        store: StoreLocation::File(dir.path().join("settings.db")),
+        ..AgentConfig::simulated()
+    };
+    let a = Agent::start(cfg()).await.unwrap();
+    let notes = get(&a, "/resources/release_notes").await;
+    assert_eq!(notes["seen"], false);
+    assert_eq!(notes["version"], env!("CARGO_PKG_VERSION"));
+    assert!(notes["content"].as_str().unwrap().starts_with("- "), "{notes}");
+    // No `seen`: refused.
+    let r = a.send(Verb::Set, "/resources/release_notes", &json!({})).await;
+    assert_eq!(r.code(), ResultCode::InvalidArg, "{:?}", r.result);
+    assert_eq!(set(&a, "/resources/release_notes", json!({"seen": true})).await["seen"], true);
+    a.shutdown().await;
+    drop(a);
+    let b = Agent::start(cfg()).await.unwrap();
+    assert_eq!(get(&b, "/resources/release_notes").await["seen"], true);
+    b.shutdown().await;
+}
+
+/// F-BAT-08: `/devices/<id>/donotdisturb_state` is a headset's state
+/// (`isDonotdisturbEnabled`); the simulated mouse has none: `NO_SUCH_PATH`,
+/// and an unknown device is refused as usual.
+#[tokio::test]
+async fn do_not_disturb_is_not_a_mouse_state() {
+    let a = Agent::start(AgentConfig::simulated()).await.unwrap();
+    for verb in [Verb::Get, Verb::Set] {
+        let r = a.send(verb, "/devices/dev00000000/donotdisturb_state", &json!({"isDonotdisturbEnabled": true})).await;
+        assert_eq!(r.code(), ResultCode::NoSuchPath, "{:?}", r.result);
+    }
+    let r = a.send(Verb::Get, "/devices/nope/donotdisturb_state", &json!({})).await;
+    assert_ne!(r.code(), ResultCode::Success, "{:?}", r.result);
+    a.shutdown().await;
+}

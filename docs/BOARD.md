@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `67d2a35 Merge branch 'wt/lgt16-startstop' ; effets logiciels arrêtés avant l'effet d'arrêt`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `bcc9de6 docs: statut F-LGT-16, tâches en cours`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 54 %** `████████████████░░░░░░░░░░░░░░`  
-268 fonctions : 109 testées, 58 partielles, 12 hors périmètre, 89 à faire.
+**Catalogue G HUB complet : 55 %** `█████████████████░░░░░░░░░░░░░`  
+268 fonctions : 111 testées, 60 partielles, 12 hors périmètre, 85 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 70 % | `██████████████░░░░░░` | 41 | 42 | 2 | 5 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 10 % | `██░░░░░░░░░░░░░░░░░░` | 3 | 14 | 10 | 84 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 13 % | `███░░░░░░░░░░░░░░░░░` | 5 | 16 | 10 | 80 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 109
-    "Partiel" : 58
+    "Testé" : 111
+    "Partiel" : 60
     "Hors périmètre" : 12
-    "À faire" : 89
+    "À faire" : 85
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 70, 10]
+    bar [99, 70, 13]
 ```
 
 ## Par domaine
@@ -39,16 +39,16 @@ xychart-beta
 | Assignations | 24 | 56 % | `████████░░░░░░░` |
 | Macros | 18 | 88 % | `█████████████░░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 62 % | `█████████░░░░░░` |
-| LIGHTSYNC (éclairage) | 24 | 42 % | `██████░░░░░░░░░` |
+| LIGHTSYNC (éclairage) | 24 | 44 % | `███████░░░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 79 % | `████████████░░░` |
 | Audio (casques, haut-parleurs, écouteurs) | 13 | 0 % | `░░░░░░░░░░░░░░░` |
 | Webcam (StreamCam) | 18 | 47 % | `███████░░░░░░░░` |
 | Micros (Blue / Yeti) | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Volants, pédaliers et axes HID | 7 | 0 % | `░░░░░░░░░░░░░░░` |
-| Batterie, veille et alimentation | 8 | 12 % | `██░░░░░░░░░░░░░` |
+| Batterie, veille et alimentation | 8 | 25 % | `████░░░░░░░░░░░` |
 | Appairage, LIGHTSPEED et récepteurs | 9 | 39 % | `██████░░░░░░░░░` |
-| Mises à jour logicielles et firmware (DFU) | 9 | 11 % | `██░░░░░░░░░░░░░` |
-| Scripts Lua | 5 | 70 % | `██████████░░░░░` |
+| Mises à jour logicielles et firmware (DFU) | 9 | 17 % | `███░░░░░░░░░░░░` |
+| Scripts Lua | 5 | 90 % | `██████████████░` |
 | Intégrations et applets | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Notifications | 9 | 72 % | `███████████░░░░` |
 | Paramètres de l'application | 14 | 86 % | `█████████████░░` |
@@ -80,7 +80,6 @@ xychart-beta
 |---|---|---|---|
 | F-DPI-11 | Taux de rapport sans fil (HID++ 0x8061) | sous-agent (wt/dpi11-rate) | reprise après limite d'usage |
 | F-DPI-12 | DPI avancé X/Y + LOD (HID++ 0x2202) + corrections de DPI (F-DPI-16) | sous-agent (wt/dpi12-xy) | reprise après limite d'usage |
-| F-LUA-05 | Doc API servie par l'agent, notes de version (F-UPD-04), effet batterie faible (F-LGT-18), ne pas déranger (F-BAT-08) | sous-agent (wt/p2-small) | reprise après limite d'usage |
 | F-DLK-02 | Liens openghub:// (F-DLK-01/02), présentation d'un nouvel appareil (F-ONG-04), instances d'intégrations (F-INT-07) | sous-agent (wt/p2-ui) | reprise après limite d'usage |
 | F-DPI-17 | Moteur hybride, calibration et surface (F-DPI-14/15), défragmentation simulée (F-ONB-07), LIGHTSPEED audio (F-PAI-07) | sous-agent (wt/p2-hidpp) | reprise après limite d'usage |
 
@@ -122,6 +121,7 @@ xychart-beta
 - `F-LGT-15` Luminosité globale de l'appareil (P1) — luminosité globale appliquée, préréglages 75/50/25/0, UI ; luminosité générale `SET /lighting/<id>/brightness {value: 0–1}` appliquée aux couleurs envoyées (× carte de luminosité), curseur 1–100 % « Luminosité générale » dans le panneau éclairage, écrit au relâchement (test simulateur) ; G HUB n'a pas de préréglage. Non fait : `firmwareLightingSettings.brightness`, essai sur la vraie G502
 - `F-LGT-16` Effets de démarrage et d'arrêt (P1) — effet de démarrage seulement stocké, rien écrit sur l'appareil (fonctions HID++ non publiques, aucune écriture NV) ; `pc_shutdown` et `shutdown` supposés (`HYPOTHESIS`, G502 répond NO_SUCH_PATH) ; pas vu à l'écran
 - `F-LGT-17` Économie d'énergie / extinction des LED (P1) — luminosité réduite à l'inactivité, `firmwareEffects`, essai sur la vraie G502
+- `F-LGT-18` Effet de batterie faible (P2) — rouge et période 2 s supposés (`HYPOTHESIS`) ; pas vu sur un vrai appareil
 - `F-LGT-19` Éclairage en mémoire intégrée (P1) — test de l'éclairage relu, réglage de fréquence 50–100 %
 - `F-LGT-22` Effets personnalisés sauvegardés (P1) — `/lighting/<id>/custom/effect/save`, les 42 prefabs G HUB (non disponibles en clair : 3 prefabs intégrés seulement)
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
@@ -133,6 +133,7 @@ xychart-beta
 - `F-PAI-01` Outil d'appairage (P1) — assistant pas encore vu à l'écran, vrai récepteur
 - `F-PAI-04` Appairer / désappairer (P1) — vérification sur un vrai récepteur LIGHTSPEED / Unifying (aucun ici ; disposition du registre 0xB2 d'après Solaar et la spécification Unifying)
 - `F-PAI-08` Type de connexion affiché (P0) — vérification sur un vrai récepteur et une vraie souris Bluetooth (aucun ici)
+- `F-UPD-04` Notes de version (P2) — pas d'écran au premier lancement (choix Open G HUB) ; champ `version` supposé (`HYPOTHESIS`) ; pas vu à l'écran
 - `F-UPD-07` Réparer / réinitialiser la configuration (P2) — sans effet sur une base corrompue (restaurée au démarrage), pas lancé sur la vraie installation
 - `F-UPD-08` Mode débogage (P2) — pas vu à l'écran
 - `F-LUA-04` API Lua G-series (P1) — (journalisés « not supported ») : SetBacklightColor ; événements G_/M_ des claviers ; faits : `IsModifierPressed` (Windows `GetAsyncKeyState`), `IsKeyLockOn` (Windows `GetKeyState`, Linux voyants `/sys/class/leds/*::capslock`), `GetMousePosition` (Windows, 0–65535) ; sous Wayland modificateurs et position inconnus (false / 0,0, journalisé) (script_runtime.rs `state_functions`) ; `PlayMacro` / `PressMacro` / `ReleaseMacro` / `AbortMacro` : macro jouée par son nom (jeu du profil actif d'abord), lecteur propre au fil du script, nom inconnu signalé dans la console (tests/buttons.rs `script_plays_a_macro_by_name`) ; `MoveMouseTo` / `MoveMouseToVirtual` : position absolue 0–65535 (Windows `SendInput` ABSOLUTE / VIRTUALDESK ; Linux second périphérique uinput `EV_ABS` créé au premier usage ; macOS écran principal) ; `Get/Set/Increment/DecrementMouseSpeed` : vitesse du pointeur Windows (`SPI_GET/SETMOUSESPEED`, non enregistrée dans le profil utilisateur), ailleurs journalisé (tests/buttons.rs `profile_script_runs_on_button_events`). Pointeur absolu Linux pas essayé sur une vraie session ; `SetMouseDPITableIndex` / `SetMouseDPITable` : requête du fil du script vers l'agent, niveau écrit sur chaque souris (tests/buttons.rs `script_sets_the_dpi_level`)
@@ -155,6 +156,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `bcc9de6` 2026-11-27 — docs: statut F-LGT-16, tâches en cours
 - `67d2a35` 2026-11-27 — Merge branch 'wt/lgt16-startstop' ; effets logiciels arrêtés avant l'effet d'arrêt
 - `fc76626` 2026-11-27 — docs: statuts F-MAC-12, F-ASG-24
 - `e69e927` 2026-11-27 — feat(F-LGT-16): effets de démarrage et d'arrêt : routes /lighting/<id>/firmware/startup et /shutdown (Boot.Eff
@@ -164,6 +166,5 @@ xychart-beta
 - `913648b` 2026-11-27 — fix(F-UPD-08): lecture VmRSS compilée sous Linux seulement (clippy Windows) ; statuts F-UPD-07, F-UPD-08
 - `067716a` 2026-11-27 — feat(F-MAC-12,F-ASG-24): couleur de macro (macro.color {hex}, pastilles « aucune couleur » dans l'éditeur, pas
 - `be702c6` 2026-11-27 — feat(F-HOM-12,F-HOM-05): image d'appareil préférée (variantes splash.colorSelection ou ressources device_image
-- `4da8e05` 2026-11-27 — feat(F-UPD-07,F-UPD-08): réparer / réinitialiser la configuration (GET /updates/repair_configuration : integri
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

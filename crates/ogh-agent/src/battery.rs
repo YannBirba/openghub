@@ -82,6 +82,7 @@ pub(crate) async fn poll_task(inner: Arc<Inner>, mut stop: tokio::sync::watch::R
             match read(&dev).await {
                 Ok(Some(b)) => {
                     let alert = crate::notify::battery_alert(&b);
+                    inner.low_battery_reading(&dev, alert.is_some()).await;
                     let before = alerted.get(&dev.info.id).copied();
                     let worse = alert.is_some() && alert != before && before != Some("OSD_BATTERY_CRITICAL");
                     if worse && low_battery_notifications(&inner) {
