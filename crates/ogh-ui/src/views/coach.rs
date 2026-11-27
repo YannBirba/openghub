@@ -38,6 +38,14 @@ pub(crate) fn pending(route: &Route, tool: Option<Tool>, seen: &[String]) -> Opt
         .map(|(id, key, _)| (*id, *key))
 }
 
+/// F-SET-05 "Watch the tutorial again" (G HUB's `RESET_COACH_MARKS`): the
+/// onboarding slide show (F-ONG-02) starts again from its first slide and
+/// every hint counts as unseen.
+pub(crate) fn reset_tutorial(onboarding: &mut crate::views::onboarding::Onboarding, seen: &mut Vec<String>) {
+    onboarding.restart();
+    seen.clear();
+}
+
 fn anchor_of(id: &str) -> Anchor {
     MARKS.iter().find(|(m, _, _)| *m == id).map_or(Anchor::ProfileSelector, |(_, _, a)| *a)
 }
@@ -56,8 +64,7 @@ impl OpenGHubApp {
     /// "Watch the tutorial again": the onboarding slide show (F-ONG-02)
     /// opens again and every hint shows again after it.
     pub fn reset_coach_marks(&mut self, cx: &mut Context<Self>) {
-        self.onboarding.restart();
-        self.seen_coach_marks.clear();
+        reset_tutorial(&mut self.onboarding, &mut self.seen_coach_marks);
         self.push_configuration("seenCoachMarks", serde_json::json!([]), cx);
         cx.notify();
     }
@@ -114,7 +121,23 @@ impl OpenGHubApp {
 
 #[cfg(test)]
 mod tests {
-    use super::{pending, Route, Tool, MARKS};
+    use super::{pending, reset_tutorial, Route, Tool, MARKS};
+    use crate::views::onboarding::{next, Onboarding};
+
+    #[test]
+    fn watching_the_tutorial_again_resets_hints_and_onboarding() {
+        let mut o = Onboarding::default();
+        o.restart();
+        while !o.go(next(o.slide)) {}
+        assert!(!o.open);
+        let mut seen = vec!["APPLICATION_BAR_PROFILE".to_string(), "DPI_CHANGE".to_string()];
+        let before = o.transitions;
+        reset_tutorial(&mut o, &mut seen);
+        assert_eq!((o.open, o.slide, o.backwards), (true, 0, false));
+        assert!(o.transitions > before, "fresh slide-in");
+        assert!(seen.is_empty());
+        assert_eq!(pending(&Route::Home, None, &seen).map(|m| m.0), Some("APPLICATION_BAR_PROFILE"));
+    }
 
     #[test]
     fn hints_follow_the_screen_and_the_seen_list() {

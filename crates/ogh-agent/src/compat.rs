@@ -109,6 +109,13 @@ struct DeviceIdPayload {
     device_id: String,
 }
 
+/// `{id}` payload (`/devices/subdevices/list`).
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct IdPayload {
+    id: String,
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 struct DevicesPayload {
@@ -326,8 +333,10 @@ impl Inner {
                 message(t("pairing", "Pairing.Device.List"), json!({ "list": list }))
             }
             "/devices/subdevices/list" => {
-                let _: DeviceIdPayload = payload(req)?;
-                empty(t("devices", "Subdevice.List"))
+                // The renderer sends `{id}` (corpus); no payload is
+                // `INVALID_ARG`.
+                let IdPayload { id } = payload(req)?;
+                message(t("devices", "Subdevice.List"), self.subdevices_of(&id))
             }
 
             // --------------------------------------------------- lighting

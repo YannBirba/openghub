@@ -179,6 +179,10 @@ pub struct Device {
     pub state: String,
     /// Blocker type of a `BLOCKED` device (`MISSING_DRIVER`…; F-HOM-14).
     pub blocker: Option<String>,
+    /// F-HOM-11: child of another device (`isSubdevice`).
+    pub subdevice: bool,
+    /// F-DEV-08: no panel to show (`capabilities.nonInteractive`).
+    pub non_interactive: bool,
 }
 
 /// Assignment layer: memory state (M1…Mn) and the G-Shift layer, which
@@ -645,6 +649,8 @@ impl MockStore {
                 thumbnail: None,
                 state: "ACTIVE".into(),
                 blocker: None,
+                subdevice: false,
+                non_interactive: false,
             },
             Device {
                 id: "dev00000001".into(),
@@ -677,6 +683,8 @@ impl MockStore {
                 thumbnail: None,
                 state: "ACTIVE".into(),
                 blocker: None,
+                subdevice: false,
+                non_interactive: false,
             },
             Device {
                 id: "dev90000002".into(),
@@ -717,6 +725,8 @@ impl MockStore {
                 thumbnail: None,
                 state: "ACTIVE".into(),
                 blocker: None,
+                subdevice: false,
+                non_interactive: false,
             },
             Device {
                 id: "dev90000003".into(),
@@ -755,6 +765,8 @@ impl MockStore {
                 thumbnail: None,
                 state: "ACTIVE".into(),
                 blocker: None,
+                subdevice: false,
+                non_interactive: false,
             },
         ];
 

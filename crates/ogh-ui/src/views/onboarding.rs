@@ -21,6 +21,28 @@ const SLIDES: &[(&str, &str)] = &[
     ("ONBOARDING_SCREEN_6_HEADER", "ONBOARDING_SCREEN_6_TEXT"),
 ];
 
+/// F-ONG-07: G HUB's `intro-text` / `text-show` (the title rises and
+/// appears, then the description fades in) as `(start, end)` fractions of
+/// [`TEXT_SHOW`]. Reduced motion makes the presence finish at once.
+const TITLE_PHASE: (f32, f32) = (0.0, 0.6);
+const TEXT_PHASE: (f32, f32) = (0.35, 1.0);
+
+/// Length of the staggered title then text appearance.
+const TEXT_SHOW: std::time::Duration = std::time::Duration::from_millis(700);
+
+/// Rise of the title, in pixels, before it settles.
+const TITLE_RISE: f32 = 24.0;
+
+/// Progress of a staggered part: `p` (0..1 of the whole appearance)
+/// rescaled to `phase`, clamped.
+pub fn staggered(p: f32, phase: (f32, f32)) -> f32 {
+    let (start, end) = phase;
+    if end <= start {
+        return if p >= end { 1.0 } else { 0.0 };
+    }
+    ((p - start) / (end - start)).clamp(0.0, 1.0)
+}
+
 /// Where the slide show stands.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Onboarding {
@@ -137,6 +159,11 @@ impl OpenGHubApp {
             .transition(Transition::new(motion::PAGE_ENTER))
             .sample(window, cx)
             .progress;
+        let words = Presence::new(SharedString::from(format!("onboarding-text-{}", self.onboarding.transitions)), true)
+            .transition(Transition::new(TEXT_SHOW))
+            .sample(window, cx)
+            .progress;
+        let (title_p, text_p) = (staggered(words, TITLE_PHASE), staggered(words, TEXT_PHASE));
         let dir = if self.onboarding.backwards { -1.0 } else { 1.0 };
         // Position dots: the wide marker springs to the current slide.
         let marker = spring("onboarding-dots", slide as f32, motion::spring_control(), window, cx);
@@ -213,6 +240,8 @@ impl OpenGHubApp {
             .child(emblem)
             .child(
                 div()
+                    .mt(px((1.0 - title_p) * TITLE_RISE))
+                    .opacity(title_p)
                     .text_size(text_size::DISPLAY)
                     .font_weight(FontWeight::BOLD)
                     .text_center()
@@ -220,6 +249,7 @@ impl OpenGHubApp {
             )
             .child(
                 div()
+                    .opacity(text_p)
                     .text_size(text_size::BODY)
                     .text_color(color::text_muted())
                     .text_center()
@@ -259,7 +289,21 @@ impl OpenGHubApp {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_last, next, previous, should_open, Onboarding, Step, SLIDES};
+    use super::{is_last, next, previous, should_open, staggered, Onboarding, Step, SLIDES, TEXT_PHASE, TITLE_PHASE};
+
+    #[test]
+    fn title_appears_before_the_text() {
+        assert_eq!((staggered(0.0, TITLE_PHASE), staggered(0.0, TEXT_PHASE)), (0.0, 0.0));
+        // Early on, the title is on its way and the text still hidden.
+        assert!(staggered(0.3, TITLE_PHASE) > 0.0);
+        assert_eq!(staggered(0.3, TEXT_PHASE), 0.0);
+        assert_eq!(staggered(TITLE_PHASE.1, TITLE_PHASE), 1.0);
+        assert!(staggered(TITLE_PHASE.1, TEXT_PHASE) < 1.0);
+        // Both settled at the end (and at once under reduced motion,
+        // where the presence reports 1 immediately).
+        assert_eq!((staggered(1.0, TITLE_PHASE), staggered(1.0, TEXT_PHASE)), (1.0, 1.0));
+        assert_eq!(staggered(0.5, (0.5, 0.5)), 1.0);
+    }
 
     #[test]
     fn shown_once_and_not_in_demo_unless_asked() {

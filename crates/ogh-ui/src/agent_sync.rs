@@ -746,6 +746,8 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
         thumbnail: (!info.thumbnail.is_empty()).then(|| info.thumbnail.clone()),
         state: info.state.clone(),
         blocker: None,
+        subdevice: info.is_subdevice,
+        non_interactive: caps.extra.get("nonInteractive").and_then(Value::as_bool) == Some(true),
         simulated: info.active_interfaces.iter().any(|i| i.extra.get("path").and_then(Value::as_str).is_some_and(|p| p.starts_with("sim:"))),
     }
 }
@@ -922,6 +924,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             cfg.low_battery_notifications_enabled = c.low_battery_notifications_enabled;
             cfg.lock_notifications_enabled = c.lock_notifications_enabled;
             app.seen_coach_marks.clone_from(&c.seen_coach_marks);
+            app.non_interactive.prompted = crate::views::non_interactive::prompted_of(&c.extra);
             app.saved_menus = crate::app::saved_menus_of(&c.extra);
             from_backup = c.extra.get("settingsLoadedFromBackup").and_then(Value::as_bool) == Some(true);
             app.onboard_dialog_hidden = c.extra.get("showOnBoardMemoryDialog").and_then(Value::as_bool) == Some(false);
