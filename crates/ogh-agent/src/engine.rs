@@ -161,6 +161,22 @@ impl Inner {
         let loaded = script.and_then(|id| {
             self.scripts().scripts.into_iter().find(|s| s.script_id == id).map(|s| (s.name, s.content))
         });
+        if loaded.is_some() {
+            // F-LUA-04: macros by name, the profile's game first.
+            let macros = self.db.read(|c| {
+                let app = c.profile(&active).map(|p| p.application_id.clone()).unwrap_or_default();
+                let mut out = std::collections::HashMap::new();
+                for own in [false, true] {
+                    for card in c.cards.iter().filter(|k| (k.application_id == app) == own) {
+                        if let Some(m) = &card.macro_ {
+                            out.insert(card.name.clone(), m.clone());
+                        }
+                    }
+                }
+                out
+            });
+            self.scripts_host.set_macros(macros);
+        }
         self.scripts_host.load(loaded);
     }
 

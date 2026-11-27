@@ -667,3 +667,44 @@ async fn launch_application_card_is_handled() {
     assert!(rec.events().is_empty());
     a.shutdown().await;
 }
+
+/// F-LUA-04: `PlayMacro("name")` plays a macro of the profile's game by
+/// name; an unknown name is reported in the console.
+#[cfg(feature = "lua")]
+#[tokio::test]
+async fn script_plays_a_macro_by_name() {
+    let (a, rec) = agent().await;
+    let mut console = a.subscribe("/script/editor/output").unwrap();
+    let copy = json!({
+        "id": "macro-lua-1", "name": "Copier", "attribute": "MACRO_PLAYBACK",
+        "macro": {"type": "SEQUENCE", "id": "macro-lua-1", "name": "Copier", "actionName": "Copier",
+            "sequence": {"simpleSequence": {"components": [
+                {"keyboard": {"hidUsage": "224", "isDown": true}, "type": "INVALID", "name": ""},
+                {"keyboard": {"hidUsage": "6", "isDown": true}, "type": "INVALID", "name": ""},
+                {"keyboard": {"hidUsage": "6", "isDown": false}, "type": "INVALID", "name": ""},
+                {"keyboard": {"hidUsage": "224", "isDown": false}, "type": "INVALID", "name": ""}
+            ]}, "useSimpleActions": true}}
+    });
+    set(&a, "/card", copy).await;
+    let script = set(&a, "/script/new", json!({"name": "Macros"})).await;
+    let id = script["scriptId"].as_str().unwrap().to_owned();
+    set(
+        &a,
+        "/script/editor/content",
+        json!({"scriptId": id, "content": r#"
+function OnEvent(event, arg)
+    if event == "PROFILE_ACTIVATED" then
+        PlayMacro("Copier")
+        PlayMacro("Nope")
+    end
+end"#}),
+    )
+    .await;
+    let profile = a.get("/profile/active").await.payload.unwrap().to_value()["id"].as_str().unwrap().to_owned();
+    set(&a, "/profile/script_id", json!({"id": profile, "scriptId": id})).await;
+    let mut lines = String::new();
+    read_until(&mut console, &mut lines, "no macro named \"Nope\"").await;
+    until("macro played", || rec.events().len() == 4).await;
+    assert_eq!(rec.events()[1], InputEvent::key(0x06, true));
+    a.shutdown().await;
+}

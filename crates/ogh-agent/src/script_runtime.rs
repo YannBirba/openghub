@@ -47,6 +47,8 @@ enum Msg {
     Load(Option<(String, String)>),
     /// A button event: `(pressed, button number)`.
     Button(bool, u8),
+    /// Macros a script can play by name (`PlayMacro`…), F-LUA-04.
+    Macros(std::collections::HashMap<String, ogh_model::macros::Macro>),
 }
 
 /// The agent's handle on the script thread.
@@ -111,6 +113,13 @@ impl ScriptHost {
         }
     }
 
+    /// Macros scripts can play by name.
+    pub(crate) fn set_macros(&self, macros: std::collections::HashMap<String, ogh_model::macros::Macro>) {
+        if let Some(tx) = self.sender() {
+            let _ = tx.send(Msg::Macros(macros));
+        }
+    }
+
     /// A button transition of a device; `number` is 1-based (1 = left).
     pub(crate) fn button(&self, pressed: bool, number: u8) {
         if self.loaded.lock().unwrap_or_else(|e| e.into_inner()).is_none() {
@@ -130,15 +139,27 @@ struct Shared {
     synth: Box<dyn InputSynth>,
     primary_events: bool,
     pressed: HashSet<u8>,
+    /// Macros by name (the active profile's game first).
+    macros: std::collections::HashMap<String, ogh_model::macros::Macro>,
+    /// Player of `PlayMacro` / `PressMacro`, opened on first use.
+    player: Option<ogh_input::MacroPlayer>,
+    backend: InputBackend,
 }
 
 fn run(rx: mpsc::Receiver<Msg>, abort: Arc<AtomicBool>, backend: InputBackend, out: broadcast::Sender<Broadcast>) {
-    let synth: Box<dyn InputSynth> = match backend {
+    let synth: Box<dyn InputSynth> = match backend.clone() {
         InputBackend::Platform => ogh_input::platform_synth(),
         InputBackend::Recording(r) => Box::new(r),
         InputBackend::Disabled => Box::new(ogh_input::NullSynth),
     };
-    let shared = Arc::new(Mutex::new(Shared { synth, primary_events: false, pressed: HashSet::new() }));
+    let shared = Arc::new(Mutex::new(Shared {
+        synth,
+        primary_events: false,
+        pressed: HashSet::new(),
+        macros: std::collections::HashMap::new(),
+        player: None,
+        backend: backend.clone(),
+    }));
     let mut current: Option<(Lua, String)> = None;
     while let Ok(msg) = rx.recv() {
         match msg {
@@ -159,6 +180,7 @@ fn run(rx: mpsc::Receiver<Msg>, abort: Arc<AtomicBool>, backend: InputBackend, o
                     }
                 }
             }
+            Msg::Macros(m) => shared.lock().unwrap_or_else(|e| e.into_inner()).macros = m,
             Msg::Button(pressed, number) => {
                 let Some((lua, id)) = &current else { continue };
                 {
@@ -177,6 +199,19 @@ fn run(rx: mpsc::Receiver<Msg>, abort: Arc<AtomicBool>, backend: InputBackend, o
             }
         }
     }
+}
+
+/// The macro player of the script thread (own injector, opened once).
+fn player_of(s: &mut Shared) -> &ogh_input::MacroPlayer {
+    let backend = s.backend.clone();
+    s.player.get_or_insert_with(|| {
+        let synth: Box<dyn InputSynth> = match backend {
+            InputBackend::Platform => ogh_input::platform_synth(),
+            InputBackend::Recording(r) => Box::new(r),
+            InputBackend::Disabled => Box::new(ogh_input::NullSynth),
+        };
+        ogh_input::MacroPlayer::new(synth)
+    })
 }
 
 /// Calls `OnEvent(event, arg, "mouse")`, reporting errors to the console.
@@ -299,10 +334,6 @@ fn mouse_button(n: i64) -> Option<MouseButton> {
 const UNSUPPORTED: &[&str] = &[
     "MoveMouseTo",
     "MoveMouseToVirtual",
-    "PlayMacro",
-    "PressMacro",
-    "ReleaseMacro",
-    "AbortMacro",
     "SetBacklightColor",
     "SetMouseDPITable",
     "SetMouseDPITableIndex",
@@ -476,6 +507,45 @@ fn new_state(
         "MoveMouseWheel",
         lua.create_function(move |_, clicks: i32| send(InputEvent::Wheel { axis: WheelAxis::Vertical, clicks }))?,
     )?;
+    // F-LUA-04: macros of the profile's game by name. `PlayMacro` starts
+    // one playback and returns (G HUB queues it); `PressMacro` /
+    // `ReleaseMacro` hold it like a button; `AbortMacro` stops them all.
+    for (fname, op) in [("PlayMacro", 0u8), ("PressMacro", 1), ("ReleaseMacro", 2)] {
+        let (shared, out) = (shared.clone(), out.clone());
+        g.set(
+            fname,
+            lua.create_function(move |_, name: String| {
+                let mut s = shared.lock().unwrap_or_else(|e| e.into_inner());
+                let Some(m) = s.macros.get(&name).cloned() else {
+                    log(&out, &format!("{fname}: no macro named \"{name}\"\n"));
+                    return Ok(());
+                };
+                let player = player_of(&mut s);
+                let trigger = format!("lua:{name}");
+                let r = match op {
+                    0 => player.press(&trigger, &m).and_then(|()| player.release(&trigger)),
+                    1 => player.press(&trigger, &m),
+                    _ => player.release(&trigger),
+                };
+                if let Err(e) = r {
+                    log(&out, &format!("{fname}(\"{name}\"): {e}\n"));
+                }
+                Ok(())
+            })?,
+        )?;
+    }
+    {
+        let shared = shared.clone();
+        g.set(
+            "AbortMacro",
+            lua.create_function(move |_, _: MultiValue| {
+                if let Some(p) = shared.lock().unwrap_or_else(|e| e.into_inner()).player.as_ref() {
+                    p.stop_all();
+                }
+                Ok(())
+            })?,
+        )?;
+    }
     // F-LUA-04: keyboard and pointer state (ogh_input::input_state);
     // unknown on this system: false / (0, 0), logged once per call.
     {
@@ -554,6 +624,9 @@ mod tests {
             synth: Box::new(ogh_input::RecordingSynth::default()),
             primary_events: false,
             pressed: Default::default(),
+            macros: Default::default(),
+            player: None,
+            backend: crate::config::InputBackend::Disabled,
         }));
         let (out, _rx) = tokio::sync::broadcast::channel(16);
         let lua = super::new_state("", "t", Arc::new(AtomicBool::new(false)), shared, out).unwrap();

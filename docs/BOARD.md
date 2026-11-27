@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-26 par `scripts/board.py` — dernier commit : `a18622a docs(F-CAM-07): statut corrigé (anti-scintillement seulement pendant un flux)`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `e85ac00 feat(F-LUA-04): IsModifierPressed, IsKeyLockOn, GetMousePosition (Windows ; voyant`.
 
 ## Vue d'ensemble
 
@@ -122,7 +122,7 @@ xychart-beta
 - `F-PAI-04` Appairer / désappairer (P1) — vérification sur un vrai récepteur LIGHTSPEED / Unifying (aucun ici ; disposition du registre 0xB2 d'après Solaar et la spécification Unifying)
 - `F-PAI-08` Type de connexion affiché (P0) — vérification sur un vrai récepteur et une vraie souris Bluetooth (aucun ici)
 - `F-LUA-03` Éditeur de code (P1) — coloration syntaxique
-- `F-LUA-04` API Lua G-series (P1) — (journalisés « not supported ») : MoveMouseTo(Virtual), Play/Press/Release/AbortMacro, SetBacklightColor, SetMouseDPITable(Index), Get/Set/Increment/DecrementMouseSpeed ; événements G_/M_ des claviers ; faits : `IsModifierPressed` (Windows `GetAsyncKeyState`), `IsKeyLockOn` (Windows `GetKeyState`, Linux voyants `/sys/class/leds/*::capslock`), `GetMousePosition` (Windows, 0–65535) ; sous Wayland modificateurs et position inconnus (false / 0,0, journalisé) (script_runtime.rs `state_functions`)
+- `F-LUA-04` API Lua G-series (P1) — (journalisés « not supported ») : MoveMouseTo(Virtual), SetBacklightColor, SetMouseDPITable(Index), Get/Set/Increment/DecrementMouseSpeed ; événements G_/M_ des claviers ; faits : `IsModifierPressed` (Windows `GetAsyncKeyState`), `IsKeyLockOn` (Windows `GetKeyState`, Linux voyants `/sys/class/leds/*::capslock`), `GetMousePosition` (Windows, 0–65535) ; sous Wayland modificateurs et position inconnus (false / 0,0, journalisé) (script_runtime.rs `state_functions`) ; `PlayMacro` / `PressMacro` / `ReleaseMacro` / `AbortMacro` : macro jouée par son nom (jeu du profil actif d'abord), lecteur propre au fil du script, nom inconnu signalé dans la console (tests/buttons.rs `script_plays_a_macro_by_name`)
 - `F-NOT-05` Notification de progression (P1) — progression chiffrée (aucune opération ne donne d'avancement ; pas de DFU), bandeau pas encore vu à l'écran (l'archivage de démo est instantané)
 - `F-NOT-06` Masquage contextuel (P1) — onboarding et visite de l'appareil (pas d'onboarding dans Open G HUB), pas de test automatique
 - `F-NOT-07` Notifications système (OS) (P1) — affichage pas encore observé sur une vraie session (DPI+ sur la G502, souris sans fil réelle)
@@ -144,6 +144,7 @@ xychart-beta
 
 ## Derniers commits
 
+- `e85ac00` 2026-11-26 — feat(F-LUA-04): IsModifierPressed, IsKeyLockOn, GetMousePosition (Windows ; voyants des verrous sous Linux)
 - `a18622a` 2026-11-26 — docs(F-CAM-07): statut corrigé (anti-scintillement seulement pendant un flux)
 - `eba070c` 2026-11-26 — docs(F-CAM-07): anti-scintillement appliqué seulement pendant un flux et remis à 50 Hz à chaque flux sur la St
 - `5626e2d` 2026-11-26 — feat(F-CAM-10): aperçu vidéo en direct dans le panneau caméra (Media Foundation, V4L2), capture seulement pann
@@ -153,6 +154,5 @@ xychart-beta
 - `6f2c5ba` 2026-11-26 — feat(F-NOT-04, F-NOT-05): compte à rebours visible des bandeaux, bandeau de progression pendant l'archivage de
 - `a38722e` 2026-11-26 — feat(F-ONB-10, F-NOT-06): dialogue d'explication de la mémoire intégrée (ne plus afficher : showOnBoardMemoryD
 - `479a054` 2026-11-26 — docs(F-LUA-03): référence de l'API Lua dans l'éditeur
-- `7ed8309` 2026-11-26 — fix(F-CAM-07): fréquence secteur adressée au nœud processing unit comme G HUB ; écriture sans effet sur la Str
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
