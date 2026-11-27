@@ -26,6 +26,7 @@ pub mod dpi;
 mod error;
 pub mod l10n;
 pub mod lighting;
+pub mod lighting_adv;
 pub mod lighting_fx;
 pub mod macros;
 pub mod onboard;

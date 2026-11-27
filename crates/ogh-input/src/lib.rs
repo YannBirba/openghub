@@ -37,6 +37,9 @@ mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 pub mod player;
+/// Screen pixels on X11 (the agent's screen sampler, F-LGT-09).
+#[cfg(target_os = "linux")]
+pub mod screen;
 #[cfg(all(target_os = "linux", feature = "tray"))]
 mod gnome;
 #[cfg(all(target_os = "linux", feature = "tray"))]

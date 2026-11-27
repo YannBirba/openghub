@@ -683,7 +683,7 @@ impl OpenGHubApp {
             .flex()
             .flex_col()
             .gap(space::XL)
-            .child(section(t("DEVICE_LIGHTING_EFFECT_DROPDOWN_HEADER")).child(segmented_spring("effects", effect_segments, window, cx)));
+            .child(section(t("DEVICE_LIGHTING_EFFECT_DROPDOWN_HEADER")).child(segment_rows("effects", effect_segments, 4, window, cx)));
 
         if zone.effect.has_color() {
             let current_hsl = zone_hsl(&zone);
@@ -786,7 +786,7 @@ impl OpenGHubApp {
                 cx,
             );
             body = body.child(
-                section(t("DEVICE_LIGHTING_COLOR_PICKER_HEADER"))
+                section(t(color_title(&zone)))
                     .child(
                         div()
                             .flex()
@@ -827,14 +827,34 @@ impl OpenGHubApp {
             );
         }
 
+        if zone.effect.has_background() {
+            body = body.child(self.background_controls(device_id, &zone, window, cx));
+        }
         if zone.effect == Effect::Kitt {
-            body = body.child(self.kitt_controls(device_id, &zone, window, cx));
+            body = body.child(self.kitt_controls(&zone, window, cx));
+        }
+        body = match zone.effect {
+            Effect::Starlight => body.child(self.star_count(&zone, window, cx)),
+            Effect::EchoPress => body.child(
+                div()
+                    .text_size(text_size::CAPTION)
+                    .text_color(color::text_muted())
+                    .child(t("DEVICE_LIGHTING_EFFECT_ECHO_WARNING")),
+            ),
+            Effect::ScreenSampler => body.child(self.screen_sampler_controls(device_id, &zone, window, cx)),
+            Effect::AudioVisualizer => body.child(self.audio_controls(device_id, &zone, window, cx)),
+            _ => body,
+        };
+        if zone.effect != Effect::ScreenSampler && self.screen_preview.is_some() {
+            // Not kept once the region editor is gone.
+            self.screen_preview = None;
         }
 
         if zone.effect.is_animated() {
+            let header = rate_title(zone.effect);
             let rate = value_slider(
                 SliderId::Speed,
-                t("DEVICE_LIGHTING_EFFECT_RATE_HEADER"),
+                t(header),
                 crate::lighting::frac_of_rate(zone.effect, zone.period_ms),
                 drag == Some(DragTarget::Slider(SliderId::Speed)),
                 TrackStyle::Fill,
@@ -846,7 +866,7 @@ impl OpenGHubApp {
                 window,
                 cx,
             );
-            body = body.child(section(t("DEVICE_LIGHTING_EFFECT_RATE_HEADER")).child(value_row(rate, format!("{} ms", zone.period_ms))));
+            body = body.child(section(t(header)).child(value_row(rate, format!("{} ms", zone.period_ms))));
         }
 
         // F-LGT-19: G HUB's frame rate of an onboard animation, 50–100 %
@@ -894,16 +914,19 @@ impl OpenGHubApp {
 }
 
 impl OpenGHubApp {
-    /// KITT's background colour (`kittParams.bgColor`: black or a hue) and
-    /// overlap (1–100 %), as G HUB's panel.
-    fn kitt_controls(&mut self, device_id: &str, zone: &ZoneLighting, window: &mut Window, cx: &mut Context<Self>) -> Div {
+    /// The second colour of an effect (`has_background`): KITT's
+    /// `bgColor`, the starlight sky, the echo's rest colour, the
+    /// background of the screen sampler and audio visualizer: black or a
+    /// hue, as G HUB's panel.
+    fn background_controls(&mut self, device_id: &str, zone: &ZoneLighting, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let drag = self.drag;
         let id = device_id.to_string();
+        let title = background_title(zone);
         let bg = hsl_color(zone.bg);
         let dark = zone.bg.l <= 0.0;
         let hue = value_slider(
             SliderId::BgHue,
-            t("DEVICE_LIGHTING_EFFECT_BACKGROUND_COLOR"),
+            t(title),
             zone.bg.h / 360.0,
             drag == Some(DragTarget::Slider(SliderId::BgHue)),
             TrackStyle::Hue,
@@ -916,7 +939,7 @@ impl OpenGHubApp {
         let black = div()
             .id("kitt-bg-black")
             .role(Role::Button)
-            .aria_label(t("DEVICE_LIGHTING_EFFECT_BACKGROUND_COLOR"))
+            .aria_label(t(title))
             .size(px(28.))
             .flex_none()
             .rounded(radius::PILL)
@@ -930,6 +953,12 @@ impl OpenGHubApp {
                 this.edit_lighting(&id, |z| z.bg = lighting::BLACK);
                 cx.notify();
             }));
+        section(t(title)).child(div().flex().items_center().gap(space::MD).child(black).child(div().flex_1().child(hue)))
+    }
+
+    /// KITT's overlap (1–100 %), as G HUB's panel.
+    fn kitt_controls(&mut self, zone: &ZoneLighting, window: &mut Window, cx: &mut Context<Self>) -> Div {
+        let drag = self.drag;
         let overlap = value_slider(
             SliderId::Overlap,
             t("DEVICE_LIGHTING_EFFECT_OVERLAP_HEADER"),
@@ -942,15 +971,312 @@ impl OpenGHubApp {
             window,
             cx,
         );
+        section(t("DEVICE_LIGHTING_EFFECT_OVERLAP_HEADER")).child(value_row(overlap, format!("{}%", zone.overlap)))
+    }
+
+    /// A 0..1 slider of the lighting panel, with its value.
+    fn panel_slider(
+        &mut self,
+        id: SliderId,
+        title: &'static str,
+        frac: f32,
+        value: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let slider = value_slider(
+            id,
+            t(title),
+            frac,
+            self.drag == Some(DragTarget::Slider(id)),
+            TrackStyle::Fill,
+            color::text(),
+            &self.bounds,
+            cx.listener(move |this, ev: &MouseDownEvent, _, cx| this.begin_drag(DragTarget::Slider(id), ev.position, cx)),
+            window,
+            cx,
+        );
+        section(t(title)).child(value_row(slider, value))
+    }
+
+    /// F-LGT-11: starlight's star count (5–100).
+    fn star_count(&mut self, zone: &ZoneLighting, window: &mut Window, cx: &mut Context<Self>) -> Div {
+        let n = zone.advanced.star_count;
+        self.panel_slider(
+            SliderId::StarCount,
+            "DEVICE_LIGHTING_EFFECT_STAR_COUNT_HEADER",
+            lighting::frac_of_star_count(n),
+            n.to_string(),
+            window,
+            cx,
+        )
+    }
+
+    /// F-LGT-09: the region editor (a screen with the zone's region, the
+    /// other zones' regions faint, G HUB's named regions, position and
+    /// size), colour boost, smoothing and frequency.
+    fn screen_sampler_controls(&mut self, device_id: &str, zone: &ZoneLighting, window: &mut Window, cx: &mut Context<Self>) -> Div {
+        const W: f32 = 288.0;
+        const H: f32 = W * 9.0 / 16.0;
+        let a = zone.advanced;
+        let (x, y, w, h) = a.region.rect();
+        // The region glides to its new place (spring), like the sliders.
+        let spring = |key: &str, v: f32, window: &mut Window, cx: &mut Context<Self>| {
+            gpui_kit::base::spring(
+                ElementId::Name(format!("region-{key}").into()),
+                v,
+                crate::theme::motion::spring_value().with_travel(self.drag.is_none()),
+                window,
+                cx,
+            )
+        };
+        let (sx, sy, sw, sh) = (spring("x", x, window, cx), spring("y", y, window, cx), spring("w", w, window, cx), spring("h", h, window, cx));
+        let others: Vec<(f32, f32, f32, f32)> = self
+            .store
+            .config(device_id)
+            .map(|c| {
+                c.lighting
+                    .iter()
+                    .filter(|z| z.zone != zone.zone && z.effect == Effect::ScreenSampler)
+                    .map(|z| z.advanced.region.rect())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let rect = |(x, y, w, h): (f32, f32, f32, f32)| {
+            div().absolute().left(px(x * W)).top(px(y * H)).w(px((w * W).max(2.0))).h(px((h * H).max(2.0)))
+        };
+        let screen = div()
+            .relative()
+            .w(px(W))
+            .h(px(H))
+            .rounded(radius::SM)
+            .overflow_hidden()
+            .bg(color::surface_3())
+            .border_1()
+            .border_color(color::border())
+            .when_some(self.screen_preview.clone(), |d, image| {
+                d.child(img(image).absolute().top_0().left_0().w(px(W)).h(px(H)).opacity(0.55))
+            })
+            .children(others.into_iter().map(|r| rect(r).border_1().border_dashed().border_color(color::text_muted())))
+            .child(
+                rect((sx, sy, sw, sh))
+                    .rounded(radius::SM)
+                    .border_2()
+                    .border_color(color::accent())
+                    .bg(color::accent().opacity(0.18))
+                    .shadow(glow(color::accent(), 0.5)),
+            );
+        let presets: Vec<Segment> = lighting::region_presets()
+            .into_iter()
+            .map(|(key, region)| {
+                let id = device_id.to_string();
+                Segment {
+                    label: t(key),
+                    selected: a.region == region,
+                    on_click: Box::new(cx.listener(move |this, _, _, cx| {
+                        this.edit_lighting(&id, |z| z.advanced.region = region);
+                        cx.notify();
+                    })),
+                }
+            })
+            .collect();
+        let refresh = div()
+            .id("screen-preview-refresh")
+            .role(Role::Button)
+            .px(space::SM)
+            .py(px(3.))
+            .rounded(radius::PILL)
+            .cursor_pointer()
+            .focus_ring()
+            .text_size(text_size::CAPTION)
+            .font_weight(FontWeight::SEMIBOLD)
+            .border_1()
+            .border_color(color::border())
+            .text_color(color::text_secondary())
+            .hover(|s| s.text_color(color::text()))
+            .on_click(cx.listener(|this, _, _, cx| this.refresh_screen_preview(cx)))
+            .child(t("DEVICE_LIGHTING_EFFECT_SCREEN_SAMPLER_SAMPLE_EDITOR_TAKE_SCREENSHOT"));
+        let edges = [
+            (SliderId::RegionX, "OGH_REGION_X", lighting::RegionEdge::X),
+            (SliderId::RegionY, "OGH_REGION_Y", lighting::RegionEdge::Y),
+            (SliderId::RegionWidth, "OGH_REGION_WIDTH", lighting::RegionEdge::Width),
+            (SliderId::RegionHeight, "OGH_REGION_HEIGHT", lighting::RegionEdge::Height),
+        ];
+        let mut editor = section(t("DEVICE_LIGHTING_EFFECT_SCREEN_SAMPLER_SAMPLE_EDITOR_HEADER"))
+            .child(div().flex().flex_col().items_center().gap(space::SM).child(screen).child(refresh))
+            .child(segment_rows("screen-regions", presets, 3, window, cx));
+        for (id, key, edge) in edges {
+            let f = lighting::region_frac(a.region, edge);
+            let shown = match edge {
+                lighting::RegionEdge::X | lighting::RegionEdge::Y => f,
+                lighting::RegionEdge::Width => w,
+                lighting::RegionEdge::Height => h,
+            };
+            editor = editor.child(self.panel_slider(id, key, f, format!("{}%", (shown * 100.0).round() as u32), window, cx));
+        }
+        let did = device_id.to_string();
+        let smoothing = toggle_row(
+            "screen-sampler-smoothing",
+            t("DEVICE_LIGHTING_EFFECT_SCREEN_SAMPLER_SMOOTHING"),
+            None,
+            a.smoothing,
+            cx.listener(move |this, checked: &bool, _, cx| {
+                let on = *checked;
+                this.edit_lighting(&did, |z| z.advanced.smoothing = on);
+                cx.notify();
+            }),
+        );
+        div()
+            .flex()
+            .flex_col()
+            .gap(space::XL)
+            .child(editor)
+            .child(self.panel_slider(
+                SliderId::ColorBoost,
+                "DEVICE_LIGHTING_EFFECT_SCREEN_SAMPLER_COLOR_BOOST",
+                a.color_boost / ogh_model::lighting_adv::COLOR_BOOST_MAX,
+                format!("{}%", lighting::percent_of_color_boost(a.color_boost)),
+                window,
+                cx,
+            ))
+            .child(self.panel_slider(
+                SliderId::SampleRate,
+                "DEVICE_LIGHTING_EFFECT_SCREEN_SAMPLER_REFRESH_RATE",
+                lighting::frac_of_sample_rate(a.sample_rate_hz),
+                format!("{} Hz", a.sample_rate_hz),
+                window,
+                cx,
+            ))
+            .child(smoothing)
+    }
+
+    /// F-LGT-09: asks the agent for a picture of the screen and shows it
+    /// behind the regions.
+    fn refresh_screen_preview(&mut self, cx: &mut Context<Self>) {
+        let Some(client) = self.agent.clone() else { return };
+        cx.spawn(async move |this, cx| {
+            let picture = cx
+                .background_spawn(async move {
+                    let resp = client.request(Verb::Set, "/lighting/screen_sampler/refresh_preview", Some(serde_json::json!({})));
+                    let url = resp.payload?.to_value()["url"].as_str()?.to_owned();
+                    let path = url.strip_prefix("file://")?;
+                    // `file:///C:/…` on Windows.
+                    let path = if cfg!(windows) { path.trim_start_matches('/') } else { path };
+                    std::fs::read(path).ok()
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match picture {
+                    Some(bytes) => this.screen_preview = Some(std::sync::Arc::new(Image::from_bytes(ImageFormat::Bmp, bytes))),
+                    None => this.push_toast(t("OGH_SCREEN_PREVIEW_FAILED"), crate::app::NoticeKind::Warning, cx),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// F-LGT-10: colour mode (fixed / reactive, G HUB's choice on zonal
+    /// devices), bass only and audio boost.
+    fn audio_controls(&mut self, device_id: &str, zone: &ZoneLighting, window: &mut Window, cx: &mut Context<Self>) -> Div {
+        use crate::mock::AudioMode;
+        let a = zone.advanced;
+        let modes: Vec<Segment> = [
+            (AudioMode::Fixed, "DEVICE_LIGHTING_EFFECT_AUDIO_VISUALIZER_COLOR_MODE_FIXED"),
+            (AudioMode::Reactive, "DEVICE_LIGHTING_EFFECT_AUDIO_VISUALIZER_COLOR_MODE_REACTIVE"),
+        ]
+        .into_iter()
+        .map(|(mode, key)| {
+            let id = device_id.to_string();
+            Segment {
+                label: t(key),
+                selected: a.audio_mode == mode,
+                on_click: Box::new(cx.listener(move |this, _, _, cx| {
+                    this.edit_lighting(&id, |z| z.advanced.audio_mode = mode);
+                    cx.notify();
+                })),
+            }
+        })
+        .collect();
+        let did = device_id.to_string();
+        let bass = toggle_row(
+            "audio-bass-only",
+            t("DEVICE_LIGHTING_EFFECT_AUDIO_VISUALIZER_PULSE_ON_BASS_ONLY"),
+            None,
+            a.bass_only,
+            cx.listener(move |this, checked: &bool, _, cx| {
+                let on = *checked;
+                this.edit_lighting(&did, |z| z.advanced.bass_only = on);
+                cx.notify();
+            }),
+        );
         div()
             .flex()
             .flex_col()
             .gap(space::XL)
             .child(
-                section(t("DEVICE_LIGHTING_EFFECT_BACKGROUND_COLOR"))
-                    .child(div().flex().items_center().gap(space::MD).child(black).child(div().flex_1().child(hue))),
+                section(t("DEVICE_LIGHTING_EFFECT_AUDIO_VISUALIZER_COLOR_MODE_HEADER"))
+                    .child(segmented_spring("audio-color-mode", modes, window, cx)),
             )
-            .child(section(t("DEVICE_LIGHTING_EFFECT_OVERLAP_HEADER")).child(value_row(overlap, format!("{}%", zone.overlap))))
+            .child(bass)
+            .child(self.panel_slider(
+                SliderId::AudioBoost,
+                "DEVICE_LIGHTING_EFFECT_AUDIO_VISUALIZER_AUDIO_BOOST",
+                a.audio_boost,
+                format!("{}%", (a.audio_boost * 100.0).round() as u32),
+                window,
+                cx,
+            ))
+            .when(cfg!(target_os = "linux"), |d| {
+                d.child(div().text_size(text_size::CAPTION).text_color(color::text_muted()).child(t("OGH_AUDIO_VISUALIZER_LINUX")))
+            })
+    }
+}
+
+/// `segments` as rows of `per_row` (one choice among them all): long
+/// lists stay readable.
+fn segment_rows(id: &str, mut segments: Vec<Segment>, per_row: usize, window: &mut Window, cx: &mut App) -> Div {
+    let mut rows = div().flex().flex_col().gap(px(6.));
+    let mut i = 0;
+    while !segments.is_empty() {
+        let rest = segments.split_off(per_row.min(segments.len()));
+        rows = rows.child(segmented_spring(format!("{id}-{i}"), segments, window, cx));
+        segments = rest;
+        i += 1;
+    }
+    rows
+}
+
+/// Header of the zone colour: the stars, the echo, the loud colour of a
+/// reactive audio visualizer, else G HUB's colour picker.
+fn color_title(zone: &ZoneLighting) -> &'static str {
+    match zone.effect {
+        Effect::Starlight => "DEVICE_LIGHTING_EFFECT_STARLIGHT_STARS",
+        Effect::EchoPress => "DEVICE_LIGHTING_EFFECT_ECHO_COLOR",
+        Effect::AudioVisualizer if zone.advanced.audio_mode == crate::mock::AudioMode::Reactive => {
+            "DEVICE_LIGHTING_EFFECT_AUDIO_VISUALIZER_COLOR_MODE_REACTIVE_HIGH_COLOR"
+        }
+        Effect::AudioVisualizer => "DEVICE_LIGHTING_EFFECT_AUDIO_VISUALIZER_COLOR",
+        _ => "DEVICE_LIGHTING_COLOR_PICKER_HEADER",
+    }
+}
+
+/// Header of the second colour.
+fn background_title(zone: &ZoneLighting) -> &'static str {
+    match zone.effect {
+        Effect::Starlight => "DEVICE_LIGHTING_EFFECT_STARLIGHT_SKY",
+        Effect::AudioVisualizer if zone.advanced.audio_mode == crate::mock::AudioMode::Reactive => {
+            "DEVICE_LIGHTING_EFFECT_AUDIO_VISUALIZER_COLOR_MODE_REACTIVE_LOW_COLOR"
+        }
+        _ => "DEVICE_LIGHTING_EFFECT_BACKGROUND_COLOR",
+    }
+}
+
+/// Header of the rate slider: G HUB's "speed" for the advanced effects.
+fn rate_title(e: Effect) -> &'static str {
+    match e {
+        Effect::Starlight | Effect::EchoPress => "DEVICE_LIGHTING_EFFECT_SPEED_HEADER",
+        _ => "DEVICE_LIGHTING_EFFECT_RATE_HEADER",
     }
 }
 

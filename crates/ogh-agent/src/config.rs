@@ -97,6 +97,9 @@ pub struct AgentConfig {
     /// Where `SAVE` of `/logging/ghub_backend/trigger` writes the log
     /// archive (F-SET-07); `None`: the desktop.
     pub logs_dir: Option<std::path::PathBuf>,
+    /// Screen and sound of the lighting effects (F-LGT-09/10): the
+    /// platform's capture unless replaced (tests, previews).
+    pub capture: crate::capture::CaptureSources,
 }
 
 impl Default for AgentConfig {
@@ -118,6 +121,7 @@ impl Default for AgentConfig {
             input: InputBackend::Platform,
             scan_roots: None,
             logs_dir: None,
+            capture: crate::capture::CaptureSources::default(),
         }
     }
 }
@@ -141,6 +145,7 @@ impl AgentConfig {
             // Tests and previews do not read the machine's game libraries.
             scan_roots: Some(crate::app_scan::ScanRoots::default()),
             logs_dir: None,
+            capture: crate::capture::CaptureSources::default(),
         }
     }
 

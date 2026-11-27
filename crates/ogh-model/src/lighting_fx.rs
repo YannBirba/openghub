@@ -38,6 +38,9 @@
 
 use serde_json::Value;
 
+use crate::lighting_adv::{
+    self, audio_color, echo_color, starlight_color, AudioVisualizer, EchoPress, ScreenSampler, Starlight,
+};
 use crate::{EffectId, LightingEffect};
 
 /// A colour, 0–255 per channel.
@@ -111,6 +114,28 @@ pub enum SoftEffect {
         /// Brightness, percent.
         intensity: u8,
     },
+    /// Stars twinkling on a sky (F-LGT-11).
+    Starlight(Starlight),
+    /// An echo of each key / button press (F-LGT-11): needs the presses,
+    /// see [`SoftEffect::input`].
+    EchoPress(EchoPress),
+    /// The average colour of a screen region (F-LGT-09).
+    ScreenSampler(ScreenSampler),
+    /// The system sound (F-LGT-10).
+    AudioVisualizer(AudioVisualizer),
+}
+
+/// What an effect needs besides the clock.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Input {
+    /// Nothing: a function of time.
+    Clock,
+    /// The time since the last press.
+    Press,
+    /// Screen colours.
+    Screen,
+    /// Sound levels.
+    Audio,
 }
 
 /// Member `key` of a parameter block.
@@ -238,6 +263,19 @@ impl SoftEffect {
                     intensity: percent(num(p, "intensity")),
                 }
             }
+            lighting_adv::STARLIGHT => {
+                Self::Starlight(Starlight::of(block(e, lighting_adv::STARLIGHT_METADATA).as_ref()))
+            }
+            lighting_adv::ECHO_PRESS => {
+                Self::EchoPress(EchoPress::of(block(e, lighting_adv::ECHO_PRESS_METADATA).as_ref()))
+            }
+            lighting_adv::SCREEN_SAMPLER => Self::ScreenSampler(ScreenSampler::of(
+                block(e, lighting_adv::SCREEN_SAMPLER_METADATA).as_ref(),
+                block(e, lighting_adv::SCREEN_SAMPLER_REGION).as_ref(),
+            )),
+            lighting_adv::AUDIO_VISUALIZER => Self::AudioVisualizer(AudioVisualizer::of(
+                block(e, lighting_adv::AUDIO_VISUALIZER_METADATA).as_ref(),
+            )),
             "DECOMPOSITION" => {
                 // The renderer's summary reads the rate from `cycleParams`.
                 let p = block(e, "decompositionParams").or_else(|| block(e, "cycleParams"));
@@ -260,6 +298,20 @@ impl SoftEffect {
             Self::Ripple { period_ms, .. } => u64::from(period_ms) * RIPPLE_CYCLE,
             Self::Kitt { period_ms, .. } => u64::from(period_ms) * 6,
             Self::Decomposition { period_ms, .. } => u64::from(period_ms) * 9,
+            // Stars never repeat; a preview loops over sixteen lives.
+            Self::Starlight(s) => u64::from(s.speed_ms) * 16,
+            Self::EchoPress(e) => u64::from(e.speed_ms),
+            Self::ScreenSampler(_) | Self::AudioVisualizer(_) => 1_000,
+        }
+    }
+
+    /// What the effect follows besides the clock.
+    pub fn input(&self) -> Input {
+        match self {
+            Self::EchoPress(_) => Input::Press,
+            Self::ScreenSampler(_) => Input::Screen,
+            Self::AudioVisualizer(_) => Input::Audio,
+            _ => Input::Clock,
         }
     }
 
@@ -273,7 +325,12 @@ impl SoftEffect {
             Self::Kitt { .. } => cycle / 4,
             Self::Decomposition { .. } => cycle / 9,
             Self::Ripple { .. } => cycle / 6,
-            Self::Cycle { .. } | Self::Colorwave { .. } => 0,
+            Self::Starlight(s) => u64::from(s.speed_ms) / 2,
+            Self::Cycle { .. }
+            | Self::Colorwave { .. }
+            | Self::EchoPress(_)
+            | Self::ScreenSampler(_)
+            | Self::AudioVisualizer(_) => 0,
         }
     }
 }
@@ -401,6 +458,11 @@ pub fn color_at(effect: SoftEffect, t_ms: u64, zone: usize, zones: usize, bright
             let hue = (180.0 + 60.0 * (segment + zone as f32)) / 360.0;
             quantize(hsv(hue, 1.0, 1.0), lit.max(0.0) * level(intensity))
         }
+        SoftEffect::Starlight(s) => quantize(starlight_color(&s, t_ms, zone), overall),
+        // Without inputs (a still preview): the colours at rest.
+        SoftEffect::EchoPress(e) => quantize(echo_color(&e, None), overall),
+        SoftEffect::ScreenSampler(s) => quantize(unit(s.background), overall),
+        SoftEffect::AudioVisualizer(a) => quantize(audio_color(&a, 0.0), overall),
     }
 }
 

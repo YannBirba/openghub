@@ -133,6 +133,7 @@ pub fn segmented_spring(id: impl Into<SharedString>, segments: Vec<Segment>, win
         window,
         cx,
     );
+    let selected_any = selected.is_some();
     let indicator = selected.map(|_| {
         div()
             .absolute()
@@ -175,9 +176,13 @@ pub fn segmented_spring(id: impl Into<SharedString>, segments: Vec<Segment>, win
                         .text_size(text_size::SMALL)
                         .font_weight(FontWeight::SEMIBOLD)
                         // The label lights up as the pill reaches it.
-                        .text_color(color::text_secondary().blend(
-                            color::accent().opacity((1.0 - (pos - i as f32).abs()).clamp(0.0, 1.0)),
-                        ))
+                        // A row with no selection (rows of one choice) lights
+                        // no label.
+                        .text_color(color::text_secondary().blend(color::accent().opacity(if selected_any {
+                            (1.0 - (pos - i as f32).abs()).clamp(0.0, 1.0)
+                        } else {
+                            0.0
+                        })))
                         .when(!selected, |d| d.hover(|s| s.text_color(color::text())))
                         .role(Role::RadioButton)
                         .aria_toggled(if selected { Toggled::True } else { Toggled::False })

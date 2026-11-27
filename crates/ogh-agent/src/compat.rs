@@ -30,6 +30,11 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/devices/pairable", "G"),
     ("/devices/subdevices/list", "GP"),
     ("/lighting/%(id)s/mode", "GU"),
+    // F-LGT-25 / F-LGT-09, see `crate::lighting_live`.
+    ("/lighting/%(id)s/mode/wake", "S"),
+    ("/lighting/%(id)s/master_switch_on", "U"),
+    ("/lighting/%(id)s/keep_alive", "S"),
+    ("/lighting/screen_sampler/refresh_preview", "S"),
     ("/lighting/%(id)s/brightness", "GSU"),
     ("/lighting/%(id)s/power_saving", "GS"),
     ("/lighting/%(id)s/firmware/startup", "GS"),
@@ -452,17 +457,11 @@ impl Inner {
             }
 
             // --------------------------------------------------- lighting
-            // HYPOTHESIS: only `LAMPARRAY` / `LAMPARRAY_LIGHTING` were
-            // observed (Windows Dynamic Lighting owning the device); the
-            // names used when the agent drives the lighting are guesses.
-            "/lighting/%(id)s/mode" => {
-                let dev = self.devices.get(device_id(p)?)?;
-                require_feature(&dev, ids::COLOR_LED_EFFECTS)?;
-                message(
-                    t("lighting_support", "Lighting.Mode"),
-                    json!({"control": "GHUB", "enabled": true, "sources": ["GHUB_LIGHTING"]}),
-                )
-            }
+            "/lighting/%(id)s/mode"
+            | "/lighting/%(id)s/mode/wake"
+            | "/lighting/%(id)s/master_switch_on"
+            | "/lighting/%(id)s/keep_alive"
+            | "/lighting/screen_sampler/refresh_preview" => self.lighting_live_route(tpl, req, p).await,
             // F-LGT-15: overall brightness, `{value: percent / 100}` (G HUB
             // renderer `SET_DEVICE_BRIGHTNESS`); a change dims the lighting
             // written to the device (see `engine::overall_brightness`).

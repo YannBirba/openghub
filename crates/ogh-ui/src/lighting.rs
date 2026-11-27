@@ -98,51 +98,146 @@ impl PaletteKind {
 pub const PERIOD_MIN_MS: u32 = 1000;
 pub const PERIOD_MAX_MS: u32 = 20000;
 
-/// Period of the (inverted, right is faster) rate slider position `f`.
-pub fn period_of_frac(f: f32) -> u32 {
-    let span = (PERIOD_MAX_MS - PERIOD_MIN_MS) as f32;
-    let ms = PERIOD_MAX_MS as f32 - f.clamp(0.0, 1.0) * span;
-    ((ms / 100.0).round() as u32 * 100).clamp(PERIOD_MIN_MS, PERIOD_MAX_MS)
-}
-
-/// Rate slider position of `period_ms`.
-pub fn frac_of_period(period_ms: u32) -> f32 {
-    let p = period_ms.clamp(PERIOD_MIN_MS, PERIOD_MAX_MS);
-    (PERIOD_MAX_MS - p) as f32 / (PERIOD_MAX_MS - PERIOD_MIN_MS) as f32
-}
-
 /// RIPPLE's rate range (G HUB: 2–200, 1 ms steps, default 20).
 pub const RIPPLE_MIN_MS: u32 = 2;
 pub const RIPPLE_MAX_MS: u32 = 200;
 
+/// Rate range of effect `e`: `(min, max, step, default)`, ms. G HUB's
+/// sliders: RIPPLE 2–200 (default 20), STARLIGHT's speed 100–10000,
+/// ECHO_PRESS's 1000–10000, the others 1000–20000 (default 5000).
+pub fn rate_range(e: Effect) -> (u32, u32, u32, u32) {
+    use ogh_model::lighting_adv::{ECHO_SPEED, STARLIGHT_SPEED};
+    match e {
+        Effect::Ripple => (RIPPLE_MIN_MS, RIPPLE_MAX_MS, 1, 20),
+        Effect::Starlight => (STARLIGHT_SPEED.0, STARLIGHT_SPEED.1, 100, 2000),
+        Effect::EchoPress => (ECHO_SPEED.0, ECHO_SPEED.1, 100, 2000),
+        _ => (PERIOD_MIN_MS, PERIOD_MAX_MS, 100, 5000),
+    }
+}
+
 /// Rate of effect `e` at the (inverted) rate slider position `f`.
 pub fn rate_of_frac(e: Effect, f: f32) -> u32 {
-    if e == Effect::Ripple {
-        let span = (RIPPLE_MAX_MS - RIPPLE_MIN_MS) as f32;
-        (RIPPLE_MAX_MS as f32 - f.clamp(0.0, 1.0) * span).round() as u32
-    } else {
-        period_of_frac(f)
-    }
+    let (min, max, step, _) = rate_range(e);
+    let ms = max as f32 - f.clamp(0.0, 1.0) * (max - min) as f32;
+    ((ms / step as f32).round() as u32 * step).clamp(min, max)
 }
 
 /// Rate slider position of `period_ms` for effect `e`.
 pub fn frac_of_rate(e: Effect, period_ms: u32) -> f32 {
-    if e == Effect::Ripple {
-        let p = period_ms.clamp(RIPPLE_MIN_MS, RIPPLE_MAX_MS);
-        (RIPPLE_MAX_MS - p) as f32 / (RIPPLE_MAX_MS - RIPPLE_MIN_MS) as f32
-    } else {
-        frac_of_period(period_ms)
-    }
+    let (min, max, _, _) = rate_range(e);
+    (max - period_ms.clamp(min, max)) as f32 / (max - min) as f32
 }
 
 /// `period_ms` kept when it is in `e`'s range, else G HUB's default for
-/// `e` (RIPPLE 20, the others 5000).
+/// `e`.
 pub fn rate_for(e: Effect, period_ms: u32) -> u32 {
-    match e {
-        Effect::Ripple if (RIPPLE_MIN_MS..=RIPPLE_MAX_MS).contains(&period_ms) => period_ms,
-        Effect::Ripple => 20,
-        _ if (PERIOD_MIN_MS..=PERIOD_MAX_MS).contains(&period_ms) => period_ms,
-        _ => 5000,
+    let (min, max, _, default) = rate_range(e);
+    if (min..=max).contains(&period_ms) {
+        period_ms
+    } else {
+        default
+    }
+}
+
+/// F-LGT-11: star count (5–100) of slider position `f`.
+pub fn star_count_of_frac(f: f32) -> u8 {
+    let (min, max) = ogh_model::lighting_adv::STAR_COUNT;
+    (f32::from(min) + f.clamp(0.0, 1.0) * f32::from(max - min)).round() as u8
+}
+
+/// Slider position of a star count.
+pub fn frac_of_star_count(n: u8) -> f32 {
+    let (min, max) = ogh_model::lighting_adv::STAR_COUNT;
+    f32::from(n.clamp(min, max) - min) / f32::from(max - min)
+}
+
+/// F-LGT-09: colour boost (0–3, G HUB's 0–100 %) of slider position `f`,
+/// on whole percents.
+pub fn color_boost_of_frac(f: f32) -> f32 {
+    (f.clamp(0.0, 1.0) * 100.0).round() / 100.0 * ogh_model::lighting_adv::COLOR_BOOST_MAX
+}
+
+/// Percent shown for a colour boost.
+pub fn percent_of_color_boost(boost: f32) -> u32 {
+    (boost / ogh_model::lighting_adv::COLOR_BOOST_MAX * 100.0).round().clamp(0.0, 100.0) as u32
+}
+
+/// F-LGT-09: sampling frequency (Hz) of slider position `f`.
+pub fn sample_rate_of_frac(f: f32) -> u8 {
+    let (min, max) = ogh_model::lighting_adv::SAMPLE_RATE_HZ;
+    (f32::from(min) + f.clamp(0.0, 1.0) * f32::from(max - min)).round() as u8
+}
+
+/// Slider position of a sampling frequency.
+pub fn frac_of_sample_rate(hz: u8) -> f32 {
+    let (min, max) = ogh_model::lighting_adv::SAMPLE_RATE_HZ;
+    f32::from(hz.clamp(min, max) - min) / f32::from(max - min)
+}
+
+/// F-LGT-09: screen regions offered by the region editor: the whole
+/// screen, then G HUB's named samples (`DEVICE_LIGHTING_EFFECT_SCREEN_
+/// SAMPLER_*`; HYPOTHESIS: a third of the screen each, their geometry is
+/// not observed).
+pub fn region_presets() -> [(&'static str, ogh_model::lighting_adv::Region); 9] {
+    use ogh_model::lighting_adv::Region;
+    let third = |col: f32, row: f32| Region::from_rect(col / 3.0, row / 3.0, 1.0 / 3.0, 1.0 / 3.0);
+    // Laid out as the screen, three by three.
+    [
+        ("DEVICE_LIGHTING_EFFECT_SCREEN_SAMPLER_TOP_LEFT", third(0.0, 0.0)),
+        ("OGH_SCREEN_SAMPLER_WHOLE_SCREEN", Region::FULL),
+        ("DEVICE_LIGHTING_EFFECT_SCREEN_SAMPLER_TOP_RIGHT", third(2.0, 0.0)),
+        ("DEVICE_LIGHTING_EFFECT_SCREEN_SAMPLER_MID_LEFT", third(0.0, 1.0)),
+        ("DEVICE_LIGHTING_EFFECT_SCREEN_SAMPLER_CENTER", third(1.0, 1.0)),
+        ("DEVICE_LIGHTING_EFFECT_SCREEN_SAMPLER_MID_RIGHT", third(2.0, 1.0)),
+        ("DEVICE_LIGHTING_EFFECT_SCREEN_SAMPLER_BOTTOM_LEFT", third(0.0, 2.0)),
+        ("DEVICE_LIGHTING_EFFECT_SCREEN_SAMPLER_BOTTOM_CENTER", third(1.0, 2.0)),
+        ("DEVICE_LIGHTING_EFFECT_SCREEN_SAMPLER_BOTTOM_RIGHT", third(2.0, 2.0)),
+    ]
+}
+
+/// A region edit of the region editor's sliders.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RegionEdge {
+    /// Left edge position.
+    X,
+    /// Top edge position.
+    Y,
+    /// Width.
+    Width,
+    /// Height.
+    Height,
+}
+
+/// `region` with `edge` at slider position `f` (positions span the room
+/// the size leaves; sizes keep the position, shrinking it when needed).
+pub fn region_with(region: ogh_model::lighting_adv::Region, edge: RegionEdge, f: f32) -> ogh_model::lighting_adv::Region {
+    use ogh_model::lighting_adv::{Region, MIN_REGION};
+    let (x, y, w, h) = region.rect();
+    let f = (f.clamp(0.0, 1.0) * 100.0).round() / 100.0;
+    match edge {
+        RegionEdge::X => Region::from_rect(f * (1.0 - w), y, w, h),
+        RegionEdge::Y => Region::from_rect(x, f * (1.0 - h), w, h),
+        RegionEdge::Width => {
+            let w = MIN_REGION + f * (1.0 - MIN_REGION);
+            Region::from_rect(x.min(1.0 - w), y, w, h)
+        }
+        RegionEdge::Height => {
+            let h = MIN_REGION + f * (1.0 - MIN_REGION);
+            Region::from_rect(x, y.min(1.0 - h), w, h)
+        }
+    }
+}
+
+/// Slider position of `edge` of `region`.
+pub fn region_frac(region: ogh_model::lighting_adv::Region, edge: RegionEdge) -> f32 {
+    use ogh_model::lighting_adv::MIN_REGION;
+    let (x, y, w, h) = region.rect();
+    let pos = |p: f32, size: f32| if size >= 1.0 { 0.0 } else { (p / (1.0 - size)).clamp(0.0, 1.0) };
+    match edge {
+        RegionEdge::X => pos(x, w),
+        RegionEdge::Y => pos(y, h),
+        RegionEdge::Width => ((w - MIN_REGION) / (1.0 - MIN_REGION)).clamp(0.0, 1.0),
+        RegionEdge::Height => ((h - MIN_REGION) / (1.0 - MIN_REGION)).clamp(0.0, 1.0),
     }
 }
 
@@ -220,23 +315,24 @@ mod rate_tests {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{add_custom, brightness_of_frac, c, frac_of_rate, rate_of_frac, PaletteKind, CUSTOM_MAX};
+    use crate::mock::Effect;
 
     /// F-LGT-03: the rate slider covers 1000–20000 ms in 100 ms steps,
     /// inverted (right is faster); brightness 1–100 %.
     #[test]
     fn effect_ranges() {
-        assert_eq!(period_of_frac(0.0), 20000);
-        assert_eq!(period_of_frac(1.0), 1000);
-        assert_eq!(period_of_frac(0.5), 10500);
-        assert_eq!(period_of_frac(-3.0), 20000);
-        assert_eq!(period_of_frac(7.0), 1000);
+        assert_eq!(rate_of_frac(Effect::Cycle, 0.0), 20000);
+        assert_eq!(rate_of_frac(Effect::Cycle, 1.0), 1000);
+        assert_eq!(rate_of_frac(Effect::Cycle, 0.5), 10500);
+        assert_eq!(rate_of_frac(Effect::Cycle, -3.0), 20000);
+        assert_eq!(rate_of_frac(Effect::Cycle, 7.0), 1000);
         for f in [0.0, 0.123, 0.5, 0.999, 1.0] {
-            let p = period_of_frac(f);
+            let p = rate_of_frac(Effect::Cycle, f);
             assert_eq!(p % 100, 0, "100 ms steps");
-            assert_eq!(period_of_frac(frac_of_period(p)), p, "round trip {p}");
+            assert_eq!(rate_of_frac(Effect::Cycle, frac_of_rate(Effect::Cycle, p)), p, "round trip {p}");
         }
-        assert_eq!(frac_of_period(500), 1.0, "below range clamps to fastest");
+        assert_eq!(frac_of_rate(Effect::Cycle, 500), 1.0, "below range clamps to fastest");
         assert_eq!(brightness_of_frac(0.0), 1);
         assert_eq!(brightness_of_frac(1.0), 100);
     }
@@ -256,6 +352,49 @@ mod tests {
         add_custom(&mut custom, c(160.0, 0.8, 0.5));
         assert_eq!(custom.len(), CUSTOM_MAX, "re-adding moves to front");
         assert_eq!(custom[0].h, 160.0);
+    }
+}
+
+#[cfg(test)]
+mod advanced_tests {
+    use super::{
+        color_boost_of_frac, frac_of_rate, frac_of_sample_rate, frac_of_star_count, percent_of_color_boost, rate_for,
+        rate_of_frac, region_frac, region_presets, region_with, sample_rate_of_frac, star_count_of_frac, RegionEdge,
+    };
+    use crate::mock::Effect;
+    use ogh_model::lighting_adv::Region;
+
+    /// F-LGT-11: G HUB's speed sliders (inverted) and star count.
+    #[test]
+    fn starlight_and_echo_sliders() {
+        assert_eq!((rate_of_frac(Effect::Starlight, 0.0), rate_of_frac(Effect::Starlight, 1.0)), (10_000, 100));
+        assert_eq!((rate_of_frac(Effect::EchoPress, 0.0), rate_of_frac(Effect::EchoPress, 1.0)), (10_000, 1000));
+        assert_eq!(rate_of_frac(Effect::EchoPress, frac_of_rate(Effect::EchoPress, 4300)), 4300);
+        assert_eq!((rate_for(Effect::Starlight, 50), rate_for(Effect::EchoPress, 500)), (2000, 2000));
+        assert_eq!((star_count_of_frac(0.0), star_count_of_frac(1.0)), (5, 100));
+        assert_eq!(star_count_of_frac(frac_of_star_count(42)), 42);
+    }
+
+    /// F-LGT-09: colour boost 0–100 % (0–3), frequency 1–30 Hz, regions.
+    #[test]
+    fn screen_sampler_sliders() {
+        assert_eq!((color_boost_of_frac(0.0), color_boost_of_frac(1.0)), (0.0, 3.0));
+        assert_eq!(percent_of_color_boost(color_boost_of_frac(0.37)), 37);
+        assert_eq!((sample_rate_of_frac(0.0), sample_rate_of_frac(1.0)), (1, 30));
+        assert_eq!(sample_rate_of_frac(frac_of_sample_rate(20)), 20);
+        let presets = region_presets();
+        assert_eq!(presets[1].1, Region::FULL);
+        assert!(presets.iter().filter(|(_, r)| *r != Region::FULL).all(|(_, r)| (r.width() - 1.0 / 3.0).abs() < 1e-5));
+        // Moving keeps the size and the region on screen; resizing keeps it
+        // on screen too.
+        let r = region_with(Region::NEW, RegionEdge::X, 1.0);
+        assert!((r.right).abs() < 1e-5 && (r.width() - 0.2).abs() < 1e-5, "{r:?}");
+        let r = region_with(r, RegionEdge::Width, 1.0);
+        assert_eq!((r.left, r.right), (0.0, 0.0));
+        assert!((region_frac(r, RegionEdge::Width) - 1.0).abs() < 1e-5);
+        let r = region_with(Region::FULL, RegionEdge::Height, 0.5);
+        assert!((region_frac(r, RegionEdge::Height) - 0.5).abs() < 0.01 && r.top == 0.0);
+        assert!((region_frac(region_with(r, RegionEdge::Y, 0.3), RegionEdge::Y) - 0.3).abs() < 0.01);
     }
 }
 

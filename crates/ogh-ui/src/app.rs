@@ -603,6 +603,10 @@ pub struct OpenGHubApp {
     pub lighting_categories: HashMap<String, String>,
     /// Overall lighting brightness by device id, percent (F-LGT-15).
     pub overall_brightness: HashMap<String, u8>,
+    /// F-LGT-09: the picture of the screen behind the region editor
+    /// (`SET /lighting/screen_sampler/refresh_preview`), kept only while
+    /// the screen sampler is edited.
+    pub screen_preview: Option<std::sync::Arc<Image>>,
     /// Startup / shutdown effects by device id (F-LGT-16).
     pub power_effects: HashMap<String, crate::power_effects::PowerEffects>,
     /// Webcam preset groups by device (F-CAM-02).
@@ -684,6 +688,7 @@ impl OpenGHubApp {
             sync_card: None,
             lighting_categories: HashMap::new(),
             overall_brightness: HashMap::new(),
+            screen_preview: None,
             power_effects: HashMap::new(),
             known_devices: Vec::new(),
             receivers: Vec::new(),
@@ -1508,6 +1513,34 @@ impl OpenGHubApp {
                 let o = crate::lighting::brightness_of_frac(f);
                 Some(Box::new(move |z| z.overlap = o))
             }
+            DragTarget::Slider(SliderId::StarCount) => {
+                let n = crate::lighting::star_count_of_frac(f);
+                Some(Box::new(move |z| z.advanced.star_count = n))
+            }
+            DragTarget::Slider(SliderId::ColorBoost) => {
+                let b = crate::lighting::color_boost_of_frac(f);
+                Some(Box::new(move |z| z.advanced.color_boost = b))
+            }
+            DragTarget::Slider(SliderId::SampleRate) => {
+                let hz = crate::lighting::sample_rate_of_frac(f);
+                Some(Box::new(move |z| z.advanced.sample_rate_hz = hz))
+            }
+            DragTarget::Slider(SliderId::AudioBoost) => {
+                let b = (f.clamp(0.0, 1.0) * 100.0).round() / 100.0;
+                Some(Box::new(move |z| z.advanced.audio_boost = b))
+            }
+            DragTarget::Slider(
+                id @ (SliderId::RegionX | SliderId::RegionY | SliderId::RegionWidth | SliderId::RegionHeight),
+            ) => {
+                use crate::lighting::RegionEdge;
+                let edge = match id {
+                    SliderId::RegionX => RegionEdge::X,
+                    SliderId::RegionY => RegionEdge::Y,
+                    SliderId::RegionWidth => RegionEdge::Width,
+                    _ => RegionEdge::Height,
+                };
+                Some(Box::new(move |z| z.advanced.region = crate::lighting::region_with(z.advanced.region, edge, f)))
+            }
             _ => None,
         };
         if let Some(edit) = lighting_edit {
@@ -1542,7 +1575,15 @@ impl OpenGHubApp {
                 | SliderId::Hue
                 | SliderId::BgHue
                 | SliderId::Overlap
-                | SliderId::FrameRate,
+                | SliderId::FrameRate
+                | SliderId::StarCount
+                | SliderId::ColorBoost
+                | SliderId::SampleRate
+                | SliderId::RegionX
+                | SliderId::RegionY
+                | SliderId::RegionWidth
+                | SliderId::RegionHeight
+                | SliderId::AudioBoost,
             ) => {}
             DragTarget::Slider(SliderId::OverallBrightness) => {
                 self.overall_brightness

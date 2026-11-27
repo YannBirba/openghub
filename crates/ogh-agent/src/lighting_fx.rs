@@ -18,18 +18,28 @@
 //! allocates nothing. While the lights are off after inactivity
 //! (F-LGT-14/17) the task keeps its clock but writes nothing.
 //!
+//! G HUB's advanced effects (F-LGT-09/10/11) are played the same way:
+//! STARLIGHT is a function of time; ECHO_PRESS follows the button presses
+//! the agent receives ([`SoftFx::pressed`]: buttons seen through 0x8110,
+//! HYPOTHESIS: a click left to the OS while no button is diverted is not
+//! seen); SCREEN_SAMPLER and AUDIO_VISUALIZER read the capture threads of
+//! [`crate::capture`], leased by the task while it runs.
+//!
 //! HYPOTHESIS: G HUB's frame rate is not observed; 30 Hz here.
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use ogh_hid::features::color_led::{effect_id, ramp, LedEffect, Rgb};
-use ogh_model::lighting_fx::color_at;
+use ogh_model::lighting_adv::{audio_color, boosted, echo_color, quantize};
+use ogh_model::lighting_fx::{color_at, Input, Rgb8};
 pub(crate) use ogh_model::lighting_fx::SoftEffect;
 use ogh_model::{EffectId, LightingEffect};
 
+use crate::capture::audio::{level, range_db, BANDS, SILENCE_DB};
+use crate::capture::hub::{AudioLease, Hub, ScreenLease};
 use crate::db::lock;
 use crate::devices::DeviceWorker;
 
@@ -41,6 +51,38 @@ pub(crate) const MAX_ZONES: usize = 8;
 /// Colours of the animated zones: `(zone index, colour)`, the first
 /// [`Animation::len`] meaningful.
 pub(crate) type Frame = [(u8, Rgb); MAX_ZONES];
+
+/// Share of the way to a new screen colour covered per frame when
+/// smoothing (about 150 ms to settle at 30 Hz; HYPOTHESIS).
+const SMOOTHING: f32 = 0.2;
+/// Fastest fall of a sound level per frame (attack is immediate).
+const LEVEL_FALL: f32 = 0.08;
+/// No press recorded yet.
+const NEVER: u64 = u64::MAX;
+
+/// Inputs of one frame, copied from the capture threads.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Live {
+    /// Time since the last button press, ms.
+    pub since_press_ms: Option<u64>,
+    /// Sampled colour of each animated zone's region.
+    pub screen: [Option<Rgb8>; MAX_ZONES],
+    /// Sound bands (dBFS) and the adaptive reference, when heard.
+    pub bands: Option<([f32; BANDS], f32)>,
+}
+
+impl Default for Live {
+    fn default() -> Self {
+        Self { since_press_ms: None, screen: [None; MAX_ZONES], bands: None }
+    }
+}
+
+/// What carries over from one frame to the next.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct LiveState {
+    smooth: [Option<[f32; 3]>; MAX_ZONES],
+    levels: [f32; MAX_ZONES],
+}
 
 /// The software effect for `e` on a zone, `None` when the firmware runs it
 /// or it does not move (`firmware`: effect ids the zone's firmware lists).
@@ -96,26 +138,144 @@ impl Animation {
         }
         out
     }
+
+    /// Whether any zone follows `input`.
+    pub(crate) fn uses(&self, input: Input) -> bool {
+        self.zones[..self.len].iter().any(|(_, e)| e.input() == input)
+    }
+
+    /// Regions to sample (with their frequency) by zone rank.
+    pub(crate) fn regions(&self) -> [Option<(ogh_model::lighting_adv::Region, u8)>; MAX_ZONES] {
+        let mut out = [None; MAX_ZONES];
+        for (o, (_, e)) in out.iter_mut().zip(&self.zones[..self.len]) {
+            if let SoftEffect::ScreenSampler(s) = e {
+                *o = Some((s.region, s.rate_hz));
+            }
+        }
+        out
+    }
+
+    /// Colours at `t_ms` with the live inputs `live` (presses, screen,
+    /// sound); `state` carries smoothing from frame to frame.
+    pub(crate) fn frame_live(&self, t_ms: u64, live: &Live, state: &mut LiveState) -> Frame {
+        let mut out = self.frame(t_ms);
+        let overall = f32::from(self.brightness.min(100)) / 100.0;
+        for (i, (o, (_, e))) in out.iter_mut().zip(&self.zones[..self.len]).enumerate() {
+            let c = match e {
+                SoftEffect::EchoPress(p) => quantize(echo_color(p, live.since_press_ms), overall),
+                SoftEffect::ScreenSampler(s) => {
+                    let target = match live.screen[i] {
+                        Some(avg) => boosted(avg, s.color_boost),
+                        None => s.background.map(|v| f32::from(v) / 255.0),
+                    };
+                    let shown = match (s.smoothing, state.smooth[i]) {
+                        (true, Some(prev)) => [0, 1, 2].map(|k| prev[k] + (target[k] - prev[k]) * SMOOTHING),
+                        _ => target,
+                    };
+                    state.smooth[i] = Some(shown);
+                    quantize(shown, overall)
+                }
+                SoftEffect::AudioVisualizer(a) => {
+                    let now = match &live.bands {
+                        Some((bands, peak)) => {
+                            let (lo, hi) = a.zone_band(i, self.len);
+                            level(range_db(bands, lo, hi), *peak, a.max_amplitude, a.boost)
+                        }
+                        None => 0.0,
+                    };
+                    let l = now.max(state.levels[i] - LEVEL_FALL).max(0.0);
+                    state.levels[i] = l;
+                    quantize(audio_color(a, l), overall)
+                }
+                _ => continue,
+            };
+            o.1 = Rgb::new(c[0], c[1], c[2]);
+        }
+        out
+    }
 }
+
+/// Live inputs leased by a running effect.
+struct Leases {
+    press: Arc<AtomicU64>,
+    epoch: Instant,
+    screen: Option<ScreenLease>,
+    audio: Option<AudioLease>,
+}
+
+impl Leases {
+    /// The inputs of this frame.
+    fn read(&self, live: &mut Live) {
+        let pressed = self.press.load(Ordering::Relaxed);
+        live.since_press_ms = (pressed != NEVER)
+            .then(|| (self.epoch.elapsed().as_millis() as u64).saturating_sub(pressed));
+        if let Some(s) = &self.screen {
+            for (i, c) in live.screen.iter_mut().enumerate() {
+                *c = s.color(i);
+            }
+        }
+        if let Some(a) = &self.audio {
+            let (bands, peak) = live.bands.get_or_insert(([SILENCE_DB; BANDS], SILENCE_DB));
+            *peak = a.bands(bands);
+        }
+    }
+}
+
+/// Colours last written by an effect with live inputs (`1 << 24 | rgb`,
+/// 0 before the first frame), for the viewer.
+type Shown = [AtomicU32; MAX_ZONES];
 
 struct Running {
     animation: Animation,
     /// Clock of the animation (frame times are counted from it).
     start: tokio::time::Instant,
     task: tokio::task::JoinHandle<()>,
+    shown: Arc<Shown>,
 }
 
-/// Software effects running on the devices, and which devices have their
-/// lights off (F-LGT-14/17).
-#[derive(Default)]
+/// Software effects running on the devices, which devices have their
+/// lights off (F-LGT-14/17), their last button press (ECHO_PRESS) and the
+/// capture threads (SCREEN_SAMPLER, AUDIO_VISUALIZER).
 pub(crate) struct SoftFx {
     running: Mutex<HashMap<String, Running>>,
     asleep: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    presses: Mutex<HashMap<String, Arc<AtomicU64>>>,
+    epoch: Instant,
+    live: Arc<Hub>,
 }
 
 impl SoftFx {
+    pub(crate) fn new(sources: crate::capture::CaptureSources) -> Self {
+        Self {
+            running: Mutex::default(),
+            asleep: Mutex::default(),
+            presses: Mutex::default(),
+            epoch: Instant::now(),
+            live: Hub::new(sources),
+        }
+    }
+
+    /// The capture threads.
+    pub(crate) fn live(&self) -> &Arc<Hub> {
+        &self.live
+    }
+
     fn asleep_flag(&self, id: &str) -> Arc<AtomicBool> {
         lock(&self.asleep).entry(id.to_owned()).or_default().clone()
+    }
+
+    fn press_time(&self, id: &str) -> Arc<AtomicU64> {
+        lock(&self.presses).entry(id.to_owned()).or_insert_with(|| Arc::new(AtomicU64::new(NEVER))).clone()
+    }
+
+    /// A button of `id` was pressed (ECHO_PRESS).
+    pub(crate) fn pressed(&self, id: &str) {
+        self.press_time(id).store(self.epoch.elapsed().as_millis() as u64, Ordering::Relaxed);
+    }
+
+    /// Whether the lights of `id` are off or dimmed after inactivity.
+    pub(crate) fn is_asleep(&self, id: &str) -> bool {
+        lock(&self.asleep).get(id).is_some_and(|f| f.load(Ordering::SeqCst))
     }
 
     /// Lights of `id` off (`true`, nothing written) or back.
@@ -145,18 +305,37 @@ impl SoftFx {
             return;
         }
         let start = tokio::time::Instant::now();
-        let task = tokio::spawn(run(worker.clone(), animation, start, self.asleep_flag(id), stop));
+        let shown: Arc<Shown> = Arc::new(std::array::from_fn(|_| AtomicU32::new(0)));
+        let task = tokio::spawn(run(
+            worker.clone(),
+            animation,
+            start,
+            self.asleep_flag(id),
+            Inputs { press: self.press_time(id), epoch: self.epoch, live: self.live.clone(), shown: shown.clone() },
+            stop,
+        ));
         tracing::debug!(device = %id, zones = animation.len, "software lighting effect started");
-        running.insert(id.to_owned(), Running { animation, start, task });
+        running.insert(id.to_owned(), Running { animation, start, task, shown });
     }
 
     /// The colours device `id` shows now from its software effect, with the
-    /// animation's clock (ms): `None` when nothing runs (F-LGT-13).
+    /// animation's clock (ms): `None` when nothing runs (F-LGT-13). Live
+    /// effects show the colours last written.
     pub(crate) fn frame_now(&self, id: &str) -> Option<(u64, usize, Frame)> {
         let running = lock(&self.running);
         let r = running.get(id).filter(|r| !r.task.is_finished())?;
         let t = r.start.elapsed().as_millis() as u64;
-        Some((t, r.animation.len(), r.animation.frame(t)))
+        let mut frame = r.animation.frame(t);
+        let live = [Input::Press, Input::Screen, Input::Audio].iter().any(|i| r.animation.uses(*i));
+        if live {
+            for (f, s) in frame.iter_mut().zip(r.shown.iter()).take(r.animation.len()) {
+                let v = s.load(Ordering::Relaxed);
+                if v != 0 {
+                    f.1 = Rgb::new((v >> 16) as u8, (v >> 8) as u8, v as u8);
+                }
+            }
+        }
+        Some((t, r.animation.len(), frame))
     }
 
     /// Stops the software effect of `id`, if any.
@@ -173,18 +352,37 @@ impl SoftFx {
     }
 }
 
+/// What a running effect reads besides its clock.
+struct Inputs {
+    press: Arc<AtomicU64>,
+    epoch: Instant,
+    live: Arc<Hub>,
+    shown: Arc<Shown>,
+}
+
 /// Plays `animation` until aborted, the agent stops or the device is gone.
+/// The capture leases live as long as the task (dropped with it).
 async fn run(
     worker: DeviceWorker,
     animation: Animation,
     start: tokio::time::Instant,
     asleep: Arc<AtomicBool>,
+    inputs: Inputs,
     mut stop: tokio::sync::watch::Receiver<bool>,
 ) {
     let mut tick = tokio::time::interval(FRAME);
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut last: [Option<Rgb>; MAX_ZONES] = [None; MAX_ZONES];
     let n = animation.len;
+    let leases = Leases {
+        screen: animation.uses(Input::Screen).then(|| inputs.live.screen(&animation.regions())),
+        audio: animation.uses(Input::Audio).then(|| inputs.live.audio()),
+        press: inputs.press,
+        epoch: inputs.epoch,
+    };
+    let live_inputs = leases.screen.is_some() || leases.audio.is_some() || animation.uses(Input::Press);
+    let mut live = Live::default();
+    let mut state = LiveState::default();
     loop {
         tokio::select! {
             _ = tick.tick() => {}
@@ -196,7 +394,16 @@ async fn run(
             continue;
         }
         let t = start.elapsed().as_millis() as u64;
-        let frame = animation.frame(t);
+        let frame = if live_inputs {
+            leases.read(&mut live);
+            let f = animation.frame_live(t, &live, &mut state);
+            for (s, (_, c)) in inputs.shown.iter().zip(&f[..n]) {
+                s.store(1 << 24 | u32::from(c.r) << 16 | u32::from(c.g) << 8 | u32::from(c.b), Ordering::Relaxed);
+            }
+            f
+        } else {
+            animation.frame(t)
+        };
         let mut changed = [false; MAX_ZONES];
         for i in 0..n {
             changed[i] = last[i] != Some(frame[i].1);
@@ -234,10 +441,45 @@ async fn run(
 
 #[cfg(test)]
 mod tests {
-    use super::{soft_effect, Animation, SoftEffect, MAX_ZONES};
+    use super::{soft_effect, Animation, Live, LiveState, SoftEffect, MAX_ZONES};
+    use crate::capture::audio::{BANDS, SILENCE_DB};
     use ogh_hid::features::color_led::{effect_id, Rgb};
+    use ogh_model::lighting_adv::{AudioVisualizer, EchoPress, Region, ScreenSampler};
+    use ogh_model::lighting_fx::Input;
     use ogh_model::LightingEffect;
     use serde_json::json;
+
+    /// F-LGT-09/10/11: presses, screen colours and sound levels make the
+    /// colours of their zones; the others keep their clock.
+    #[test]
+    fn live_inputs_drive_the_frame() {
+        let echo = SoftEffect::EchoPress(EchoPress { rest: [0; 3], echo: [255, 0, 0], speed_ms: 1000 });
+        let screen = SoftEffect::ScreenSampler(ScreenSampler {
+            region: Region::FULL,
+            color_boost: 0.0,
+            smoothing: true,
+            background: [0, 0, 9],
+            rate_hz: 20,
+        });
+        let audio = SoftEffect::AudioVisualizer(AudioVisualizer::of(None));
+        let a = Animation::new(&[(0, echo), (1, screen), (2, audio)], 100);
+        assert!(a.uses(Input::Press) && a.uses(Input::Screen) && a.uses(Input::Audio) && !a.uses(Input::Clock));
+        assert_eq!(a.regions()[1], Some((Region::FULL, 20)));
+        let mut state = LiveState::default();
+        let mut live = Live::default();
+        let f = a.frame_live(0, &live, &mut state);
+        assert_eq!([f[0].1, f[1].1, f[2].1], [Rgb::new(0, 0, 0), Rgb::new(0, 0, 9), Rgb::new(0, 0, 0)], "at rest");
+        live.since_press_ms = Some(0);
+        live.screen[1] = Some([200, 100, 0]);
+        live.bands = Some(([0.0; BANDS], 0.0));
+        let f = a.frame_live(33, &live, &mut state);
+        assert_eq!(f[0], (0, Rgb::new(255, 0, 0)), "echo at the press");
+        assert_eq!(f[1], (1, Rgb::new(40, 20, 7)), "smoothed towards the screen colour");
+        assert_eq!(f[2], (2, Rgb::new(0, 255, 255)), "loud: full colour");
+        live.bands = Some(([SILENCE_DB; BANDS], 0.0));
+        let g = a.frame_live(66, &live, &mut state).map(|z| z.1.g)[2];
+        assert!((200..255).contains(&g), "the level falls gradually: {g}");
+    }
 
     fn effect(v: serde_json::Value) -> LightingEffect {
         serde_json::from_value(v).unwrap()

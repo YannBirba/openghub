@@ -291,7 +291,7 @@ impl Agent {
             battery_levels: Mutex::new(std::collections::HashMap::new()),
             idle_override: Mutex::new(None),
             osd: Mutex::new(None),
-            soft_fx: crate::lighting_fx::SoftFx::default(),
+            soft_fx: crate::lighting_fx::SoftFx::new(config.capture.clone()),
             pc_shutting_down: std::sync::atomic::AtomicBool::new(false),
             low_battery: crate::low_battery::LowBattery::default(),
             receivers: Mutex::new(Vec::new()),
@@ -1563,6 +1563,12 @@ impl AgentHandle {
     /// Devices with a software lighting effect running (F-LGT-06; tests).
     pub fn software_effects_running(&self) -> usize {
         self.inner.soft_fx.active()
+    }
+
+    /// Whether the screen and sound capture threads of the lighting
+    /// effects run (F-LGT-09/10: only while an effect needs them).
+    pub fn capture_running(&self) -> (bool, bool) {
+        self.inner.soft_fx.live().running()
     }
 
     /// Writes pending settings changes now.
