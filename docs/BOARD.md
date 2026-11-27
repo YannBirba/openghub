@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `bae187d chore: version 0.2.0 et notes de version`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `e09660c Merge branch 'wt/cam-p2'`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 61 %** `██████████████████░░░░░░░░░░░░`  
-268 fonctions : 114 testées, 82 partielles, 12 hors périmètre, 60 à faire.
+**Catalogue G HUB complet : 62 %** `███████████████████░░░░░░░░░░░`  
+268 fonctions : 114 testées, 90 partielles, 13 hors périmètre, 51 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 74 % | `███████████████░░░░░` | 42 | 46 | 2 | 0 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 24 % | `█████░░░░░░░░░░░░░░░` | 7 | 34 | 10 | 60 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 28 % | `██████░░░░░░░░░░░░░░` | 7 | 42 | 11 | 51 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 114
-    "Partiel" : 82
-    "Hors périmètre" : 12
-    "À faire" : 60
+    "Partiel" : 90
+    "Hors périmètre" : 13
+    "À faire" : 51
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 74, 24]
+    bar [99, 74, 28]
 ```
 
 ## Par domaine
@@ -39,10 +39,10 @@ xychart-beta
 | Assignations | 24 | 69 % | `██████████░░░░░` |
 | Macros | 18 | 91 % | `██████████████░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 76 % | `███████████░░░░` |
-| LIGHTSYNC (éclairage) | 24 | 44 % | `███████░░░░░░░░` |
+| LIGHTSYNC (éclairage) | 24 | 52 % | `████████░░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 92 % | `██████████████░` |
 | Audio (casques, haut-parleurs, écouteurs) | 13 | 0 % | `░░░░░░░░░░░░░░░` |
-| Webcam (StreamCam) | 18 | 56 % | `████████░░░░░░░` |
+| Webcam (StreamCam) | 18 | 71 % | `███████████░░░░` |
 | Micros (Blue / Yeti) | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Volants, pédaliers et axes HID | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Batterie, veille et alimentation | 8 | 31 % | `█████░░░░░░░░░░` |
@@ -76,10 +76,7 @@ xychart-beta
 
 ## En cours
 
-| ID | Fonction | Qui | Où en est |
-|---|---|---|---|
-| F-LGT-09 | Screen sampler (F-LGT-09), visualiseur audio (F-LGT-10), Starlight / Echo (F-LGT-11), interrupteur maître (F-LGT-25) | sous-agent (wt/lgt-p2) | développement |
-| F-CAM-13 | Webcam : filtres vidéo (F-CAM-13), synchronisation (F-CAM-15), redémarrage UVC (F-CAM-16), réglages pro (F-CAM-18) | sous-agent (wt/cam-p2) | développement |
+Rien en cours.
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -123,6 +120,9 @@ xychart-beta
 - `F-DPI-16` Corrections de DPI (P2) — correction seulement stockée, ni mesurée (F-DPI-15) ni appliquée à l'appareil
 - `F-DPI-17` Moteur hybride / mode souris (P2) — fonctions HID++ non publiques, le choix est seulement gardé par appareil, rien n'est envoyé à la souris ; `modeStatusConfig` absent de `mouse.Info` ; pas d'UI
 - `F-LGT-06` Effets logiciels (P1) — forme de RIPPLE supposée (anneau depuis le centre) et rendu à 3 zones et plus (`HYPOTHESIS`) ; pas vu sur la vraie G502
+- `F-LGT-09` Screen sampler (P2) — capture DXGI jamais exécutée (seulement compilée) ; format par zone, `frequency` et bornes des régions supposés (`HYPOTHESIS`)
+- `F-LGT-10` Visualiseur audio (P2) — WASAPI jamais exécuté ; mise à l'échelle non observée ; pas de mode dégradé sur souris
+- `F-LGT-11` Effets avancés Starlight / Echo press (P2) — Echo press ne voit que les boutons interceptés par l'agent, pas les clics laissés à l'OS
 - `F-LGT-13` Aperçu sur le canvas (P1) — le viewer montre l'effet en cours sur l'appareil, pas un effet en cours d'édition
 - `F-LGT-14` Extinction après inactivité (P1) — essai sur la vraie G502 et sous Linux
 - `F-LGT-15` Luminosité globale de l'appareil (P1) — luminosité globale appliquée, préréglages 75/50/25/0, UI ; luminosité générale `SET /lighting/<id>/brightness {value: 0–1}` appliquée aux couleurs envoyées (× carte de luminosité), curseur 1–100 % « Luminosité générale » dans le panneau éclairage, écrit au relâchement (test simulateur) ; G HUB n'a pas de préréglage. Non fait : `firmwareLightingSettings.brightness`, essai sur la vraie G502
@@ -131,6 +131,7 @@ xychart-beta
 - `F-LGT-18` Effet de batterie faible (P2) — rouge et période 2 s supposés (`HYPOTHESIS`) ; pas vu sur un vrai appareil
 - `F-LGT-19` Éclairage en mémoire intégrée (P1) — CUSTOM jamais proposé dans le choix d'effet (lu sur les cartes seulement) ; pas vu sur la vraie G502
 - `F-LGT-22` Effets personnalisés sauvegardés (P1) — transfert vers la mémoire de l'appareil (0x8071 non public) ; les 42 prefabs G HUB (3 intégrés seulement)
+- `F-LGT-25` Interrupteur maître / maintien de l'éclairage (P2) — passent par HID++ 0x0008, non implémentée ; pas d'événement master switch
 - `F-ONB-07` Défragmenter la mémoire (P2) — non atomique, macros non déplacées, jamais lancé sur un vrai appareil ; type `DefragmentStatus` supposé
 - `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
 - `F-CAM-07` Anti-scintillement et stabilisation (P1) — réapplication fiable au démarrage d'un flux, stabilisation vidéo
@@ -139,6 +140,10 @@ xychart-beta
 - `F-CAM-10` Aperçu vidéo en direct (P1) — capture Linux non essayée (pas de caméra Linux ici)
 - `F-CAM-11` Orientation (portrait) (P1) — sens de rotation de l'aperçu supposé (`HYPOTHESIS`), pas vu sur la vraie StreamCam
 - `F-CAM-12` Mode diffusion / show mode (P1) — aucune détection du show mode (rapport HID de la caméra inconnu), donc pas de notification ni d'interrupteur show mode
+- `F-CAM-13` Filtres vidéo (P2) — teinte / gamma / gain des filtres laissés tels quels (`HYPOTHESIS`) ; pas essayé sur la vraie StreamCam
+- `F-CAM-15` Synchronisation de configuration (P2) — pas de lampe Litra prise en charge (F-LGT-24)
+- `F-CAM-16` Redémarrage UVC / mise à jour webcam (P2) — voir la preuve dans le fichier d'état
+- `F-CAM-18` Réglages pro (teinte, vibrance, compensation) (P2) — plages et octet brut = valeur de carte supposés ; jamais essayé sur une vraie caméra 0x091D / 0x0944
 - `F-BAT-01` Niveau et état de batterie (P1) — appareils derrière un récepteur LIGHTSPEED / Unifying (index HID++ 1–6), notifications de batterie de l'appareil, vérification sur une vraie souris sans fil (aucune ici)
 - `F-BAT-02` Minuterie de veille (P1) — la seule fonction connue est Centurion 0x0108 AutoSleep (casques), non implémentée : un appareil qui annoncerait la capacité aurait NOT_SUPPORTED (`HYPOTHESIS`)
 - `F-BAT-03` Notifications de batterie faible (P1) — batterie réelle (aucune souris sans fil ici)
@@ -171,15 +176,15 @@ xychart-beta
 
 ## Derniers commits
 
+- `e09660c` 2026-11-27 — Merge branch 'wt/cam-p2'
+- `f7da9e3` 2026-11-27 — Merge branch 'wt/lgt-p2'
+- `4dd10cd` 2026-11-27 — feat(F-CAM-13,F-CAM-15,F-CAM-16,F-CAM-18): filtres vidéo, réglages pro, redémarrage UVC
+- `e65331d` 2026-11-27 — feat(F-LGT-09,F-LGT-10,F-LGT-11,F-LGT-25): screen sampler, visualiseur audio, starlight / echo press, mode et 
+- `643ed05` 2026-11-27 — docs: statuts F-PRO-18, F-PRO-20, F-PRO-21, F-MAC-09
 - `bae187d` 2026-11-27 — chore: version 0.2.0 et notes de version
 - `c0887a4` 2026-11-27 — Merge branch 'wt/pro-mac-p2'
 - `5945761` 2026-11-27 — feat(F-PRO-18,F-PRO-20,F-PRO-21,F-MAC-09): commandes de jeu dans l'onglet COMMANDES, étape macro « effet d'écl
 - `940be7e` 2026-11-27 — docs: statuts F-ASG-18 à F-ASG-23
 - `b5b6642` 2026-11-27 — feat(F-ASG-18,F-ASG-19,F-ASG-20,F-ASG-21,F-ASG-22,F-ASG-23): fonctions clavier et BHOP au format G HUB
-- `f68b849` 2026-11-27 — docs: statuts F-CAM-08, F-CAM-09, F-CAM-11, F-CAM-12
-- `0008afa` 2026-11-27 — perf(agent): veille de l'éclairage sans scrutation de 3 s quand tout est allumé (attente jusqu'au prochain seu
-- `02301c5` 2026-11-27 — Merge branch 'wt/cam-p1'
-- `1953fcd` 2026-11-27 — docs: statuts F-BAT-02, F-ONB-11, F-LGT-17, F-LGT-19
-- `7eae0f9` 2026-11-27 — Merge branch 'wt/bat-onb-p1' ; effet CUSTOM dans zone_effect, variantes d'effet et sliders des deux branches, 
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
