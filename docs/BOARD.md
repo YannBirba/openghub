@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `b7c8579 Merge branch 'wt/mac12-colors'`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `67d2a35 Merge branch 'wt/lgt16-startstop' ; effets logiciels arrêtés avant l'effet d'arrêt`.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 54 %** `████████████████░░░░░░░░░░░░░░`  
-268 fonctions : 109 testées, 57 partielles, 12 hors périmètre, 90 à faire.
+268 fonctions : 109 testées, 58 partielles, 12 hors périmètre, 89 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
-| **P1** | courant / utile au plus grand nombre | 70 % | `██████████████░░░░░░` | 41 | 41 | 2 | 6 |
+| **P1** | courant / utile au plus grand nombre | 70 % | `██████████████░░░░░░` | 41 | 42 | 2 | 5 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 10 % | `██░░░░░░░░░░░░░░░░░░` | 3 | 14 | 10 | 84 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 109
-    "Partiel" : 57
+    "Partiel" : 58
     "Hors périmètre" : 12
-    "À faire" : 90
+    "À faire" : 89
 ```
 
 ```mermaid
@@ -39,7 +39,7 @@ xychart-beta
 | Assignations | 24 | 56 % | `████████░░░░░░░` |
 | Macros | 18 | 88 % | `█████████████░░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 62 % | `█████████░░░░░░` |
-| LIGHTSYNC (éclairage) | 24 | 40 % | `██████░░░░░░░░░` |
+| LIGHTSYNC (éclairage) | 24 | 42 % | `██████░░░░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 79 % | `████████████░░░` |
 | Audio (casques, haut-parleurs, écouteurs) | 13 | 0 % | `░░░░░░░░░░░░░░░` |
 | Webcam (StreamCam) | 18 | 47 % | `███████░░░░░░░░` |
@@ -78,16 +78,14 @@ xychart-beta
 
 | ID | Fonction | Qui | Où en est |
 |---|---|---|---|
-| F-LGT-16 | Effets de démarrage et d'arrêt | sous-agent (wt/lgt16-startstop) | développement |
-| F-DPI-11 | Taux de rapport sans fil (HID++ 0x8061) | sous-agent (wt/dpi11-rate) | développement |
-| F-DPI-12 | DPI avancé X/Y + LOD (HID++ 0x2202) + corrections de DPI (F-DPI-16) | sous-agent (wt/dpi12-xy) | développement |
-| F-LUA-05 | Doc API servie par l'agent, notes de version (F-UPD-04), effet batterie faible (F-LGT-18), ne pas déranger (F-BAT-08) | sous-agent (wt/p2-small) | développement |
-| F-DLK-02 | Liens openghub:// (F-DLK-01/02), présentation d'un nouvel appareil (F-ONG-04), instances d'intégrations (F-INT-07) | sous-agent (wt/p2-ui) | développement |
-| F-DPI-17 | Moteur hybride, calibration et surface (F-DPI-14/15), défragmentation simulée (F-ONB-07), LIGHTSPEED audio (F-PAI-07) | sous-agent (wt/p2-hidpp) | développement |
+| F-DPI-11 | Taux de rapport sans fil (HID++ 0x8061) | sous-agent (wt/dpi11-rate) | reprise après limite d'usage |
+| F-DPI-12 | DPI avancé X/Y + LOD (HID++ 0x2202) + corrections de DPI (F-DPI-16) | sous-agent (wt/dpi12-xy) | reprise après limite d'usage |
+| F-LUA-05 | Doc API servie par l'agent, notes de version (F-UPD-04), effet batterie faible (F-LGT-18), ne pas déranger (F-BAT-08) | sous-agent (wt/p2-small) | reprise après limite d'usage |
+| F-DLK-02 | Liens openghub:// (F-DLK-01/02), présentation d'un nouvel appareil (F-ONG-04), instances d'intégrations (F-INT-07) | sous-agent (wt/p2-ui) | reprise après limite d'usage |
+| F-DPI-17 | Moteur hybride, calibration et surface (F-DPI-14/15), défragmentation simulée (F-ONB-07), LIGHTSPEED audio (F-PAI-07) | sous-agent (wt/p2-hidpp) | reprise après limite d'usage |
 
 ## Prochaines fonctions (ordre du catalogue)
 
-- [ ] `F-LGT-16` Effets de démarrage et d'arrêt (P1)
 - [ ] `F-ONB-11` Effet trop volumineux (P1)
 - [ ] `F-CAM-08` Champ de vision (P1)
 - [ ] `F-CAM-11` Orientation (portrait) (P1)
@@ -122,6 +120,7 @@ xychart-beta
 - `F-LGT-13` Aperçu sur le canvas (P1) — `/lighting/viewer/state` (erreur), décomposition, test
 - `F-LGT-14` Extinction après inactivité (P1) — essai sur la vraie G502 et sous Linux
 - `F-LGT-15` Luminosité globale de l'appareil (P1) — luminosité globale appliquée, préréglages 75/50/25/0, UI ; luminosité générale `SET /lighting/<id>/brightness {value: 0–1}` appliquée aux couleurs envoyées (× carte de luminosité), curseur 1–100 % « Luminosité générale » dans le panneau éclairage, écrit au relâchement (test simulateur) ; G HUB n'a pas de préréglage. Non fait : `firmwareLightingSettings.brightness`, essai sur la vraie G502
+- `F-LGT-16` Effets de démarrage et d'arrêt (P1) — effet de démarrage seulement stocké, rien écrit sur l'appareil (fonctions HID++ non publiques, aucune écriture NV) ; `pc_shutdown` et `shutdown` supposés (`HYPOTHESIS`, G502 répond NO_SUCH_PATH) ; pas vu à l'écran
 - `F-LGT-17` Économie d'énergie / extinction des LED (P1) — luminosité réduite à l'inactivité, `firmwareEffects`, essai sur la vraie G502
 - `F-LGT-19` Éclairage en mémoire intégrée (P1) — test de l'éclairage relu, réglage de fréquence 50–100 %
 - `F-LGT-22` Effets personnalisés sauvegardés (P1) — `/lighting/<id>/custom/effect/save`, les 42 prefabs G HUB (non disponibles en clair : 3 prefabs intégrés seulement)
@@ -156,6 +155,9 @@ xychart-beta
 
 ## Derniers commits
 
+- `67d2a35` 2026-11-27 — Merge branch 'wt/lgt16-startstop' ; effets logiciels arrêtés avant l'effet d'arrêt
+- `fc76626` 2026-11-27 — docs: statuts F-MAC-12, F-ASG-24
+- `e69e927` 2026-11-27 — feat(F-LGT-16): effets de démarrage et d'arrêt : routes /lighting/<id>/firmware/startup et /shutdown (Boot.Eff
 - `b7c8579` 2026-11-27 — Merge branch 'wt/mac12-colors'
 - `06e07cd` 2026-11-27 — docs: statuts F-HOM-12, F-HOM-05, tâches en cours
 - `35eef2b` 2026-11-27 — Merge branch 'wt/hom12-image' ; carrousel indexé sur les cartes affichées (sous-appareils masqués)
@@ -163,8 +165,5 @@ xychart-beta
 - `067716a` 2026-11-27 — feat(F-MAC-12,F-ASG-24): couleur de macro (macro.color {hex}, pastilles « aucune couleur » dans l'éditeur, pas
 - `be702c6` 2026-11-27 — feat(F-HOM-12,F-HOM-05): image d'appareil préférée (variantes splash.colorSelection ou ressources device_image
 - `4da8e05` 2026-11-27 — feat(F-UPD-07,F-UPD-08): réparer / réinitialiser la configuration (GET /updates/repair_configuration : integri
-- `d38f18d` 2026-11-27 — Merge branch 'main' into wt/upd07-repair
-- `3110012` 2026-11-27 — wip(F-UPD-07): réparation/réinitialisation de la configuration et bloc de débogage (en cours)
-- `dc68106` 2026-11-27 — docs: statuts F-DEV-08, F-HOM-11, F-SET-05, F-ONG-07
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
