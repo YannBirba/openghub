@@ -883,7 +883,18 @@ impl MockStore {
 
     /// Copies a profile (assignments and per-device configuration).
     pub fn duplicate_profile(&mut self, profile_id: &str, name: String) -> Option<String> {
-        let source = self.profiles.iter().find(|p| p.id == profile_id)?.clone();
+        let app = self.profiles.iter().find(|p| p.id == profile_id)?.application_id.clone();
+        self.copy_profile_to(profile_id, &app, name)
+    }
+
+    /// Copies a profile (assignments and device settings) into
+    /// `application_id`, never active there (G HUB's `duplicateProfile`:
+    /// `activeForApplication: false`, new id). `None` when the profile or
+    /// the application is unknown.
+    pub fn copy_profile_to(&mut self, profile_id: &str, application_id: &str, name: String) -> Option<String> {
+        let mut source = self.profiles.iter().find(|p| p.id == profile_id)?.clone();
+        self.application(application_id)?;
+        source.application_id = application_id.to_owned();
         let id = self.new_id();
         let configs: Vec<_> = self
             .configs

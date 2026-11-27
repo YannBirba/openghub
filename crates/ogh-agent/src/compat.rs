@@ -67,6 +67,11 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/crash_reporting/status", "GS"),
     ("/recommendation_timestamp", "G"),
     ("/community/query/defaults", "G"),
+    // F-PRO-19, see `crate::config_profiles`.
+    ("/configuration_profile/%(id)s/info", "G"),
+    ("/configuration_profile/%(id)s/active_profile", "SP"),
+    ("/configuration_profile/%(id)s/active_profile/changed", "U"),
+    ("/configuration_profile/%(id)s/profile_names", "SP"),
 ];
 
 fn t(package: &str, message: &str) -> TypeUrl {
@@ -582,8 +587,45 @@ impl Inner {
             "/community/query/defaults" => {
                 message(t("community", "QueryDefaults"), json!({"queries": []}))
             }
+            "/configuration_profile/%(id)s/info"
+            | "/configuration_profile/%(id)s/active_profile"
+            | "/configuration_profile/%(id)s/profile_names" => self.configuration_profile(tpl, req, p),
             _ => Err(ApiError::no_such_path()),
         }
+    }
+
+    /// F-PRO-19: per-device configuration profiles. A device without them
+    /// answers `NO_SUCH_PATH`, like G HUB (corpus: G502, G213). The state of
+    /// a device that has them is kept in the settings (HYPOTHESIS: G HUB
+    /// reads it from the device; no such device was observed).
+    fn configuration_profile(&self, tpl: &str, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
+        use crate::config_profiles::{self as cp, ActiveRequest, Info, NamesRequest};
+        let dev = self.devices.get(device_id(p)?)?;
+        if !cp::supported(&dev.info) {
+            return Err(ApiError::no_such_path());
+        }
+        // HYPOTHESIS: the message type name.
+        let url = t("configuration_profile", "ConfigurationProfile.Info");
+        let key = cp::key(&dev.info.device_signature);
+        let mut info: Info = self
+            .db
+            .read(|c| c.settings.get(&key).cloned())
+            .and_then(|v| serde_json::from_value(v).ok())
+            .unwrap_or_default();
+        if tpl.ends_with("/info") {
+            return pack(url, &info);
+        }
+        if tpl.ends_with("/active_profile") {
+            let ActiveRequest { value } = payload(req)?;
+            info.set_active(value).map_err(ApiError::invalid_arg)?;
+        } else {
+            let NamesRequest { profiles } = payload(req)?;
+            info.rename(&profiles).map_err(ApiError::invalid_arg)?;
+        }
+        let v = serde_json::to_value(&info).map_err(|e| ApiError::runtime(e.to_string()))?;
+        self.db.write(|c| c.set_setting_value(&key, v));
+        self.publish(&format!("/configuration_profile/{}/active_profile/changed", dev.info.id), url, &info);
+        Ok(None)
     }
 
     /// Settings key of a per-device document, after checking the device
