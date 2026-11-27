@@ -498,6 +498,7 @@ impl OpenGHubApp {
         ] {
             let slider = value_slider(
                 id,
+                t(label),
                 value,
                 drag == Some(DragTarget::Slider(id)),
                 TrackStyle::Fill,
@@ -755,6 +756,7 @@ impl OpenGHubApp {
             let auto = c.auto_supported && c.auto;
             let slider = value_slider(
                 id,
+                t(label),
                 c.frac(),
                 drag == Some(DragTarget::Slider(id)),
                 TrackStyle::Fill,
@@ -776,6 +778,7 @@ impl OpenGHubApp {
             let id = SliderId::CamMic;
             let slider = value_slider(
                 id,
+                t("WEBCAM_INPUT_GAIN"),
                 g,
                 drag == Some(DragTarget::Slider(id)),
                 TrackStyle::Fill,

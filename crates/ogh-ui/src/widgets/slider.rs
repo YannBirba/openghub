@@ -111,10 +111,12 @@ fn hue_rail() -> Div {
 /// A spring-animated slider thumb on a track.
 ///
 /// `frac` is the value in `0..=1`; while `dragging`, the thumb follows the
-/// pointer exactly, otherwise it springs to its new position.
+/// pointer exactly, otherwise it springs to its new position. `label` is
+/// the accessible name of the track (AccessKit `Slider`, value in percent).
 #[allow(clippy::too_many_arguments)]
 pub fn value_slider(
     id: SliderId,
+    label: impl Into<SharedString>,
     frac: f32,
     dragging: bool,
     style: TrackStyle,
@@ -123,7 +125,7 @@ pub fn value_slider(
     on_down: impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static,
     window: &mut Window,
     cx: &mut App,
-) -> Div {
+) -> Stateful<Div> {
     let f = spring(
         ElementId::NamedInteger("slider-thumb".into(), id.index()),
         frac.clamp(0.0, 1.0),
@@ -134,6 +136,12 @@ pub fn value_slider(
     .clamp(0.0, 1.0);
     let rail_h = if style == TrackStyle::Hue { px(10.) } else { px(4.) };
     div()
+        .id(ElementId::NamedInteger("value-slider".into(), id.index()))
+        .role(Role::Slider)
+        .aria_label(label.into())
+        .aria_min_numeric_value(0.0)
+        .aria_max_numeric_value(100.0)
+        .aria_numeric_value((f64::from(frac.clamp(0.0, 1.0)) * 100.0).round())
         .relative()
         .w_full()
         .h(px(28.))

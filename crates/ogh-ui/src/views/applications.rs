@@ -619,6 +619,7 @@ impl OpenGHubApp {
                     .child(icon_button(
                         "apps-close",
                         IconName::X,
+                        t("ARIA_LABEL_CLOSE"),
                         false,
                         cx.listener(|this, _, _, cx| this.close_apps_overlay(cx)),
                     )),
@@ -661,6 +662,7 @@ impl OpenGHubApp {
                     )
                     .child(
                         Switch::new("persistent-lock")
+                            .accessibility_label(t("APPLICATION_SETTINGS_PERSISTENT_PROFILE_HEADER"))
                             .checked(locked)
                             .color(color::warning())
                             .on_change(cx.listener(|this, on: &bool, _, cx| this.toggle_persistent(*on, cx))),
@@ -939,6 +941,7 @@ impl OpenGHubApp {
                 .child(icon_button(
                     ElementId::NamedInteger("profile-rename".into(), i as u64),
                     IconName::Pencil,
+                    t("USER_PROFILE_CONTEXT_MENU_RENAME"),
                     false,
                     cx.listener(move |this, _, window, cx| {
                         cx.stop_propagation();
@@ -951,6 +954,7 @@ impl OpenGHubApp {
                     icon_button(
                         ElementId::NamedInteger("profile-script".into(), i as u64),
                         IconName::FileCode,
+                        t("APPLICATION_OVERLAY_PROFILE_SCRIPTING_BUTTON_TOOLTIP"),
                         false,
                         cx.listener(move |this, _, window, cx| {
                             cx.stop_propagation();
@@ -961,6 +965,7 @@ impl OpenGHubApp {
                 .child(icon_button(
                     ElementId::NamedInteger("profile-dup".into(), i as u64),
                     IconName::Copy,
+                    t("APPLICATION_OVERLAY_PROFILE_DUPLICATE_BUTTON_TOOLTIP"),
                     false,
                     cx.listener(move |this, _, _, cx| {
                         cx.stop_propagation();
@@ -971,6 +976,7 @@ impl OpenGHubApp {
                     d.child(icon_button(
                         ElementId::NamedInteger("profile-del".into(), i as u64),
                         IconName::Trash,
+                        t("APPLICATION_OVERLAY_DELETE_BUTTON_TOOLTIP"),
                         false,
                         cx.listener(move |this, _, _, cx| {
                             cx.stop_propagation();

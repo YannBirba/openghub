@@ -826,6 +826,7 @@ impl OpenGHubApp {
                             .child(div().flex_1().min_w_0().text_size(text_size::SMALL).child(t("MACRO_EDITOR_DEFAULT_DELAY_TEXT")))
                             .child(
                                 Switch::new("macro-default-delay")
+                                    .accessibility_label(t("MACRO_EDITOR_DEFAULT_DELAY_TEXT"))
                                     .checked(use_default)
                                     .color(color::accent())
                                     .on_change(cx.listener(|this, on: &bool, _, cx| {
@@ -864,6 +865,7 @@ impl OpenGHubApp {
                     .child(div().flex_1().min_w_0().text_size(text_size::SMALL).child(t("MACRO_EDITOR_MACRO_OPTIONS_SHOW_UP_DOWN_KEYPRESS")))
                     .child(
                         Switch::new("macro-show-updown")
+                            .accessibility_label(t("MACRO_EDITOR_MACRO_OPTIONS_SHOW_UP_DOWN_KEYPRESS"))
                             .checked(show_up_down)
                             .color(color::accent())
                             .on_change(cx.listener(|this, on: &bool, _, cx| {
@@ -1247,6 +1249,7 @@ impl OpenGHubApp {
                             .child(icon_button(
                                 ElementId::NamedInteger("macro-up".into(), ri as u64),
                                 IconName::ArrowUp,
+                                t("OGH_MOVE_UP"),
                                 false,
                                 cx.listener(move |this, _, _, cx| {
                                     this.edit_draft(cx, |ed| {
@@ -1264,6 +1267,7 @@ impl OpenGHubApp {
                             .child(icon_button(
                                 ElementId::NamedInteger("macro-del".into(), ri as u64),
                                 IconName::Trash,
+                                t("APPLICATION_OVERLAY_DELETE_BUTTON_TOOLTIP"),
                                 false,
                                 cx.listener(move |this, _, _, cx| {
                                     let mut del = del.clone();
@@ -1387,6 +1391,7 @@ fn stepper(
         .child(icon_button(
             ElementId::Name(format!("{id:?}-minus").into()),
             IconName::Minus,
+            t("OGH_DECREASE"),
             false,
             move |_, w, cx| minus(&-step, w, cx),
         ).size(px(26.)))
@@ -1401,6 +1406,7 @@ fn stepper(
         .child(icon_button(
             ElementId::Name(format!("{id:?}-plus").into()),
             IconName::Plus,
+            t("OGH_INCREASE"),
             false,
             move |_, w, cx| on_change(&step, w, cx),
         ).size(px(26.)))

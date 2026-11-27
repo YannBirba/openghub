@@ -25,6 +25,7 @@ pub fn button(
     kind: ButtonKind,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
+    let label: SharedString = label.into();
     let base = div()
         .id(id)
         .flex()
@@ -40,7 +41,9 @@ pub fn button(
         .font_weight(FontWeight::BOLD)
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_click(on_click)
-        .child(label.into());
+        .role(Role::Button)
+        .aria_label(label.clone())
+        .child(label);
     match kind {
         ButtonKind::Primary => base
             .bg(color::accent())

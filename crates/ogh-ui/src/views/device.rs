@@ -157,14 +157,6 @@ fn onboard_banner(text: SharedString) -> Div {
         .child(div().flex_1().min_w_0().text_size(text_size::SMALL).text_color(color::text_secondary()).child(text))
 }
 
-/// A hover tooltip on element `el`.
-fn with_tip(el: Stateful<Div>, text: SharedString) -> Stateful<Div> {
-    el.tooltip(move |window, cx| {
-        let text = text.clone();
-        gpui_kit::component::tooltip::Tooltip::element(move |_, _| div().max_w(px(320.)).child(text.clone())).build(window, cx)
-    })
-}
-
 /// A hotspot label positioned next to the illustration.
 struct PlacedLabel {
     index: usize,
@@ -580,9 +572,12 @@ impl OpenGHubApp {
                 .bg(color::surface().opacity(0.9))
                 .border_1()
                 .border_color(color::border())
-                .child(with_tip(
-                    icon_button("canvas-zoom-out", IconName::ZoomOut, false, cx.listener(move |this, _, _, cx| this.zoom_canvas(&zout, -1, cx))),
+                .child(icon_button(
+                    "canvas-zoom-out",
+                    IconName::ZoomOut,
                     t("OGH_CANVAS_ZOOM_OUT"),
+                    false,
+                    cx.listener(move |this, _, _, cx| this.zoom_canvas(&zout, -1, cx)),
                 ))
                 .child(
                     div()
@@ -592,32 +587,31 @@ impl OpenGHubApp {
                         .text_color(color::text_secondary())
                         .child(format!("{}%", (zoom_target * 100.0).round() as u32)),
                 )
-                .child(with_tip(
-                    icon_button("canvas-zoom-in", IconName::ZoomIn, false, cx.listener(move |this, _, _, cx| this.zoom_canvas(&zin, 1, cx))),
+                .child(icon_button(
+                    "canvas-zoom-in",
+                    IconName::ZoomIn,
                     t("OGH_CANVAS_ZOOM_IN"),
+                    false,
+                    cx.listener(move |this, _, _, cx| this.zoom_canvas(&zin, 1, cx)),
                 ))
                 .when(!device.hotspots.is_empty(), |d| {
-                    d.child(with_tip(
-                        icon_button(
-                            if legends { "canvas-legends-on" } else { "canvas-legends-off" },
-                            if legends { IconName::Captions } else { IconName::CaptionsOff },
-                            legends,
-                            cx.listener(move |this, _, _, cx| this.toggle_legends(&leg, cx)),
-                        ),
+                    d.child(icon_button(
+                        if legends { "canvas-legends-on" } else { "canvas-legends-off" },
+                        if legends { IconName::Captions } else { IconName::CaptionsOff },
                         t(if legends { "OGH_CANVAS_HIDE_LEGENDS" } else { "OGH_CANVAS_SHOW_LEGENDS" }),
+                        legends,
+                        cx.listener(move |this, _, _, cx| this.toggle_legends(&leg, cx)),
                     ))
                 })
-                .child(with_tip(
-                    icon_button(
-                        "canvas-full",
-                        if self.canvas_full { IconName::Minimize2 } else { IconName::Maximize2 },
-                        self.canvas_full,
-                        cx.listener(|this, _, _, cx| {
-                            this.canvas_full = !this.canvas_full;
-                            cx.notify();
-                        }),
-                    ),
+                .child(icon_button(
+                    "canvas-full",
+                    if self.canvas_full { IconName::Minimize2 } else { IconName::Maximize2 },
                     t(if self.canvas_full { "OGH_CANVAS_EXIT_FULL" } else { "OGH_CANVAS_FULL" }),
+                    self.canvas_full,
+                    cx.listener(|this, _, _, cx| {
+                        this.canvas_full = !this.canvas_full;
+                        cx.notify();
+                    }),
                 ))
         };
 
@@ -829,19 +823,17 @@ impl OpenGHubApp {
         };
         let device_id = device.id.clone();
         // F-PRO-14: padlock of the panel's feature (same settings in every
-        // profile), with G HUB's explanation as its tooltip.
+        // profile), with G HUB's explanation as its label and tooltip.
         let lock_button = crate::app::lock_spec(tool, device.slot_prefix).map(|(feature, _, on, off)| {
             let locked = crate::app::is_feature_locked(&self.persistent_features, feature, device.slot_prefix);
             let id = device.id.clone();
-            with_tip(
-                // The id follows the state: a new tooltip, not the old text.
-                crate::widgets::icon_button(
-                    if locked { "panel-lock-on" } else { "panel-lock-off" },
-                    if locked { IconName::Lock } else { IconName::LockOpen },
-                    locked,
-                    cx.listener(move |this, _, _, cx| this.toggle_feature_lock(&id, tool, cx)),
-                ),
+            // The id follows the state: a new tooltip, not the old text.
+            crate::widgets::icon_button(
+                if locked { "panel-lock-on" } else { "panel-lock-off" },
+                if locked { IconName::Lock } else { IconName::LockOpen },
                 t(if locked { on } else { off }),
+                locked,
+                cx.listener(move |this, _, _, cx| this.toggle_feature_lock(&id, tool, cx)),
             )
         });
         div()
@@ -883,6 +875,7 @@ impl OpenGHubApp {
                     .child(div().flex().items_center().gap(px(2.)).children(lock_button).child(crate::widgets::icon_button(
                         "panel-close",
                         IconName::X,
+                        t("ARIA_LABEL_CLOSE"),
                         false,
                         cx.listener(move |this, _, _, cx| {
                             if let Some(ui) = this.device_ui_mut(&device_id) {

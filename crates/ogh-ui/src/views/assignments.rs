@@ -501,6 +501,7 @@ impl OpenGHubApp {
                         crate::widgets::icon_button(
                             ElementId::NamedInteger("macro-edit".into(), i as u64),
                             IconName::Pencil,
+                            t("FKC_EDIT_MACRO"),
                             false,
                             cx.listener(move |this, _, window, cx| {
                                 cx.stop_propagation();

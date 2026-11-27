@@ -713,6 +713,7 @@ impl OpenGHubApp {
                         .child(icon_button(
                             "script-close",
                             IconName::X,
+                            t("ARIA_LABEL_CLOSE"),
                             false,
                             cx.listener(|this, _, _, cx| this.close_script_editor(cx)),
                         )),

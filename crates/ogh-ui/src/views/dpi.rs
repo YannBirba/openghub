@@ -366,6 +366,7 @@ impl OpenGHubApp {
         let shift_frac = frac(mouse.shift_dpi);
         let shift = value_slider(
             SliderId::ShiftDpi,
+            t("DEVICE_DPI_PANEL_DPI_SHIFT"),
             shift_frac,
             drag == Some(DragTarget::Slider(SliderId::ShiftDpi)),
             TrackStyle::Fill,

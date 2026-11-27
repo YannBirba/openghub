@@ -114,12 +114,12 @@ impl OpenGHubApp {
                     ))
                     .child(div().w(px(1.)).h(px(24.)).mx(space::SM).bg(color::border()))
                     .children([
-                        (HomeLayout::Grid, "layout-grid", IconName::LayoutGrid),
-                        (HomeLayout::List, "layout-list", IconName::LayoutList),
-                        (HomeLayout::Carousel, "layout-carousel", IconName::GalleryHorizontal),
+                        (HomeLayout::Grid, "layout-grid", IconName::LayoutGrid, "HOME_CARD_VIEW"),
+                        (HomeLayout::List, "layout-list", IconName::LayoutList, "HOME_LIST_VIEW"),
+                        (HomeLayout::Carousel, "layout-carousel", IconName::GalleryHorizontal, "OGH_HOME_LAYOUT_CAROUSEL"),
                     ]
-                    .map(|(l, id, ic)| {
-                        icon_button(id, ic, layout == l, cx.listener(move |this, _, _, cx| this.set_home_layout(l, cx)))
+                    .map(|(l, id, ic, key)| {
+                        icon_button(id, ic, t(key), layout == l, cx.listener(move |this, _, _, cx| this.set_home_layout(l, cx)))
                     })),
             );
 
@@ -274,6 +274,7 @@ impl OpenGHubApp {
                     .child(icon_button(
                         "carousel-prev",
                         IconName::ChevronLeft,
+                        t("ARIA_LABEL_SCROLL_LEFT"),
                         false,
                         cx.listener(|this, _, _, cx| {
                             this.home_focus = this.home_focus.saturating_sub(1);
@@ -298,6 +299,7 @@ impl OpenGHubApp {
                     .child(icon_button(
                         "carousel-next",
                         IconName::ChevronRight,
+                        t("ARIA_LABEL_SCROLL_RIGHT"),
                         false,
                         cx.listener(move |this, _, _, cx| {
                             this.home_focus = (this.home_focus + 1).min(n.saturating_sub(1));

@@ -26,6 +26,14 @@ pub trait FocusRing: InteractiveElement + Sized {
 
 impl<T: InteractiveElement> FocusRing for T {}
 
+/// A hover tooltip showing `text`, wrapped past `max_w`.
+pub fn text_tooltip(el: Stateful<Div>, text: SharedString, max_w: Pixels) -> Stateful<Div> {
+    el.tooltip(move |window, cx| {
+        let text = text.clone();
+        gpui_kit::component::tooltip::Tooltip::element(move |_, _| div().max_w(max_w).child(text.clone())).build(window, cx)
+    })
+}
+
 /// A click handler usable from any element.
 pub type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
 
@@ -104,6 +112,9 @@ pub fn segmented(id: impl Into<SharedString>, segments: Vec<Segment>) -> Div {
                     d.text_color(color::text_secondary())
                         .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
                 })
+                .role(Role::RadioButton)
+                .aria_toggled(if selected { Toggled::True } else { Toggled::False })
+                .aria_label(seg.label.clone())
                 .on_click(move |ev, window, cx| on_click(ev, window, cx))
                 .child(seg.label)
         }))
@@ -168,6 +179,9 @@ pub fn segmented_spring(id: impl Into<SharedString>, segments: Vec<Segment>, win
                             color::accent().opacity((1.0 - (pos - i as f32).abs()).clamp(0.0, 1.0)),
                         ))
                         .when(!selected, |d| d.hover(|s| s.text_color(color::text())))
+                        .role(Role::RadioButton)
+                        .aria_toggled(if selected { Toggled::True } else { Toggled::False })
+                        .aria_label(seg.label.clone())
                         .on_click(move |ev, window, cx| on_click(ev, window, cx))
                         .child(seg.label)
                 })),
@@ -182,6 +196,7 @@ pub fn toggle_row(
     checked: bool,
     on_change: impl Fn(&bool, &mut Window, &mut App) + 'static,
 ) -> Div {
+    let title: SharedString = title.into();
     div()
         .flex()
         .items_center()
@@ -201,7 +216,7 @@ pub fn toggle_row(
                     div()
                         .text_size(text_size::BODY)
                         .text_color(color::text())
-                        .child(title.into()),
+                        .child(title.clone()),
                 )
                 .when_some(description, |d, desc| {
                     d.child(
@@ -214,6 +229,8 @@ pub fn toggle_row(
         )
         .child(
             Switch::new(id)
+                // The visible title sits outside the switch: announce it.
+                .accessibility_label(title)
                 .checked(checked)
                 .color(color::accent())
                 .on_change(on_change),
@@ -230,13 +247,19 @@ pub fn section(title: impl Into<SharedString>) -> Div {
 }
 
 /// A small square icon button.
+///
+/// An icon carries no text, so `label` is mandatory: it is the button's
+/// accessible name (AccessKit `Button` node) and its hover tooltip.
 pub fn icon_button(
     id: impl Into<ElementId>,
     name: IconName,
+    label: impl Into<SharedString>,
     active: bool,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    div()
+    let label: SharedString = label.into();
+    debug_assert!(!label.trim().is_empty(), "icon_button needs a non-empty label");
+    let el = div()
         .id(id)
         .flex()
         .items_center()
@@ -245,6 +268,8 @@ pub fn icon_button(
         .rounded(radius::MD)
         .cursor_pointer()
         .focus_ring()
+        .role(Role::Button)
+        .aria_label(label.clone())
         .text_color(if active { color::accent() } else { color::text_secondary() })
         .when(active, |d| d.bg(color::accent_soft()))
         .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
@@ -254,7 +279,8 @@ pub fn icon_button(
             name,
             px(18.),
             if active { color::accent() } else { color::text_secondary() },
-        ))
+        ));
+    text_tooltip(el, label, px(320.))
 }
 
 /// Outline / ghost button.
@@ -263,6 +289,7 @@ pub fn ghost_button(
     label: impl Into<SharedString>,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
+    let label: SharedString = label.into();
     div()
         .id(id)
         .flex()
@@ -281,5 +308,47 @@ pub fn ghost_button(
         .font_weight(FontWeight::SEMIBOLD)
         .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
         .on_click(on_click)
-        .child(label.into())
+        .role(Role::Button)
+        .aria_label(label.clone())
+        .child(label)
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui_kit::assets::IconName;
+    use gpui_kit::{Element, Role, Stateful, Div, accesskit};
+
+    use super::{ghost_button, icon_button};
+    use crate::widgets::{ButtonKind, button};
+
+    /// Role and accessible name the element hands to AccessKit.
+    fn a11y(el: &Stateful<Div>) -> (Option<Role>, Option<String>) {
+        let mut node = accesskit::Node::new(Role::Unknown);
+        el.write_a11y_info(&mut node);
+        (el.a11y_role(), node.label().map(str::to_owned))
+    }
+
+    #[test]
+    fn icon_buttons_are_labelled_buttons() {
+        for (name, label) in [(IconName::X, "Close"), (IconName::Settings, "Settings"), (IconName::Lock, "Locked")] {
+            let el = icon_button("b", name, label, false, |_, _, _| {});
+            assert_eq!(a11y(&el), (Some(Role::Button), Some(label.to_owned())));
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "non-empty label")]
+    fn icon_button_rejects_a_blank_label() {
+        let _ = icon_button("b", IconName::X, "  ", false, |_, _, _| {});
+    }
+
+    #[test]
+    fn text_buttons_announce_their_text() {
+        let el = ghost_button("g", "Add", |_, _, _| {});
+        assert_eq!(a11y(&el), (Some(Role::Button), Some("Add".to_owned())));
+        for kind in [ButtonKind::Primary, ButtonKind::Danger, ButtonKind::Ghost] {
+            let el = button("p", "Save", kind, |_, _, _| {});
+            assert_eq!(a11y(&el), (Some(Role::Button), Some("Save".to_owned())));
+        }
+    }
 }

@@ -295,6 +295,7 @@ impl OpenGHubApp {
                     )
                     .child(div().flex_none().child(
                         Switch::new("lighting-sync")
+                            .accessibility_label(t("DEVICE_LIGHTING_SYNC_LIGHTING_BUTTON"))
                             .checked(synced)
                             .color(color::accent())
                             .on_change(cx.listener(move |this, on: &bool, _, cx| {
@@ -488,9 +489,11 @@ impl OpenGHubApp {
                     }))
             }));
             if palette == PaletteKind::Custom {
-                swatches = swatches.child(
+                swatches = swatches.child(crate::widgets::text_tooltip(
                     div()
                         .id("swatch-add")
+                        .role(Role::Button)
+                        .aria_label(t("OGH_ADD_TO_PALETTE"))
                         .size(px(28.))
                         .flex()
                         .items_center()
@@ -510,10 +513,13 @@ impl OpenGHubApp {
                             cx.notify();
                         }))
                         .child(icon(IconName::Plus, px(14.), color::accent())),
-                );
+                    t("OGH_ADD_TO_PALETTE"),
+                    px(320.),
+                ));
             }
             let hue_slider = value_slider(
                 SliderId::Hue,
+                t("OGH_HUE"),
                 zone.hue / 360.0,
                 drag == Some(DragTarget::Slider(SliderId::Hue)),
                 TrackStyle::Hue,
@@ -570,6 +576,7 @@ impl OpenGHubApp {
         if matches!(zone.effect, Effect::Cycle | Effect::Breathing) {
             let rate = value_slider(
                 SliderId::Speed,
+                t("DEVICE_LIGHTING_EFFECT_RATE_HEADER"),
                 crate::lighting::frac_of_period(zone.period_ms),
                 drag == Some(DragTarget::Slider(SliderId::Speed)),
                 TrackStyle::Fill,
@@ -587,6 +594,7 @@ impl OpenGHubApp {
         if zone.effect != Effect::Off {
             let brightness = value_slider(
                 SliderId::Brightness,
+                t("DEVICE_LIGHTING_EFFECT_BRIGHTNESS_HEADER"),
                 (zone.brightness as f32 - 1.0) / 99.0,
                 drag == Some(DragTarget::Slider(SliderId::Brightness)),
                 TrackStyle::Fill,
@@ -607,7 +615,7 @@ impl OpenGHubApp {
 }
 
 /// A slider with its value printed on the right.
-pub fn value_row(slider: Div, value: String) -> Div {
+pub fn value_row(slider: impl IntoElement, value: String) -> Div {
     div()
         .flex()
         .items_center()
