@@ -971,6 +971,16 @@ impl OpenGHubApp {
             );
         }
 
+        // F-SET-06: G HUB's support link, opened in the default browser.
+        let url = device_support_url(&device.display_name);
+        body = body.child(
+            section(t("APPLICATION_SETTINGS_GHUB_MANUAL_HEADER")).child(div().flex().child(ghost_button(
+                "device-support",
+                t("NEW_NAVIGATION_SUPPORT"),
+                move |_, _, cx| cx.open_url(&url),
+            ))),
+        );
+
         let id = device.id.clone();
         body = body.child(div().flex().child(ghost_button(
             "device-restore",
@@ -1014,9 +1024,35 @@ fn device_notifications_payload(model: &str, enabled: bool) -> serde_json::Value
     json!({ "deviceModel": model, "desktopNotifications": { "disabled": !enabled } })
 }
 
+/// F-SET-06: support page of a device, from its display name.
+///
+/// HYPOTHESIS: neither the agent's device model nor G HUB's plain data give a
+/// per-device manual URL, so this is the public support site's search for the
+/// model name (a plain web page, nothing is sent besides the query).
+pub fn device_support_url(model_name: &str) -> String {
+    let mut query = String::new();
+    for b in model_name.trim().bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => query.push(b as char),
+            b' ' => query.push('+'),
+            _ => query.push_str(&format!("%{b:02X}")),
+        }
+    }
+    format!("https://support.logi.com/hc/search?query={query}")
+}
+
 #[cfg(test)]
 mod notification_tests {
-    use super::device_notifications_payload;
+    use super::{device_notifications_payload, device_support_url};
+
+    /// F-SET-06: the model name is the encoded search query.
+    #[test]
+    fn support_url_encodes_model_name() {
+        assert_eq!(device_support_url("G502 X PLUS"), "https://support.logi.com/hc/search?query=G502+X+PLUS");
+        assert_eq!(device_support_url(" PRO X 2 & co "), "https://support.logi.com/hc/search?query=PRO+X+2+%26+co");
+        assert_eq!(device_support_url("Pro é"), "https://support.logi.com/hc/search?query=Pro+%C3%A9");
+        assert_eq!(device_support_url(""), "https://support.logi.com/hc/search?query=");
+    }
     use crate::agent_sync::muted_models;
     use serde_json::json;
 
