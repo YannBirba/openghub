@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `0008afa perf(agent): veille de l'éclairage sans scrutation de 3 s quand tout est allumé (a`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `b5b6642 feat(F-ASG-18,F-ASG-19,F-ASG-20,F-ASG-21,F-ASG-22,F-ASG-23): fonctions clavier et `.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 58 %** `██████████████████░░░░░░░░░░░░`  
-268 fonctions : 113 testées, 73 partielles, 12 hors périmètre, 70 à faire.
+**Catalogue G HUB complet : 60 %** `██████████████████░░░░░░░░░░░░`  
+268 fonctions : 113 testées, 79 partielles, 12 hors périmètre, 64 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 74 % | `███████████████░░░░░` | 42 | 46 | 2 | 0 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 18 % | `████░░░░░░░░░░░░░░░░` | 6 | 25 | 10 | 70 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 21 % | `████░░░░░░░░░░░░░░░░` | 6 | 31 | 10 | 64 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 113
-    "Partiel" : 73
+    "Partiel" : 79
     "Hors périmètre" : 12
-    "À faire" : 70
+    "À faire" : 64
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 74, 18]
+    bar [99, 74, 21]
 ```
 
 ## Par domaine
@@ -36,7 +36,7 @@ xychart-beta
 | Accueil et appareils | 14 | 81 % | `████████████░░░` |
 | Page appareil (structure commune) | 10 | 89 % | `█████████████░░` |
 | Profils et applications | 20 | 72 % | `███████████░░░░` |
-| Assignations | 24 | 56 % | `████████░░░░░░░` |
+| Assignations | 24 | 69 % | `██████████░░░░░` |
 | Macros | 18 | 88 % | `█████████████░░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 76 % | `███████████░░░░` |
 | LIGHTSYNC (éclairage) | 24 | 44 % | `███████░░░░░░░░` |
@@ -76,7 +76,10 @@ xychart-beta
 
 ## En cours
 
-Rien en cours.
+| ID | Fonction | Qui | Où en est |
+|---|---|---|---|
+| F-PRO-21 | Commandes de jeu pré-mappées (F-PRO-21), étapes de macro (F-MAC-09), profils unifiés (F-PRO-18), iProfile (F-PRO-20) | sous-agent (wt/pro-mac-p2) | développement |
+| F-LGT-09 | Screen sampler (F-LGT-09), visualiseur audio (F-LGT-10), Starlight / Echo (F-LGT-11), interrupteur maître (F-LGT-25) | sous-agent (wt/lgt-p2) | développement |
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -99,6 +102,12 @@ Rien en cours.
 - `F-ASG-08` Actions éclairage (P1) — LIGHTSYNC on/off des lampes Litra (DEVICE_ASSIGNMENT_NAME_ILLUMINATION_*, pas d'appareil)
 - `F-ASG-13` États M (banques M1…Mn) (P1) — touches M1–M3 d'un clavier (HID++ 0x4100/0x4110, pas de clavier pour tester), GetMKeyState/SetMKeyState Lua reliés
 - `F-ASG-16` Presets d'assignation (P1) — 14 préréglages casque (gain micro, sidetone, basses, aigus, égaliseur, surround, sortie/entrée audio) sans casque à piloter ; G_SHIFT_DEFAULT et luminosité logicielle volontairement masqués
+- `F-ASG-18` Personnalisation clavier complète (FKC) (P2) — fonction HID++ non publique
+- `F-ASG-19` Mode jeu / touches désactivées (P2) — 0x4522 / 0x4523 (non publics : NOT_SUPPORTED) ; pas de vrai clavier essayé
+- `F-ASG-20` Inversion Fn (P2) — un changement fait au clavier (Fn+Échap) n'est pas suivi (pas d'écouteur de notification HID++) ; pas de vrai clavier essayé
+- `F-ASG-21` Touches analogiques (Rapid Trigger, point d'actuation) (P2) — 0x1B08 non public ; 0x1B0C (public) non relié
+- `F-ASG-22` Interrupteurs dynamiques (P2) — aucune route d'agent ni protocole connu
+- `F-ASG-23` Bunny hop (BHOP) (P2) — 0x80E0 non public
 - `F-ASG-24` Couleur par catégorie de commandes (P2) — écriture dans l'effet COMMAND ; route supposée (`HYPOTHESIS`) ; pas vu à l'écran
 - `F-MAC-08` Étape système (P1) — catégories souris, audio, éclairage, appareil et Open G HUB du sélecteur système de G HUB
 - `F-MAC-12` Couleur de macro (P2) — G HUB propose un sélecteur libre (palette fixe ici) ; pas vu à l'écran
@@ -159,6 +168,8 @@ Rien en cours.
 
 ## Derniers commits
 
+- `b5b6642` 2026-11-27 — feat(F-ASG-18,F-ASG-19,F-ASG-20,F-ASG-21,F-ASG-22,F-ASG-23): fonctions clavier et BHOP au format G HUB
+- `f68b849` 2026-11-27 — docs: statuts F-CAM-08, F-CAM-09, F-CAM-11, F-CAM-12
 - `0008afa` 2026-11-27 — perf(agent): veille de l'éclairage sans scrutation de 3 s quand tout est allumé (attente jusqu'au prochain seu
 - `02301c5` 2026-11-27 — Merge branch 'wt/cam-p1'
 - `1953fcd` 2026-11-27 — docs: statuts F-BAT-02, F-ONB-11, F-LGT-17, F-LGT-19
@@ -167,7 +178,5 @@ Rien en cours.
 - `70c72a3` 2026-11-27 — docs: statuts F-LGT-06, F-LGT-13, F-LGT-22
 - `8639baf` 2026-11-27 — fix(lighting): intensity en ratio G HUB dans le modèle (une carte G HUB avec 0,6 était rejetée en entier), écr
 - `c2bfb98` 2026-11-27 — feat(F-BAT-02,F-ONB-11,F-LGT-19,F-LGT-17): minuterie de veille, effet trop volumineux, éclairage intégré relu,
-- `6fb76c3` 2026-11-27 — Merge branch 'wt/lgt-fx-p1'
-- `ea22a0e` 2026-11-27 — feat(F-LGT-06,F-LGT-13,F-LGT-22): RIPPLE, KITT et DECOMPOSITION logiciels, aperçu partagé avec l'agent, /light
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
