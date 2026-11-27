@@ -512,6 +512,8 @@ pub struct OpenGHubApp {
     /// Application of each agent macro card (Macros tab: only the active
     /// profile's application, as in G HUB).
     pub macro_apps: HashMap<String, String>,
+    /// Command category whose colour swatches are open (F-ASG-24).
+    pub category_color_open: Option<String>,
     /// `OGH_START` waits for the agent's devices.
     pub start_route_pending: bool,
     /// UVC controls of the webcams (raw ranges for the sliders).
@@ -638,6 +640,7 @@ impl OpenGHubApp {
             language_synced: false,
             start_route_pending: false,
             macro_apps: HashMap::new(),
+            category_color_open: None,
             cam_controls: HashMap::new(),
             cam_mic: HashMap::new(),
             onboard_saving: Default::default(),

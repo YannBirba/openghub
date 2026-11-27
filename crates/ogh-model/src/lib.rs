@@ -52,7 +52,7 @@ pub use l10n::is_localization_key;
 pub use lighting::{
     EffectId, EffectPrefab, EffectPrefabs, LightingEffect, LightingState, Palette, ZoneType,
 };
-pub use macros::{Macro, MacroKind, MacroType, MouseAction, Sequence, SequenceComponent};
+pub use macros::{Macro, MacroColor, MacroKind, MacroType, MouseAction, Sequence, SequenceComponent};
 pub use onboard::{OnboardProfile, OnboardProfileDirectory};
 pub use profile::{
     Assignment, PersistentFeature, PersistentFeatures, Profile, ProfileId, Profiles,

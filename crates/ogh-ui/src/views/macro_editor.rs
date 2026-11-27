@@ -744,6 +744,7 @@ impl OpenGHubApp {
         let use_default = ed.draft.use_default_delay;
         let delay = ed.draft.default_delay;
         let show_up_down = ed.show_up_down;
+        let macro_color = ed.draft.color;
         // Selection eases between cards (spring) instead of jumping.
         let picked: Vec<f32> = RepeatMode::ALL
             .iter()
@@ -874,6 +875,18 @@ impl OpenGHubApp {
                             })),
                     ),
             )
+            // F-MAC-12: colour of the macro, or none.
+            .child(caption(t("MACRO_EDITOR_MACRO_OPTIONS_COLOR_TITLE")))
+            .child(crate::widgets::color_swatches(
+                "macro-color",
+                &crate::macros::MACRO_COLORS,
+                macro_color,
+                t("MACRO_EDITOR_MACRO_OPTIONS_COLOR_RESET_BUTTON"),
+                cx.listener(|this, rgb: &Option<[u8; 3]>, _, cx| {
+                    let rgb = *rgb;
+                    this.edit_draft(cx, |ed| ed.draft.color = rgb)
+                }),
+            ))
     }
 
     fn macro_steps(&mut self, issues: &[Issue], window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {

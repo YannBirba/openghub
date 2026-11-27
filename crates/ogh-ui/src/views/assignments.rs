@@ -466,52 +466,143 @@ impl OpenGHubApp {
             .child(icon(IconName::Plus, px(14.), color::text_secondary()))
         });
         let current_id = current.as_ref().map(|c| c.0.clone());
-        let list = div().flex().flex_col().gap(px(2.)).children(cards.into_iter().enumerate().map(|(i, (card_id, name))| {
-            let is_current = current_id.as_deref() == Some(card_id.as_str());
-            let display = t(&name);
-            let dragged = DraggedCard { card_id: card_id.clone(), name: display.clone() };
-            let edit_id = card_id.clone();
-            let edit_target = slot_id.clone();
-            let id = device_id.clone();
-            div()
-                .id(ElementId::NamedInteger("card".into(), i as u64))
-                .flex()
-                .items_center()
-                .gap(space::SM)
-                .px(space::MD)
-                .py(px(8.))
-                .rounded(radius::MD)
-                .text_size(text_size::BODY)
-                .cursor_grab()
-                .focus_ring()
-                .hover(|s| s.bg(color::surface_2()))
-                .when(is_current, |d| d.bg(color::accent_soft()).text_color(color::accent()))
-                .on_drag(dragged, |card, _, _, cx| cx.new(|_| card.clone()))
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    if let Some(slot) = slot {
-                        let card = this.with_key_mods(&card_id);
-                        this.assign_card(&id, slot, card, cx);
-                    }
-                }))
-                .child(icon(IconName::GripVertical, px(14.), color::text_disabled()))
-                .child(div().flex_1().truncate().child(display))
-                .when(is_current, |d| d.child(icon(IconName::Check, px(14.), color::accent())))
-                .when(is_macros && editable.contains(&edit_id), |d| {
-                    d.child(
-                        crate::widgets::icon_button(
-                            ElementId::NamedInteger("macro-edit".into(), i as u64),
-                            IconName::Pencil,
-                            t("FKC_EDIT_MACRO"),
-                            false,
-                            cx.listener(move |this, _, window, cx| {
-                                cx.stop_propagation();
-                                this.open_macro_editor(Some(edit_id.clone()), edit_target.clone(), window, cx)
-                            }),
-                        )
-                        .size(px(28.)),
-                    )
-                })
-        }));
+        // F-MAC-12: macro colour (editor draft first, then the agent card);
+        // F-ASG-24: command category of game command cards.
+        let color_of = |id: &str| -> Option<[u8; 3]> {
+            self.store
+                .macros
+                .iter()
+                .find(|m| m.id == id)
+                .map(|m| m.color)
+                .unwrap_or_else(|| self.store.cards.iter().find(|c| c.id == id).and_then(|c| c.color))
+        };
+        let group_of = |id: &str| self.store.cards.iter().find(|c| c.id == id).map(|c| c.group.clone()).unwrap_or_default();
+        let category_colors: Vec<ogh_model::CategoryColor> =
+            self.store.application(&macro_app).map(|a| a.category_colors.clone()).unwrap_or_default();
+        let rows: Vec<(String, CardRow)> = cards
+            .into_iter()
+            .map(|(id, name)| {
+                let group = if is_macros { group_of(&id) } else { String::new() };
+                let color = color_of(&id);
+                (group, (id, name, color))
+            })
+            .collect();
+        let groups = crate::macros::group_by_category(rows);
+        let open_category = self.category_color_open.clone();
+        let mut row_index = 0u64;
+        let mut items: Vec<AnyElement> = Vec::new();
+        for (gi, (group, members)) in groups.into_iter().enumerate() {
+            if !group.is_empty() {
+                let rgb = crate::macros::category_color(&category_colors, &group);
+                let is_open = open_category.as_deref() == Some(group.as_str());
+                let toggle_tag = group.clone();
+                items.push(
+                    div()
+                        .id(ElementId::NamedInteger("command-category".into(), gi as u64))
+                        .flex()
+                        .items_center()
+                        .gap(space::SM)
+                        .px(space::MD)
+                        .pt(space::SM)
+                        .pb(px(4.))
+                        .cursor_pointer()
+                        .focus_ring()
+                        .text_size(text_size::CAPTION)
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(color::text_muted())
+                        .hover(|s| s.text_color(color::text()))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.category_color_open =
+                                (this.category_color_open.as_deref() != Some(toggle_tag.as_str())).then(|| toggle_tag.clone());
+                            cx.notify();
+                        }))
+                        .child(match rgb {
+                            Some(c) => crate::widgets::color_dot(c, px(10.)).into_any_element(),
+                            None => div()
+                                .flex_none()
+                                .size(px(10.))
+                                .rounded_full()
+                                .border_1()
+                                .border_color(color::border_strong())
+                                .into_any_element(),
+                        })
+                        .child(div().flex_1().truncate().child(t(&group)))
+                        .into_any_element(),
+                );
+                if is_open {
+                    let app_id = macro_app.clone();
+                    let tag = group.clone();
+                    items.push(
+                        div()
+                            .px(space::MD)
+                            .pb(space::SM)
+                            .child(crate::widgets::color_swatches(
+                                &format!("category-color-{gi}"),
+                                &crate::macros::MACRO_COLORS,
+                                rgb,
+                                t("DEVICE_ASSIGNMENTS_REMOVE_COLOR"),
+                                cx.listener(move |this, rgb: &Option<[u8; 3]>, _, cx| {
+                                    this.set_category_color(&app_id, &tag, *rgb, cx)
+                                }),
+                            ))
+                            .into_any_element(),
+                    );
+                }
+            }
+            for (card_id, name, macro_color) in members {
+                let i = row_index;
+                row_index += 1;
+                let is_current = current_id.as_deref() == Some(card_id.as_str());
+                let display = t(&name);
+                let dragged = DraggedCard { card_id: card_id.clone(), name: display.clone() };
+                let edit_id = card_id.clone();
+                let edit_target = slot_id.clone();
+                let id = device_id.clone();
+                items.push(
+                    div()
+                        .id(ElementId::NamedInteger("card".into(), i))
+                        .flex()
+                        .items_center()
+                        .gap(space::SM)
+                        .px(space::MD)
+                        .py(px(8.))
+                        .rounded(radius::MD)
+                        .text_size(text_size::BODY)
+                        .cursor_grab()
+                        .focus_ring()
+                        .hover(|s| s.bg(color::surface_2()))
+                        .when(is_current, |d| d.bg(color::accent_soft()).text_color(color::accent()))
+                        .on_drag(dragged, |card, _, _, cx| cx.new(|_| card.clone()))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            if let Some(slot) = slot {
+                                let card = this.with_key_mods(&card_id);
+                                this.assign_card(&id, slot, card, cx);
+                            }
+                        }))
+                        .child(icon(IconName::GripVertical, px(14.), color::text_disabled()))
+                        .children(macro_color.map(|c| crate::widgets::color_dot(c, px(10.))))
+                        .child(div().flex_1().truncate().child(display))
+                        .when(is_current, |d| d.child(icon(IconName::Check, px(14.), color::accent())))
+                        .when(is_macros && editable.contains(&edit_id), |d| {
+                            d.child(
+                                crate::widgets::icon_button(
+                                    ElementId::NamedInteger("macro-edit".into(), i),
+                                    IconName::Pencil,
+                                    t("FKC_EDIT_MACRO"),
+                                    false,
+                                    cx.listener(move |this, _, window, cx| {
+                                        cx.stop_propagation();
+                                        this.open_macro_editor(Some(edit_id.clone()), edit_target.clone(), window, cx)
+                                    }),
+                                )
+                                .size(px(28.)),
+                            )
+                        })
+                        .into_any_element(),
+                );
+            }
+        }
+        let list = div().flex().flex_col().gap(px(2.)).children(items);
 
         div()
             .flex()
@@ -535,6 +626,27 @@ impl OpenGHubApp {
             .into_any_element()
     }
 }
+
+impl OpenGHubApp {
+    /// F-ASG-24: sets or removes the colour of a command category of an
+    /// application, kept by the agent.
+    pub fn set_category_color(&mut self, application_id: &str, tag: &str, rgb: Option<[u8; 3]>, cx: &mut Context<Self>) {
+        if !self.store.set_category_color(application_id, tag, rgb) {
+            return;
+        }
+        let color = rgb.map(|c| serde_json::json!({ "hex": crate::macros::hex(c) }));
+        self.agent_call(
+            ogh_protocol::Verb::Set,
+            "/application/category_color",
+            serde_json::json!({ "applicationId": application_id, "categoryName": tag, "color": color }),
+            cx,
+        );
+        cx.notify();
+    }
+}
+
+/// A row of the card list: card id, name, macro colour.
+type CardRow = (String, String, Option<[u8; 3]>);
 
 /// Small text action of the assignment status row.
 fn status_action(

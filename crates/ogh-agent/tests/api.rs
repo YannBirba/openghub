@@ -900,6 +900,57 @@ async fn settings_persist_across_restarts() {
     b.shutdown().await;
 }
 
+/// F-ASG-24 and F-MAC-12: command category colours (SET
+/// `/application/category_color`) and a macro's colour are kept across a
+/// restart.
+#[tokio::test]
+async fn category_and_macro_colors_persist() {
+    let dir = tempfile::tempdir().unwrap();
+    let cfg = || AgentConfig {
+        store: StoreLocation::File(dir.path().join("settings.db")),
+        ..AgentConfig::simulated()
+    };
+    let a = Agent::start(cfg()).await.unwrap();
+    let (game, _) = create_game(&a).await;
+    let path = "/application/category_color";
+    set(&a, path, json!({"applicationId": game, "categoryName": "Combat", "color": {"hex": "#FF0000"}})).await;
+    set(&a, path, json!({"applicationId": game, "categoryName": "Build", "color": {"hex": "#00ff00"}})).await;
+    let app = set(&a, path, json!({"applicationId": game, "categoryName": "Build", "color": null})).await;
+    assert_eq!(app["categoryColors"], json!([{"tag": "Combat", "hex": "#ff0000"}]));
+    for bad in [
+        json!({"applicationId": game, "categoryName": "Combat", "color": {"hex": "red"}}),
+        json!({"applicationId": game, "categoryName": " ", "color": null}),
+    ] {
+        assert_eq!(a.send(Verb::Set, path, &bad).await.code(), ResultCode::InvalidArg);
+    }
+    let r = a.send(Verb::Set, path, &json!({"applicationId": "nope", "categoryName": "x"})).await;
+    assert_eq!(r.code(), ResultCode::NotFound);
+    let card = json!({
+        "id": "6d61630a-0000-4000-8000-0000000000c0",
+        "name": "Coloured",
+        "attribute": "MACRO_PLAYBACK",
+        "applicationId": game,
+        "macro": {"type": "SEQUENCE", "name": "Coloured", "color": {"hex": "#00a9e0"}, "sequence": {}},
+    });
+    set(&a, "/card", card).await;
+    a.shutdown().await;
+    drop(a);
+
+    let b = Agent::start(cfg()).await.unwrap();
+    let apps = get(&b, "/applications").await;
+    let app = apps["applications"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|x| x["applicationId"] == game.as_str())
+        .expect("game kept")
+        .clone();
+    assert_eq!(app["categoryColors"], json!([{"tag": "Combat", "hex": "#ff0000"}]));
+    let cards = ok(&b.send(Verb::Get, "/cards", &json!({})).await).to_string();
+    assert!(cards.contains("\"#00a9e0\""), "macro colour kept: {cards}");
+    b.shutdown().await;
+}
+
 #[test]
 fn background_agent_for_non_tokio_hosts() {
     let a = Agent::start_in_background(AgentConfig::simulated()).unwrap();

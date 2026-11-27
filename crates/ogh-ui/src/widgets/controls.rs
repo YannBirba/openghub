@@ -283,6 +283,74 @@ pub fn icon_button(
     text_tooltip(el, label, px(320.))
 }
 
+/// A round colour dot (macro / command category colour).
+pub fn color_dot(rgb: [u8; 3], size: Pixels) -> Div {
+    div()
+        .flex_none()
+        .size(size)
+        .rounded_full()
+        .bg(crate::theme::hex(u32::from_be_bytes([0, rgb[0], rgb[1], rgb[2]])))
+        .border_1()
+        .border_color(color::border_strong())
+}
+
+/// Colour swatches plus a "no colour" choice (F-MAC-12, F-ASG-24). A
+/// `current` colour outside `palette` is shown first, so it stays visible.
+pub fn color_swatches(
+    id: &str,
+    palette: &[[u8; 3]],
+    current: Option<[u8; 3]>,
+    none_label: SharedString,
+    on_pick: impl Fn(&Option<[u8; 3]>, &mut Window, &mut App) + 'static,
+) -> Div {
+    let on_pick = std::rc::Rc::new(on_pick);
+    let mut colors: Vec<[u8; 3]> = palette.to_vec();
+    if let Some(c) = current.filter(|c| !palette.contains(c)) {
+        colors.insert(0, c);
+    }
+    let ring = |d: Stateful<Div>, on: bool| {
+        d.border_2().border_color(if on { color::text() } else { transparent_black() })
+    };
+    let none = {
+        let pick = on_pick.clone();
+        ring(
+            div()
+                .id(SharedString::from(format!("{id}-none")))
+                .flex()
+                .items_center()
+                .justify_center()
+                .size(px(22.))
+                .rounded_full()
+                .cursor_pointer()
+                .focus_ring()
+                .role(Role::Button)
+                .aria_label(none_label.clone())
+                .bg(color::surface_2())
+                .on_click(move |_, w, cx| pick(&None, w, cx))
+                .child(icon(IconName::X, px(12.), color::text_muted())),
+            current.is_none(),
+        )
+    };
+    let none = text_tooltip(none, none_label, px(240.));
+    div().flex().flex_wrap().items_center().gap(px(6.)).child(none).children(colors.into_iter().enumerate().map(|(i, c)| {
+        let pick = on_pick.clone();
+        let label: SharedString = crate::macros::hex(c).into();
+        ring(
+            div()
+                .id(ElementId::NamedInteger(SharedString::from(format!("{id}-swatch")), i as u64))
+                .size(px(22.))
+                .rounded_full()
+                .cursor_pointer()
+                .focus_ring()
+                .role(Role::Button)
+                .aria_label(label)
+                .bg(crate::theme::hex(u32::from_be_bytes([0, c[0], c[1], c[2]])))
+                .on_click(move |_, w, cx| pick(&Some(c), w, cx)),
+            current == Some(c),
+        )
+    }))
+}
+
 /// Outline / ghost button.
 pub fn ghost_button(
     id: impl Into<ElementId>,

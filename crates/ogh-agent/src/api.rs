@@ -114,6 +114,7 @@ enum Route {
     Applications,
     Application,
     ApplicationDisable,
+    ApplicationCategoryColor,
     Cards,
     CardsUpdated,
     Card,
@@ -252,6 +253,7 @@ const ROUTES: &[(&str, Spec)] = &[
     ("/application", spec(Route::Application, "SRP")),
     // `{applicationId, isDisabled}` (G HUB renderer, EDIT_APPLICATION flow).
     ("/application/disable", spec(Route::ApplicationDisable, "S")),
+    ("/application/category_color", spec(Route::ApplicationCategoryColor, "S")),
     ("/cards", spec(Route::Cards, "G")),
     ("/cards/updated", spec(Route::CardsUpdated, "U")),
     ("/card", spec(Route::Card, "SRP")),
@@ -681,6 +683,7 @@ impl Inner {
             Route::Application if *v == Verb::Set => self.set_application(req).await,
             Route::Application => self.remove_application(req).await,
             Route::ApplicationDisable => self.disable_application(req).await,
+            Route::ApplicationCategoryColor => self.set_category_color(req).await,
             Route::Cards => self.get_cards(req),
             Route::Card if *v == Verb::Set => self.set_card(req).await,
             Route::Card => self.remove_card(req).await,
@@ -1256,6 +1259,57 @@ impl Inner {
             &self.db.read(|c| c.applications()),
         );
         self.refresh_active().await;
+        pack(urls::application(), &saved)
+    }
+
+    /// `SET /application/category_color {applicationId, categoryName,
+    /// color: {hex} | null}` (F-ASG-24): colour of a command category,
+    /// kept in the application's `categoryColors` (`[{tag, hex}]`, the form
+    /// G HUB reads). `color: null` removes it. Answers the application.
+    ///
+    /// HYPOTHESIS: Open G HUB route. G HUB keeps the colours in the
+    /// metadata of its COMMAND lighting effect
+    /// (`metadata.commandMetadata.categoryColors`) and falls back to the
+    /// application's `categoryColors`, which is where they are stored here
+    /// (no COMMAND lighting effect is run).
+    async fn set_category_color(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Hex {
+            hex: String,
+        }
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct CategoryColor {
+            application_id: String,
+            category_name: String,
+            #[serde(default)]
+            color: Option<Hex>,
+        }
+        let CategoryColor { application_id, category_name, color } = payload(req)?;
+        if category_name.trim().is_empty() {
+            return Err(ApiError::invalid_arg("category name is empty"));
+        }
+        let hex = color.map(|c| c.hex);
+        if let Some(h) = &hex {
+            if !h.starts_with('#') || ogh_model::color::parse_hex(h).is_none() {
+                return Err(ApiError::invalid_arg(format!("'{h}' is not a #rrggbb colour")));
+            }
+        }
+        let saved = self.db.write(|c| -> ApiResult<Application> {
+            let mut app = c
+                .app(&application_id)
+                .cloned()
+                .ok_or_else(|| ApiError::not_found(format!("application '{application_id}' not found")))?;
+            app.set_category_color(&category_name, hex.as_deref());
+            c.upsert_app(app.clone());
+            Ok(app)
+        })?;
+        self.publish(
+            keys::PATH_APPLICATIONS,
+            urls::applications(),
+            &self.db.read(|c| c.applications()),
+        );
         pack(urls::application(), &saved)
     }
 

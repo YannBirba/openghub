@@ -10,6 +10,48 @@ use crate::validate::{self, NameError};
 
 /// Standard delay between actions (`defaultDelay:50`).
 pub const DEFAULT_DELAY_MS: u32 = 50;
+
+/// Colours offered for a macro (F-MAC-12) and a command category
+/// (F-ASG-24), as swatches. HYPOTHESIS: G HUB offers a free colour picker
+/// (starting at `#00ffff`); a fixed set of swatches is offered here, any
+/// stored colour is shown as is.
+pub const MACRO_COLORS: [[u8; 3]; 8] = [
+    [0x00, 0xff, 0xff],
+    [0x00, 0xa9, 0xe0],
+    [0x2e, 0xcc, 0x71],
+    [0xf1, 0xc4, 0x0f],
+    [0xff, 0x8c, 0x00],
+    [0xff, 0x00, 0x3e],
+    [0xe0, 0x40, 0xfb],
+    [0xe3, 0xe3, 0xe3],
+];
+
+/// `#rrggbb` (lower-case, as G HUB writes it).
+pub fn hex(rgb: [u8; 3]) -> String {
+    format!("#{:02x}{:02x}{:02x}", rgb[0], rgb[1], rgb[2])
+}
+
+/// Colour of the command category `tag` in an application's
+/// `categoryColors` (F-ASG-24).
+pub fn category_color(colors: &[ogh_model::CategoryColor], tag: &str) -> Option<[u8; 3]> {
+    colors.iter().find(|c| c.tag == tag).and_then(|c| ogh_model::color::parse_hex(&c.hex))
+}
+
+/// Cards of the macros list grouped by command category (F-ASG-24, as
+/// G HUB's COMMANDS tab groups `card.category`): cards without a category
+/// first, then one group per category in order of first appearance.
+pub fn group_by_category<T>(cards: Vec<(String, T)>) -> Vec<(String, Vec<T>)> {
+    let mut groups: Vec<(String, Vec<T>)> = Vec::new();
+    for (group, card) in cards {
+        match groups.iter_mut().find(|g| g.0 == group) {
+            Some(g) => g.1.push(card),
+            None => groups.push((group, vec![card])),
+        }
+    }
+    // Stable: keeps the order of first appearance among categories.
+    groups.sort_by_key(|g| !g.0.is_empty());
+    groups
+}
 /// Upper bound accepted for a delay step (1 hour).
 pub const MAX_DELAY_MS: u32 = 3_600_000;
 /// Text-entry action limit (`maxChars:150`).
@@ -205,6 +247,8 @@ pub struct MacroDef {
     pub steps: Vec<(Lane, Step)>,
     pub use_default_delay: bool,
     pub default_delay: u32,
+    /// Colour of the macro (F-MAC-12); `None`: no colour.
+    pub color: Option<[u8; 3]>,
 }
 
 impl MacroDef {
@@ -217,6 +261,7 @@ impl MacroDef {
             steps: Vec::new(),
             use_default_delay: true,
             default_delay: DEFAULT_DELAY_MS,
+            color: None,
         }
     }
 
@@ -479,5 +524,44 @@ mod tests {
         ]);
         assert_eq!(rows(&m, Lane::Press, false).len(), 3);
         assert_eq!(rows(&m, Lane::Press, true).len(), 4);
+    }
+}
+
+#[cfg(test)]
+mod color_tests {
+    use super::{category_color, group_by_category, hex, MACRO_COLORS};
+    use ogh_model::CategoryColor;
+
+    /// F-ASG-24: uncategorised cards first, then categories in order of
+    /// first appearance, cards kept in order.
+    #[test]
+    fn commands_are_grouped_by_category() {
+        let rows = vec![
+            ("Combat".to_string(), 1),
+            (String::new(), 2),
+            ("Build".to_string(), 3),
+            ("Combat".to_string(), 4),
+            (String::new(), 5),
+        ];
+        assert_eq!(
+            group_by_category(rows),
+            vec![(String::new(), vec![2, 5]), ("Combat".into(), vec![1, 4]), ("Build".into(), vec![3])]
+        );
+        assert!(group_by_category::<u8>(Vec::new()).is_empty());
+    }
+
+    #[test]
+    fn category_colours_and_hex() {
+        let colors = vec![
+            CategoryColor { tag: "Combat".into(), hex: "#FF0000".into() },
+            CategoryColor { tag: "Bad".into(), hex: "red".into() },
+        ];
+        assert_eq!(category_color(&colors, "Combat"), Some([0xff, 0, 0]));
+        assert_eq!(category_color(&colors, "Bad"), None);
+        assert_eq!(category_color(&colors, "Other"), None);
+        assert_eq!(hex([0, 0xa9, 0xe0]), "#00a9e0");
+        let mut seen = MACRO_COLORS.to_vec();
+        seen.dedup();
+        assert_eq!(seen.len(), MACRO_COLORS.len(), "distinct swatches");
     }
 }

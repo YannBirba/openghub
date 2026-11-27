@@ -29,6 +29,16 @@ pub struct CategoryColor {
     pub hex: String,
 }
 
+/// Sets (`Some`) or removes (`None`) the colour of the command category
+/// `tag` in `colors`, as G HUB's renderer edits `categoryColors`: the entry
+/// of `tag` is dropped, then appended again when a colour is given.
+pub fn set_category_color(colors: &mut Vec<CategoryColor>, tag: &str, hex: Option<&str>) {
+    colors.retain(|c| c.tag != tag);
+    if let Some(hex) = hex.filter(|h| !h.is_empty()) {
+        colors.push(CategoryColor { tag: tag.to_owned(), hex: hex.to_ascii_lowercase() });
+    }
+}
+
 /// An application known to G HUB.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -100,6 +110,17 @@ impl Application {
             &self.application_id
         }
     }
+
+    /// Colour (`#rrggbb`) of the command category `tag` (F-ASG-24).
+    pub fn category_color(&self, tag: &str) -> Option<&str> {
+        self.category_colors.iter().find(|c| c.tag == tag).map(|c| c.hex.as_str())
+    }
+
+    /// Sets (`Some`) or removes (`None`) the colour of the command category
+    /// `tag` (see [`set_category_color`]).
+    pub fn set_category_color(&mut self, tag: &str, hex: Option<&str>) {
+        set_category_color(&mut self.category_colors, tag, hex);
+    }
 }
 
 /// `applications.Applications` payload (and stored `applications` document).
@@ -119,5 +140,30 @@ impl Applications {
     /// Application by id.
     pub fn get(&self, id: &str) -> Option<&Application> {
         self.applications.iter().find(|a| a.id() == id)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Application, CategoryColor};
+
+    /// F-ASG-24: one entry per category; `None` removes it.
+    #[test]
+    fn category_colors_are_replaced_and_removed() {
+        let mut app: Application =
+            serde_json::from_value(serde_json::json!({"categoryColors": [{"tag": "Combat", "hex": "#ff0000"}]})).unwrap();
+        assert_eq!(app.category_color("Combat"), Some("#ff0000"));
+        app.set_category_color("Combat", Some("#00FF00"));
+        app.set_category_color("Build", Some("#0000ff"));
+        assert_eq!(
+            app.category_colors,
+            vec![
+                CategoryColor { tag: "Combat".into(), hex: "#00ff00".into() },
+                CategoryColor { tag: "Build".into(), hex: "#0000ff".into() },
+            ]
+        );
+        app.set_category_color("Combat", None);
+        assert_eq!(app.category_color("Combat"), None);
+        assert_eq!(serde_json::to_value(&app).unwrap()["categoryColors"], serde_json::json!([{"tag": "Build", "hex": "#0000ff"}]));
     }
 }

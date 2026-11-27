@@ -15,7 +15,7 @@
 use ogh_model::macros::{
     AppLaunch, Keystroke, MouseEvent, WheelEvent, DelayEvent, KeyboardEvent, MediaMacro, TextBlock, MacroType, MouseAction, MouseMacro, Sequence, SequenceBlock, SequenceComponent,
 };
-use ogh_model::{Card, Macro};
+use ogh_model::{Card, Macro, MacroColor};
 
 use crate::i18n::{t_args};
 use crate::macros::{Lane, MacroDef, MediaKey, MouseBtn, RepeatMode, Step, WheelDir};
@@ -155,6 +155,7 @@ pub fn card(def: &MacroDef) -> Result<Card, CardError> {
         action_name: name.clone(),
         onboardable,
         sequence: Some(seq),
+        color: def.color.map(MacroColor::from_rgb8),
         ..Default::default()
     };
     Ok(Card::new_macro(def.id.clone(), name, m))
@@ -229,6 +230,7 @@ pub fn def_from_card(card: &Card) -> Option<MacroDef> {
     let mut def = MacroDef::new(card.id.clone(), card.application_id.clone());
     def.name = if card.name.is_empty() { m.name.clone() } else { card.name.clone() };
     def.use_default_delay = seq.use_default_delay;
+    def.color = m.color.as_ref().and_then(MacroColor::rgb8);
     if seq.default_delay > 0 {
         def.default_delay = seq.default_delay;
     }
@@ -423,5 +425,32 @@ mod tests {
         assert_eq!(v["attribute"], "MACRO_PLAYBACK");
         assert_eq!(v["id"], "mac-1");
         assert_eq!(v["macro"]["type"], "SEQUENCE");
+    }
+}
+
+#[cfg(test)]
+mod color_tests {
+    use super::{card, def_from_card};
+    use crate::macros::{Lane, MacroDef, Step};
+
+    /// F-MAC-12: the colour goes to `macro.color {hex}` and comes back;
+    /// no colour writes no member.
+    #[test]
+    fn macro_colour_round_trips_through_the_card() {
+        let mut def = MacroDef::new("mac-c".into(), "app".into());
+        def.name = "Coloured".into();
+        def.steps = vec![(Lane::Press, Step::Delay(10))];
+        def.color = Some([0xff, 0x8c, 0x00]);
+        let c = card(&def).unwrap();
+        let v = serde_json::to_value(&c).unwrap();
+        assert_eq!(v["macro"]["color"], serde_json::json!({"hex": "#ff8c00"}));
+        assert_eq!(def_from_card(&c).unwrap().color, Some([0xff, 0x8c, 0x00]));
+
+        def.color = None;
+        let c = card(&def).unwrap();
+        assert!(serde_json::to_value(&c).unwrap()["macro"].get("color").is_none());
+        // The application id is set on the card by the caller, not here.
+        let back = def_from_card(&c).unwrap();
+        assert_eq!((back.color, back.steps, back.name), (None, def.steps, def.name));
     }
 }

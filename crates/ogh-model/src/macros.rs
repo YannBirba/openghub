@@ -423,6 +423,31 @@ pub struct Sequence {
     pub show_up_down: bool,
 }
 
+/// Colour of a macro (F-MAC-12), as G HUB's macro editor writes it:
+/// `macro.color = {"hex": "#rrggbb"}` (lower-case), absent when the macro
+/// has no colour. Other members are kept.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MacroColor {
+    /// `#rrggbb`.
+    pub hex: String,
+    /// Unknown members.
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+impl MacroColor {
+    /// Colour from 8-bit components (lower-case hex, as G HUB writes it).
+    pub fn from_rgb8([r, g, b]: [u8; 3]) -> Self {
+        Self { hex: format!("#{r:02x}{g:02x}{b:02x}"), extra: Map::new() }
+    }
+
+    /// 8-bit components; `None` when `hex` is not `#rrggbb`.
+    pub fn rgb8(&self) -> Option<[u8; 3]> {
+        crate::color::parse_hex(&self.hex)
+    }
+}
+
 /// A macro. Common fields plus one body selected by `type`.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -442,6 +467,9 @@ pub struct Macro {
     pub onboardable: bool,
     /// Restricts the macro to some devices.
     pub target_signatures: Vec<String>,
+    /// Colour chosen in the macro editor (F-MAC-12); `None`: no colour.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<MacroColor>,
     /// `KEYSTROKE` body.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub keystroke: Option<Keystroke>,
@@ -638,6 +666,35 @@ mod tests {
             Macro::sequence(Sequence::default()).effective_type(),
             MacroType::Sequence
         );
+    }
+}
+
+#[cfg(test)]
+mod color_tests {
+    use super::{Macro, MacroColor};
+    use serde_json::json;
+
+    /// F-MAC-12: G HUB's `macro.color {hex}` round-trips; a macro without
+    /// colour writes no `color` member (G HUB cards stay unchanged).
+    #[test]
+    fn macro_color_round_trips_with_and_without() {
+        let v = json!({"type": "SEQUENCE", "name": "m", "color": {"hex": "#ff8800"}, "sequence": {}});
+        let m: Macro = serde_json::from_value(v).unwrap();
+        assert_eq!(m.color.as_ref().and_then(MacroColor::rgb8), Some([0xff, 0x88, 0]));
+        assert!(!m.extra.contains_key("color"), "typed, not an unknown member");
+        let back = serde_json::to_value(&m).unwrap();
+        assert_eq!(back["color"], json!({"hex": "#ff8800"}));
+        let again: Macro = serde_json::from_value(back).unwrap();
+        assert_eq!(again, m);
+
+        let plain: Macro = serde_json::from_value(json!({"type": "SEQUENCE", "sequence": {}})).unwrap();
+        assert_eq!(plain.color, None);
+        assert!(serde_json::to_value(&plain).unwrap().get("color").is_none());
+
+        assert_eq!(MacroColor::from_rgb8([0, 0xa9, 0xe0]).hex, "#00a9e0");
+        let odd: MacroColor = serde_json::from_value(json!({"hex": "#ABCDEF", "tag": "x"})).unwrap();
+        assert_eq!(odd.rgb8(), Some([0xab, 0xcd, 0xef]));
+        assert_eq!(serde_json::to_value(&odd).unwrap()["tag"], "x");
     }
 }
 
