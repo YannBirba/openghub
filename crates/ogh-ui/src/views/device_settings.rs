@@ -901,6 +901,27 @@ impl OpenGHubApp {
             );
         }
 
+        // F-NOT-08: G HUB's per-device desktop notifications switch
+        // (`eq-ss-notifications-enable-checkbox`), stored per model.
+        {
+            let model = device.device_model.clone();
+            body = body.child(
+                section(t("APPLICATION_SETTINGS_NOTIFICATIONS_HEADER")).child(toggle_row(
+                    "device-notifications",
+                    t("APPLICATION_SETTINGS_NOTIFICATIONS_TOGGLE"),
+                    None,
+                    device.notifications,
+                    cx.listener(move |this, checked: &bool, _, cx| {
+                        for d in this.store.devices.iter_mut().filter(|d| d.device_model == model) {
+                            d.notifications = *checked;
+                        }
+                        this.agent_call(Verb::Set, "/notifications/devices/config", device_notifications_payload(&model, *checked), cx);
+                        cx.notify();
+                    }),
+                )),
+            );
+        }
+
         if caps.sleep_timer {
             let segments = [1u32, 5, 10, 30]
                 .into_iter()
@@ -983,5 +1004,36 @@ fn camera_labels(name: &str) -> (&'static str, &'static str) {
         "focus" => ("OGH_CAM_FOCUS", "WEBCAM_CAMERA_AUTO_FOCUS"),
         "exposure" => ("OGH_CAM_EXPOSURE", "WEBCAM_AUTO_EXPOSURE"),
         _ => ("OGH_CAM_OTHER", "OGH_AUTO"),
+    }
+}
+
+/// F-NOT-08: `SET /notifications/devices/config` body turning the desktop
+/// notifications of device `model` on or off (G HUB's settings object;
+/// the agent merges it over what it has stored).
+fn device_notifications_payload(model: &str, enabled: bool) -> serde_json::Value {
+    json!({ "deviceModel": model, "desktopNotifications": { "disabled": !enabled } })
+}
+
+#[cfg(test)]
+mod notification_tests {
+    use super::device_notifications_payload;
+    use crate::agent_sync::muted_models;
+    use serde_json::json;
+
+    /// F-NOT-08: the switch sends G HUB's settings object, and a muted
+    /// model is read back from `/notifications/config`.
+    #[test]
+    fn device_notifications_round_trip() {
+        let off = device_notifications_payload("g502_wireless", false);
+        assert_eq!(off["deviceModel"], "g502_wireless");
+        assert_eq!(off["desktopNotifications"]["disabled"], true);
+        let config = json!({ "deviceNotificationSettings": {
+            "g502_wireless": off,
+            "g915": device_notifications_payload("g915", true),
+        }});
+        let muted = muted_models(&config);
+        assert!(muted.contains("g502_wireless"));
+        assert!(!muted.contains("g915"));
+        assert!(muted_models(&json!({})).is_empty());
     }
 }

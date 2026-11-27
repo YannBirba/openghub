@@ -162,6 +162,11 @@ pub struct Device {
     pub angle_snapping: bool,
     /// DPI level LEDs stay lit (`/mouse/<id>/dpi_always_on`).
     pub dpi_always_on: bool,
+    /// Agent device model (`deviceModel`, without colour variant).
+    pub device_model: String,
+    /// F-NOT-08: desktop notifications on for this device model
+    /// (`/notifications/devices/config`).
+    pub notifications: bool,
     pub sleep_minutes: u32,
     pub simulated: bool,
     /// `thumbnail` from the agent (`pipeline://…`), if any.
@@ -627,6 +632,8 @@ impl MockStore {
                 onboard_storage: 0,
                 angle_snapping: false,
                 dpi_always_on: false,
+                device_model: "g502_hero".into(),
+                notifications: true,
                 sleep_minutes: 0,
                 simulated: false,
                 thumbnail: None,
@@ -656,6 +663,8 @@ impl MockStore {
                 onboard_storage: 0,
                 angle_snapping: false,
                 dpi_always_on: false,
+                device_model: "streamcam".into(),
+                notifications: true,
                 sleep_minutes: 0,
                 simulated: false,
                 thumbnail: None,
@@ -693,6 +702,8 @@ impl MockStore {
                 onboard_storage: 0,
                 angle_snapping: false,
                 dpi_always_on: false,
+                device_model: "demo_keyboard".into(),
+                notifications: true,
                 sleep_minutes: 5,
                 simulated: true,
                 thumbnail: None,
@@ -728,6 +739,8 @@ impl MockStore {
                 onboard_storage: 0,
                 angle_snapping: false,
                 dpi_always_on: false,
+                device_model: "demo_headset".into(),
+                notifications: true,
                 sleep_minutes: 30,
                 simulated: true,
                 thumbnail: None,

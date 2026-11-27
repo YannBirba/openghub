@@ -425,27 +425,25 @@ impl Inner {
 
             // ------------------------------------------- global settings
             "/gshift" => self.stored(req, "gshift", t("devices", "GShift"), json!({})),
-            "/notifications/config" => self.stored(
-                req,
-                "notifications/config",
-                t("notifications", "Settings"),
-                json!({}),
-            ),
-            "/notifications/devices/config" => match &req.payload {
-                None => Err(ApiError::invalid_arg(
-                    "Could not parse new device notification settings",
-                )),
-                Some(_) => {
-                    let ModelPayload { device_model } = payload(req)?;
-                    Err(
-                        ApiError::invalid_arg("Unknown device, unknown notification settings")
-                            .with_payload(AnyPayload::new(
-                                t("notifications", "Settings.Device").to_string(),
-                                object(json!({ "deviceModel": device_model })),
-                            )),
-                    )
+            "/notifications/config" => {
+                let mut out = self.stored(
+                    req,
+                    "notifications/config",
+                    t("notifications", "Settings"),
+                    json!({}),
+                )?;
+                // G HUB's renderer reads the per-device settings from
+                // `deviceNotificationSettings` (a map; only its values are
+                // used). HYPOTHESIS: keyed by device model.
+                if let Some(p) = out.as_mut() {
+                    p.fields.insert(
+                        "deviceNotificationSettings".into(),
+                        Value::Object(self.all_device_notification_settings()),
+                    );
                 }
-            },
+                Ok(out)
+            }
+            "/notifications/devices/config" => self.device_notifications_config(req),
             // No headset audio prompts.
             "/notifications/audio_prompt/languages" => message(
                 t("notifications", "Audio.Languages"),
@@ -605,6 +603,46 @@ impl Inner {
             self.publish(&req.path, url.clone(), &body);
         }
         message(url, body)
+    }
+
+    /// F-NOT-08: `/notifications/devices/config`, as G HUB's renderer
+    /// uses it: `GET {deviceModel}` answers `{deviceNotificationSettings:
+    /// {deviceModel, desktopNotifications: {disabled, equalizerDisabled,
+    /// surroundSoundDisabled, firmwareUpdateDisabled, quarantineDisabled},
+    /// audioPromptNotifications: {disabled, batteryDisabled}}}`; `SET`
+    /// sends that settings object itself. Stored per device model.
+    /// HYPOTHESIS: the `SET` answer repeats the `GET` one; G HUB answers
+    /// INVALID_ARG for models without notification support, here every
+    /// model has settings.
+    fn device_notifications_config(&self, req: &Request) -> ApiResult<Option<AnyPayload>> {
+        let model = match &req.payload {
+            Some(_) => payload::<ModelPayload>(req)?.device_model,
+            None => String::new(),
+        };
+        if model.is_empty() {
+            return Err(ApiError::invalid_arg("Could not parse new device notification settings"));
+        }
+        if req.verb == Verb::Set {
+            let mut doc = self.device_notification_settings(&model);
+            let incoming = req.payload.as_ref().map(|p| Value::Object(p.fields.clone())).unwrap_or_default();
+            crate::notify::merge(&mut doc, &incoming);
+            doc["deviceModel"] = json!(model);
+            let key = crate::notify::device_settings_key(&model);
+            self.db.write(|c| c.set_setting_value(&key, doc));
+        }
+        message(
+            t("notifications", "Settings.Device"),
+            json!({ "deviceNotificationSettings": self.device_notification_settings(&model) }),
+        )
+    }
+
+    /// Every stored per-device notification setting, keyed by model.
+    fn all_device_notification_settings(&self) -> Map<String, Value> {
+        let prefix = crate::notify::device_settings_key("");
+        let models: Vec<String> = self.db.read(|c| {
+            c.settings.keys().filter_map(|k| k.strip_prefix(&prefix)).map(str::to_owned).collect()
+        });
+        models.into_iter().map(|m| (m.clone(), self.device_notification_settings(&m))).collect()
     }
 
     fn device_key(&self, p: &PathParams, name: &str, feature: Option<u16>) -> ApiResult<String> {
