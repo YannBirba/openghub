@@ -57,6 +57,11 @@ pub enum SliderId {
     KeyframeSpeed,
     /// Headset sidetone (F-AUD-04).
     Sidetone,
+    /// Racing wheel: operating range, sensitivity, centering spring
+    /// (F-WHL-01).
+    WheelRange,
+    WheelSensitivity,
+    WheelSpring,
 }
 
 impl SliderId {
@@ -88,6 +93,9 @@ impl SliderId {
             Self::FrameLength => 23,
             Self::KeyframeSpeed => 24,
             Self::Sidetone => 25,
+            Self::WheelRange => 26,
+            Self::WheelSensitivity => 27,
+            Self::WheelSpring => 28,
             Self::CamControl(n) => 100 + u64::from(n),
         }
     }

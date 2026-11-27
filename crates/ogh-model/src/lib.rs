@@ -36,6 +36,7 @@ pub mod resolution;
 pub mod settings_doc;
 pub mod slot;
 pub mod sparse;
+pub mod wheel;
 
 pub use application::{
     Application, ApplicationCommand, Applications, CategoryColor, DESKTOP_APPLICATION_NAME,

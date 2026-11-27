@@ -28,6 +28,7 @@ fn tool_icon(tool: Tool) -> IconName {
         Tool::Sensitivity => IconName::Gauge,
         Tool::Onboard => IconName::MemoryStick,
         Tool::Camera => IconName::Aperture,
+        Tool::Wheel => IconName::CircleDot,
         Tool::Settings => IconName::Settings,
     }
 }
@@ -831,6 +832,7 @@ impl OpenGHubApp {
             Tool::Sensitivity => self.render_dpi_panel(device, config, window, cx),
             Tool::Onboard => self.render_onboard_panel(device, cx),
             Tool::Camera => self.render_camera_panel(config, window, cx),
+            Tool::Wheel => self.render_wheel_panel(device, window, cx),
             Tool::Settings => self.render_device_settings_panel(device, window, cx),
         };
         let body = match tool.onboard_unavailable_key().filter(|_| device.onboard_mode) {
@@ -935,7 +937,7 @@ mod tests {
     fn only_dpi_and_lighting_need_host_mode() {
         assert!(Tool::Sensitivity.onboard_unavailable_key().is_some());
         assert!(Tool::Lighting.onboard_unavailable_key().is_some());
-        for tool in [Tool::Assignments, Tool::Onboard, Tool::Camera, Tool::Settings] {
+        for tool in [Tool::Assignments, Tool::Onboard, Tool::Camera, Tool::Wheel, Tool::Settings] {
             assert!(tool.onboard_unavailable_key().is_none(), "{tool:?} stays available");
         }
     }

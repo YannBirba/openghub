@@ -36,6 +36,7 @@ mod sleep_timer;
 mod theme;
 mod validate;
 mod views;
+mod wheel;
 mod widgets;
 
 use std::time::Instant;

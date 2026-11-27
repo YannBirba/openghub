@@ -74,6 +74,9 @@ fn device_type(kind: Option<DeviceKind>) -> &'static str {
         Some(DeviceKind::Webcam) => "CAMERA",
         Some(DeviceKind::Speaker) => "SPEAKER",
         Some(DeviceKind::Microphone) => "MICROPHONE",
+        // Renderer `NC` / `isPedals()`.
+        Some(DeviceKind::SteeringWheel) => "STEERING_WHEEL",
+        Some(DeviceKind::CarSimPedals) => "PEDALS",
         _ => "HID_DEVICE",
     }
 }
@@ -232,6 +235,10 @@ pub fn device_info(id: &str, path: &str, p: &Probe) -> DeviceInfo {
             .extra
             .insert(crate::hosts_routes::CAP_HOST_REMOVAL.into(), removable.into());
     }
+    // F-WHL-01: a 0x8123 wheel (see `wheel_routes`).
+    if p.wheel.is_some() {
+        crate::wheel_routes::add_capabilities(&mut info.capabilities.extra);
+    }
     let s = |v: &str| serde_json::Value::String(v.to_owned());
     // Members of the observed `Device.Info` not modelled by `DeviceInfo`.
     info.extra.insert("path".into(), s(path));
@@ -289,6 +296,13 @@ fn generic(p: &Probe) -> DeviceInfo {
             SlotId::firmware_lighting(&prefix),
             CardAttribute::FirmwareLightingSettings,
             DEVICE_DEFAULT_FIRMWARE_LIGHTING,
+        );
+    }
+    if p.wheel.is_some() {
+        slot(
+            SlotId::wheel_settings(&prefix),
+            CardAttribute::WheelSettings,
+            ogh_model::card_id::DEVICE_DEFAULT_WHEEL_SETTINGS,
         );
     }
     // F-PAI-03: G HUB's model id and names when the product id is known.
@@ -389,6 +403,11 @@ pub fn synthesized_default(slot: &DeviceSlot, p: &Probe) -> Option<Card> {
                     ..Default::default()
                 },
             ))
+        }
+        // F-WHL-01: the renderer's defaults at the range the wheel has.
+        CardAttribute::WheelSettings => {
+            let w = p.wheel.as_ref()?;
+            Some(crate::wheel_routes::default_card(slot.default_card.clone(), w))
         }
         _ => None,
     }

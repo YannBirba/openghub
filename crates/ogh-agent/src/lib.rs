@@ -88,6 +88,7 @@ mod hosts_routes;
 mod audio_routes;
 mod battery_routes;
 mod light_routes;
+mod wheel_routes;
 mod ws;
 
 pub use agent::{Agent, AgentHandle};

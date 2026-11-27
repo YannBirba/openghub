@@ -103,6 +103,9 @@ pub struct Snapshot {
     pub keyboard: HashMap<String, crate::keyboard::KeyboardState>,
     /// F-PAI-05: hosts per device id (multi-host devices).
     pub hosts: HashMap<String, crate::hosts::Hosts>,
+    /// F-WHL-01: racing wheel settings per device id (wheels announcing
+    /// an operating range).
+    pub wheel: HashMap<String, crate::wheel::WheelState>,
     /// Overall lighting brightness by device id, percent (F-LGT-15).
     pub overall_brightness: HashMap<String, u8>,
     /// Startup / shutdown effects by device id (F-LGT-16).
@@ -733,6 +736,13 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         let (current, ble, bluetooth) = (read("current"), read("ble"), read("bluetooth"));
         hosts.insert(d.id.clone(), crate::hosts::Hosts::of(current.as_ref(), ble.as_ref(), bluetooth.as_ref()));
     }
+    let mut wheel = HashMap::new();
+    for d in devices.device_infos.iter().filter(|d| d.capabilities.extra.contains_key("operatingRange")) {
+        let settings = payload::<Value>(&client.get(&format!("/wheel/{}/wheel_settings", d.id))).unwrap_or(Value::Null);
+        if let Some(w) = crate::wheel::WheelState::of(&d.capabilities.extra, &settings) {
+            wheel.insert(d.id.clone(), w);
+        }
+    }
     let mut overall_brightness = HashMap::new();
     for d in devices.device_infos.iter().filter(|d| d.capabilities.lighting_support.is_some()) {
         let v = payload::<Value>(&client.get(&format!("/lighting/{}/brightness", d.id)));
@@ -927,6 +937,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         wireless_rate,
         keyboard,
         hosts,
+        wheel,
         overall_brightness,
         power_effects,
         battery,
@@ -1065,6 +1076,7 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
         subdevice: info.is_subdevice,
         non_interactive: caps.extra.get("nonInteractive").and_then(Value::as_bool) == Some(true),
         keyboard: Default::default(),
+        wheel: None,
         hosts: None,
         simulated: info.active_interfaces.iter().any(|i| i.extra.get("path").and_then(Value::as_str).is_some_and(|p| p.starts_with("sim:"))),
     }
@@ -1591,6 +1603,14 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         d.wireless_rate = snap.wireless_rate.get(&d.id).cloned();
         d.keyboard = snap.keyboard.get(&d.id).cloned().unwrap_or_default();
         d.hosts = snap.hosts.get(&d.id).cloned();
+        // The axis readings outlive a refresh (they come from events).
+        let axes = d.wheel.take().map(|w| w.axes);
+        d.wheel = snap.wheel.get(&d.id).cloned().map(|mut w| {
+            if let Some(a) = axes {
+                w.axes = a;
+            }
+            w
+        });
         d.notifications = !snap.muted_models.contains(&d.device_model);
         if let Some(&(percent, charging)) = snap.battery.get(&d.id) {
             d.battery = percent;
@@ -1913,6 +1933,21 @@ impl OpenGHubApp {
                 let Some(mut rx) = rx else { return };
                 while rx.recv().await.is_some() {
                     if this.update(cx, |this, cx| this.refresh_from_agent(cx)).is_err() {
+                        break;
+                    }
+                }
+            })
+            .detach();
+        }
+        // F-WHL-04: axis readings of the wheels, redrawn on change only.
+        {
+            let client = client.clone();
+            cx.spawn(async move |this, cx| {
+                let rx = cx.background_spawn(async move { client.subscribe("/axis_monitor/event") }).await;
+                let Some(mut rx) = rx else { return };
+                while let Some(b) = rx.recv().await {
+                    let Some(v) = b.payload.map(|p| p.to_value()) else { continue };
+                    if this.update(cx, |this, cx| this.axis_event(&v, cx)).is_err() {
                         break;
                     }
                 }

@@ -36,6 +36,8 @@ pub struct Probe {
     pub onboard_mode: bool,
     /// 0x1815 HostsInfo capability mask, when the device has it (F-PAI-05).
     pub host_capabilities: Option<u8>,
+    /// 0x8123 force feedback of a racing wheel (F-WHL-01).
+    pub wheel: Option<ogh_hid::features::force_feedback::State>,
 }
 
 /// Reads everything the agent needs from a freshly opened device
@@ -70,6 +72,10 @@ pub fn probe(dev: &mut Device) -> Probe {
         .has_feature(ids::HOSTS_INFO)
         .then(|| dev.host_capabilities().ok())
         .flatten();
+    let wheel = dev
+        .has_feature(ids::FORCE_FEEDBACK)
+        .then(|| dev.force_feedback().ok())
+        .flatten();
     Probe {
         identity,
         dpi,
@@ -79,6 +85,7 @@ pub fn probe(dev: &mut Device) -> Probe {
         zones,
         onboard_mode,
         host_capabilities,
+        wheel,
     }
 }
 

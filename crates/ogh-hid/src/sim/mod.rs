@@ -44,6 +44,9 @@ pub const G502_HERO_PID: u16 = 0xC08B;
 /// Product id of [`SimDevice::keyboard`]. Not a real product: no known
 /// keyboard is described, the agent builds a generic description.
 pub const SIM_KEYBOARD_PID: u16 = 0xC3FF;
+/// USB product id of [`SimDevice::wheel`], the G920 Driving Force for
+/// Xbox (`USB_DEVICE_ID_LOGITECH_G920_WHEEL` of the Linux kernel).
+pub const SIM_WHEEL_PID: u16 = 0xC262;
 
 /// Enumeration entry describing the simulated device.
 pub fn sim_device_info() -> DeviceInfo {
@@ -90,6 +93,29 @@ pub struct SimDpiExt {
     pub default_y: u16,
     /// Wire value (0 low … 2 high).
     pub lod: u8,
+}
+
+/// 0x8123 ForceFeedback state of [`SimDevice::wheel`] (see
+/// [`crate::features::force_feedback`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SimWheel {
+    /// Effect slots announced by `getInfo` (HYPOTHESIS: 16; the kernel
+    /// reads the count, its value for the G920 is not published).
+    pub slots: u8,
+    /// Operating range in degrees.
+    pub range: u16,
+    pub gain: u16,
+    pub boost: u16,
+    /// Slots in use (bit *n* = slot *n* + 1).
+    pub used: u32,
+    /// Slot and magnitude of the autostarted spring (the centering force).
+    pub autocenter: Option<(u8, u16)>,
+}
+
+impl Default for SimWheel {
+    fn default() -> Self {
+        Self { slots: 16, range: 900, gain: 0xFFFF, boost: 0, used: 0, autocenter: None }
+    }
 }
 
 /// Emulated device state. Fields are public so tests / the demo UI can inspect
@@ -179,6 +205,8 @@ pub struct SimDevice {
     /// [`crate::features::headset`] ([`SimDevice::g535`]); `None`: not a
     /// headset.
     pub headset_sidetone: Option<u8>,
+    /// 0x8123 state ([`SimDevice::wheel`]).
+    pub wheel: Option<SimWheel>,
     write: Option<WriteSession>,
     /// Input reports waiting to be read by the host.
     outbox: VecDeque<Vec<u8>>,
@@ -501,6 +529,7 @@ impl SimDevice {
             disable_caps: 0,
             disabled_keys: 0,
             headset_sidetone: None,
+            wheel: None,
             write: None,
             outbox: VecDeque::new(),
             listeners: Vec::new(),
@@ -653,6 +682,7 @@ impl SimDevice {
             ids::CHANGE_HOST => self.change_host(f),
             ids::HOSTS_INFO => self.hosts_info(f, p),
             ids::KEYBOARD_DISABLE_KEYS => self.disable_keys(f, p),
+            ids::FORCE_FEEDBACK => self.force_feedback(f, p),
             _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
         }
     }
@@ -1064,6 +1094,91 @@ impl SimDevice {
                 Ok(Vec::new())
             }
             (FN_DELETE_HOST, None) => Ok(Vec::new()),
+            _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
+        }
+    }
+
+    /// A racing wheel (kind 10, `SteeringWheel`) with 0x8123 ForceFeedback
+    /// as the Linux kernel drives the G920: 900°, full gain, no centering
+    /// spring. No lighting, DPI, buttons nor onboard memory are emulated,
+    /// nor the wheel's joystick input.
+    #[must_use]
+    pub fn wheel() -> Self {
+        let mut dev = Self::g502_hero();
+        dev.name = "G920 Driving Force Racing Wheel".to_string();
+        dev.kind = 10;
+        dev.usb_pid = Some(SIM_WHEEL_PID);
+        dev.transport_pid = SIM_WHEEL_PID;
+        dev.features = vec![
+            (ids::ROOT, 0, 1),
+            (ids::FEATURE_SET, 0, 1),
+            (ids::DEVICE_FW_VERSION, 0, 2),
+            (ids::DEVICE_NAME, 0, 0),
+            (ids::FORCE_FEEDBACK, 0, 0),
+        ];
+        dev.zones.clear();
+        dev.sw_leds.clear();
+        dev.wheel = Some(SimWheel::default());
+        dev
+    }
+
+    /// 0x8123 ForceFeedback (see [`crate::features::force_feedback`]).
+    fn force_feedback(&mut self, f: u8, p: &[u8]) -> HResult<Vec<u8>> {
+        use crate::features::force_feedback::{
+            autocenter_magnitude, function as ff, EFFECT_AUTOSTART, EFFECT_SPRING, MAX_RANGE, MIN_RANGE,
+        };
+        let w = self.wheel.as_mut().ok_or(Hidpp20ErrorCode::InvalidFeatureIndex)?;
+        let be = |i: usize| u16::from_be_bytes([p[i], p[i + 1]]);
+        match f {
+            ff::GET_INFO => Ok(vec![w.slots]),
+            ff::RESET_ALL => {
+                w.used = 0;
+                w.autocenter = None;
+                Ok(Vec::new())
+            }
+            ff::DOWNLOAD_EFFECT => {
+                let slot = match p[0] {
+                    0 => (1..w.slots).find(|s| w.used & (1 << (s - 1)) == 0).ok_or(Hidpp20ErrorCode::OutOfRange)?,
+                    s if s < w.slots && w.used & (1 << (s - 1)) != 0 => s,
+                    _ => return Err(Hidpp20ErrorCode::InvalidArgument),
+                };
+                w.used |= 1 << (slot - 1);
+                if p[1] == EFFECT_SPRING | EFFECT_AUTOSTART {
+                    let m = autocenter_magnitude(p).map_err(|_| Hidpp20ErrorCode::InvalidArgument)?;
+                    w.autocenter = Some((slot, m));
+                }
+                Ok(vec![slot])
+            }
+            ff::DESTROY_EFFECT => {
+                let slot = p[0];
+                if slot == 0 || slot >= w.slots {
+                    return Err(Hidpp20ErrorCode::InvalidArgument);
+                }
+                w.used &= !(1 << (slot - 1));
+                if w.autocenter.is_some_and(|(s, _)| s == slot) {
+                    w.autocenter = None;
+                }
+                Ok(Vec::new())
+            }
+            ff::GET_APERTURE => Ok(w.range.to_be_bytes().to_vec()),
+            ff::SET_APERTURE => {
+                let range = be(0);
+                // HYPOTHESIS: the wheel refuses what the kernel never sends.
+                if !(MIN_RANGE..=MAX_RANGE).contains(&range) {
+                    return Err(Hidpp20ErrorCode::InvalidArgument);
+                }
+                w.range = range;
+                Ok(Vec::new())
+            }
+            ff::GET_GLOBAL_GAINS => {
+                let [g0, g1] = w.gain.to_be_bytes();
+                let [b0, b1] = w.boost.to_be_bytes();
+                Ok(vec![g0, g1, b0, b1])
+            }
+            ff::SET_GLOBAL_GAINS => {
+                (w.gain, w.boost) = (be(0), be(2));
+                Ok(Vec::new())
+            }
             _ => Err(Hidpp20ErrorCode::InvalidFunctionId),
         }
     }

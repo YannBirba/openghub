@@ -86,16 +86,19 @@ pub enum Tool {
     Sensitivity,
     Onboard,
     Camera,
+    /// Racing wheel (F-WHL-01).
+    Wheel,
     Settings,
 }
 
 impl Tool {
-    const ALL: [Tool; 6] = [
+    const ALL: [Tool; 7] = [
         Tool::Assignments,
         Tool::Lighting,
         Tool::Sensitivity,
         Tool::Onboard,
         Tool::Camera,
+        Tool::Wheel,
         Tool::Settings,
     ];
 
@@ -107,6 +110,7 @@ impl Tool {
             Self::Sensitivity => "SENSITIVITY",
             Self::Onboard => "ONBOARD",
             Self::Camera => "CAMERA",
+            Self::Wheel => "WHEEL",
             Self::Settings => "SETTINGS",
         }
     }
@@ -122,6 +126,7 @@ impl Tool {
             Self::Sensitivity => "DEVICE_DPI_PANEL_HEADER",
             Self::Onboard => "OGH_ONBOARD_MEMORY",
             Self::Camera => "WEBCAM_IMAGE",
+            Self::Wheel => "WHEEL_PANEL_HEADER",
             Self::Settings => "OGH_DEVICE_SETTINGS",
         }
     }
@@ -132,7 +137,7 @@ impl Tool {
         match self {
             Self::Sensitivity => Some("OGH_ONBOARD_DPI_UNAVAILABLE"),
             Self::Lighting => Some("OGH_ONBOARD_LIGHTING_UNAVAILABLE"),
-            Self::Assignments | Self::Onboard | Self::Camera | Self::Settings => None,
+            Self::Assignments | Self::Onboard | Self::Camera | Self::Wheel | Self::Settings => None,
         }
     }
 }
@@ -899,6 +904,7 @@ impl OpenGHubApp {
                     Some("dpi") => Some(Tool::Sensitivity),
                     Some("onboard") => Some(Tool::Onboard),
                     Some("camera") => Some(Tool::Camera),
+                    Some("wheel") => Some(Tool::Wheel),
                     Some("settings") => Some(Tool::Settings),
                     _ => default_link_tool(device_type, &self.tools_for(&id)),
                 };
@@ -1497,6 +1503,14 @@ impl OpenGHubApp {
                 );
             }
         }
+        // F-WHL-01: written on release, as G HUB (`noEventsTillMouseUp`).
+        if let (
+            DragTarget::Slider(SliderId::WheelRange | SliderId::WheelSensitivity | SliderId::WheelSpring),
+            Some(device_id),
+        ) = (target, self.current_device_id())
+        {
+            self.push_wheel(&device_id, cx);
+        }
         // F-LGT-15: written on release, as G HUB (`noEventsTillMouseUp`).
         if let (DragTarget::Slider(SliderId::OverallBrightness), Some(device_id)) = (target, self.current_device_id()) {
             if let Some(pct) = self.overall_brightness.get(&device_id).copied() {
@@ -1686,6 +1700,15 @@ impl OpenGHubApp {
                 | SliderId::FrameLength
                 | SliderId::KeyframeSpeed,
             ) => {}
+            DragTarget::Slider(id @ (SliderId::WheelRange | SliderId::WheelSensitivity | SliderId::WheelSpring)) => {
+                if let Some(w) = self.store.device_mut(&device_id).and_then(|d| d.wheel.as_mut()) {
+                    match id {
+                        SliderId::WheelRange => w.range = w.range_at(f),
+                        SliderId::WheelSensitivity => w.sensitivity = crate::wheel::pct_at(f),
+                        _ => w.spring = crate::wheel::pct_at(f),
+                    }
+                }
+            }
             DragTarget::Slider(SliderId::OverallBrightness) => {
                 self.overall_brightness
                     .insert(device_id.clone(), crate::lightsync::overall_brightness_of_frac(f));
@@ -2221,6 +2244,10 @@ pub fn tools_for_device(d: &crate::mock::Device) -> Vec<Tool> {
     if caps.webcam {
         tools.push(Tool::Camera);
     }
+    // F-WHL-01: only for a device announcing an operating range.
+    if d.wheel.is_some() {
+        tools.push(Tool::Wheel);
+    }
     if caps.onboard_profiles.is_some() {
         tools.push(Tool::Onboard);
     }
@@ -2264,6 +2291,20 @@ mod tools_tests {
             tools_for_device(&mouse),
             vec![Tool::Sensitivity, Tool::Assignments, Tool::Lighting, Tool::Onboard, Tool::Settings]
         );
+    }
+
+    /// F-WHL-01: the wheel panel only for a device announcing an
+    /// operating range.
+    #[test]
+    fn the_wheel_panel_needs_the_capability() {
+        let mut d = sample("dev1");
+        assert!(!tools_for_device(&d).contains(&Tool::Wheel));
+        let caps = serde_json::json!({"operatingRange": {"minimum": 180, "maximum": 900}});
+        d.wheel = crate::wheel::WheelState::of(caps.as_object().unwrap(), &serde_json::json!({}));
+        let tools = tools_for_device(&d);
+        assert!(tools.contains(&Tool::Wheel));
+        assert_eq!(tools.last(), Some(&Tool::Settings));
+        assert_eq!(Tool::parse("WHEEL"), Some(Tool::Wheel));
     }
 
     /// F-DEV-02: a device without DPI or onboard memory loses those tools.

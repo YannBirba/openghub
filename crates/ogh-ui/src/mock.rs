@@ -316,6 +316,8 @@ pub struct Device {
     pub keyboard: crate::keyboard::KeyboardState,
     /// F-PAI-05: hosts of a multi-host device (`None`: not one).
     pub hosts: Option<crate::hosts::Hosts>,
+    /// F-WHL-01: racing wheel settings (`None`: not a wheel).
+    pub wheel: Option<crate::wheel::WheelState>,
 }
 
 /// Assignment layer: memory state (M1…Mn) and the G-Shift layer, which
@@ -878,6 +880,7 @@ impl MockStore {
                 subdevice: false,
                 non_interactive: false,
                 keyboard: Default::default(),
+                wheel: None,
                 hosts: None,
             },
             Device {
@@ -917,6 +920,7 @@ impl MockStore {
                 subdevice: false,
                 non_interactive: false,
                 keyboard: Default::default(),
+                wheel: None,
                 hosts: None,
             },
             Device {
@@ -966,6 +970,7 @@ impl MockStore {
                 subdevice: false,
                 non_interactive: false,
                 keyboard: Default::default(),
+                wheel: None,
                 hosts: None,
             },
             Device {
@@ -1013,6 +1018,7 @@ impl MockStore {
                 subdevice: false,
                 non_interactive: false,
                 keyboard: Default::default(),
+                wheel: None,
                 hosts: None,
             },
         ];

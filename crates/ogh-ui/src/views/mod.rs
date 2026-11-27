@@ -25,3 +25,4 @@ pub mod release_notes;
 pub mod script_editor;
 pub mod settings;
 pub mod top_bar;
+pub mod wheel;

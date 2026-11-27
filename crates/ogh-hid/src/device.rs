@@ -19,7 +19,7 @@ use crate::features::onboard::{
 };
 use crate::features::reprog::{self, ControlInfo};
 use crate::features::ext_report_rate::{self, ConnectionType};
-use crate::features::{disable_keys, feature_set, fn_inversion, hosts, ids, report_rate, root, FeatureEntry};
+use crate::features::{disable_keys, feature_set, fn_inversion, force_feedback, hosts, ids, report_rate, root, FeatureEntry};
 use crate::hidpp::report::DEVICE_INDEX_WIRED;
 use crate::hidpp::{Channel, ProtocolVersion};
 use crate::notify::NotificationListener;
@@ -164,6 +164,8 @@ pub struct Device {
     led_cache: BTreeMap<u8, LedEffect>,
     /// `Some(false)` once `getZoneEffect` failed with an unsupported error.
     zone_effect_readable: Option<bool>,
+    /// 0x8123 slot of the centering spring, once downloaded.
+    autocenter_slot: u8,
 }
 
 impl Device {
@@ -334,6 +336,7 @@ impl Device {
             led: None,
             led_cache: BTreeMap::new(),
             zone_effect_readable: None,
+            autocenter_slot: 0,
         })
     }
 
@@ -591,6 +594,35 @@ impl Device {
         }
         disable_keys::set_disabled(&mut self.ch, i, mask)?;
         disable_keys::disabled(&mut self.ch, i)
+    }
+
+    // ---- racing wheels (0x8123) ---------------------------------------------
+
+    /// Effect slots, operating range and gain of a wheel (0x8123, F-WHL-01).
+    pub fn force_feedback(&mut self) -> Result<force_feedback::State> {
+        let i = self.require(ids::FORCE_FEEDBACK)?;
+        force_feedback::probe(&mut self.ch, i)
+    }
+
+    /// Sets the operating range (degrees, clamped to 180–900 as the Linux
+    /// driver does); returns the range read back.
+    pub fn set_wheel_range(&mut self, degrees: u16) -> Result<u16> {
+        let i = self.require(ids::FORCE_FEEDBACK)?;
+        force_feedback::set_range(&mut self.ch, i, degrees)
+    }
+
+    /// Sets the global force-feedback gain (`0xFFFF` = full).
+    pub fn set_wheel_gain(&mut self, gain: u16) -> Result<()> {
+        let i = self.require(ids::FORCE_FEEDBACK)?;
+        force_feedback::set_gain(&mut self.ch, i, gain)
+    }
+
+    /// Sets the centering spring (`magnitude` 0 = none), reusing the slot
+    /// of the previous one.
+    pub fn set_wheel_autocenter(&mut self, magnitude: u16) -> Result<()> {
+        let i = self.require(ids::FORCE_FEEDBACK)?;
+        self.autocenter_slot = force_feedback::set_autocenter(&mut self.ch, i, self.autocenter_slot, magnitude)?;
+        Ok(())
     }
 
     // ---- hosts (0x1814 / 0x1815) ------------------------------------------
