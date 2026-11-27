@@ -33,6 +33,16 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/lighting/%(id)s/brightness", "GSU"),
     ("/lighting/%(id)s/power_saving", "GS"),
     ("/lighting/%(id)s/firmware/startup", "GS"),
+    // F-LGT-18, see `crate::low_battery`.
+    ("/lighting/%(id)s/low_battery", "GS"),
+    ("/lighting/%(id)s/low_battery/dismiss", "S"),
+    ("/lighting/%(id)s/firmware/battery/warning", "GS"),
+    // F-BAT-08: a state of headsets / earbuds (mobile alerts).
+    ("/devices/%(id)s/donotdisturb_state", "GS"),
+    // F-LUA-05: `{language}` → `{localPath}` (renderer).
+    ("/script/documentation", "G"),
+    // F-UPD-04, see `crate::release_notes`.
+    ("/resources/release_notes", "GS"),
     ("/lighting/effect/prefabs", "G"),
     ("/lighting/effect/info", "GP"),
     ("/lighting/effect/presets", "GP"),
@@ -317,6 +327,17 @@ impl Inner {
                 empty(t("devices", "Driver.Info"))
             }
             "/devices/resources" => self.device_resources(req),
+            // F-BAT-08: G HUB's renderer reads `isDonotdisturbEnabled` from
+            // headsets and earbuds (their "mobile alerts", a state the
+            // device keeps) and sends it back on SET. Open G HUB drives no
+            // such device: `NO_SUCH_PATH` for every device, like the other
+            // routes of a capability a device does not have.
+            "/devices/%(id)s/donotdisturb_state" => {
+                self.devices.get(device_id(p)?)?;
+                Err(ApiError::no_such_path())
+            }
+            "/script/documentation" => self.script_documentation(),
+            "/resources/release_notes" => self.release_notes(req),
             "/devices/model/info" => {
                 let devices: Vec<Value> = catalog::templates()
                     .iter()
@@ -390,6 +411,9 @@ impl Inner {
                     json!({"enabled": true, "intensity": 0}),
                 )
             }
+            "/lighting/%(id)s/low_battery"
+            | "/lighting/%(id)s/low_battery/dismiss"
+            | "/lighting/%(id)s/firmware/battery/warning" => self.low_battery_route(tpl, req, p).await,
             // F-LGT-22: saved effects (lighting_effects.rs).
             "/lighting/effect/prefabs"
             | "/lighting/effect/info"

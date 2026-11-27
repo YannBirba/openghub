@@ -389,7 +389,16 @@ impl Inner {
             mark(&mouse_slot);
         }
 
-        let light_effects = sync_effects.or_else(|| {
+        // F-LGT-18: a low battery alert replaces the lighting meanwhile;
+        // what it covered comes back when the profile has no lighting.
+        let alert = self.low_battery_effects(dev);
+        let restore = if alert.is_some() {
+            self.low_battery_save(dev).await;
+            None
+        } else {
+            self.low_battery.take_saved(&dev.info.id)
+        };
+        let light_effects = alert.or(sync_effects).or_else(|| {
             light_card
                 .and_then(|c| c.firmware_lighting_settings)
                 .map(|fl| fl.effects)
@@ -433,6 +442,18 @@ impl Inner {
             }
         } else {
             self.soft_fx.stop(&dev.info.id);
+            if let Some(saved) = restore.filter(|s| !s.is_empty()) {
+                applied.zones += dev
+                    .worker
+                    .call(move |h| -> ogh_hid::Result<usize> {
+                        for (zone, effect) in &saved {
+                            h.set_zone_effect(*zone, effect, false)?;
+                        }
+                        Ok(saved.len())
+                    })
+                    .await??;
+                mark(&light_slot);
+            }
         }
         self.configure_buttons(dev, applied.dpi).await;
         tracing::debug!(device = %dev.info.id, ?applied, "profile applied");

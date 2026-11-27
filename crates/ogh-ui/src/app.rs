@@ -547,6 +547,8 @@ pub struct OpenGHubApp {
     pub seen_coach_marks: Vec<String>,
     /// F-ONG-02: first-launch slide show.
     pub onboarding: crate::views::onboarding::Onboarding,
+    /// F-UPD-04: release notes shown once after an update.
+    pub release_notes: crate::views::release_notes::ReleaseNotesScreen,
     /// F-DEV-08: "non-interactive device" notice.
     pub non_interactive: crate::views::non_interactive::NonInteractiveNotice,
     /// F-LGT-14: lighting off after inactivity.
@@ -645,6 +647,7 @@ impl OpenGHubApp {
             onboard_dialog_hidden: false,
             seen_coach_marks: Vec::new(),
             onboarding: Default::default(),
+            release_notes: Default::default(),
             non_interactive: Default::default(),
             lighting_sleep: false,
             cam_preview: None,
@@ -1523,6 +1526,8 @@ impl OpenGHubApp {
             }
         } else if self.onboarding_shown_now() {
             self.skip_onboarding(cx);
+        } else if self.release_notes_shown() {
+            self.close_release_notes(cx);
         } else if self.non_interactive_notice_shown() {
             self.close_non_interactive_notice(cx);
         } else if self.apps.adding {
@@ -1673,6 +1678,7 @@ impl Render for OpenGHubApp {
         let toasts = self.render_toasts(window, cx);
         let coach = self.render_coach_mark(window, cx);
         let onboarding = self.render_onboarding(window, cx);
+        let release_notes = self.render_release_notes(window, cx);
         let non_interactive = self.render_non_interactive_notice(window, cx);
         let splash = self.startup.splash_shown().then(render_splash);
 
@@ -1728,6 +1734,7 @@ impl Render for OpenGHubApp {
                 .children(overlays)
                 .children(coach)
                 .children(non_interactive)
+                .children(release_notes)
                 .children(onboarding)
                 .children(confirm)
                 .children(splash)

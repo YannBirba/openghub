@@ -103,6 +103,8 @@ pub struct Snapshot {
     /// F-NOT-08: device models whose desktop notifications are off
     /// (`deviceNotificationSettings` of `GET /notifications/config`).
     pub muted_models: HashSet<String>,
+    /// F-UPD-04: notes of the running version (`GET /resources/release_notes`).
+    pub release_notes: Option<crate::views::release_notes::ReleaseNotes>,
 }
 
 /// F-LGT-17: the lights-off delay of a `firmware_lighting.Power.Saving`
@@ -605,7 +607,9 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
     let lighting_sleep = payload::<Value>(&client.get("/lighting/turn_off_for_inactivity"))
         .is_some_and(|v| v["enabled"] == true);
     let muted_models = payload::<Value>(&client.get("/notifications/config")).map(|v| muted_models(&v)).unwrap_or_default();
+    let release_notes = payload::<crate::views::release_notes::ReleaseNotes>(&client.get("/resources/release_notes"));
     Ok(Snapshot {
+        release_notes,
         muted_models,
         lighting_sleep,
         verbose_logging,
@@ -998,6 +1002,11 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             }
             // F-ONG-02, once: the first configuration says if it was seen.
             app.onboarding_from_configuration(c.onboarding_shown);
+        }
+        // F-UPD-04, once, after the onboarding's choice (first start).
+        if let Some(notes) = snap.release_notes.clone() {
+            let first_start = app.onboarding.open;
+            app.release_notes.received(notes, first_start, crate::agent_link::demo_requested());
         }
         // Like the preferences: read once, then the UI writes it.
         app.store.custom_palette = snap.custom_palette.clone();

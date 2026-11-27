@@ -75,6 +75,8 @@ pub(crate) struct Inner {
     pub(crate) osd: Mutex<Option<Arc<dyn crate::osd::OsdBackend>>>,
     /// Software lighting effects running (F-LGT-06).
     pub(crate) soft_fx: crate::lighting_fx::SoftFx,
+    /// Low battery lighting alerts (F-LGT-18).
+    pub(crate) low_battery: crate::low_battery::LowBattery,
 }
 
 /// A device the agent sees but cannot use, and why (G HUB's blocker types).
@@ -287,6 +289,7 @@ impl Agent {
             idle_override: Mutex::new(None),
             osd: Mutex::new(None),
             soft_fx: crate::lighting_fx::SoftFx::default(),
+            low_battery: crate::low_battery::LowBattery::default(),
             receivers: Mutex::new(Vec::new()),
             scan_hardware: config.scan_hardware,
         });

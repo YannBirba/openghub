@@ -459,3 +459,71 @@ async fn muted_device_gets_no_notification() {
     assert!(tokio::time::timeout(std::time::Duration::from_secs(3), notes.recv()).await.is_err(), "muted device notified");
     a.shutdown().await;
 }
+
+/// F-LGT-18: a wireless mouse at 10 % breathes red until the alert is
+/// dismissed; turned off, it does not play; after a recharge, a new low
+/// battery plays it again.
+#[tokio::test]
+async fn low_battery_plays_the_lighting_alert() {
+    use ogh_hid::features::color_led::{LedEffect, Rgb};
+    use ogh_hid::sim::{SimDevice, SimHandle, SimReceiver};
+    let a = Agent::start(AgentConfig { simulate_g502: false, ..AgentConfig::simulated() }).await.unwrap();
+    let rx = SimReceiver::new(vec![SimDevice::g502_hero().paired(1, 0x407F).with_unified_battery(10, 0)]);
+    a.attach_simulated_receiver(rx.clone()).await;
+    let sim = rx.device(1).unwrap();
+    let id = get(&a, "/devices/list").await["deviceInfos"][0]["id"].as_str().unwrap().to_string();
+    let red = LedEffect::Breathing { color: Rgb::new(0xFF, 0, 0), period_ms: 2000, waveform: 0, intensity: 100 };
+    let effects = |sim: &SimHandle| {
+        sim.lock()
+            .zones
+            .iter()
+            .map(|z| LedEffect::decode(z.effects[usize::from(z.effect_index)] as u8, &z.params))
+            .collect::<Vec<_>>()
+    };
+    let wait = |alert: bool| {
+        let sim = sim.clone();
+        async move {
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            loop {
+                let now = effects(&sim);
+                if now.iter().all(|e| *e == red) == alert {
+                    return;
+                }
+                assert!(std::time::Instant::now() < deadline, "alert {alert}: {now:?}");
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        }
+    };
+    wait(true).await;
+    assert_eq!(get(&a, &format!("/lighting/{id}/low_battery")).await["enabled"], true);
+    assert_eq!(get(&a, &format!("/lighting/{id}/firmware/battery/warning")).await["effect"], "BREATHING");
+
+    // Dismissed: the profile's lighting comes back, and stays at the next reading.
+    let r = a.send(Verb::Set, &format!("/lighting/{id}/low_battery/dismiss"), &json!({"enabled": true})).await;
+    assert_eq!(r.code(), ResultCode::Success, "{:?}", r.result);
+    wait(false).await;
+    a.resumed();
+    tokio::time::sleep(std::time::Duration::from_millis(3000)).await; // RESUME_SETTLE, then a reading
+    wait(false).await;
+
+    // Charged, then low again: the alert is back, in the chosen effect.
+    sim.with(|d| d.battery = Some((80, 1)));
+    a.resumed();
+    tokio::time::sleep(std::time::Duration::from_millis(3000)).await; // RESUME_SETTLE, then a reading
+    sim.with(|d| d.battery = Some((10, 0)));
+    a.resumed();
+    wait(true).await;
+    let r = a.send(Verb::Set, &format!("/lighting/{id}/firmware/battery/warning"), &json!({"effect": "FIXED"})).await;
+    assert_eq!(r.code(), ResultCode::Success, "{:?}", r.result);
+    let fixed = LedEffect::Fixed { color: Rgb::new(0xFF, 0, 0) };
+    assert!(effects(&sim).iter().all(|e| *e == fixed), "{:?}", effects(&sim));
+    let r = a.send(Verb::Set, &format!("/lighting/{id}/firmware/battery/warning"), &json!({"effect": "RAINBOW"})).await;
+    assert_eq!(r.code(), ResultCode::InvalidArg, "{:?}", r.result);
+
+    // Turned off for this device: no alert.
+    let r = a.send(Verb::Set, &format!("/lighting/{id}/low_battery"), &json!({"enabled": false})).await;
+    assert_eq!(r.code(), ResultCode::Success, "{:?}", r.result);
+    assert!(!effects(&sim).contains(&fixed), "{:?}", effects(&sim));
+    assert_eq!(get(&a, &format!("/lighting/{id}/low_battery")).await["enabled"], false);
+    a.shutdown().await;
+}

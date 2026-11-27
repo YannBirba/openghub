@@ -122,7 +122,41 @@ fn checked_name(name: &str) -> ApiResult<String> {
     Ok(name.to_owned())
 }
 
+/// F-LUA-05: the Lua API documentation, built in (the UI's editor shows
+/// the same file).
+pub(crate) const API_DOC: &str = include_str!("../../../docs/lua-api.md");
+/// File name of the documentation written for `/script/documentation`.
+pub(crate) const API_DOC_FILE: &str = "lua-api.md";
+
+/// Writes the documentation into `dir` (unless already there, unchanged)
+/// and returns its path.
+pub(crate) fn write_api_doc(dir: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+    let path = dir.join(API_DOC_FILE);
+    if std::fs::read_to_string(&path).ok().as_deref() != Some(API_DOC) {
+        std::fs::create_dir_all(dir)?;
+        let tmp = dir.join(format!("{API_DOC_FILE}.{}.tmp", std::process::id()));
+        std::fs::write(&tmp, API_DOC)?;
+        std::fs::rename(&tmp, &path)?;
+    }
+    Ok(path)
+}
+
 impl Inner {
+    /// `GET /script/documentation {language}`: G HUB's renderer opens the
+    /// `localPath` it answers. The documentation is written next to the
+    /// settings (`docs/`), or in the temporary folder when they are not
+    /// on disk. HYPOTHESIS: one documentation whatever `language` (ours
+    /// is in French); G HUB's other answer members are not observed.
+    pub(crate) fn script_documentation(&self) -> ApiResult<Option<AnyPayload>> {
+        let dir = self
+            .db
+            .with_store(|s| s.path())
+            .and_then(|p| p.parent().map(|d| d.join("docs")))
+            .unwrap_or_else(|| std::env::temp_dir().join("open-g-hub"));
+        let path = write_api_doc(&dir).map_err(|e| ApiError::runtime(format!("documentation not written: {e}")))?;
+        pack(url("Documentation"), &serde_json::json!({ "localPath": path.display().to_string() }))
+    }
+
     /// The library as stored.
     pub(crate) fn scripts(&self) -> Scripts {
         self.db.read(|c| c.setting(SCRIPTS)).unwrap_or_default()
