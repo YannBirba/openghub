@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `cabc535 feat(F-AUD-01,F-AUD-02,F-AUD-03,F-AUD-04,F-AUD-05,F-AUD-06,F-AUD-07,F-AUD-08,F-AUD`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `fad0260 Merge branch 'wt/whl-p2' ; casque simulé et volant simulé côte à côte, sliders sid`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 71 %** `█████████████████████░░░░░░░░░`  
-268 fonctions : 114 testées, 126 partielles, 17 hors périmètre, 11 à faire.
+**Catalogue G HUB complet : 72 %** `██████████████████████░░░░░░░░`  
+268 fonctions : 114 testées, 133 partielles, 17 hors périmètre, 4 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 74 % | `███████████████░░░░░` | 42 | 46 | 2 | 0 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 48 % | `██████████░░░░░░░░░░` | 7 | 78 | 15 | 11 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 52 % | `██████████░░░░░░░░░░` | 7 | 85 | 15 | 4 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 114
-    "Partiel" : 126
+    "Partiel" : 133
     "Hors périmètre" : 17
-    "À faire" : 11
+    "À faire" : 4
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 74, 48]
+    bar [99, 74, 52]
 ```
 
 ## Par domaine
@@ -44,7 +44,7 @@ xychart-beta
 | Audio (casques, haut-parleurs, écouteurs) | 13 | 50 % | `████████░░░░░░░` |
 | Webcam (StreamCam) | 18 | 71 % | `███████████░░░░` |
 | Micros (Blue / Yeti) | 7 | 50 % | `████████░░░░░░░` |
-| Volants, pédaliers et axes HID | 7 | 0 % | `░░░░░░░░░░░░░░░` |
+| Volants, pédaliers et axes HID | 7 | 50 % | `████████░░░░░░░` |
 | Batterie, veille et alimentation | 8 | 56 % | `████████░░░░░░░` |
 | Appairage, LIGHTSPEED et récepteurs | 9 | 62 % | `█████████░░░░░░` |
 | Mises à jour logicielles et firmware (DFU) | 9 | 25 % | `████░░░░░░░░░░░` |
@@ -76,9 +76,7 @@ xychart-beta
 
 ## En cours
 
-| ID | Fonction | Qui | Où en est |
-|---|---|---|---|
-| F-WHL-01 | Volants : panneau, TRUEFORCE, pédales et courbes, moniteur d'axes… (F-WHL-01 à 07) | sous-agent (wt/whl-p2) | développement |
+Rien en cours.
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -173,6 +171,13 @@ xychart-beta
 - `F-MIC-05` Gate / gain automatique (P2) — noise gate, gain automatique
 - `F-MIC-06` Éclairage du micro (P2) — éclairage par état
 - `F-MIC-07` Vumètres (P2) — niveaux en temps réel
+- `F-WHL-01` Panneau volant (P2) — sensibilité gardée mais pas appliquée (`HYPOTHESIS`) ; amortisseur, limite de couple, filtre FFB, calibration du centre refusés (NOT_SUPPORTED, fonctions non publiques) ; G29 en mode PS (hid-lg4ff) ; jamais essayé sur un vrai volant
+- `F-WHL-02` TRUEFORCE (P2) — protocole non public
+- `F-WHL-03` Pédales et courbes de réponse (P2) — G HUB applique les courbes dans l'appareil (0x80A4, `HYPOTHESIS`), rien n'est transformé côté logiciel
+- `F-WHL-04` Moniteur d'axes (P2) — l'entrée joystick du volant n'est pas lue, aucun événement envoyé
+- `F-WHL-05` Shifter / frein à main, adaptateur racing (P2) — fonctions non publiques
+- `F-WHL-06` Profils intégrés du volant (P2) — fonctions 0x8137 non publiques
+- `F-WHL-07` Double embrayage (P2) — fonctions 0x8127 non publiques
 - `F-BAT-01` Niveau et état de batterie (P1) — appareils derrière un récepteur LIGHTSPEED / Unifying (index HID++ 1–6), notifications de batterie de l'appareil, vérification sur une vraie souris sans fil (aucune ici)
 - `F-BAT-02` Minuterie de veille (P1) — la seule fonction connue est Centurion 0x0108 AutoSleep (casques), non implémentée : un appareil qui annoncerait la capacité aurait NOT_SUPPORTED (`HYPOTHESIS`)
 - `F-BAT-03` Notifications de batterie faible (P1) — batterie réelle (aucune souris sans fil ici)
@@ -214,6 +219,9 @@ xychart-beta
 
 ## Derniers commits
 
+- `fad0260` 2026-11-27 — Merge branch 'wt/whl-p2' ; casque simulé et volant simulé côte à côte, sliders sidetone et volant
+- `9cf032a` 2026-11-27 — feat(F-WHL-01,F-WHL-02,F-WHL-03,F-WHL-04,F-WHL-05,F-WHL-06,F-WHL-07): volant simulé (0x8123), cartes de course
+- `3b693cd` 2026-11-27 — docs: statuts F-AUD-01 à F-AUD-13, F-MIC-01 à F-MIC-07
 - `cabc535` 2026-11-27 — feat(F-AUD-01,F-AUD-02,F-AUD-03,F-AUD-04,F-AUD-05,F-AUD-06,F-AUD-07,F-AUD-08,F-AUD-09,F-AUD-10,F-AUD-13,F-MIC-
 - `87fa2fa` 2026-11-27 — docs: scores de conformance (98,0 % strict, 100 % avec écarts acceptés)
 - `524f372` 2026-11-27 — docs: statuts F-INT-01, F-INT-02, F-INT-05 ; D-007 limité à Overwolf
@@ -221,8 +229,5 @@ xychart-beta
 - `28d0121` 2026-11-27 — feat(F-INT-01,F-INT-02,F-INT-05): intégrations locales OBS et Counter-Strike
 - `fd556ff` 2026-11-27 — docs: statuts F-ASG-09, F-X-04, F-CRA-01, F-LGT-07, F-PRO-05, F-ASG-17, F-ASG-25
 - `0889661` 2026-11-27 — feat(F-ASG-09,F-X-04,F-CRA-01,F-LGT-07,F-ASG-17,F-ASG-25): actions appareil, tiroir de navigation, écran de pl
-- `452651a` 2026-11-27 — docs: statuts F-LGT-08, F-LGT-20, F-LGT-21, F-LGT-23, F-LGT-24 ; communauté, compte, dépôts et DFU hors périmè
-- `e0110a3` 2026-11-27 — Merge branch 'wt/lgt-p2b' ; routes hôtes, batterie et éclairage chaînées ensemble
-- `242f852` 2026-11-27 — docs: statuts F-PAI-05, F-PAI-06, F-PAI-09, F-BAT-04 à F-BAT-07
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
