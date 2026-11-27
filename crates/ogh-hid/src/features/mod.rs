@@ -42,6 +42,9 @@ pub mod ids {
     pub const REPROG_CONTROLS_V4: u16 = 0x1B04;
     pub const ENABLE_HIDDEN_FEATURES: u16 = 0x1E00;
     pub const ADJUSTABLE_DPI: u16 = 0x2201;
+    /// Angle snapping (`Feature2230AngleSnapping` in G HUB's agent; its
+    /// functions are not known here).
+    pub const ANGLE_SNAPPING: u16 = 0x2230;
     pub const ADJUSTABLE_REPORT_RATE: u16 = 0x8060;
     pub const COLOR_LED_EFFECTS: u16 = 0x8070;
     pub const RGB_EFFECTS: u16 = 0x8071;

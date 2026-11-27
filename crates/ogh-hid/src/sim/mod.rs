@@ -714,6 +714,15 @@ impl SimDevice {
         self
     }
 
+    /// Announces 0x2230 AngleSnapping in the feature table (models that
+    /// have it). HYPOTHESIS: its functions are not known, so only the
+    /// announcement is emulated; calls to it are answered with an error.
+    #[must_use]
+    pub fn with_angle_snapping(mut self) -> Self {
+        self.features.push((ids::ANGLE_SNAPPING, 0, 0));
+        self
+    }
+
     fn unified_battery(&mut self, f: u8) -> HResult<Vec<u8>> {
         let (soc, status) = self.battery.ok_or(Hidpp20ErrorCode::InvalidFeatureIndex)?;
         let level = match soc {

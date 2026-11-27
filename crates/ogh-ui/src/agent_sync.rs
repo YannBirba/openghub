@@ -78,6 +78,8 @@ pub struct Snapshot {
     pub onboard_active: HashMap<String, usize>,
     /// "DPI always on" per device id (devices with DPI LEDs).
     pub dpi_always_on: HashMap<String, bool>,
+    /// F-DPI-13: angle snapping per device id (devices that announce it).
+    pub angle_snapping: HashMap<String, bool>,
     /// F-BAT-01: `(percent, charging)` per wireless device id.
     pub battery: HashMap<String, (Option<u8>, bool)>,
     /// Onboard memory overview per device id: (memory used %, slots).
@@ -455,6 +457,12 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
             dpi_always_on.insert(d.id.clone(), v["enabled"].as_bool().unwrap_or(false));
         }
     }
+    let mut angle_snapping = HashMap::new();
+    for d in devices.device_infos.iter().filter(|d| d.capabilities.angle_snapping) {
+        if let Some(v) = payload::<Value>(&client.get(&format!("/mouse/{}/angle_snapping", d.id))) {
+            angle_snapping.insert(d.id.clone(), angle_snapping_of(&v));
+        }
+    }
     let mut onboard_active = HashMap::new();
     for d in &devices.device_infos {
         let path = format!("/onboard_profiles/{}/active_profile", d.id);
@@ -571,6 +579,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         cards,
         onboard_active,
         dpi_always_on,
+        angle_snapping,
         battery,
         onboard_slots,
     })
@@ -738,6 +747,17 @@ pub fn battery_of(v: &Value) -> (Option<u8>, bool) {
     (percent, v["charging"].as_bool().unwrap_or(false))
 }
 
+/// F-DPI-13: `SET /mouse/<id>/angle_snapping` body (G HUB: `{value}`).
+pub fn angle_snapping_payload(on: bool) -> Value {
+    json!({ "value": on })
+}
+
+/// F-DPI-13: state in a `mouse.AngleSnapping` answer (`value` is omitted
+/// when `false`).
+pub fn angle_snapping_of(v: &Value) -> bool {
+    v["value"].as_bool().unwrap_or(false)
+}
+
 /// `lighting.Palette` body of the user's palette (G HUB: `{colors: [{hex}]}`).
 pub fn palette_payload(colors: &[Hsl]) -> Value {
     json!({ "colors": colors.iter().map(|c| json!({ "hex": hex_of(*c) })).collect::<Vec<_>>() })
@@ -891,6 +911,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             d.onboard_active = *slot;
         }
         d.dpi_always_on = snap.dpi_always_on.get(&d.id).copied().unwrap_or(false);
+        d.angle_snapping = snap.angle_snapping.get(&d.id).copied().unwrap_or(false);
         d.notifications = !snap.muted_models.contains(&d.device_model);
         if let Some(&(percent, charging)) = snap.battery.get(&d.id) {
             d.battery = percent;
@@ -1444,6 +1465,18 @@ mod tests {
         assert_eq!(super::battery_of(&json!({"deviceId": "d", "percentage": 64})), (Some(64), false));
         assert_eq!(super::battery_of(&json!({"percentage": 15, "charging": true})), (Some(15), true));
         assert_eq!(super::battery_of(&json!({"batteryStateOfChargeSupport": "STATE_OF_CHARGE_NOT_SUPPORTED"})), (None, false));
+    }
+
+    /// F-DPI-13: the switch goes to the agent as G HUB's `{value}` and is
+    /// read back from `mouse.AngleSnapping` (`false` omitted).
+    #[test]
+    fn angle_snapping_round_trip() {
+        use super::{angle_snapping_of, angle_snapping_payload};
+        use serde_json::json;
+        assert_eq!(angle_snapping_payload(true), json!({"value": true}));
+        assert_eq!(angle_snapping_payload(false), json!({"value": false}));
+        assert!(angle_snapping_of(&angle_snapping_payload(true)));
+        assert!(!angle_snapping_of(&json!({"@type": "type.googleapis.com/logi.protocol.mouse.AngleSnapping"})));
     }
 
     #[test]

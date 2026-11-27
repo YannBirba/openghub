@@ -1618,7 +1618,7 @@ impl Inner {
     /// Slot of the active onboard profile. HYPOTHESIS: in host mode the
     /// device reports profile 0; like G HUB (which shows `PROFILE_1` then),
     /// the last selected slot is reported, slot 1 by default.
-    fn onboard_slot(&self, dev: &Connected, reported: u16) -> u16 {
+    pub(crate) fn onboard_slot(&self, dev: &Connected, reported: u16) -> u16 {
         let slot = crate::devices::convert::slot_of_profile_id(reported);
         if slot != 0 {
             return slot;

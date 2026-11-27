@@ -4,6 +4,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use crate::agent_sync::angle_snapping_payload;
 use crate::app::{DragTarget, OpenGHubApp};
 
 /// Longest onboard profile name (UTF-16 units), as `ogh_hid` enforces.
@@ -875,6 +876,9 @@ impl OpenGHubApp {
                     if let Some(d) = this.store.device_mut(&id) {
                         d.angle_snapping = *checked;
                     }
+                    // F-DPI-13: G HUB's `SET /mouse/<id>/angle_snapping {value}`.
+                    let path = format!("/mouse/{id}/angle_snapping");
+                    this.agent_call(Verb::Set, path, angle_snapping_payload(*checked), cx);
                     cx.notify();
                 }),
             ));
