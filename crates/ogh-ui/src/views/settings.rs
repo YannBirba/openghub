@@ -343,11 +343,17 @@ impl OpenGHubApp {
 
     fn settings_general(&mut self, cx: &mut Context<Self>) -> Div {
         let config = self.store.configuration.clone();
+        // 20 languages: equal-width chips wrap into tidy columns instead of a
+        // ragged run of text-sized buttons.
         let languages = div().flex().flex_wrap().gap(space::SM).children(LANGUAGES.iter().enumerate().map(|(i, (code, name))| {
             let code = *code;
             let active = config.language == code;
             div()
                 .id(ElementId::NamedInteger("lang".into(), i as u64))
+                .min_w(px(136.))
+                .flex()
+                .justify_center()
+                .whitespace_nowrap()
                 .px(space::MD)
                 .py(px(7.))
                 .rounded(radius::MD)

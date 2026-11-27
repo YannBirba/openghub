@@ -42,8 +42,11 @@ fn load(code: &str) -> Table {
         .unwrap_or_default()
 }
 
-/// Catalogue of `code`, loaded once per language.
+/// Catalogue of `code` (mapped by [`catalogue_code`]), loaded once per
+/// language.
 pub fn table(code: &str) -> Arc<Table> {
+    let code = catalogue_code(code);
+    let code = code.as_str();
     static CACHE: Mutex<Option<(String, Arc<Table>)>> = Mutex::new(None);
     let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     if let Some((c, t)) = cache.as_ref() {
@@ -75,14 +78,46 @@ pub fn normalize(raw: &str) -> Option<String> {
     Some(base)
 }
 
-/// The OS display language (`fr-FR`), English when unknown.
+/// Codes of the catalogues shipped in `assets/locales` (same list as the UI).
+pub const CATALOGUES: &[&str] = &[
+    "cs-CZ", "da-DK", "de-DE", "en-US", "es-ES", "fi-FI", "fr-FR", "hu-HU", "it-IT", "ja-JP",
+    "ko-KR", "nb-NO", "nl-NL", "pl-PL", "pt-BR", "ru-RU", "sv-SE", "tr-TR", "zh-CN", "zh-TW",
+];
+
+/// Catalogue for a language code (`fr-CA` → `fr-FR`, `nn-NO` → `nb-NO`,
+/// `zh-HK` → `zh-TW`), English when none fits. Same rules as the UI.
+pub fn catalogue_code(raw: &str) -> String {
+    let Some(base) = normalize(raw.split('@').next().unwrap_or_default()) else {
+        return "en-US".into();
+    };
+    if let Some(code) = CATALOGUES.iter().find(|c| c.eq_ignore_ascii_case(&base)) {
+        return (*code).to_owned();
+    }
+    let mut parts = base.split('-').map(str::to_ascii_lowercase);
+    let prefix = match parts.next().unwrap_or_default().as_str() {
+        "no" | "nn" => "nb".to_owned(),
+        "zh" => {
+            let traditional = parts.any(|p| matches!(p.as_str(), "hant" | "tw" | "hk" | "mo"));
+            return if traditional { "zh-TW" } else { "zh-CN" }.into();
+        }
+        other => other.to_owned(),
+    };
+    CATALOGUES
+        .iter()
+        .find(|c| !prefix.is_empty() && c.starts_with(&format!("{prefix}-")))
+        .map_or_else(|| "en-US".into(), |c| (*c).to_owned())
+}
+
+/// The OS display language as a catalogue code (`fr-FR`), English when
+/// unknown.
 pub fn system_language() -> String {
-    ["LC_ALL", "LC_MESSAGES", "LANG"]
+    let raw = ["LC_ALL", "LC_MESSAGES", "LANG"]
         .iter()
         .filter_map(|var| std::env::var(var).ok())
         .find_map(|v| normalize(&v))
         .or_else(os_ui_language)
-        .unwrap_or_else(|| "en-US".into())
+        .unwrap_or_default();
+    catalogue_code(&raw)
 }
 
 /// First preferred display language of the Windows user.
@@ -123,6 +158,40 @@ mod tests {
         assert_eq!(normalize("de-DE").as_deref(), Some("de-DE"));
         assert_eq!(normalize("C"), None);
         assert_eq!(normalize(""), None);
+    }
+
+    #[test]
+    fn maps_os_locales_to_catalogues() {
+        for (raw, code) in [
+            ("nb_NO.UTF-8", "nb-NO"),
+            ("no_NO", "nb-NO"),
+            ("nn-NO", "nb-NO"),
+            ("sv_SE", "sv-SE"),
+            ("zh_TW", "zh-TW"),
+            ("zh-Hant-HK", "zh-TW"),
+            ("zh_SG.UTF-8", "zh-CN"),
+            ("fr-CA", "fr-FR"),
+            ("cs_CZ.UTF-8", "cs-CZ"),
+            ("tr_TR@x", "tr-TR"),
+            ("xx-YY", "en-US"),
+            ("C", "en-US"),
+            ("", "en-US"),
+        ] {
+            assert_eq!(catalogue_code(raw), code, "{raw}");
+        }
+        let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/locales"));
+        for code in CATALOGUES {
+            assert_eq!(catalogue_code(code), *code);
+            assert!(dir.join(format!("{code}.json")).is_file(), "{code}.json missing");
+        }
+    }
+
+    #[test]
+    fn new_languages_have_tray_strings() {
+        for code in ["sv-SE", "nb-NO", "fi-FI", "da-DK", "cs-CZ", "hu-HU", "tr-TR"] {
+            let t = table(code);
+            assert_ne!(tr(&t, "TRAY_MENU_QUIT", "Quit"), "Quit", "{code}");
+        }
     }
 
     #[test]

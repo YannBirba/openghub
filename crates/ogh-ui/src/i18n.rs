@@ -15,7 +15,8 @@ use gpui_kit::SharedString;
 
 const EN_US: &str = include_str!("../../../assets/locales/en-US.json");
 
-/// Languages offered in the settings screen: (code, native name).
+/// Languages offered in the settings screen: (code, native name), one per
+/// catalogue in `assets/locales`.
 pub const LANGUAGES: &[(&str, &str)] = &[
     ("en-US", "English"),
     ("fr-FR", "Français"),
@@ -24,7 +25,14 @@ pub const LANGUAGES: &[(&str, &str)] = &[
     ("it-IT", "Italiano"),
     ("pt-BR", "Português (Brasil)"),
     ("nl-NL", "Nederlands"),
+    ("da-DK", "Dansk"),
+    ("nb-NO", "Norsk bokmål"),
+    ("sv-SE", "Svenska"),
+    ("fi-FI", "Suomi"),
     ("pl-PL", "Polski"),
+    ("cs-CZ", "Čeština"),
+    ("hu-HU", "Magyar"),
+    ("tr-TR", "Türkçe"),
     ("ru-RU", "Русский"),
     ("ja-JP", "日本語"),
     ("ko-KR", "한국어"),
@@ -218,6 +226,15 @@ struct Catalog {
     extras_fr: HashMap<&'static str, &'static str>,
 }
 
+impl Catalog {
+    /// Open G HUB specific text of `key`: French for `fr-*`, English for
+    /// every other language (no other translation exists).
+    fn extra(&self, key: &str) -> Option<&'static str> {
+        let fr = if self.code.starts_with("fr") { self.extras_fr.get(key) } else { None };
+        fr.or_else(|| self.extras_en.get(key)).copied()
+    }
+}
+
 fn parse(json: &str) -> Table {
     serde_json::from_str::<Table>(json).unwrap_or_default()
 }
@@ -279,15 +296,26 @@ pub fn system_language() -> String {
 
 /// Best supported language for a locale string (`fr_FR.UTF-8`, `fr-FR`,
 /// `fr-CA`, `fr`): exact match, else same base language, else English.
+/// Norwegian (`no`, `nn`) maps to bokmål; Chinese picks Traditional for the
+/// `Hant` script or the TW / HK / MO regions, Simplified otherwise.
 pub fn match_language(raw: &str) -> String {
-    let base = raw.split('.').next().unwrap_or_default().replace('_', "-");
+    let base = raw.split(['.', '@']).next().unwrap_or_default().replace('_', "-");
     if let Some((code, _)) = LANGUAGES.iter().find(|(code, _)| code.eq_ignore_ascii_case(&base)) {
         return (*code).to_string();
     }
-    let prefix = base.split('-').next().unwrap_or_default().to_ascii_lowercase();
+    let mut parts = base.split('-').map(str::to_ascii_lowercase);
+    let prefix = parts.next().unwrap_or_default();
     if prefix.is_empty() {
         return "en-US".into();
     }
+    let prefix = match prefix.as_str() {
+        "no" | "nn" => "nb".to_string(),
+        "zh" => {
+            let traditional = parts.any(|p| matches!(p.as_str(), "hant" | "tw" | "hk" | "mo"));
+            return if traditional { "zh-TW" } else { "zh-CN" }.into();
+        }
+        _ => prefix,
+    };
     LANGUAGES
         .iter()
         .find(|(code, _)| code.starts_with(&format!("{prefix}-")))
@@ -359,12 +387,7 @@ fn lookup(key: &str) -> SharedString {
     if let Some(v) = cat.current.get(key) {
         return v.clone().into();
     }
-    let extra = if cat.code.starts_with("fr") {
-        cat.extras_fr.get(key)
-    } else {
-        None
-    };
-    if let Some(v) = extra.or_else(|| cat.extras_en.get(key)) {
+    if let Some(v) = cat.extra(key) {
         return SharedString::from(v.to_string());
     }
     if let Some(v) = cat.english.get(key) {
@@ -384,7 +407,9 @@ pub fn t_args(key: &str, args: &[(&str, &str)]) -> SharedString {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use std::sync::Arc;
+
+    use super::{Catalog, EXTRAS, LANGUAGES, Table, match_language, t, t_args};
 
     /// Windows reports `fr-FR`, POSIX `fr_FR.UTF-8`; regional variants fall
     /// back to the base language, unknown ones to English.
@@ -397,6 +422,67 @@ mod tests {
         assert_eq!(match_language("pt-PT"), "pt-BR");
         assert_eq!(match_language("xx-YY"), "en-US");
         assert_eq!(match_language(""), "en-US");
+        assert_eq!(match_language("nb_NO.UTF-8"), "nb-NO");
+        assert_eq!(match_language("no_NO"), "nb-NO");
+        assert_eq!(match_language("nn-NO"), "nb-NO");
+        assert_eq!(match_language("sv_SE"), "sv-SE");
+        assert_eq!(match_language("sv-FI"), "sv-SE");
+        assert_eq!(match_language("da_DK.UTF-8"), "da-DK");
+        assert_eq!(match_language("fi-FI"), "fi-FI");
+        assert_eq!(match_language("cs_CZ.UTF-8"), "cs-CZ");
+        assert_eq!(match_language("hu_HU"), "hu-HU");
+        assert_eq!(match_language("tr_TR.UTF-8"), "tr-TR");
+        assert_eq!(match_language("zh_TW"), "zh-TW");
+        assert_eq!(match_language("zh_HK.UTF-8"), "zh-TW");
+        assert_eq!(match_language("zh-Hant-TW"), "zh-TW");
+        assert_eq!(match_language("zh_CN.UTF-8"), "zh-CN");
+        assert_eq!(match_language("zh-Hans-SG"), "zh-CN");
+        assert_eq!(match_language("de_DE@euro"), "de-DE");
+        // Every offered code maps to itself, in both spellings.
+        for (code, _) in LANGUAGES {
+            assert_eq!(match_language(code), *code);
+            assert_eq!(match_language(&format!("{}.UTF-8", code.replace('-', "_"))), *code);
+        }
+    }
+
+    /// Each offered language has a catalogue and a native name, and every
+    /// catalogue is offered.
+    #[test]
+    fn languages_match_catalogues() {
+        let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/locales"));
+        for (code, name) in LANGUAGES {
+            assert!(!name.trim().is_empty(), "{code} has no name");
+            assert!(dir.join(format!("{code}.json")).is_file(), "{code}.json missing");
+        }
+        let mut files: Vec<String> = std::fs::read_dir(dir)
+            .expect("assets/locales")
+            .filter_map(|e| e.ok()?.file_name().to_str()?.strip_suffix(".json").map(String::from))
+            .collect();
+        files.sort();
+        let mut codes: Vec<String> = LANGUAGES.iter().map(|(c, _)| (*c).to_string()).collect();
+        codes.sort();
+        assert_eq!(codes, files);
+    }
+
+    /// Open G HUB's own strings only exist in English and French: the other
+    /// languages fall back to English.
+    #[test]
+    fn extras_fall_back_to_english() {
+        let english = Arc::new(Table::new());
+        let catalog = |code: &str| Catalog {
+            code: code.into(),
+            current: english.clone(),
+            english: english.clone(),
+            extras_en: EXTRAS.iter().map(|(k, en, _)| (*k, *en)).collect(),
+            extras_fr: EXTRAS.iter().map(|(k, _, fr)| (*k, *fr)).collect(),
+        };
+        let (key, en, fr) = EXTRAS[0];
+        assert_ne!(en, fr);
+        assert_eq!(catalog("fr-FR").extra(key), Some(fr));
+        for (code, _) in LANGUAGES.iter().filter(|(c, _)| !c.starts_with("fr")) {
+            assert_eq!(catalog(code).extra(key), Some(en), "{code}");
+        }
+        assert_eq!(catalog("sv-SE").extra("NOT_AN_EXTRA"), None);
     }
 
     #[test]
