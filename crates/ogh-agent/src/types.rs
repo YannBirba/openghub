@@ -260,15 +260,25 @@ pub struct DpiPayload {
 /// HYPOTHESIS: the renderer's `SET_ASSIGNMENT` saga sends the profile, the
 /// slot and the card; an empty `cardId` removes the assignment and an empty
 /// `profileId` targets the active profile.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+///
+/// The renderer's own form (LIGHTSYNC, software lighting) is
+/// `{profile, slotId, card, updateCard}`: the card travels inline and is
+/// stored before being assigned (G HUB renderer `SET_ASSIGNMENT` saga).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AssignmentRequest {
     /// Profile to modify.
     pub profile_id: String,
+    /// Profile to modify (renderer form).
+    pub profile: String,
     /// Slot.
     pub slot_id: String,
     /// Card (empty = unassign).
     pub card_id: String,
+    /// Inline card (renderer form), stored then assigned.
+    pub card: Option<ogh_model::Card>,
+    /// Renderer flag sent with an inline card (always `true` observed).
+    pub update_card: bool,
 }
 
 /// `updates.Status` (observed shape): Open G HUB never updates itself.

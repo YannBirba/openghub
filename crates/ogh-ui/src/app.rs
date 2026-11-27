@@ -524,6 +524,14 @@ pub struct OpenGHubApp {
     pub cam_preview: Option<crate::camera_preview::Preview>,
     /// Webcam setting cards from the agent (F-CAM-02 duplication).
     pub cam_cards: Vec<ogh_model::Card>,
+    /// The active profile's LIGHTSYNC card (F-LGT-12), rewritten by the
+    /// sync switch.
+    pub sync_card: Option<ogh_model::Card>,
+    /// Lighting category by device signature (`MOUSE_RGB_ZONAL`…), the
+    /// values of the sync card's `devices`.
+    pub lighting_categories: HashMap<String, String>,
+    /// Overall lighting brightness by device id, percent (F-LGT-15).
+    pub overall_brightness: HashMap<String, u8>,
     /// Webcam preset groups by device (F-CAM-02).
     pub cam_presets: HashMap<String, Vec<crate::agent_sync::CamPresetGroup>>,
     /// Devices whose onboard memory is being written (F-ONB-12).
@@ -594,6 +602,9 @@ impl OpenGHubApp {
             onboard_saving: Default::default(),
             cam_presets: HashMap::new(),
             cam_cards: Vec::new(),
+            sync_card: None,
+            lighting_categories: HashMap::new(),
+            overall_brightness: HashMap::new(),
             known_devices: Vec::new(),
             receivers: Vec::new(),
             pairing_wizard: Default::default(),
@@ -1265,6 +1276,17 @@ impl OpenGHubApp {
                 );
             }
         }
+        // F-LGT-15: written on release, as G HUB (`noEventsTillMouseUp`).
+        if let (DragTarget::Slider(SliderId::OverallBrightness), Some(device_id)) = (target, self.current_device_id()) {
+            if let Some(pct) = self.overall_brightness.get(&device_id).copied() {
+                self.agent_call(
+                    ogh_protocol::Verb::Set,
+                    format!("/lighting/{device_id}/brightness"),
+                    crate::lightsync::overall_brightness_payload(pct),
+                    cx,
+                );
+            }
+        }
         // Webcam sliders are written on release (one UVC write per drag).
         if let (DragTarget::Slider(SliderId::CamControl(n)), Some(device_id)) = (target, self.current_device_id()) {
             let control = self.cam_controls.get(&device_id).and_then(|cs| cs.get(usize::from(n))).cloned();
@@ -1356,6 +1378,10 @@ impl OpenGHubApp {
             }
             DragTarget::Slider(SliderId::DpiTrack) => {}
             DragTarget::Slider(SliderId::Speed | SliderId::Brightness | SliderId::Hue) => {}
+            DragTarget::Slider(SliderId::OverallBrightness) => {
+                self.overall_brightness
+                    .insert(device_id.clone(), crate::lightsync::overall_brightness_of_frac(f));
+            }
             DragTarget::Slider(SliderId::CamMic) => {
                 if let Some(g) = self.cam_mic.get_mut(&device_id) {
                     *g = (f * 100.0).round() / 100.0;
@@ -1385,8 +1411,9 @@ impl OpenGHubApp {
     }
 
     /// Applies a lighting edit according to the panel tab: one zone in
-    /// Freestyle, every zone otherwise — and, with LIGHTSYNC on, every zone
-    /// of every lighting-capable device. Manual edits drop the prefab.
+    /// Freestyle, every zone otherwise — and, when the device is synced
+    /// (LIGHTSYNC), every zone of every synced device. Manual edits drop
+    /// the prefab.
     pub fn edit_lighting(&mut self, device_id: &str, edit: impl Fn(&mut ZoneLighting)) {
         let (tab, zone) = self
             .device_ui(device_id)
@@ -1401,16 +1428,14 @@ impl OpenGHubApp {
             }
             return;
         }
-        let targets: Vec<String> = if self.store.lighting_sync {
-            self.store
-                .devices
-                .iter()
-                .filter(|d| !d.capabilities.lighting_zones.is_empty())
-                .map(|d| d.id.clone())
-                .collect()
-        } else {
-            vec![device_id.to_string()]
-        };
+        let devices: Vec<(String, String)> = self
+            .store
+            .devices
+            .iter()
+            .filter(|d| !d.capabilities.lighting_zones.is_empty())
+            .map(|d| (d.id.clone(), d.signature.clone()))
+            .collect();
+        let targets = crate::lightsync::sync_targets(device_id, &devices, &self.store.lighting_synced);
         for id in targets {
             if let Some(config) = self.store.config_mut(&id) {
                 if tab != LightTab::Animations {

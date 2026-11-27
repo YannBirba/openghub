@@ -32,6 +32,8 @@ pub enum SliderId {
     CamControl(u8),
     /// Volume of the webcam's microphone (F-CAM-09).
     CamMic,
+    /// Overall lighting brightness of the device (F-LGT-15).
+    OverallBrightness,
 }
 
 impl SliderId {
@@ -47,6 +49,7 @@ impl SliderId {
             Self::CamContrast => 7,
             Self::CamSaturation => 8,
             Self::CamMic => 9,
+            Self::OverallBrightness => 10,
             Self::CamControl(n) => 100 + u64::from(n),
         }
     }

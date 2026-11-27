@@ -17,6 +17,7 @@ mod ghub_check;
 mod i18n;
 mod keys;
 mod lighting;
+mod lightsync;
 mod macro_card;
 mod macros;
 mod mock;
