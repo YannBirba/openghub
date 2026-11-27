@@ -1189,8 +1189,9 @@ impl OpenGHubApp {
             cx.spawn(async move |_, cx| {
                 let rx = cx.background_spawn(async move { client.subscribe("/agent/quit") }).await;
                 let Some(mut rx) = rx else { return };
-                if rx.recv().await.is_some() {
-                    tracing::info!("agent quit from the tray: closing");
+                let plan = crate::lifecycle::exit_plan(crate::lifecycle::ExitTrigger::AgentQuit);
+                if rx.recv().await.is_some() && plan.quit_ui {
+                    tracing::info!(agent_stops = plan.agent_stops, "agent quit from the tray: closing");
                     cx.update(|cx| cx.quit());
                 }
             })

@@ -16,6 +16,7 @@ mod fonts;
 mod ghub_check;
 mod i18n;
 mod keys;
+mod lifecycle;
 mod lighting;
 mod macro_card;
 mod macros;
@@ -61,6 +62,74 @@ fn append_log(path: &std::path::Path, line: &str) {
     }
 }
 
+/// Size at which the log file is rotated (G HUB rotates its logs at 10 MB).
+const LOG_ROTATE_BYTES: u64 = 10 << 20;
+
+/// The previous log: `ogh-ui.log` → `ogh-ui.log.1` (one old file kept).
+fn rotated_log_path(path: &std::path::Path) -> std::path::PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".1");
+    name.into()
+}
+
+/// Log file writer that rotates at `limit` bytes: the current file becomes
+/// `<name>.1` (replacing the older one) and a new file is started. The size
+/// is tracked with a byte counter, so a write costs no file-system query.
+struct RotatingLog {
+    path: std::path::PathBuf,
+    file: Option<std::fs::File>,
+    written: u64,
+    limit: u64,
+}
+
+impl RotatingLog {
+    fn open(path: std::path::PathBuf, limit: u64) -> std::io::Result<Self> {
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let file = std::fs::OpenOptions::new().create(true).append(true).open(&path)?;
+        // Read once at start: the file may hold earlier runs.
+        let written = file.metadata().map(|m| m.len()).unwrap_or(0);
+        let mut log = Self { path, file: Some(file), written, limit };
+        if log.written >= log.limit {
+            log.rotate();
+        }
+        Ok(log)
+    }
+
+    fn rotate(&mut self) {
+        // Closed first: Windows refuses to rename an open file.
+        self.file = None;
+        let old = rotated_log_path(&self.path);
+        let _ = std::fs::remove_file(&old);
+        let _ = std::fs::rename(&self.path, &old);
+        self.file = std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .open(&self.path)
+            .ok();
+        self.written = 0;
+    }
+}
+
+impl std::io::Write for RotatingLog {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        if self.written > 0 && self.written + buf.len() as u64 > self.limit {
+            self.rotate();
+        }
+        // A file that could not be reopened swallows the lines.
+        let Some(file) = self.file.as_mut() else { return Ok(buf.len()) };
+        let n = file.write(buf)?;
+        self.written += n as u64;
+        Ok(n)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.file.as_mut().map_or(Ok(()), std::io::Write::flush)
+    }
+}
+
 fn init_logging() {
     let path = log_file_path();
     append_log(&path, &format!("--- Open G HUB {} started", env!("CARGO_PKG_VERSION")));
@@ -74,13 +143,7 @@ fn init_logging() {
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("warn,ogh_ui=info"));
     // The log file is the only output of the windowed release build.
-    let too_big = std::fs::metadata(&path).is_ok_and(|m| m.len() > 4 << 20);
-    let file = std::fs::OpenOptions::new()
-        .create(true)
-        .append(!too_big)
-        .write(true)
-        .truncate(too_big)
-        .open(&path);
+    let file = RotatingLog::open(path, LOG_ROTATE_BYTES);
     let _ = match file {
         Ok(f) => tracing_subscriber::fmt()
             .with_env_filter(filter)
@@ -110,8 +173,16 @@ fn main() {
     let started = Instant::now();
     init_logging();
     let title = std::env::var("OGH_WINDOW_TITLE").unwrap_or_else(|_| "Open G HUB".into());
-    // F-DLK-03: one UI per user; a second launch shows the first one.
-    let single_instance::Instance::First { wake: mut instance_wake } = single_instance::acquire(&title) else {
+    // `--start <route>` is the command-line spelling of OGH_START (read by
+    // the app); set before any other thread starts.
+    let route = single_instance::start_route();
+    if let Some(r) = &route {
+        std::env::set_var("OGH_START", r);
+    }
+    // F-DLK-03: one UI per user; a second launch shows the first one and
+    // hands it its start route.
+    let single_instance::Instance::First { wake: mut instance_wake } = single_instance::acquire(&title, route.as_deref())
+    else {
         tracing::info!("Open G HUB already runs: its window was brought forward");
         return;
     };
@@ -129,7 +200,8 @@ fn main() {
         tracing::info!(elapsed_ms = started.elapsed().as_millis() as u64, "platform + fonts ready");
         // Closing the window ends the UI process; the agent keeps running.
         cx.on_window_closed(|cx, _| {
-            if cx.windows().is_empty() {
+            let trigger = lifecycle::ExitTrigger::WindowClosed { windows_left: cx.windows().len() };
+            if lifecycle::exit_plan(trigger).quit_ui {
                 cx.quit();
             }
         })
@@ -157,11 +229,20 @@ fn main() {
             tracing::info!(elapsed_ms = ms(), "window created");
             cx.new(|cx| app::OpenGHubApp::new(window, cx))
         });
-        if let Ok((handle, _)) = &opened {
-            let handle = *handle;
+        if let Ok((handle, view)) = &opened {
+            let (handle, view) = (*handle, view.clone());
             cx.spawn(async move |cx| {
-                while instance_wake.recv().await.is_some() {
-                    let _ = handle.update(cx, |_, window, _| window.activate_window());
+                while let Some(route) = instance_wake.recv().await {
+                    let _ = handle.update(cx, |_, window, cx| {
+                        window.activate_window();
+                        if let Some(route) = route {
+                            tracing::info!(%route, "route from another launch");
+                            view.update(cx, |app, cx| {
+                                app.open_route(&route, window, cx);
+                                cx.notify();
+                            });
+                        }
+                    });
                 }
             })
             .detach();
@@ -178,7 +259,44 @@ fn main() {
 
 #[cfg(test)]
 mod log_tests {
-    use super::{append_log, log_file_path};
+    use super::{append_log, log_file_path, rotated_log_path, RotatingLog};
+    use std::io::Write;
+
+    /// Past the limit (10 MB in the app, injected small here) the file moves to `.1` (replacing the older one) and
+    /// a fresh file starts; a file already over the limit at start rotates.
+    #[test]
+    fn log_rotates_past_the_limit() {
+        let dir = std::env::temp_dir().join(format!("ogh-log-rotate-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("ogh-ui.log");
+        let old = rotated_log_path(&path);
+        assert_eq!(old, dir.join("ogh-ui.log.1"));
+        let mut log = RotatingLog::open(path.clone(), 10).unwrap();
+        log.write_all(b"aaaa\n").unwrap();
+        log.write_all(b"bbbb\n").unwrap(); // exactly 10 bytes: kept
+        assert!(!old.exists());
+        log.write_all(b"cccc\n").unwrap(); // 15 > 10: rotated first
+        assert_eq!(std::fs::read_to_string(&old).unwrap(), "aaaa\nbbbb\n");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "cccc\n");
+        log.write_all(b"dddd\n").unwrap();
+        log.write_all(b"eeee\n").unwrap(); // second rotation: one old file
+        assert_eq!(std::fs::read_to_string(&old).unwrap(), "cccc\ndddd\n");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "eeee\n");
+        drop(log);
+        // Restart with an existing file: its size counts.
+        let mut log = RotatingLog::open(path.clone(), 10).unwrap();
+        log.write_all(b"ffffff\n").unwrap();
+        assert_eq!(std::fs::read_to_string(&old).unwrap(), "eeee\n");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "ffffff\n");
+        drop(log);
+        // Already over the limit at start.
+        std::fs::write(&path, "0123456789ab").unwrap();
+        let log = RotatingLog::open(path.clone(), 10).unwrap();
+        assert_eq!(std::fs::read_to_string(&old).unwrap(), "0123456789ab");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "");
+        drop(log);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     /// The log file is appended to, never overwritten, and created with its
     /// folder when missing.
