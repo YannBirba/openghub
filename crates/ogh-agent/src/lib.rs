@@ -77,6 +77,7 @@ pub mod tray;
 pub mod types;
 #[doc(hidden)]
 pub mod webcam;
+mod webcam_routes;
 mod ws;
 
 pub use agent::{Agent, AgentHandle};

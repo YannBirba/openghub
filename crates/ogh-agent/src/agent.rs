@@ -724,9 +724,14 @@ impl Inner {
     }
 
     /// Applies the settings cards of webcam `id` (its per-instance slots,
-    /// F-DEV-10 / F-CAM-14) to its UVC controls, in the background.
-    fn apply_camera_cards(&self, id: String, signature: String) {
+    /// F-DEV-10 / F-CAM-14) to its UVC controls, in the background. In
+    /// broadcast mode (F-CAM-12) the camera is left to other software.
+    pub(crate) fn apply_camera_cards(&self, id: String, signature: String) {
         let Some(inner) = self.self_arc() else { return };
+        if self.broadcast_mode(&signature) {
+            tracing::info!(%id, "webcam in broadcast mode: settings not applied");
+            return;
+        }
         tokio::spawn(async move {
             let Some(cam) = inner.camera(&id) else { return };
             let path = cam.info.path.clone();
@@ -1451,6 +1456,28 @@ impl AgentHandle {
             signature,
             &crate::webcam::SetControl { name: name.into(), value, auto },
         );
+    }
+
+    /// Lists a webcam that is not there (product `pid`, serial `serial`)
+    /// and returns its session id; its device path leads nowhere, so every
+    /// camera read or write fails (public for tests, which have no camera).
+    #[doc(hidden)]
+    pub fn add_test_camera(&self, pid: u16, serial: &str) -> String {
+        let mut cams = lock(&self.inner.cameras);
+        let n = (0..).find(|n| !cams.iter().any(|c| c.id == format!("cam{n:08}"))).unwrap_or(0);
+        let id = format!("cam{n:08}");
+        cams.push(Camera {
+            id: id.clone(),
+            info: crate::webcam::CameraInfo {
+                path: format!("/nonexistent/ogh-test-camera-{serial}"),
+                vid: crate::webcam::LOGITECH_VID,
+                pid,
+                name: "Test camera".into(),
+                serial: serial.into(),
+            },
+            controls: Some(Vec::new()),
+        });
+        id
     }
 
     /// Gives memory back and re-warms the button press path (run by the

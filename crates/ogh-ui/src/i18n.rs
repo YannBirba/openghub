@@ -220,6 +220,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_CAM_BACKLIGHT", "Backlight compensation", "Compensation du contre-jour"),
     ("OGH_CAM_FOCUS", "Focus", "Mise au point"),
     ("OGH_CAM_EXPOSURE", "Exposure", "Exposition"),
+    ("OGH_CAM_BROADCAST_MODE", "Broadcast mode", "Mode diffusion"),
     ("OGH_CAM_OTHER", "Setting", "Réglage"),
     ("OGH_NEEDS_ASSISTANCE_UDEV", "Open G HUB cannot reach {DEVICE}: the device access rule is not installed. Run ./install-linux.sh --udev, then unplug and replug the device.", "Open G HUB ne peut pas accéder à {DEVICE} : la règle d'accès aux appareils n'est pas installée. Lance ./install-linux.sh --udev, puis débranche et rebranche l'appareil."),
     ("OGH_FACTORY_RESET_HELP", "Puts the factory profiles back into the onboard memory. Profiles saved to the device are erased; Open G HUB's own profiles are kept.", "Remet les profils d'usine dans la mémoire intégrée. Les profils enregistrés dans le dispositif sont effacés ; les profils d'Open G HUB sont conservés."),

@@ -69,6 +69,8 @@ pub struct Snapshot {
     pub camera_controls: HashMap<String, Vec<WebcamControl>>,
     /// F-CAM-09: microphone gain (0 – 1) of each webcam that has one.
     pub camera_mic: HashMap<String, f32>,
+    /// F-CAM-12: webcams left to other software (broadcast mode).
+    pub camera_broadcast: HashMap<String, bool>,
     pub devices: Vec<DeviceInfo>,
     pub mouse: HashMap<String, MouseInfo>,
     pub applications: Vec<AgentApp>,
@@ -619,7 +621,11 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
     }
     let mut camera_controls = HashMap::new();
     let mut camera_mic = HashMap::new();
+    let mut camera_broadcast = HashMap::new();
     for d in devices.device_infos.iter().filter(|d| d.device_type == "CAMERA") {
+        if let Some(v) = payload::<Value>(&client.get(&format!("/uvc/{}/global/settings", d.id))) {
+            camera_broadcast.insert(d.id.clone(), v["value"].as_bool().unwrap_or(false));
+        }
         if let Some(c) = payload::<Controls>(&client.get(&format!("/webcam/{}/controls", d.id))) {
             camera_controls.insert(d.id.clone(), c.controls);
         }
@@ -690,6 +696,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         persistent_features,
         camera_controls,
         camera_mic,
+        camera_broadcast,
         devices: devices.device_infos,
         mouse,
         applications,
@@ -1262,6 +1269,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     if app.drag.is_none() {
         app.cam_controls = snap.camera_controls.clone();
         app.cam_mic = snap.camera_mic.clone();
+        app.cam_broadcast = snap.camera_broadcast.clone();
     }
     for (id, controls) in &snap.camera_controls {
         let Some(cam) = store.config_mut(id).and_then(|c| c.camera.as_mut()) else { continue };
