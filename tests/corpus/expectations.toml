@@ -105,3 +105,15 @@ accept = "value"
 values = ["/payload/resources"]
 reason = "No Logitech device images: the resource list is empty, the UI draws original vector art"
 difference = "D-011"
+
+[[rule]]
+cases = ["get__lighting__*__firmware__shutdown", "get__lighting__*__firmware__pc_shutdown"]
+status = "expected-diff"
+reason = "Shutdown effect played in software for any device with LED zones"
+difference = "D-012"
+
+[[rule]]
+cases = ["get__notifications__devices__config@g502"]
+status = "expected-diff"
+reason = "Notification settings for every model: Open G HUB notifies for any device"
+difference = "D-013"

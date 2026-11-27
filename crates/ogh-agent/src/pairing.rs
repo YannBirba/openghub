@@ -108,7 +108,12 @@ pub(crate) fn compatible(pid: u16, method: u32) -> Vec<&'static PairableModel> {
     receiver(pid).map_or_else(Vec::new, |r| models().iter().filter(|m| pairs_with(m, r, method)).collect())
 }
 
-/// `Pairing.Device` entry of `m`: `{modelInfo, pairingInfo, wirelessInfo}`.
+/// `Pairing.Device` entry of `m`: `{modelInfo, pairingInfo, wirelessInfo}`,
+/// every member present as G HUB sends it (corpus `get__devices__pairable`).
+/// `thumbnail` is empty: no Logitech images (D-011). The `wirelessInfo`
+/// flags are `false` for every model of `pairing.json`, as in G HUB's
+/// answer (only the PRO 2 / PRO X 2 / PRO X R mice, not listed here, have
+/// `supports2khz`).
 pub(crate) fn device_entry(m: &PairableModel) -> Value {
     json!({
         "modelInfo": {
@@ -117,14 +122,21 @@ pub(crate) fn device_entry(m: &PairableModel) -> Value {
             "extendedDisplayName": m.extended_display_name,
             "type": m.device_type,
             "slotPrefix": m.slot_prefix,
+            "thumbnail": "",
             "derivatives": [],
         },
         "pairingInfo": {
             "receiverType": m.receiver_type,
+            "receiverPid": m.receiver_pid.unwrap_or(0),
             "pairingAction": m.pairing_action,
             "hasForcePairing": m.has_force_pairing,
         },
-        "wirelessInfo": {},
+        "wirelessInfo": {
+            "supports2khz": false,
+            "supportsBluetooth": false,
+            "wirelessDfu": false,
+            "btHostInfo": false,
+        },
     })
 }
 

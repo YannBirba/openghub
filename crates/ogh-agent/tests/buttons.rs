@@ -35,9 +35,14 @@ async fn assign(a: &AgentHandle, slot: &str, card: &str) {
     set(a, "/assignment", json!({"slotId": slot, "cardId": card})).await;
 }
 
+/// Longest wait for something that must happen: generous because the
+/// suite runs beside builds on a loaded machine, and only a failing test
+/// waits that long.
+const WAIT: Duration = Duration::from_secs(15);
+
 /// Waits (without blocking the runtime) until `f` holds.
 async fn until(what: &str, mut f: impl FnMut() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(3);
+    let deadline = Instant::now() + WAIT;
     while !f() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         tokio::time::sleep(Duration::from_millis(5)).await;
@@ -316,10 +321,10 @@ async fn dpi_buttons_drive_the_sensor() {
     sim.press_button(7); // G8 DPI up
     sim.release_button(7);
     until("up", || dpi(&a) == 3200).await;
-    let b = tokio::time::timeout(Duration::from_secs(3), osd.recv()).await.unwrap().unwrap();
+    let b = tokio::time::timeout(WAIT, osd.recv()).await.unwrap().unwrap();
     assert_eq!(b.payload.unwrap().to_value()["value"], 3200, "first announce is DPI up, not the shift");
     // F-NOT-07: the same change as a G HUB notification.
-    let n = tokio::time::timeout(Duration::from_secs(3), notes.recv()).await.unwrap().unwrap();
+    let n = tokio::time::timeout(WAIT, notes.recv()).await.unwrap().unwrap();
     let n = n.payload.unwrap().to_value();
     assert_eq!((n["messageKey"].as_str(), n["data"]["DPI"].as_str()), (Some("OSD_DPI_CHANGED"), Some("3200")));
     for _ in 0..3 {
@@ -445,7 +450,7 @@ async fn no_action_disables_and_profile_cycle_switches() {
     sim.release_button(8);
     let p2 = p2["id"].as_str().unwrap().to_owned();
     let mut now = String::new();
-    let deadline = Instant::now() + Duration::from_secs(3);
+    let deadline = Instant::now() + WAIT;
     while now != p2 && Instant::now() < deadline {
         tokio::time::sleep(Duration::from_millis(5)).await;
         now = a.get("/profile/active").await.payload.unwrap().to_value()["id"]
@@ -498,7 +503,7 @@ async fn events_are_broadcast_and_listed() {
     let (a, _) = agent().await;
     let mut sub = a.subscribe("/input_tracker/events").unwrap();
     a.sim_handle(DEV).unwrap().press_button(4);
-    let b = tokio::time::timeout(Duration::from_secs(3), sub.recv())
+    let b = tokio::time::timeout(WAIT, sub.recv())
         .await
         .unwrap()
         .unwrap();
@@ -574,7 +579,7 @@ async fn ghub_profile_cycle_card_wraps_around() {
     for expected in [&second, &first] {
         sim.press_button(3);
         sim.release_button(3);
-        let deadline = Instant::now() + Duration::from_secs(3);
+        let deadline = Instant::now() + WAIT;
         let mut now = active().await;
         while &now != expected && Instant::now() < deadline {
             tokio::time::sleep(Duration::from_millis(5)).await;
@@ -662,7 +667,7 @@ end"#}),
 /// Reads the script console into `lines` until it contains `want`.
 #[cfg(feature = "lua")]
 async fn read_until(console: &mut ogh_agent::Subscription, lines: &mut String, want: &str) {
-    let deadline = Instant::now() + Duration::from_secs(3);
+    let deadline = Instant::now() + WAIT;
     while !lines.contains(want) {
         let left = deadline.saturating_duration_since(Instant::now());
         let b = tokio::time::timeout(left, console.recv())

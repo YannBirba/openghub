@@ -144,15 +144,16 @@ async fn profile_wireless_rate_is_applied() {
     a.shutdown().await;
 }
 
-/// The plain G502 HERO (no 0x8061), a device with 0x8061 but no wireless
-/// rates and an unknown device are refused.
+/// The plain G502 HERO (no 0x8061) and a device with 0x8061 but no
+/// wireless rates answer NO_SUCH_PATH, as G HUB for the G502 (corpus); an
+/// unknown device is refused.
 #[tokio::test]
 async fn refused_without_the_capability() {
     let a = Agent::start(AgentConfig::simulated()).await.unwrap();
     let r = a.get("/wireless/dev00000000/report_rate").await;
-    assert_eq!(r.code(), ResultCode::NotSupported);
+    assert_eq!(r.code(), ResultCode::NoSuchPath);
     let r = a.send(Verb::Set, "/wireless/dev00000000/report_rate", &json!({"reportRate": 1000})).await;
-    assert_eq!(r.code(), ResultCode::NotSupported);
+    assert_eq!(r.code(), ResultCode::NoSuchPath);
     let r = a.get("/wireless/dev99999999/report_rate").await;
     assert_ne!(r.code(), ResultCode::Success);
     let list = get(&a, "/devices/list").await;
@@ -166,6 +167,6 @@ async fn refused_without_the_capability() {
         .unwrap();
     assert!(!info.capabilities.wireless_report_rate, "corded-only 0x8061");
     let r = a.get(&format!("/wireless/{}/report_rate", info.id)).await;
-    assert_eq!(r.code(), ResultCode::NotSupported);
+    assert_eq!(r.code(), ResultCode::NoSuchPath);
     a.shutdown().await;
 }

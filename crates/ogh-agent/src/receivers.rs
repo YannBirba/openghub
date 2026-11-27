@@ -120,6 +120,11 @@ impl Inner {
     /// takes (`receiverId`), or the connected receivers a model pairs with
     /// (`deviceModel`).
     pub(crate) fn compatible_devices(&self, req: &Request) -> ApiResult<Value> {
+        // Without payload G HUB answers this, not the generic "Wrong payload
+        // format!" (corpus `get__receivers__compatible_devices`).
+        if req.payload.is_none() {
+            return Err(ApiError::invalid_arg("Invalid Compatible Devices Request"));
+        }
         let q: CompatibilityQuery = crate::api::payload(req)?;
         let method = if q.method == 0 { crate::pairing::METHOD_STANDARD } else { q.method };
         let receivers = crate::db::lock(&self.receivers).clone();

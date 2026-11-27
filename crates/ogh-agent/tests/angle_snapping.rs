@@ -83,15 +83,16 @@ async fn angle_snapping_goes_to_the_onboard_profile() {
     a.shutdown().await;
 }
 
-/// A device without the capability (the plain G502 HERO) and an unknown
-/// device are refused; a SET without payload is refused.
+/// A device without the capability (the plain G502 HERO) answers
+/// NO_SUCH_PATH, as G HUB (corpus); an unknown device and a SET without
+/// payload are refused.
 #[tokio::test]
 async fn angle_snapping_is_refused_without_the_capability() {
     let a = Agent::start(AgentConfig::simulated()).await.unwrap();
     let r = a.get("/mouse/dev00000000/angle_snapping").await;
-    assert_eq!(r.code(), ResultCode::NotSupported);
+    assert_eq!(r.code(), ResultCode::NoSuchPath);
     let r = a.send(Verb::Set, "/mouse/dev00000000/angle_snapping", &json!({"value": true})).await;
-    assert_eq!(r.code(), ResultCode::NotSupported);
+    assert_eq!(r.code(), ResultCode::NoSuchPath);
     let r = a.get("/mouse/dev99999999/angle_snapping").await;
     assert_ne!(r.code(), ResultCode::Success);
     a.shutdown().await;

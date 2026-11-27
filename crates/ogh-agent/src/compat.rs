@@ -89,13 +89,15 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/notifications/audio_prompt/languages", "GU"),
     ("/receivers/list", "G"),
     ("/receivers/state/changed", "U"),
-    ("/receivers/compatible_devices", "GP"),
+    // Payload required: the handler answers G HUB's own message.
+    ("/receivers/compatible_devices", "G"),
     ("/receivers/pair", "SRUP"),
     ("/logging/ghub_backend/status", "G"),
     ("/settings/error", "GSU"),
     ("/notifications", "U"),
-    ("/uvc/%(id)s/deep/settings", "GSUP"),
-    ("/audio/%(id)s/volume", "GSUP"),
+    // Payload required, checked after the device (see the handlers).
+    ("/uvc/%(id)s/deep/settings", "GSU"),
+    ("/audio/%(id)s/volume", "GSU"),
     // F-PAI-07: LIGHTSPEED / aux connection of audio devices.
     ("/audio/%(id)s/lightspeed_connection", "GU"),
     ("/logging/ghub_backend/trigger", "SP"),
@@ -223,7 +225,12 @@ impl Inner {
     /// extension unit that is not known: refused.
     async fn webcam_deep_settings(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
         let id = device_id(p)?;
-        let cam = self.camera(id).ok_or_else(|| ApiError::not_found(format!("webcam '{id}' not found")))?;
+        // Not a webcam (or unknown): NO_SUCH_PATH, as G HUB (corpus).
+        let cam = self.camera(id).ok_or_else(ApiError::no_such_path)?;
+        // Then the payload G HUB requires whatever the verb.
+        if req.payload.is_none() {
+            return Err(ApiError::wrong_payload());
+        }
         let path = cam.info.path.clone();
         if req.verb == Verb::Set {
             let s: DeepSettings = payload(req)?;
@@ -267,7 +274,12 @@ impl Inner {
     /// capture device of that camera.
     async fn webcam_mic_volume(&self, req: &Request, p: &PathParams) -> ApiResult<Option<AnyPayload>> {
         let id = device_id(p)?;
-        let cam = self.camera(id).ok_or_else(|| ApiError::not_supported("volume of a device that is not a webcam"))?;
+        // Not a webcam: NO_SUCH_PATH, as G HUB for the G502 (corpus).
+        let cam = self.camera(id).ok_or_else(ApiError::no_such_path)?;
+        // Then the payload G HUB requires whatever the verb.
+        if req.payload.is_none() {
+            return Err(ApiError::wrong_payload());
+        }
         let name = cam.device_info(&self.known_list()).display_name;
         let set = if req.verb == Verb::Set { payload::<VolumeRequest>(req)?.gain } else { None };
         let v = tokio::task::spawn_blocking(move || crate::audio::input_volume(&name, set))
@@ -857,7 +869,8 @@ impl Inner {
         let url = t("mouse", "AngleSnapping");
         let dev = self.devices.get(device_id(p)?)?;
         if !dev.info.capabilities.angle_snapping {
-            return Err(ApiError::not_supported("angle snapping is not supported by this device"));
+            // As G HUB for the G502 (corpus `get__mouse__*__angle_snapping`).
+            return Err(ApiError::no_such_path());
         }
         let key = crate::keys::angle_snapping(&dev.info.device_signature);
         // HYPOTHESIS: a payload without `value` means `false` (proto3).
@@ -942,7 +955,8 @@ impl Inner {
         let url = t("wireless", "Wireless.ReportRate");
         let dev = self.devices.get(device_id(p)?)?;
         let Some(rates) = dev.probe.wireless_report_rate.clone() else {
-            return Err(ApiError::not_supported("wireless report rate is not supported by this device"));
+            // As G HUB for the G502 (corpus `get__wireless__*__report_rate`).
+            return Err(ApiError::no_such_path());
         };
         let key = crate::keys::wireless_report_rate(&dev.info.device_signature);
         let wireless = dev.probe.identity.wireless_link();
