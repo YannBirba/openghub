@@ -4,6 +4,9 @@
 
 use crate::mock::Effect;
 
+/// Black (KITT's default background, G HUB's `bgColor`).
+pub const BLACK: Hsl = Hsl { h: 0.0, s: 0.0, l: 0.0 };
+
 /// A colour as hue (degrees), saturation and lightness (0..1).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Hsl {
@@ -108,6 +111,41 @@ pub fn frac_of_period(period_ms: u32) -> f32 {
     (PERIOD_MAX_MS - p) as f32 / (PERIOD_MAX_MS - PERIOD_MIN_MS) as f32
 }
 
+/// RIPPLE's rate range (G HUB: 2–200, 1 ms steps, default 20).
+pub const RIPPLE_MIN_MS: u32 = 2;
+pub const RIPPLE_MAX_MS: u32 = 200;
+
+/// Rate of effect `e` at the (inverted) rate slider position `f`.
+pub fn rate_of_frac(e: Effect, f: f32) -> u32 {
+    if e == Effect::Ripple {
+        let span = (RIPPLE_MAX_MS - RIPPLE_MIN_MS) as f32;
+        (RIPPLE_MAX_MS as f32 - f.clamp(0.0, 1.0) * span).round() as u32
+    } else {
+        period_of_frac(f)
+    }
+}
+
+/// Rate slider position of `period_ms` for effect `e`.
+pub fn frac_of_rate(e: Effect, period_ms: u32) -> f32 {
+    if e == Effect::Ripple {
+        let p = period_ms.clamp(RIPPLE_MIN_MS, RIPPLE_MAX_MS);
+        (RIPPLE_MAX_MS - p) as f32 / (RIPPLE_MAX_MS - RIPPLE_MIN_MS) as f32
+    } else {
+        frac_of_period(period_ms)
+    }
+}
+
+/// `period_ms` kept when it is in `e`'s range, else G HUB's default for
+/// `e` (RIPPLE 20, the others 5000).
+pub fn rate_for(e: Effect, period_ms: u32) -> u32 {
+    match e {
+        Effect::Ripple if (RIPPLE_MIN_MS..=RIPPLE_MAX_MS).contains(&period_ms) => period_ms,
+        Effect::Ripple => 20,
+        _ if (PERIOD_MIN_MS..=PERIOD_MAX_MS).contains(&period_ms) => period_ms,
+        _ => 5000,
+    }
+}
+
 /// Brightness (1–100 %) of slider position `f`.
 pub fn brightness_of_frac(f: f32) -> u8 {
     (1.0 + f.clamp(0.0, 1.0) * 99.0).round() as u8
@@ -142,6 +180,29 @@ pub const PREFABS: &[Prefab] = &[
     Prefab { key: "OGH_ANIM_NEON_RAIN", effect: Effect::Breathing, color: c(300.0, 0.85, 0.6), period_ms: 3000 },
     Prefab { key: "OGH_ANIM_CAMPFIRE", effect: Effect::Breathing, color: c(28.0, 1.0, 0.52), period_ms: 2200 },
 ];
+
+#[cfg(test)]
+mod rate_tests {
+    use super::{frac_of_rate, rate_for, rate_of_frac};
+    use crate::mock::Effect;
+
+    /// F-LGT-06: RIPPLE's rate slider covers G HUB's 2–200 (inverted), the
+    /// other effects 1000–20000; changing effect brings the rate into the
+    /// new range.
+    #[test]
+    fn rate_per_effect() {
+        assert_eq!(rate_of_frac(Effect::Ripple, 0.0), 200);
+        assert_eq!(rate_of_frac(Effect::Ripple, 1.0), 2);
+        assert_eq!(rate_of_frac(Effect::Kitt, 1.0), 1000);
+        for p in [2, 20, 117, 200] {
+            assert_eq!(rate_of_frac(Effect::Ripple, frac_of_rate(Effect::Ripple, p)), p, "round trip {p}");
+        }
+        assert_eq!(rate_for(Effect::Ripple, 5000), 20);
+        assert_eq!(rate_for(Effect::Ripple, 50), 50);
+        assert_eq!(rate_for(Effect::Kitt, 20), 5000);
+        assert_eq!(rate_for(Effect::Decomposition, 8000), 8000);
+    }
+}
 
 #[cfg(test)]
 mod tests {

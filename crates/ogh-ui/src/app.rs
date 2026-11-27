@@ -1466,8 +1466,7 @@ impl OpenGHubApp {
         let lighting_edit: Option<LightingEdit> = match target {
             DragTarget::Slider(SliderId::Speed) => {
                 // Inverted like G HUB's period slider: right is faster.
-                let period = crate::lighting::period_of_frac(f);
-                Some(Box::new(move |z| z.period_ms = period))
+                Some(Box::new(move |z| z.period_ms = crate::lighting::rate_of_frac(z.effect, f)))
             }
             DragTarget::Slider(SliderId::Brightness) => {
                 let b = crate::lighting::brightness_of_frac(f);
@@ -1480,6 +1479,16 @@ impl OpenGHubApp {
                     z.sat = crate::lighting::VIVID_S;
                     z.lum = crate::lighting::VIVID_L;
                 }))
+            }
+            DragTarget::Slider(SliderId::BgHue) => {
+                let h = (f * 360.0).round();
+                Some(Box::new(move |z| {
+                    z.bg = crate::lighting::Hsl { h, s: crate::lighting::VIVID_S, l: crate::lighting::VIVID_L };
+                }))
+            }
+            DragTarget::Slider(SliderId::Overlap) => {
+                let o = crate::lighting::brightness_of_frac(f);
+                Some(Box::new(move |z| z.overlap = o))
             }
             _ => None,
         };
@@ -1509,7 +1518,9 @@ impl OpenGHubApp {
                 }
             }
             DragTarget::Slider(SliderId::DpiTrack) => {}
-            DragTarget::Slider(SliderId::Speed | SliderId::Brightness | SliderId::Hue) => {}
+            DragTarget::Slider(
+                SliderId::Speed | SliderId::Brightness | SliderId::Hue | SliderId::BgHue | SliderId::Overlap,
+            ) => {}
             DragTarget::Slider(SliderId::OverallBrightness) => {
                 self.overall_brightness
                     .insert(device_id.clone(), crate::lightsync::overall_brightness_of_frac(f));

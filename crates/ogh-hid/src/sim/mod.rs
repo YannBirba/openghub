@@ -813,6 +813,15 @@ impl SimDevice {
         self
     }
 
+    /// Announces 0x8071 RgbEffects in the feature table (devices with
+    /// effect slots in their memory). Only the announcement is emulated;
+    /// calls to it are answered with an error.
+    #[must_use]
+    pub fn with_rgb_effects(mut self) -> Self {
+        self.features.push((ids::RGB_EFFECTS, 0, 0));
+        self
+    }
+
     /// Announces 0x8061 ExtendedAdjustableReportRate with the rate masks
     /// of the wired and wireless connections (bit *n* = 125 Hz << *n*;
     /// 0x0F = 125–1000 Hz, 0x1F = up to 2 kHz, 0x7F = up to 8 kHz). Both

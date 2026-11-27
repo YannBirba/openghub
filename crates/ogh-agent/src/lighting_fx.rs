@@ -2,20 +2,23 @@
 //! run are computed by the agent and sent frame by frame, as a FIXED colour
 //! per zone (0x8070 `setZoneEffect`, not persisted, ramp NO).
 //!
-//! * `COLORWAVE` / `COLORWAVE_S` (`colorwaveParams`), `COLOR_CYCLE_S`
-//!   (`cycleParams`) are always software effects.
+//! * `COLORWAVE` / `COLORWAVE_S`, `COLOR_CYCLE_S`, `RIPPLE` / `RIPPLE_S`,
+//!   `KITT` and `DECOMPOSITION` are always software effects (HYPOTHESIS for
+//!   `RIPPLE`: the parameters of the 0x8070 ripple effect are not known).
 //! * `CYCLE` / `BREATHING` run in software only on a zone whose firmware
 //!   does not list them.
+//!
+//! Parameters and colours over time come from [`ogh_model::lighting_fx`],
+//! which the UI's preview uses too.
 //!
 //! One tokio task per animated device, started by [`crate::engine`] when
 //! the profile is applied and stopped when the effects change, the device
 //! goes to onboard mode or the agent stops: no task, no CPU, when nothing
-//! is animated. A frame only writes the zones whose colour changed.
-//! While the lights are off after inactivity (F-LGT-14/17) the task keeps
-//! its clock but writes nothing.
+//! is animated. A frame only writes the zones whose colour changed, and
+//! allocates nothing. While the lights are off after inactivity
+//! (F-LGT-14/17) the task keeps its clock but writes nothing.
 //!
-//! HYPOTHESIS: G HUB's frame rate and wave shapes are not observed; 30 Hz,
-//! a sine breathing and a hue wave spread over the zones here.
+//! HYPOTHESIS: G HUB's frame rate is not observed; 30 Hz here.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -23,8 +26,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use ogh_hid::features::color_led::{effect_id, ramp, LedEffect, Rgb};
+use ogh_model::lighting_fx::color_at;
+pub(crate) use ogh_model::lighting_fx::SoftEffect;
 use ogh_model::{EffectId, LightingEffect};
-use serde_json::Value;
 
 use crate::db::lock;
 use crate::devices::DeviceWorker;
@@ -34,177 +38,43 @@ pub(crate) const FRAME: Duration = Duration::from_millis(33);
 /// Zones animated per device, at most (a frame is a fixed-size array).
 pub(crate) const MAX_ZONES: usize = 8;
 
-/// A software effect with its parameters.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) enum SoftEffect {
-    /// Hue cycle, every zone the same colour.
-    Cycle { period_ms: u32, intensity: u8, saturation: u8 },
-    /// One colour fading in and out.
-    Breathing { color: Rgb, period_ms: u32, intensity: u8 },
-    /// Hue cycle shifted along the zones.
-    Colorwave { period_ms: u32, intensity: u8, saturation: u8 },
-}
-
-/// Number member of a parameter block.
-fn num<'a>(params: Option<&'a Value>, key: &str) -> Option<&'a Value> {
-    params?.get(key)
-}
-
-fn period(v: Option<&Value>, default: u32) -> u32 {
-    match v.and_then(Value::as_f64) {
-        Some(ms) if ms >= 1.0 => (ms as u32).clamp(100, 60_000),
-        _ => default,
-    }
-}
-
-/// Brightness percent: an integer is a percent (cards, 1–100), a fraction
-/// is a ratio (G HUB's renderer shows `round(100 × intensity)`); 0 or
-/// absent is 100 % (protobuf zero).
-fn percent(v: Option<&Value>) -> u8 {
-    let pct = match v {
-        Some(v) if v.as_u64().is_some() => v.as_u64().unwrap_or(0) as f64,
-        Some(v) => v.as_f64().unwrap_or(0.0) * 100.0,
-        None => 0.0,
-    };
-    if pct <= 0.0 {
-        100
-    } else {
-        pct.round().clamp(1.0, 100.0) as u8
-    }
-}
-
-/// Saturation 0–255; 0 or absent is full (protobuf zero).
-fn saturation(v: Option<&Value>) -> u8 {
-    match v.and_then(Value::as_u64) {
-        Some(s) if s > 0 => s.min(255) as u8,
-        _ => 255,
-    }
-}
-
-fn color(params: Option<&Value>) -> Rgb {
-    let c: Option<ogh_model::Color> = params
-        .and_then(|p| p.get("color"))
-        .and_then(|c| serde_json::from_value(c.clone()).ok());
-    let [r, g, b] = c.and_then(|c| c.to_rgb8()).unwrap_or([255, 255, 255]);
-    Rgb::new(r, g, b)
-}
-
-/// Parameter block `key` of an effect (typed blocks are turned back into
-/// JSON, unknown ones come from `extra`).
-fn block(e: &LightingEffect, key: &str) -> Option<Value> {
-    match key {
-        "cycleParams" => e.cycle_params.as_ref().and_then(|p| serde_json::to_value(p).ok()),
-        "breathingParams" => e.breathing_params.as_ref().and_then(|p| serde_json::to_value(p).ok()),
-        _ => e.extra.get(key).cloned(),
-    }
-}
+/// Colours of the animated zones: `(zone index, colour)`, the first
+/// [`Animation::len`] meaningful.
+pub(crate) type Frame = [(u8, Rgb); MAX_ZONES];
 
 /// The software effect for `e` on a zone, `None` when the firmware runs it
-/// (`firmware`: effect ids the zone's firmware lists).
+/// or it does not move (`firmware`: effect ids the zone's firmware lists).
 pub(crate) fn soft_effect(e: &LightingEffect, firmware: &[u16]) -> Option<SoftEffect> {
-    let has = |id: u8| firmware.contains(&u16::from(id));
-    let wave = |key: &str| {
-        let p = block(e, key);
-        (
-            period(num(p.as_ref(), "periodInMs"), 10_000),
-            percent(num(p.as_ref(), "intensity")),
-            saturation(num(p.as_ref(), "saturation")),
-        )
+    let runs = |id: u8| firmware.contains(&u16::from(id));
+    let native = match e.id {
+        EffectId::Cycle => runs(effect_id::CYCLE),
+        EffectId::Breathing => runs(effect_id::BREATHING),
+        _ => false,
     };
-    match &e.id {
-        EffectId::Cycle if !has(effect_id::CYCLE) => {
-            let (period_ms, intensity, saturation) = wave("cycleParams");
-            Some(SoftEffect::Cycle { period_ms, intensity, saturation })
-        }
-        EffectId::Breathing if !has(effect_id::BREATHING) => {
-            let p = block(e, "breathingParams");
-            Some(SoftEffect::Breathing {
-                color: color(p.as_ref()),
-                period_ms: period(num(p.as_ref(), "periodInMs"), 4_000),
-                intensity: percent(num(p.as_ref(), "intensity")),
-            })
-        }
-        EffectId::Unknown(id) => match id.as_str() {
-            "COLOR_CYCLE_S" => {
-                let (period_ms, intensity, saturation) = wave("cycleParams");
-                Some(SoftEffect::Cycle { period_ms, intensity, saturation })
-            }
-            "COLORWAVE" | "COLORWAVE_S" => {
-                let (period_ms, intensity, saturation) = wave("colorwaveParams");
-                Some(SoftEffect::Colorwave { period_ms, intensity, saturation })
-            }
-            _ => None,
-        },
-        _ => None,
+    if native {
+        None
+    } else {
+        SoftEffect::of(e)
     }
 }
 
-/// HSV (all in 0..1) to RGB.
-fn hsv(h: f32, s: f32, v: f32) -> [f32; 3] {
-    let h = h.rem_euclid(1.0) * 6.0;
-    let c = v * s;
-    let x = c * (1.0 - (h % 2.0 - 1.0).abs());
-    let m = v - c;
-    let (r, g, b) = match h as u32 {
-        0 => (c, x, 0.0),
-        1 => (x, c, 0.0),
-        2 => (0.0, c, x),
-        3 => (0.0, x, c),
-        4 => (x, 0.0, c),
-        _ => (c, 0.0, x),
-    };
-    [r + m, g + m, b + m]
-}
-
-fn rgb(c: [f32; 3], scale: f32) -> Rgb {
-    let q = |v: f32| (v * scale * 255.0).round().clamp(0.0, 255.0) as u8;
-    Rgb::new(q(c[0]), q(c[1]), q(c[2]))
-}
-
-fn phase(t_ms: u64, period_ms: u32) -> f32 {
-    let p = u64::from(period_ms.max(1));
-    (t_ms % p) as f32 / p as f32
-}
-
-/// Colour of `effect` at `t_ms` for a zone at `position` (0..1 along the
-/// device), scaled by the overall `brightness` percent.
-pub(crate) fn color_at(effect: SoftEffect, t_ms: u64, position: f32, brightness: u8) -> Rgb {
-    let overall = f32::from(brightness.min(100)) / 100.0;
-    let level = |i: u8| f32::from(i) / 100.0 * overall;
-    match effect {
-        SoftEffect::Cycle { period_ms, intensity, saturation } => {
-            rgb(hsv(phase(t_ms, period_ms), f32::from(saturation) / 255.0, 1.0), level(intensity))
-        }
-        SoftEffect::Colorwave { period_ms, intensity, saturation } => rgb(
-            hsv(phase(t_ms, period_ms) + position, f32::from(saturation) / 255.0, 1.0),
-            level(intensity),
-        ),
-        SoftEffect::Breathing { color, period_ms, intensity } => {
-            let wave = 0.5 - 0.5 * (phase(t_ms, period_ms) * std::f32::consts::TAU).cos();
-            let c = [color.r, color.g, color.b].map(|v| f32::from(v) / 255.0);
-            rgb(c, wave * level(intensity))
-        }
-    }
-}
-
-/// What a device animates: `(zone index, effect, position)`.
+/// What a device animates: `(zone index, effect)`, in their order along
+/// the device.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Animation {
-    zones: [(u8, SoftEffect, f32); MAX_ZONES],
+    zones: [(u8, SoftEffect); MAX_ZONES],
     len: usize,
     brightness: u8,
 }
 
 impl Animation {
     /// An animation of `zones` (beyond [`MAX_ZONES`] ignored); each zone's
-    /// position is its rank among them (the wave crosses the device once).
+    /// place along the device is its rank among them.
     pub(crate) fn new(zones: &[(u8, SoftEffect)], brightness: u8) -> Self {
         let none = SoftEffect::Cycle { period_ms: 1, intensity: 0, saturation: 0 };
-        let mut out = [(0, none, 0.0); MAX_ZONES];
+        let mut out = [(0, none); MAX_ZONES];
         let len = zones.len().min(MAX_ZONES);
-        for (i, (zone, e)) in zones.iter().take(len).enumerate() {
-            out[i] = (*zone, *e, i as f32 / len as f32);
-        }
+        out[..len].copy_from_slice(&zones[..len]);
         Self { zones: out, len, brightness }
     }
 
@@ -212,11 +82,17 @@ impl Animation {
         self.len == 0
     }
 
-    /// Colours of the animated zones at `t_ms`.
-    pub(crate) fn frame(&self, t_ms: u64) -> [(u8, Rgb); MAX_ZONES] {
+    /// Number of animated zones.
+    pub(crate) fn len(&self) -> usize {
+        self.len
+    }
+
+    /// Colours of the animated zones at `t_ms` (the first [`Self::len`]).
+    pub(crate) fn frame(&self, t_ms: u64) -> Frame {
         let mut out = [(0, Rgb::default()); MAX_ZONES];
-        for (o, (zone, e, pos)) in out.iter_mut().zip(&self.zones[..self.len]) {
-            *o = (*zone, color_at(*e, t_ms, *pos, self.brightness));
+        for (i, (o, (zone, e))) in out.iter_mut().zip(&self.zones[..self.len]).enumerate() {
+            let [r, g, b] = color_at(*e, t_ms, i, self.len, self.brightness);
+            *o = (*zone, Rgb::new(r, g, b));
         }
         out
     }
@@ -224,6 +100,8 @@ impl Animation {
 
 struct Running {
     animation: Animation,
+    /// Clock of the animation (frame times are counted from it).
+    start: tokio::time::Instant,
     task: tokio::task::JoinHandle<()>,
 }
 
@@ -266,9 +144,19 @@ impl SoftFx {
         if animation.is_empty() {
             return;
         }
-        let task = tokio::spawn(run(worker.clone(), animation, self.asleep_flag(id), stop));
+        let start = tokio::time::Instant::now();
+        let task = tokio::spawn(run(worker.clone(), animation, start, self.asleep_flag(id), stop));
         tracing::debug!(device = %id, zones = animation.len, "software lighting effect started");
-        running.insert(id.to_owned(), Running { animation, task });
+        running.insert(id.to_owned(), Running { animation, start, task });
+    }
+
+    /// The colours device `id` shows now from its software effect, with the
+    /// animation's clock (ms): `None` when nothing runs (F-LGT-13).
+    pub(crate) fn frame_now(&self, id: &str) -> Option<(u64, usize, Frame)> {
+        let running = lock(&self.running);
+        let r = running.get(id).filter(|r| !r.task.is_finished())?;
+        let t = r.start.elapsed().as_millis() as u64;
+        Some((t, r.animation.len(), r.animation.frame(t)))
     }
 
     /// Stops the software effect of `id`, if any.
@@ -289,10 +177,10 @@ impl SoftFx {
 async fn run(
     worker: DeviceWorker,
     animation: Animation,
+    start: tokio::time::Instant,
     asleep: Arc<AtomicBool>,
     mut stop: tokio::sync::watch::Receiver<bool>,
 ) {
-    let start = tokio::time::Instant::now();
     let mut tick = tokio::time::interval(FRAME);
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut last: [Option<Rgb>; MAX_ZONES] = [None; MAX_ZONES];
@@ -346,7 +234,7 @@ async fn run(
 
 #[cfg(test)]
 mod tests {
-    use super::{color_at, soft_effect, Animation, SoftEffect, MAX_ZONES};
+    use super::{soft_effect, Animation, SoftEffect, MAX_ZONES};
     use ogh_hid::features::color_led::{effect_id, Rgb};
     use ogh_model::LightingEffect;
     use serde_json::json;
@@ -372,52 +260,34 @@ mod tests {
             "breathingParams": {"color": {"hex": "#FF0000"}, "periodInMs": 2000, "intensity": 50}}));
         assert_eq!(
             soft_effect(&breathing, &[u16::from(effect_id::FIXED)]),
-            Some(SoftEffect::Breathing { color: Rgb::new(255, 0, 0), period_ms: 2000, intensity: 50 })
+            Some(SoftEffect::Breathing { color: [255, 0, 0], period_ms: 2000, intensity: 50 })
         );
     }
 
-    /// G HUB's `colorwaveParams` (`periodInMs`, `intensity` 0–1, `saturation`
-    /// 0–255) is always a software effect.
+    /// COLORWAVE, RIPPLE, KITT and DECOMPOSITION are software effects even
+    /// on a firmware listing every 0x8070 effect.
     #[test]
-    fn colorwave_is_a_software_effect() {
-        let wave = effect(json!({"id": "COLORWAVE", "zoneType": "ZONE_PRIMARY",
-            "colorwaveParams": {"periodInMs": 5000, "intensity": 0.5, "saturation": 128}}));
-        assert_eq!(
-            soft_effect(&wave, FIRMWARE),
-            Some(SoftEffect::Colorwave { period_ms: 5000, intensity: 50, saturation: 128 })
-        );
-        let bare = effect(json!({"id": "COLORWAVE_S", "zoneType": "ZONE_PRIMARY"}));
-        assert_eq!(
-            soft_effect(&bare, FIRMWARE),
-            Some(SoftEffect::Colorwave { period_ms: 10_000, intensity: 100, saturation: 255 })
-        );
+    fn g_hub_software_effects() {
+        let all: Vec<u16> = (0..=0x0C).collect();
+        for id in ["COLORWAVE", "COLORWAVE_S", "RIPPLE", "RIPPLE_S", "KITT", "DECOMPOSITION", "COLOR_CYCLE_S"] {
+            let e = effect(json!({"id": id, "zoneType": "ZONE_PRIMARY"}));
+            assert!(soft_effect(&e, &all).is_some(), "{id}");
+        }
         let unknown = effect(json!({"id": "KEYFRAME", "zoneType": "ZONE_PRIMARY"}));
         assert_eq!(soft_effect(&unknown, FIRMWARE), None);
     }
 
     #[test]
-    fn colours_over_time() {
-        let cycle = SoftEffect::Cycle { period_ms: 3000, intensity: 100, saturation: 255 };
-        assert_eq!(color_at(cycle, 0, 0.0, 100), Rgb::new(255, 0, 0));
-        assert_eq!(color_at(cycle, 1000, 0.0, 100), Rgb::new(0, 255, 0));
-        assert_eq!(color_at(cycle, 2000, 0.0, 100), Rgb::new(0, 0, 255));
-        assert_eq!(color_at(cycle, 3000, 0.0, 100), Rgb::new(255, 0, 0), "periodic");
-        assert_eq!(color_at(cycle, 1000, 0.0, 50), Rgb::new(0, 128, 0), "overall brightness");
-        let grey = SoftEffect::Cycle { period_ms: 3000, intensity: 100, saturation: 0 };
-        assert_eq!(color_at(grey, 1234, 0.0, 100), Rgb::new(255, 255, 255));
-
-        let breathing = SoftEffect::Breathing { color: Rgb::new(200, 100, 0), period_ms: 2000, intensity: 100 };
-        assert_eq!(color_at(breathing, 0, 0.0, 100), Rgb::new(0, 0, 0));
-        assert_eq!(color_at(breathing, 1000, 0.0, 100), Rgb::new(200, 100, 0));
-        assert_eq!(color_at(breathing, 500, 0.0, 100), Rgb::new(100, 50, 0));
-
-        // The wave: the second of two zones is half a turn ahead.
+    fn frames_follow_the_zone_order() {
         let wave = SoftEffect::Colorwave { period_ms: 3000, intensity: 100, saturation: 255 };
-        let a = Animation::new(&[(0, wave), (1, wave)], 100);
+        let a = Animation::new(&[(4, wave), (7, wave)], 100);
         let f = a.frame(0);
-        assert_eq!(f[0], (0, Rgb::new(255, 0, 0)));
-        assert_eq!(f[1], (1, Rgb::new(0, 255, 255)));
+        assert_eq!(f[0], (4, Rgb::new(255, 0, 0)));
+        assert_eq!(f[1], (7, Rgb::new(0, 255, 255)), "second zone half a turn ahead");
         assert_ne!(a.frame(0), a.frame(500), "moves");
+        let kitt = SoftEffect::Kitt { color: [255, 0, 0], bg_color: [0; 3], period_ms: 1000, overlap: 0, intensity: 100 };
+        let k = Animation::new(&[(0, kitt), (1, kitt), (2, kitt)], 50);
+        assert_eq!(k.frame(1500)[1], (1, Rgb::new(128, 0, 0)), "middle zone lit, overall brightness");
     }
 
     #[test]
@@ -425,7 +295,7 @@ mod tests {
         let e = SoftEffect::Cycle { period_ms: 1000, intensity: 100, saturation: 255 };
         let many: Vec<(u8, SoftEffect)> = (0..20).map(|i| (i, e)).collect();
         let a = Animation::new(&many, 100);
-        assert_eq!(a.len, MAX_ZONES);
+        assert_eq!(a.len(), MAX_ZONES);
         assert!(Animation::new(&[], 100).is_empty());
     }
 }

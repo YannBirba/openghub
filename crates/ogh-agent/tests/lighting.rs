@@ -558,3 +558,146 @@ fn session_end_shows_the_shutdown_effect() {
     assert_eq!(a.session_ending(), 1);
     assert!(written_effects(&a).iter().all(|e| *e == LedEffect::Off));
 }
+
+/// Applies `effects` (one per zone) as the device's firmware lighting card.
+async fn apply_effects(a: &AgentHandle, effects: Value) {
+    let card = set(
+        a,
+        "/card",
+        json!({"attribute": "FIRMWARE_LIGHTING_SETTINGS", "firmwareLightingSettings": {"effects": effects}}),
+    )
+    .await;
+    set(a, "/assignment", json!({"slotId": "g502hero_lighting_setting_firmware", "cardId": card["id"]})).await;
+    a.reapply(DEV).await.unwrap();
+}
+
+/// F-LGT-06: RIPPLE, KITT and DECOMPOSITION (G HUB's `rippleParams`,
+/// `kittParams`, `decompositionParams`) are animated by the agent on the
+/// G502, whose firmware has none of them.
+#[tokio::test]
+async fn software_ripple_kitt_and_decomposition() {
+    let a = agent().await;
+    let kitt = json!({"color": {"hex": "#FF0000"}, "bgColor": {"hex": "#000000"},
+                      "periodInMs": 200, "overlap": 100, "intensity": 1});
+    for (id, key, params) in [
+        ("KITT", "kittParams", kitt),
+        ("DECOMPOSITION", "decompositionParams", json!({"periodInMs": 100, "intensity": 1})),
+        ("RIPPLE", "rippleParams", json!({"color": {"hex": "#00FF00"}, "periodInMs": 4})),
+    ] {
+        apply_effects(
+            &a,
+            json!([{"id": id, "zoneType": "ZONE_PRIMARY", key: params},
+                   {"id": id, "zoneType": "ZONE_BRANDING", key: params}]),
+        )
+        .await;
+        assert_eq!(a.software_effects_running(), 1, "{id}");
+        let seen = colors_seen(&a, 700).await;
+        assert!(seen.len() >= 3, "{id} moves: {seen:?}");
+    }
+    apply_effects(&a, json!([{"id": "OFF", "zoneType": "ZONE_PRIMARY"}, {"id": "OFF", "zoneType": "ZONE_BRANDING"}])).await;
+    assert_eq!(a.software_effects_running(), 0);
+    a.shutdown().await;
+}
+
+/// F-LGT-13: `GET /lighting/viewer/state {devices}` answers G HUB's
+/// `Effect.Viewer` while the agent animates the device (the zones'
+/// colours under `state.deviceStates[<category>].infoMap`, the clock in
+/// `state.time.milliseconds`), and G HUB's error otherwise.
+#[tokio::test]
+async fn viewer_state_follows_the_software_effect() {
+    let a = agent().await;
+    let body = json!({"devices": [DEV]});
+    let ask = || a.send(Verb::Get, "/lighting/viewer/state", &body);
+    let r = ask().await;
+    assert_eq!(r.code(), ResultCode::InvalidArg);
+    assert_eq!(r.result.unwrap().what, "Effect Viewer does not exist containing the requested device(s).");
+
+    let wave = json!({"periodInMs": 1000, "intensity": 1.0, "saturation": 255});
+    apply_effects(
+        &a,
+        json!([{"id": "COLORWAVE", "zoneType": "ZONE_PRIMARY", "colorwaveParams": wave},
+               {"id": "FIXED", "zoneType": "ZONE_BRANDING", "fixedParams": {"color": {"hex": "#FFFFFF"}}}]),
+    )
+    .await;
+    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    let r = ask().await;
+    assert_eq!(r.code(), ResultCode::Success, "{:?}", r.result);
+    let v = r.payload.unwrap().to_value();
+    assert_eq!(v["@type"], "type.googleapis.com/logi.protocol.software_lighting.Effect.Viewer");
+    assert_eq!(v["devices"], json!([DEV]));
+    assert_eq!(v["actionType"], "START");
+    let category = get(&a, "/devices/list").await["deviceInfos"][0]["capabilities"]["lightingSupport"]["deviceCategory"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let slots = &v["state"]["deviceStates"][&category];
+    let info = slots["infoMap"].as_object().unwrap();
+    assert_eq!(info.keys().collect::<Vec<_>>(), ["ZONE_PRIMARY"], "only the animated zone: {v}");
+    assert!(info["ZONE_PRIMARY"]["zoneColor"]["rgba"].is_object(), "{v}");
+    let t0 = v["state"]["time"]["milliseconds"].as_u64().unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+    let later = ask().await.payload.unwrap().to_value();
+    assert!(later["state"]["time"]["milliseconds"].as_u64().unwrap() > t0, "the clock runs");
+    a.shutdown().await;
+}
+
+/// F-LGT-22: `SET /lighting/<id>/custom/effect/save {effectSlot,
+/// metadataInterface}` keeps a saved effect in a slot of a device that has
+/// them (0x8071), reports G HUB's `DeviceSave.Event`s on the same path, and
+/// `GET /lighting/<id>/custom/effects` lists the slots. The G502 has no
+/// slots: `NO_SUCH_PATH`, as G HUB.
+#[tokio::test]
+async fn custom_effect_saved_to_a_device_slot() {
+    let a = agent().await;
+    let r = a.send(Verb::Get, &format!("/lighting/{DEV}/custom/effects"), &json!({})).await;
+    assert_eq!(r.code(), ResultCode::NoSuchPath);
+    let r = a.send(Verb::Set, &format!("/lighting/{DEV}/custom/effect/save"), &json!({"effectSlot": 0})).await;
+    assert_eq!(r.code(), ResultCode::NoSuchPath);
+
+    let id = a
+        .attach_simulated_device(ogh_hid::sim::SimDevice::g502_hero().with_rgb_effects())
+        .await
+        .unwrap()
+        .id;
+    let saved = set(&a, "/lighting/effect/save", json!({"prefab": {"name": "Vague", "type": "CUSTOM"}, "info": {}})).await;
+    let uid = saved["id"].as_str().unwrap().to_owned();
+    let path = format!("/lighting/{id}/custom/effect/save");
+    let mut sub = a.subscribe("/lighting/%(id)s/custom/effect/save").unwrap();
+    let r = a
+        .send(Verb::Set, &path, &json!({"effectSlot": 1, "metadataInterface": {"id": uid, "metadata": {}}}))
+        .await;
+    assert_eq!(r.code(), ResultCode::Success, "{:?}", r.result);
+    let mut states = Vec::new();
+    while states.last().map(String::as_str) != Some("DOWNLOADED") {
+        let b = tokio::time::timeout(std::time::Duration::from_secs(3), sub.recv()).await.unwrap().unwrap();
+        assert_eq!(b.path, path);
+        let ev = b.payload.unwrap().to_value();
+        assert_eq!(ev["@type"], "type.googleapis.com/logi.protocol.software_lighting.DeviceSave.Event");
+        assert_eq!((ev["deviceId"].as_str(), ev["effectUid"].as_str()), (Some(id.as_str()), Some(uid.as_str())));
+        states.push(ev["state"].as_str().unwrap().to_owned());
+    }
+    assert_eq!(states, ["PREPARING", "DOWNLOADING", "DOWNLOADED"]);
+
+    let list = get(&a, &format!("/lighting/{id}/custom/effects")).await;
+    assert_eq!(list["@type"], "type.googleapis.com/logi.protocol.firmware_lighting.Effects");
+    let effects = list["effects"].as_array().unwrap();
+    assert!(effects.iter().all(|e| e["id"] == "CUSTOM"));
+    let named: Vec<_> = effects.iter().filter(|e| e["customParams"]["name"].is_string()).collect();
+    assert_eq!(named.len(), 1, "{list}");
+    assert_eq!(named[0]["customParams"], json!({"slot": 1, "name": "Vague", "softwareId": uid}));
+
+    // An unknown effect or a slot the device does not have: FAILED.
+    let r = a
+        .send(Verb::Set, &path, &json!({"effectSlot": 0, "metadataInterface": {"id": "nope"}}))
+        .await;
+    assert_eq!(r.code(), ResultCode::InvalidArg);
+    let ev = tokio::time::timeout(std::time::Duration::from_secs(3), sub.recv()).await.unwrap().unwrap().payload.unwrap().to_value();
+    assert_eq!((ev["state"].as_str(), ev["error"].as_str()), (Some("FAILED"), Some("INVALID_EFFECT")));
+    let r = a
+        .send(Verb::Set, &path, &json!({"effectSlot": 99, "metadataInterface": {"id": uid}}))
+        .await;
+    assert_eq!(r.code(), ResultCode::InvalidArg);
+    let ev = tokio::time::timeout(std::time::Duration::from_secs(3), sub.recv()).await.unwrap().unwrap().payload.unwrap().to_value();
+    assert_eq!(ev["error"], "NOT_ENOUGH_MEMORY");
+    a.shutdown().await;
+}

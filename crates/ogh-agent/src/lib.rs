@@ -66,6 +66,7 @@ pub mod logs;
 mod pairing;
 mod notify;
 pub mod osd;
+mod device_effects;
 mod lighting_effects;
 mod lighting_fx;
 mod lighting_sleep;

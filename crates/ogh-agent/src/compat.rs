@@ -52,6 +52,9 @@ pub(crate) const ROUTES: &[(&str, &str)] = &[
     ("/lighting/effect/delete", "RUP"),
     ("/lighting/lamparray/state", "GUP"),
     ("/lighting/viewer/state", "GP"),
+    // F-LGT-22: effects saved to the device's slots (device_effects.rs).
+    ("/lighting/%(id)s/custom/effect/save", "SUP"),
+    ("/lighting/%(id)s/custom/effects", "G"),
     ("/mouse/%(id)s/dpi_shift", "GU"),
     ("/mouse/%(id)s/dpi_always_on", "GS"),
     ("/mouse/%(id)s/angle_snapping", "GS"),
@@ -509,15 +512,21 @@ impl Inner {
                     json!({"status": "INACTIVE", "deviceId": device_id}),
                 )
             }
+            "/lighting/%(id)s/custom/effect/save" | "/lighting/%(id)s/custom/effects" => {
+                self.device_effect_route(tpl, req, p)
+            }
             "/lighting/viewer/state" => {
                 let DevicesPayload { devices } = payload(req)?;
-                Err(ApiError::invalid_arg(
-                    "Effect Viewer does not exist containing the requested device(s).",
-                )
-                .with_payload(AnyPayload::new(
-                    t("software_lighting", "Effect.Viewer").to_string(),
-                    object(json!({"devices": devices, "actionType": "INVALID_ACTION"})),
-                )))
+                match devices.iter().find_map(|d| self.viewer_state(d)) {
+                    Some(state) => message(t("software_lighting", "Effect.Viewer"), state),
+                    None => Err(ApiError::invalid_arg(
+                        "Effect Viewer does not exist containing the requested device(s).",
+                    )
+                    .with_payload(AnyPayload::new(
+                        t("software_lighting", "Effect.Viewer").to_string(),
+                        object(json!({"devices": devices, "actionType": "INVALID_ACTION"})),
+                    ))),
+                }
             }
 
             // ------------------------------------------------------ mouse
@@ -1144,6 +1153,41 @@ impl Inner {
             c.settings.keys().filter_map(|k| k.strip_prefix(&prefix)).map(str::to_owned).collect()
         });
         models.into_iter().map(|m| (m.clone(), self.device_notification_settings(&m))).collect()
+    }
+
+    /// F-LGT-13: G HUB's `Effect.Viewer` of a device whose lighting the
+    /// agent animates (software effect, F-LGT-06): the colours shown now,
+    /// `state.deviceStates[<lighting category>].infoMap[<zone>].zoneColor`,
+    /// and the effect's clock in `state.time.milliseconds` (what the
+    /// renderer reads while it polls the viewer). `None`: no viewer.
+    ///
+    /// HYPOTHESIS: G HUB's viewer plays the effect being edited (`SET
+    /// /lighting/viewer`); Open G HUB has no such player, the device's own
+    /// software effect is shown, and only its animated zones are listed.
+    fn viewer_state(&self, id: &str) -> Option<Value> {
+        let (t_ms, len, frame) = self.soft_fx.frame_now(id)?;
+        let dev = self.devices.get(id).ok()?;
+        let mut info_map = Map::new();
+        for (zone, rgb) in &frame[..len] {
+            let Some(z) = dev.probe.zones.iter().find(|z| z.index == *zone) else { continue };
+            let name = crate::devices::convert::zone_type(z.location);
+            let color = crate::devices::convert::rgba_color(rgb.r, rgb.g, rgb.b);
+            info_map.insert(name.as_str().to_owned(), json!({ "zoneColor": color }));
+        }
+        let category = dev
+            .info
+            .capabilities
+            .lighting_support
+            .as_ref()
+            .map_or_else(String::new, |l| l.device_category.clone());
+        Some(json!({
+            "devices": [id],
+            "actionType": "START",
+            "state": {
+                "deviceStates": { category: { "infoMap": info_map } },
+                "time": { "milliseconds": t_ms },
+            },
+        }))
     }
 
     fn device_key(&self, p: &PathParams, name: &str, feature: Option<u16>) -> ApiResult<String> {

@@ -84,6 +84,16 @@ impl Inner {
         self.db.read(|c| c.setting::<Vec<Value>>(KEY)).unwrap_or_default()
     }
 
+    /// Name of the effect `id` (saved or built in), `None` when unknown.
+    pub(crate) fn effect_name(&self, id: &str) -> Option<String> {
+        if let Some((_, ty, _)) = BUILT_IN.iter().find(|b| b.0 == id) {
+            return Some((*ty).to_owned());
+        }
+        let saved = self.saved_effects();
+        let found = saved.iter().find(|s| id_of(s) == id)?;
+        Some(found.pointer("/prefab/name").and_then(Value::as_str).unwrap_or_default().to_owned())
+    }
+
     /// `/lighting/effect/{prefabs,info,presets,save,delete}`.
     pub(crate) fn lighting_effect_route(&self, tpl: &str, req: &Request) -> ApiResult<Option<AnyPayload>> {
         match tpl {

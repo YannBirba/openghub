@@ -13,6 +13,7 @@ use crate::app::{OpenGHubApp, Tool};
 use crate::views::assignments::DraggedCard;
 use crate::i18n::{t, t_args};
 use crate::mock::{Device, DeviceConfig, Effect, Hotspot, Side, ZoneLighting, ZoneSpot, ZoneType};
+use ogh_model::lighting_fx::{color_at, SoftEffect};
 use crate::theme::{color, glow, layout, motion, radius, space, text_size};
 use crate::widgets::{device_art, device_art_aspect, fit_art, icon, icon_button, pill};
 use crate::widgets::FocusRing;
@@ -31,18 +32,33 @@ fn tool_icon(tool: Tool) -> IconName {
     }
 }
 
-/// The color a zone shows for a static frame (`phase` animates cycle and
-/// breathing effects).
-pub fn zone_color(z: &ZoneLighting, phase: f32) -> Option<Hsla> {
-    let level = z.brightness as f32 / 100.0;
-    match z.effect {
-        Effect::Off => None,
-        Effect::Fixed => Some(hsla(z.hue / 360.0, z.sat, z.lum, level)),
-        Effect::Breathing => {
-            let b = 0.15 + 0.85 * (0.5 - 0.5 * (phase * std::f32::consts::TAU).cos());
-            Some(hsla(z.hue / 360.0, z.sat, z.lum, level * b))
-        }
-        Effect::Cycle | Effect::Colorwave => Some(hsla(((z.hue / 360.0) + phase).fract(), z.sat.max(0.6), z.lum, level)),
+/// The animation of a zone, with the parameters the agent's engine reads
+/// from the same effect (F-LGT-06): `None` for `OFF` and `FIXED`.
+pub fn zone_animation(z: &ZoneLighting) -> Option<SoftEffect> {
+    let e: ogh_model::LightingEffect = serde_json::from_value(crate::agent_sync::zone_effect(z)).ok()?;
+    SoftEffect::of(&e)
+}
+
+/// A LED colour as light: hue and saturation of `rgb`, its value as
+/// opacity (a dark LED lets the picture show through).
+fn light(rgb: [u8; 3]) -> Hsla {
+    let v = f32::from(rgb[0].max(rgb[1]).max(rgb[2])) / 255.0;
+    if v <= 0.0 {
+        return hsla(0.0, 0.0, 0.0, 0.0);
+    }
+    let unit = |c: u8| f32::from(c) / 255.0 / v;
+    let c: Hsla = Rgba { r: unit(rgb[0]), g: unit(rgb[1]), b: unit(rgb[2]), a: 1.0 }.into();
+    c.opacity(v)
+}
+
+/// The colour a zone shows at `t_ms` (F-LGT-13): a fixed colour, or for an
+/// animated effect the agent's own frame ([`color_at`]) for zone `rank` of
+/// the `count` animated ones.
+pub fn zone_color(z: &ZoneLighting, fx: Option<SoftEffect>, t_ms: u64, rank: usize, count: usize) -> Option<Hsla> {
+    match (z.effect, fx) {
+        (Effect::Off, _) => None,
+        (Effect::Fixed, _) | (_, None) => Some(hsla(z.hue / 360.0, z.sat, z.lum, z.brightness as f32 / 100.0)),
+        (_, Some(fx)) => Some(light(color_at(fx, t_ms, rank, count, 100))),
     }
 }
 
@@ -58,13 +74,20 @@ pub fn zone_lights(
     reduce: bool,
 ) -> Vec<AnyElement> {
     let mut out = Vec::new();
+    // As the agent: each animated zone's place along the device is its rank
+    // among the animated zones.
+    let animations: Vec<Option<SoftEffect>> = lighting.iter().map(zone_animation).collect();
+    let count = animations.iter().flatten().count();
     for (zi, spot) in spots.iter().enumerate() {
-        let Some(z) = lighting.iter().find(|l| l.zone == spot.zone).cloned() else {
+        let Some(li) = lighting.iter().position(|l| l.zone == spot.zone) else {
             continue;
         };
-        // Still frame (reduced motion / inactive window): breathing at its peak.
-        let still = if z.effect == Effect::Breathing { 0.5 } else { 0.0 };
-        let Some(base) = zone_color(&z, still) else {
+        let z = &lighting[li];
+        let fx = animations[li];
+        let rank = animations[..li].iter().flatten().count();
+        // Still frame (reduced motion / inactive window): the effect lit.
+        let still = fx.map_or(0, |f| f.still_ms());
+        let Some(base) = zone_color(z, fx, still, rank, count) else {
             continue;
         };
         let w = spot.size.0 * art_w;
@@ -92,24 +115,17 @@ pub fn zone_lights(
             .h(px(h))
             .when(!behind, |d| d.rounded(if backlight { radius::LG } else { radius::PILL }));
         let blob = paint(blob, base);
-        let animated = z.effect.is_animated() && !reduce;
-        if animated {
-            let anim_key = format!(
-                "zone-{key}-{zi}-{behind}-{:?}-{}-{}-{}-{}",
-                z.effect,
-                z.period_ms,
-                z.hue as u32,
-                (z.sat * 100.0) as u32,
-                (z.lum * 100.0) as u32
-            );
-            let z2 = z.clone();
+        let animated = fx.filter(|_| !reduce);
+        if let Some(fx) = animated {
+            let anim_key = format!("zone-{key}-{zi}-{behind}-{fx:?}-{rank}-{count}");
+            let cycle = fx.cycle_ms();
             out.push(
                 blob.with_animation(
                     SharedString::from(anim_key),
-                    Animation::new(Duration::from_millis(z.period_ms as u64)).repeat(),
-                    move |el, phase| match zone_color(&z2, phase) {
-                        Some(c) => paint(el, c),
-                        None => el,
+                    Animation::new(Duration::from_millis(cycle)).repeat(),
+                    move |el, phase| {
+                        let t = (f64::from(phase) * cycle as f64) as u64;
+                        paint(el, light(color_at(fx, t, rank, count, 100)))
                     },
                 )
                 .into_any_element(),
@@ -943,5 +959,53 @@ mod place_tests {
             assert!((a.marker.0 - b.marker.0 - LABEL_COL).abs() < 1e-3);
             assert!((0.0..=w).contains(&b.marker.0), "on the picture: {}", b.marker.0);
         }
+    }
+}
+
+#[cfg(test)]
+mod preview_tests {
+    use super::{light, zone_animation, zone_color};
+    use crate::mock::{Effect, ZoneLighting, ZoneType};
+    use ogh_model::lighting_fx::{color_at, SoftEffect};
+
+    fn zone(effect: Effect, period_ms: u32) -> ZoneLighting {
+        ZoneLighting {
+            zone: ZoneType::Primary,
+            effect,
+            hue: 0.0,
+            sat: 1.0,
+            lum: 0.5,
+            period_ms,
+            brightness: 100,
+            bg: crate::lighting::BLACK,
+            overlap: 100,
+        }
+    }
+
+    /// F-LGT-13: the preview reads the effect with the agent's parameters
+    /// and shows the agent's frame (`color_at`) as light over the picture.
+    #[test]
+    fn preview_shows_the_agent_frame() {
+        assert_eq!(zone_animation(&zone(Effect::Fixed, 5000)), None);
+        assert_eq!(zone_color(&zone(Effect::Off, 5000), None, 0, 0, 1), None);
+        let kitt = zone(Effect::Kitt, 1000);
+        let fx = zone_animation(&kitt).unwrap();
+        assert!(matches!(fx, SoftEffect::Kitt { color: [255, 0, 0], bg_color: [0, 0, 0], period_ms: 1000, .. }));
+        assert_eq!(fx.cycle_ms(), 6000);
+        let decomp = zone_animation(&zone(Effect::Decomposition, 2000)).unwrap();
+        assert_eq!(decomp.cycle_ms(), 18_000);
+        for t in [0, 700, 1500, 2600] {
+            let want = light(color_at(fx, t, 1, 3, 100));
+            assert_eq!(zone_color(&kitt, Some(fx), t, 1, 3), Some(want), "t = {t}");
+        }
+    }
+
+    #[test]
+    fn dark_leds_let_the_picture_through() {
+        assert_eq!(light([0, 0, 0]).a, 0.0);
+        let half_green = light([0, 128, 0]);
+        assert!((half_green.h - 1.0 / 3.0).abs() < 1e-3, "{half_green:?}");
+        assert!((half_green.a - 128.0 / 255.0).abs() < 1e-3);
+        assert!((light([255, 255, 255]).a - 1.0).abs() < 1e-6);
     }
 }

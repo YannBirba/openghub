@@ -34,6 +34,9 @@ pub enum SliderId {
     CamMic,
     /// Overall lighting brightness of the device (F-LGT-15).
     OverallBrightness,
+    /// KITT's background hue and overlap (F-LGT-06).
+    BgHue,
+    Overlap,
 }
 
 impl SliderId {
@@ -50,6 +53,8 @@ impl SliderId {
             Self::CamSaturation => 8,
             Self::CamMic => 9,
             Self::OverallBrightness => 10,
+            Self::BgHue => 11,
+            Self::Overlap => 12,
             Self::CamControl(n) => 100 + u64::from(n),
         }
     }
