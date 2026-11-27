@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `3d377ea docs: statuts F-LUA-05, F-UPD-04, F-LGT-18, F-BAT-08`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `aafecf7 Merge branch 'wt/dpi12-xy' ; table DPI avancée et taux sans fil du profil dans eng`.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 55 %** `█████████████████░░░░░░░░░░░░░`  
-268 fonctions : 111 testées, 60 partielles, 12 hors périmètre, 85 à faire.
+268 fonctions : 111 testées, 62 partielles, 12 hors périmètre, 83 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 70 % | `██████████████░░░░░░` | 41 | 42 | 2 | 5 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 13 % | `███░░░░░░░░░░░░░░░░░` | 5 | 16 | 10 | 80 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 14 % | `███░░░░░░░░░░░░░░░░░` | 5 | 18 | 10 | 78 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
     "Testé" : 111
-    "Partiel" : 60
+    "Partiel" : 62
     "Hors périmètre" : 12
-    "À faire" : 85
+    "À faire" : 83
 ```
 
 ```mermaid
@@ -26,7 +26,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 70, 13]
+    bar [99, 70, 14]
 ```
 
 ## Par domaine
@@ -38,7 +38,7 @@ xychart-beta
 | Profils et applications | 20 | 72 % | `███████████░░░░` |
 | Assignations | 24 | 56 % | `████████░░░░░░░` |
 | Macros | 18 | 88 % | `█████████████░░` |
-| Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 62 % | `█████████░░░░░░` |
+| Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 68 % | `██████████░░░░░` |
 | LIGHTSYNC (éclairage) | 24 | 44 % | `███████░░░░░░░░` |
 | Mémoire intégrée (onboard) | 12 | 79 % | `████████████░░░` |
 | Audio (casques, haut-parleurs, écouteurs) | 13 | 0 % | `░░░░░░░░░░░░░░░` |
@@ -78,9 +78,8 @@ xychart-beta
 
 | ID | Fonction | Qui | Où en est |
 |---|---|---|---|
-| F-DPI-12 | DPI avancé X/Y + LOD (HID++ 0x2202) + corrections de DPI (F-DPI-16) | sous-agent (wt/dpi12-xy) | reprise après limite d'usage |
-| F-DLK-02 | Liens openghub:// (F-DLK-01/02), présentation d'un nouvel appareil (F-ONG-04), instances d'intégrations (F-INT-07) | sous-agent (wt/p2-ui) | reprise après limite d'usage |
-| F-DPI-17 | Moteur hybride, calibration et surface (F-DPI-14/15), défragmentation simulée (F-ONB-07), LIGHTSPEED audio (F-PAI-07) | sous-agent (wt/p2-hidpp) | reprise après limite d'usage |
+| F-DLK-02 | Liens openghub:// (F-DLK-01/02), présentation d'un nouvel appareil (F-ONG-04), instances d'intégrations (F-INT-07) | sous-agent (wt/p2-ui) | prêt, fusion en attente |
+| F-DPI-17 | Moteur hybride, calibration et surface (F-DPI-14/15), défragmentation simulée (F-ONB-07), LIGHTSPEED audio (F-PAI-07) | sous-agent (wt/p2-hidpp) | prêt, fusion en attente |
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -113,7 +112,9 @@ xychart-beta
 - `F-MAC-12` Couleur de macro (P2) — G HUB propose un sélecteur libre (palette fixe ici) ; pas vu à l'écran
 - `F-DPI-10` OSD de changement de DPI (P1) — affichage non encore observé sur une vraie session (appuyer sur DPI+), macOS ; OSD natif de l'agent : « 3200 DPI » 1,5 s au changement par bouton (pas au DPI shift maintenu), suit les réglages de notifications globaux et par appareil ; Windows fenêtre layered / topmost / click-through dessinée en GDI par le thread du tray, créée au 1er usage, minuterie seulement pendant l'affichage ; Linux notification éphémère (`transient`, `x-canonical-private-synchronous`, `replaces_id`) (osd.rs, test `dpi_buttons_show_the_osd`). Non vu à l'écran
 - `F-DPI-11` Taux de rapport sans fil (P2) — liste réduite d'un récepteur limité supposée (`HYPOTHESIS`) ; en filaire le choix n'est pas appliqué ; pas vu sur un vrai appareil
+- `F-DPI-12` DPI avancé (P2) — format 0x2202 tiré de Solaar (`HYPOTHESIS`), presets et 0x2202 pas vérifiés sur un vrai appareil (la G502 HERO n'a que 0x2201)
 - `F-DPI-13` Angle snapping (P2) — mode logiciel (fonctions de 0x2230 inconnues : valeur seulement gardée), aucun appareil ici ne l'a (G502 : non)
+- `F-DPI-16` Corrections de DPI (P2) — correction seulement stockée, ni mesurée (F-DPI-15) ni appliquée à l'appareil
 - `F-LGT-06` Effets logiciels (P1) — RIPPLE, KITT, DECOMPOSITION ; cadence et forme des ondes de G HUB non mesurées ; pas vu sur la vraie G502
 - `F-LGT-13` Aperçu sur le canvas (P1) — `/lighting/viewer/state` (erreur), décomposition, test
 - `F-LGT-14` Extinction après inactivité (P1) — essai sur la vraie G502 et sous Linux
@@ -155,15 +156,15 @@ xychart-beta
 
 ## Derniers commits
 
+- `aafecf7` 2026-11-27 — Merge branch 'wt/dpi12-xy' ; table DPI avancée et taux sans fil du profil dans engine.rs
+- `c6c0d50` 2026-11-27 — docs: statut F-DPI-11
 - `3d377ea` 2026-11-27 — docs: statuts F-LUA-05, F-UPD-04, F-LGT-18, F-BAT-08
+- `8c897dc` 2026-11-27 — feat(F-DPI-12,F-DPI-16): DPI avancé X/Y/LOD via 0x2202 et corrections de DPI
+- `19ad3eb` 2026-11-27 — feat(F-DPI-11): taux de rapport sans fil (HID++ 0x8061, /wireless/<id>/report_rate)
 - `754cf4e` 2026-11-27 — feat(F-LUA-05,F-UPD-04,F-LGT-18,F-BAT-08): doc Lua servie, notes de version, effet de batterie faible, ne pas 
 - `bcc9de6` 2026-11-27 — docs: statut F-LGT-16, tâches en cours
 - `67d2a35` 2026-11-27 — Merge branch 'wt/lgt16-startstop' ; effets logiciels arrêtés avant l'effet d'arrêt
 - `fc76626` 2026-11-27 — docs: statuts F-MAC-12, F-ASG-24
 - `e69e927` 2026-11-27 — feat(F-LGT-16): effets de démarrage et d'arrêt : routes /lighting/<id>/firmware/startup et /shutdown (Boot.Eff
-- `b7c8579` 2026-11-27 — Merge branch 'wt/mac12-colors'
-- `06e07cd` 2026-11-27 — docs: statuts F-HOM-12, F-HOM-05, tâches en cours
-- `35eef2b` 2026-11-27 — Merge branch 'wt/hom12-image' ; carrousel indexé sur les cartes affichées (sous-appareils masqués)
-- `913648b` 2026-11-27 — fix(F-UPD-08): lecture VmRSS compilée sous Linux seulement (clippy Windows) ; statuts F-UPD-07, F-UPD-08
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
