@@ -440,6 +440,55 @@ impl Route {
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct InvalidPayload;
 
+/// F-PRO-14: slots a persistent feature locks when the request names none:
+/// the master profile's assignments matching the feature, by G HUB's
+/// renderer rules (`configuringSlots` computed from the active profile).
+///
+/// * `ASSIGNMENTS`: the model's button and wheel slots (`_g`, `_scroll`) and
+///   its FKC `input_configuration` slot (G HUB uses the latter alone for
+///   FKC keyboards; HYPOTHESIS: taking both is equivalent, a model has one
+///   or the other).
+/// * `WEBCAM`: the per-instance camera slots (`<signature>:CROP_SETTINGS`…)
+///   or the per-model ones (`camera_crop_settings`…).
+/// * `MICROPHONE`: `microphone_settings` / `blue_voice_settings` (stored
+///   only: no headset is handled yet).
+///
+/// Other types return no slot (the caller must send them).
+pub(crate) fn feature_slots(master: &Profile, f: &ogh_model::PersistentFeature) -> Vec<String> {
+    let prefix = f.device_prefix.as_str();
+    let signature = f.device_signature.as_str();
+    let of_model = |s: &str| !prefix.is_empty() && s.contains(prefix);
+    let keep = |s: &str| match f.feature_type.as_str() {
+        "ASSIGNMENTS" => {
+            of_model(s)
+                && (s.contains("_g") || s.contains("_scroll") || s == format!("{prefix}_input_configuration"))
+        }
+        "WEBCAM" if !signature.is_empty() => s
+            .strip_prefix(signature)
+            .and_then(|r| r.strip_prefix(':'))
+            .is_some_and(|a| ["CROP_SETTINGS", "EXPOSURE_SETTINGS", "IMAGE_SETTINGS", "FOCUS_SETTINGS"].contains(&a)),
+        "WEBCAM" => {
+            of_model(s)
+                && [
+                    "camera_crop_settings",
+                    "camera_exposure_settings",
+                    "camera_image_settings",
+                    "camera_focus_settings",
+                ]
+                .iter()
+                .any(|a| s.contains(a))
+        }
+        "MICROPHONE" => of_model(s) && (s.contains("microphone_settings") || s.contains("blue_voice_settings")),
+        _ => false,
+    };
+    master
+        .assignments
+        .iter()
+        .filter(|a| keep(&a.slot_id))
+        .map(|a| a.slot_id.clone())
+        .collect()
+}
+
 pub(crate) fn new_id() -> String {
     uuid::Uuid::new_v4().to_string()
 }
@@ -900,7 +949,7 @@ impl Inner {
             self.db.write(|c| -> ApiResult<()> {
                 let mut pf = persistent_features(c);
                 if req.verb == Verb::Set {
-                    for f in incoming.features {
+                    for mut f in incoming.features {
                         // F-PRO-14: locking keeps the master profile's
                         // settings: its cards become the persistent ones
                         // (a slot already persistent keeps its card).
@@ -910,6 +959,9 @@ impl Inner {
                             c.profile(&f.master_profile).cloned()
                         };
                         if let Some(master) = master {
+                            if f.configuring_slots.is_empty() {
+                                f.configuring_slots = feature_slots(&master, &f);
+                            }
                             for slot in &f.configuring_slots {
                                 if pf.assignments.iter().any(|a| &a.slot_id == slot) {
                                     continue;
@@ -1961,5 +2013,46 @@ pub(crate) fn default_profile(app_id: &str) -> Profile {
         application_id: app_id.to_owned(),
         active_for_application: true,
         ..Default::default()
+    }
+}
+
+#[cfg(test)]
+mod feature_slot_tests {
+    use super::feature_slots;
+    use ogh_model::{Assignment, PersistentFeature, Profile};
+
+    /// F-PRO-14: slots of a lock request naming none, by G HUB's rules.
+    #[test]
+    fn slots_follow_the_feature_type() {
+        let master = Profile {
+            assignments: [
+                "g502hero_g1_m1",
+                "g502hero_g4_m1_shifted",
+                "g502hero_mouse_settings",
+                "g502hero_lighting_setting_firmware",
+                "g903_g1_m1",
+                "CAMERA.streamcam.1.ABCD0001:IMAGE_SETTINGS",
+                "CAMERA.streamcam.1.ABCD0001:WEBCAM_MICROPHONE_SETTINGS",
+                "pro_x_microphone_settings",
+            ]
+            .iter()
+            .map(|s| Assignment { slot_id: (*s).into(), card_id: "c".into() })
+            .collect(),
+            ..Default::default()
+        };
+        let slots = |t: &str, prefix: &str, sig: &str| {
+            let f = PersistentFeature {
+                feature_type: t.into(),
+                device_prefix: prefix.into(),
+                device_signature: sig.into(),
+                ..Default::default()
+            };
+            feature_slots(&master, &f)
+        };
+        assert_eq!(slots("ASSIGNMENTS", "g502hero", ""), ["g502hero_g1_m1", "g502hero_g4_m1_shifted"]);
+        assert_eq!(slots("WEBCAM", "", "CAMERA.streamcam.1.ABCD0001"), ["CAMERA.streamcam.1.ABCD0001:IMAGE_SETTINGS"]);
+        assert_eq!(slots("MICROPHONE", "pro_x", ""), ["pro_x_microphone_settings"]);
+        assert!(slots("MOUSE_SETTINGS", "g502hero", "").is_empty(), "named by the caller");
+        assert!(slots("ASSIGNMENTS", "", "").is_empty());
     }
 }
