@@ -72,6 +72,40 @@ fn battery_icon(level: u8, charging: bool) -> IconName {
     }
 }
 
+/// F-HOM-05: configuration member of the home carousel's selection
+/// (G HUB keeps `carouselItemSelected_<id>` per carousel).
+pub const CAROUSEL_KEY: &str = "carouselItemSelected_home";
+
+/// The saved carousel selection: a device id.
+pub fn carousel_saved(extra: &serde_json::Map<String, serde_json::Value>) -> Option<String> {
+    extra.get(CAROUSEL_KEY)?.as_str().filter(|s| !s.is_empty()).map(str::to_owned)
+}
+
+/// Card focused after an arrow press (`delta` −1 / +1), kept in range.
+pub fn carousel_step(focus: usize, delta: isize, n: usize) -> usize {
+    focus.saturating_add_signed(delta).min(n.saturating_sub(1))
+}
+
+/// Card to focus: the saved device when it is connected (it follows the
+/// device when the list changes), else the current focus kept in range.
+pub fn carousel_restore(ids: &[&str], saved: Option<&str>, focus: usize) -> usize {
+    saved
+        .and_then(|s| ids.iter().position(|id| *id == s))
+        .unwrap_or_else(|| focus.min(ids.len().saturating_sub(1)))
+}
+
+/// 0..1 emphasis of card `i` while the carousel scrolls to `offset` (the
+/// spring-animated focus): full on the focused card, none one step away.
+pub fn carousel_emphasis(i: usize, offset: f32) -> f32 {
+    (1.0 - (i as f32 - offset).abs()).clamp(0.0, 1.0)
+}
+
+/// Left edge of card `i` (width `w`): the focused card is centred in
+/// `width`, the others `spacing` apart.
+pub fn carousel_card_x(i: usize, offset: f32, width: f32, spacing: f32, w: f32) -> f32 {
+    width / 2.0 + (i as f32 - offset) * spacing - w / 2.0
+}
+
 /// Geometry and animation inputs of one device card.
 struct CardLook {
     w: f32,
@@ -91,8 +125,10 @@ impl OpenGHubApp {
 
     pub fn render_home(&mut self, seq: u64, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let layout = self.store.configuration.home_layout;
-        let count = self.home_devices().len();
-        self.home_focus = self.home_focus.min(count.saturating_sub(1));
+        let shown = self.home_devices();
+        let count = shown.len();
+        let ids: Vec<&str> = shown.iter().map(|d| d.id.as_str()).collect();
+        self.home_focus = carousel_restore(&ids, self.carousel_selected.as_deref(), self.home_focus);
 
         let header = div()
             .flex()
@@ -208,8 +244,7 @@ impl OpenGHubApp {
         let spacing = (width * 0.26).clamp(260.0, 360.0);
         let mut cards = Vec::new();
         for (i, device) in devices.iter().enumerate() {
-            let d = i as f32 - offset;
-            let focus = (1.0 - d.abs()).clamp(0.0, 1.0);
+            let focus = carousel_emphasis(i, offset);
             let hover = self.hover_spring(seq, i, window, cx);
             let entrance = self.entrance(seq, i, n, window, cx);
             let w = lerp(250.0, 330.0, focus);
@@ -221,7 +256,7 @@ impl OpenGHubApp {
                 entrance,
                 dim: lerp(0.45, 1.0, focus.max(hover * 0.8)),
             };
-            let x = width / 2.0 + d * spacing - w / 2.0;
+            let x = carousel_card_x(i, offset, width, spacing, w);
             let y = (stage_h - h) / 2.0;
             let id = device.id.clone();
             let card = self
@@ -230,8 +265,7 @@ impl OpenGHubApp {
                     if this.home_focus == i {
                         this.open_device(id.clone(), cx);
                     } else {
-                        this.home_focus = i;
-                        cx.notify();
+                        this.set_carousel_focus(i, cx);
                     }
                 }));
             cards.push(div().absolute().left(px(x)).top(px(y)).child(card));
@@ -258,10 +292,7 @@ impl OpenGHubApp {
                 .cursor_pointer()
                 .focus_ring()
                 .bg(if i == focus { color::accent() } else { color::surface_3() })
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.home_focus = i;
-                    cx.notify();
-                }))
+                .on_click(cx.listener(move |this, _, _, cx| this.set_carousel_focus(i, cx)))
         }));
 
         div()
@@ -289,9 +320,8 @@ impl OpenGHubApp {
                         IconName::ChevronLeft,
                         t("ARIA_LABEL_SCROLL_LEFT"),
                         false,
-                        cx.listener(|this, _, _, cx| {
-                            this.home_focus = this.home_focus.saturating_sub(1);
-                            cx.notify();
+                        cx.listener(move |this, _, _, cx| {
+                            this.set_carousel_focus(carousel_step(this.home_focus, -1, n), cx);
                         }),
                     ))
                     .child(
@@ -315,8 +345,7 @@ impl OpenGHubApp {
                         t("ARIA_LABEL_SCROLL_RIGHT"),
                         false,
                         cx.listener(move |this, _, _, cx| {
-                            this.home_focus = (this.home_focus + 1).min(n.saturating_sub(1));
-                            cx.notify();
+                            this.set_carousel_focus(carousel_step(this.home_focus, 1, n), cx);
                         }),
                     )),
             )
@@ -482,6 +511,19 @@ impl OpenGHubApp {
             cx,
         );
         self.refresh_later(std::time::Duration::from_millis(300), cx);
+        cx.notify();
+    }
+
+    /// F-HOM-05: focuses carousel card `i` and saves the selected device
+    /// (G HUB's `CAROUSEL_ITEM_SELECTED`, kept per carousel key).
+    pub fn set_carousel_focus(&mut self, i: usize, cx: &mut Context<Self>) {
+        // Index among the home cards (sub-devices are not shown).
+        let Some(id) = self.home_devices().get(i).map(|d| d.id.clone()) else { return };
+        self.home_focus = i;
+        if self.carousel_selected.as_deref() != Some(id.as_str()) {
+            self.push_configuration(CAROUSEL_KEY, serde_json::json!(id), cx);
+            self.carousel_selected = Some(id);
+        }
         cx.notify();
     }
 
@@ -776,7 +818,46 @@ impl OpenGHubApp {
 
 #[cfg(test)]
 mod tests {
-    use super::{battery_level_key, battery_tip, onboard_tip};
+    use super::{
+        CAROUSEL_KEY, battery_level_key, battery_tip, carousel_card_x, carousel_emphasis, carousel_restore,
+        carousel_saved, carousel_step, onboard_tip,
+    };
+
+    /// F-HOM-05: arrows scroll one card at a time and stop at both ends.
+    #[test]
+    fn carousel_scrolls_within_bounds() {
+        assert_eq!(carousel_step(0, -1, 3), 0);
+        assert_eq!(carousel_step(0, 1, 3), 1);
+        assert_eq!(carousel_step(2, 1, 3), 2);
+        assert_eq!(carousel_step(1, -1, 3), 0);
+        assert_eq!(carousel_step(0, 1, 0), 0);
+    }
+
+    /// F-HOM-05: the focused card is centred, its neighbours one spacing
+    /// away; emphasis fades out over one step while scrolling.
+    #[test]
+    fn carousel_layout_follows_the_scroll() {
+        assert_eq!(carousel_card_x(1, 1.0, 1000.0, 300.0, 330.0), 335.0);
+        assert_eq!(carousel_card_x(2, 1.0, 1000.0, 300.0, 250.0), 675.0);
+        assert_eq!(carousel_card_x(0, 0.5, 1000.0, 300.0, 300.0), 200.0);
+        assert_eq!(carousel_emphasis(1, 1.0), 1.0);
+        assert_eq!(carousel_emphasis(1, 0.5), 0.5);
+        assert_eq!(carousel_emphasis(3, 1.0), 0.0);
+    }
+
+    /// F-HOM-05: the saved device is focused again, wherever it now is.
+    #[test]
+    fn carousel_selection_is_restored() {
+        let mut extra = serde_json::Map::new();
+        assert_eq!(carousel_saved(&extra), None);
+        extra.insert(CAROUSEL_KEY.into(), serde_json::json!("dev-b"));
+        let saved = carousel_saved(&extra);
+        assert_eq!(carousel_restore(&["dev-a", "dev-b"], saved.as_deref(), 0), 1);
+        assert_eq!(carousel_restore(&["dev-b", "dev-a"], saved.as_deref(), 1), 0);
+        // Not connected: the current focus, kept in range.
+        assert_eq!(carousel_restore(&["dev-a", "dev-c"], saved.as_deref(), 5), 1);
+        assert_eq!(carousel_restore(&[], saved.as_deref(), 3), 0);
+    }
 
     /// F-HOM-06: G HUB's four battery words.
     #[test]

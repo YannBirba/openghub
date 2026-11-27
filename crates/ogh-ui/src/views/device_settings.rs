@@ -4,8 +4,13 @@ use gpui_kit::assets::IconName;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use gpui_kit::base::spring;
+
 use crate::agent_sync::angle_snapping_payload;
 use crate::app::{DragTarget, OpenGHubApp};
+use crate::theme::motion;
+use crate::views::official_art::{aspect, selected_variant};
+use crate::widgets::fit_art;
 
 /// Longest onboard profile name (UTF-16 units), as `ogh_hid` enforces.
 const ONBOARD_NAME_MAX: usize = 24;
@@ -835,7 +840,54 @@ impl OpenGHubApp {
         )
     }
 
-    pub fn render_device_settings_panel(&mut self, device: &Device, cx: &mut Context<Self>) -> AnyElement {
+    /// F-HOM-12: G HUB's colour selection: one clickable thumbnail per image
+    /// variant of the model; hidden when the model has a single image.
+    fn image_variant_picker(&mut self, device: &Device, window: &mut Window, cx: &mut Context<Self>) -> Option<Div> {
+        self.open_image_picker(device, cx);
+        let picker = self.image_picker.as_ref()?;
+        let variants = picker.variants.clone().filter(|v| !v.is_empty())?;
+        let thumbs = picker.thumbs.clone();
+        let preferred = self.preferred_images.get(&device.id).map(|p| p.image_key.clone());
+        let selected = selected_variant(&variants, preferred.as_deref());
+        let tiles = variants.into_iter().enumerate().map(|(i, variant)| {
+            let on = selected == Some(i);
+            let k = spring(
+                ElementId::NamedInteger(SharedString::from(format!("variant-{}", device.id)), i as u64),
+                if on { 1.0 } else { 0.0 },
+                motion::spring_control(),
+                window,
+                cx,
+            );
+            let size = 64.0 + 6.0 * k;
+            let picture = thumbs.get(&variant.image_key).cloned().map(|t| {
+                let (w, h) = fit_art(aspect(&t), size - 12.0, size - 12.0);
+                img(t).w(px(w)).h(px(h))
+            });
+            let dev = device.clone();
+            div()
+                .id(ElementId::NamedInteger(SharedString::from(format!("variant-tile-{}", device.id)), i as u64))
+                .w(px(size))
+                .h(px(size))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(radius::MD)
+                .bg(color::surface_2())
+                .border_2()
+                .border_color(color::border().blend(color::accent().opacity(k)))
+                .cursor_pointer()
+                .focus_ring()
+                .children(picture)
+                .on_click(cx.listener(move |this, _, _, cx| this.set_preferred_image(&dev, &variant, cx)))
+        });
+        Some(
+            section(t("SPLASH_SELECT_DEVICE_COLOR"))
+                .child(div().flex().flex_wrap().items_center().gap(space::MD).h(px(76.)).children(tiles)),
+        )
+    }
+
+    pub fn render_device_settings_panel(&mut self, device: &Device, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let picker = self.image_variant_picker(device, window, cx);
         let caps = &device.capabilities;
         let mut body = div().flex().flex_col().gap(space::XL);
 
@@ -856,6 +908,7 @@ impl OpenGHubApp {
                 .child(info(t("OGH_INFO_FIRMWARE"), device.firmware.to_string()))
                 .child(info(t("OGH_INFO_SIGNATURE"), device.signature.clone())),
         );
+        body = body.children(picker);
 
         // F-DEV-05: like G HUB's device settings, the onboard memory mode
         // is set here too (same switch as the onboard memory panel).

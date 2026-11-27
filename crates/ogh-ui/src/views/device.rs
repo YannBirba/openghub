@@ -245,6 +245,12 @@ impl OpenGHubApp {
         } else {
             None
         };
+        // F-HOM-12: the image picker (and its thumbnails) lives only while
+        // this device's settings panel is shown.
+        let settings_shown = panel.is_some() && tool.unwrap_or(last_tool) == Tool::Settings;
+        if !settings_shown || self.image_picker.as_ref().is_some_and(|p| p.device_id != device_id) {
+            self.image_picker = None;
+        }
 
         div()
             .size_full()
@@ -809,7 +815,7 @@ impl OpenGHubApp {
             Tool::Sensitivity => self.render_dpi_panel(device, config, window, cx),
             Tool::Onboard => self.render_onboard_panel(device, cx),
             Tool::Camera => self.render_camera_panel(config, window, cx),
-            Tool::Settings => self.render_device_settings_panel(device, cx),
+            Tool::Settings => self.render_device_settings_panel(device, window, cx),
         };
         let body = match tool.onboard_unavailable_key().filter(|_| device.onboard_mode) {
             Some(key) => div()

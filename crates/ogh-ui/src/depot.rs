@@ -246,8 +246,21 @@ fn num(v: &serde_json::Value) -> f32 {
         .unwrap_or(0.0)
 }
 
+/// G HUB's default device image key (`sN = "device_image"` in the renderer).
+pub const DEFAULT_IMAGE_KEY: &str = "device_image";
+
 /// Parses a device depot (pure, for tests): manifest + metadata text.
-fn parse_views(model: &str, dir: &Path, manifest: &str, read: impl Fn(&str) -> Option<String>) -> Option<DeviceViews> {
+/// `front_key` is the manifest resource shown as the front view (the
+/// preferred image of F-HOM-12, else `device_image`); its metadata is the
+/// one under its own key, else `device_image`'s (colour variants share the
+/// geometry of the default image).
+fn parse_views(
+    model: &str,
+    dir: &Path,
+    manifest: &str,
+    front_key: &str,
+    read: impl Fn(&str) -> Option<String>,
+) -> Option<DeviceViews> {
     let manifest: Manifest = serde_json::from_str(manifest).ok()?;
     let dev = manifest.devices.into_iter().find(|d| d.model_id == model)?;
     let src = |key: &str| dev.resources.iter().find(|r| r.key == key).map(|r| r.src.clone());
@@ -255,11 +268,16 @@ fn parse_views(model: &str, dir: &Path, manifest: &str, read: impl Fn(&str) -> O
         .and_then(|m| read(&m))
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default();
+    let front = if src(front_key).is_some() { front_key } else { DEFAULT_IMAGE_KEY };
     let mut views = Vec::new();
-    for key in ["device_image", "device_side"] {
+    for (key, meta_key) in [(front, DEFAULT_IMAGE_KEY), ("device_side", "device_side")] {
         let Some(file) = src(key) else { continue };
         let path = dir.join(&file);
-        let m = meta.images.iter().find(|i| i.key == key);
+        let m = meta
+            .images
+            .iter()
+            .find(|i| i.key == key)
+            .or_else(|| meta.images.iter().find(|i| i.key == meta_key));
         let (width, height) = m.map(|m| (m.origin.width, m.origin.height)).unwrap_or((0.0, 0.0));
         let markers = m
             .map(|m| {
@@ -327,17 +345,120 @@ fn model_index() -> &'static HashMap<String, PathBuf> {
     })
 }
 
-/// Device views for a model (blocking: call from a background task).
-/// Views whose image is missing or encrypted are dropped.
-pub fn device_views(model: &str) -> Option<DeviceViews> {
+/// Device views for a model (blocking: call from a background task), the
+/// front one being the `front_key` resource when the model has it (else
+/// `device_image`). Views whose image is missing or encrypted are dropped.
+pub fn device_views(model: &str, front_key: &str) -> Option<DeviceViews> {
     let dir = model_index().get(model)?;
     let manifest = std::fs::read_to_string(dir.join("manifest.json")).ok()?;
-    let mut views = parse_views(model, dir, &manifest, |f| {
+    let read = |f: &str| {
         let p = dir.join(f);
         (!is_encrypted(&p)).then(|| std::fs::read_to_string(p).ok()).flatten()
-    })?;
-    views.views.retain(|v| v.path.is_file() && !is_encrypted(&v.path) && v.width > 0.0);
+    };
+    let usable = |v: &View| v.path.is_file() && !is_encrypted(&v.path) && v.width > 0.0;
+    let mut views = parse_views(model, dir, &manifest, front_key, read)?;
+    // An unreadable variant falls back to the default front image.
+    if front_key != DEFAULT_IMAGE_KEY && views.views.first().is_some_and(|v| !usable(v)) {
+        views = parse_views(model, dir, &manifest, DEFAULT_IMAGE_KEY, read)?;
+    }
+    views.views.retain(usable);
     (!views.views.is_empty()).then_some(views)
+}
+
+// ── image variants (F-HOM-12) ─────────────────────────────────────────────
+
+/// One image variant (colour or special edition) of a device model.
+/// G HUB lists them in the model's `splash` resource
+/// (`splashScreen.colorSelection[{imageKey, thumbKey}]`, keys of manifest
+/// resources) and stores the choice as the device's
+/// `persistentData.preferredImage` (`SET_PREFERRED_DEVICE_IMAGE`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ImageVariant {
+    pub image_key: String,
+    pub thumb_key: String,
+    /// Picker thumbnail (`thumb_key`'s file).
+    pub thumb: PathBuf,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct Splash {
+    splash_screen: SplashScreen,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct SplashScreen {
+    color_selection: Vec<ColorChoice>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct ColorChoice {
+    image_key: String,
+    thumb_key: String,
+}
+
+/// Variants of a model (pure, for tests): the `splash` colour selection;
+/// without one, the manifest's `device_image*` resources (default first),
+/// each its own thumbnail. Fewer than two variants: nothing to choose.
+fn parse_variants(model: &str, dir: &Path, manifest: &str, read: impl Fn(&str) -> Option<String>) -> Vec<ImageVariant> {
+    let Ok(manifest) = serde_json::from_str::<Manifest>(manifest) else { return Vec::new() };
+    let Some(dev) = manifest.devices.into_iter().find(|d| d.model_id == model) else { return Vec::new() };
+    let src = |key: &str| dev.resources.iter().find(|r| r.key == key).map(|r| dir.join(&r.src));
+    let splash: Splash = src("splash")
+        .and_then(|p| read(&p.to_string_lossy()))
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default();
+    let mut choices: Vec<(String, String)> = splash
+        .splash_screen
+        .color_selection
+        .into_iter()
+        .map(|c| {
+            let thumb = if c.thumb_key.is_empty() { c.image_key.clone() } else { c.thumb_key };
+            (c.image_key, thumb)
+        })
+        .collect();
+    if choices.is_empty() {
+        let mut keys: Vec<&str> = dev
+            .resources
+            .iter()
+            .map(|r| r.key.as_str())
+            .filter(|k| k.starts_with(DEFAULT_IMAGE_KEY))
+            .collect();
+        keys.sort_by_key(|k| (*k != DEFAULT_IMAGE_KEY, *k));
+        choices = keys.into_iter().map(|k| (k.to_owned(), k.to_owned())).collect();
+    }
+    let out: Vec<ImageVariant> = choices
+        .into_iter()
+        .filter(|(image, _)| src(image).is_some())
+        .filter_map(|(image_key, thumb_key)| {
+            let thumb = src(&thumb_key).or_else(|| src(&image_key))?;
+            Some(ImageVariant { image_key, thumb_key, thumb })
+        })
+        .collect();
+    if out.len() < 2 { Vec::new() } else { out }
+}
+
+/// Image variants of a model whose thumbnail can be read (blocking).
+pub fn image_variants(model: &str) -> Vec<ImageVariant> {
+    let Some(dir) = model_index().get(model) else { return Vec::new() };
+    let Ok(manifest) = std::fs::read_to_string(dir.join("manifest.json")) else { return Vec::new() };
+    let mut out = parse_variants(model, dir, &manifest, |p| {
+        let p = Path::new(p);
+        (!is_encrypted(p)).then(|| std::fs::read_to_string(p).ok()).flatten()
+    });
+    out.retain(|v| v.thumb.is_file() && !is_encrypted(&v.thumb));
+    if out.len() < 2 { Vec::new() } else { out }
+}
+
+/// Path of a model's manifest resource (blocking), if readable.
+pub fn resource_path(model: &str, key: &str) -> Option<PathBuf> {
+    let dir = model_index().get(model)?;
+    let manifest: Manifest = serde_json::from_str(&std::fs::read_to_string(dir.join("manifest.json")).ok()?).ok()?;
+    let dev = manifest.devices.into_iter().find(|d| d.model_id == model)?;
+    let path = dir.join(&dev.resources.into_iter().find(|r| r.key == key)?.src);
+    (path.is_file() && !is_encrypted(&path)).then_some(path)
 }
 
 /// Home-card thumbnail of a model (`pipeline://` URL from the agent first).
@@ -400,7 +521,9 @@ pub fn load(path: &Path, max_px: u32) -> Option<Arc<RenderImage>> {
     result
 }
 
-fn decode(path: &Path, max_px: u32) -> Option<Arc<RenderImage>> {
+/// Decodes and downscales an image (blocking) without caching it: the
+/// caller owns the pixels (picker thumbnails, freed when it closes).
+pub fn decode(path: &Path, max_px: u32) -> Option<Arc<RenderImage>> {
     if is_encrypted(path) {
         return None;
     }
@@ -421,8 +544,53 @@ fn decode(path: &Path, max_px: u32) -> Option<Arc<RenderImage>> {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_views, poster_slug};
+    use super::{DEFAULT_IMAGE_KEY, parse_variants, parse_views, poster_slug};
     use std::path::Path;
+
+    #[test]
+    fn variants_come_from_the_splash_colour_selection() {
+        let manifest = r#"{"devices":[{"modelId":"g502_x","resources":[
+            {"key":"device_image","src":"front_black.png"},{"key":"device_image_white","src":"front_white.png"},
+            {"key":"thumb_black","src":"tb.png"},{"key":"thumb_white","src":"tw.png"},
+            {"key":"splash","src":"splash.json"}]}]}"#;
+        let splash = r#"{"splashScreen":{"colorSelection":[
+            {"imageKey":"device_image","thumbKey":"thumb_black"},
+            {"imageKey":"device_image_white","thumbKey":"thumb_white"},
+            {"imageKey":"device_image_gold","thumbKey":"thumb_gold"}]}}"#;
+        let v = parse_variants("g502_x", Path::new("/d"), manifest, |p| p.ends_with("splash.json").then(|| splash.into()));
+        // The gold variant has no image resource: dropped.
+        assert_eq!(v.len(), 2);
+        assert_eq!((v[1].image_key.as_str(), v[1].thumb_key.as_str()), ("device_image_white", "thumb_white"));
+        assert_eq!(v[1].thumb, Path::new("/d/tw.png"));
+    }
+
+    #[test]
+    fn variants_fall_back_to_device_image_resources() {
+        let manifest = r#"{"devices":[{"modelId":"m","resources":[
+            {"key":"device_image_lilac","src":"l.png"},{"key":"device_image","src":"d.png"},
+            {"key":"device_side","src":"s.png"}]}]}"#;
+        let v = parse_variants("m", Path::new("/d"), manifest, |_| None);
+        let keys: Vec<&str> = v.iter().map(|v| v.image_key.as_str()).collect();
+        assert_eq!(keys, [DEFAULT_IMAGE_KEY, "device_image_lilac"]);
+        assert_eq!(v[1].thumb, Path::new("/d/l.png"));
+        // A single image: nothing to choose.
+        let one = r#"{"devices":[{"modelId":"m","resources":[{"key":"device_image","src":"d.png"}]}]}"#;
+        assert!(parse_variants("m", Path::new("/d"), one, |_| None).is_empty());
+    }
+
+    #[test]
+    fn preferred_front_view_keeps_the_default_geometry() {
+        let manifest = r#"{"devices":[{"modelId":"m","resources":[
+            {"key":"device_image","src":"d.png"},{"key":"device_image_white","src":"w.png"},
+            {"key":"image_metadata","src":"metadata.json"}]}]}"#;
+        let meta = r#"{"images":[{"key":"device_image","origin":{"width":100,"height":200},"assignments":[]}]}"#;
+        let v = parse_views("m", Path::new("/d"), manifest, "device_image_white", |_| Some(meta.into())).expect("views");
+        assert_eq!(v.views[0].path, Path::new("/d/w.png"));
+        assert_eq!((v.views[0].width, v.views[0].height), (100.0, 200.0));
+        // Unknown key: the default image.
+        let v = parse_views("m", Path::new("/d"), manifest, "nope", |_| Some(meta.into())).expect("views");
+        assert_eq!(v.views[0].path, Path::new("/d/d.png"));
+    }
 
     #[test]
     fn parses_manifest_and_metadata() {
@@ -433,14 +601,14 @@ mod tests {
             "assignments":[{"slotId":"g502hero_g1_m1","marker":{"x":538,"y":614},"label":{"x":-1400,"y":164}}],
             "zones":[{"id":"ZONE_BRANDING","components":[{"renderings":[{"type":"rect","rect":{"x":"405","y":"1760","width":"300","height":"300"}}]}]}]},
             {"key":"device_side","origin":{"width":936,"height":2700},"assignments":[]}]}"#;
-        let v = parse_views("g502_hero", Path::new("/d"), manifest, |_| Some(meta.to_string())).expect("views");
+        let v = parse_views("g502_hero", Path::new("/d"), manifest, DEFAULT_IMAGE_KEY, |_| Some(meta.to_string())).expect("views");
         assert_eq!(v.views.len(), 2);
         let front = &v.views[0];
         assert_eq!((front.width, front.height), (1391.0, 2700.0));
         assert_eq!(front.markers[0].label.x, -1400.0);
         assert_eq!(front.zones[0].zone, "ZONE_BRANDING");
         assert_eq!(front.zones[0].w, 300.0);
-        assert!(parse_views("g502_riot", Path::new("/d"), manifest, |_| None).is_none());
+        assert!(parse_views("g502_riot", Path::new("/d"), manifest, DEFAULT_IMAGE_KEY, |_| None).is_none());
     }
 
     #[test]
