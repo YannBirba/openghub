@@ -655,9 +655,14 @@ impl OpenGHubApp {
     /// (tools: assignments, lighting, dpi, onboard, camera, settings) or
     /// `OGH_START=grid` opens the app directly on that screen.
     fn apply_start_route(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Ok(start) = std::env::var("OGH_START") else {
-            return;
-        };
+        if let Ok(start) = std::env::var("OGH_START") {
+            self.open_route(&start, window, cx);
+        }
+    }
+
+    /// Opens a start route (syntax of `OGH_START`), also sent by a second
+    /// launch of the UI (`--start <route>`, F-DLK-03).
+    pub fn open_route(&mut self, start: &str, window: &mut Window, cx: &mut Context<Self>) {
         let mut parts = start.split('/');
         match parts.next() {
             Some("settings") => {

@@ -1,55 +1,93 @@
 //! One UI per user (F-DLK-03): a second launch brings the running window
-//! to the front and exits.
+//! to the front, hands it its start route (`--start device/<id>/lighting`,
+//! or `OGH_START`) and exits.
 //!
 //! * Windows: a named mutex in the session namespace (`Local\…`); the
-//!   second instance finds the window by title and brings it forward (it
-//!   was just started by the user, so Windows lets it take the foreground).
+//!   second instance sends its route through a named pipe served by the
+//!   first, then finds the window by title and brings it forward (it was
+//!   just started by the user, so Windows lets it take the foreground).
 //! * Linux / macOS: a Unix socket in the user's runtime directory
 //!   (`$XDG_RUNTIME_DIR`, private to the user); the first instance listens,
-//!   the second connects (the first then activates its window).
+//!   the second connects and sends its route (the first then activates its
+//!   window and opens the route).
 //!
 //! Test and preview runs (`OGH_DEMO`, `OGH_WINDOW_TITLE`) are exempt.
+
+/// A request from another launch: show the window, then open `route`.
+pub type Wake = Option<String>;
 
 /// Outcome of [`acquire`].
 pub enum Instance {
     /// This is the only UI. `wake` receives a message each time another
-    /// launch asks to be shown instead (never on Windows, see above).
-    First { wake: tokio::sync::mpsc::UnboundedReceiver<()> },
+    /// launch asks to be shown instead, with its start route if any.
+    First { wake: tokio::sync::mpsc::UnboundedReceiver<Wake> },
     /// Another UI runs and was asked to come forward: exit.
     Other,
 }
+
+/// Longest route accepted from another launch.
+const MAX_ROUTE: usize = 1024;
 
 /// Whether this run is exempt (tests, previews).
 pub fn exempt() -> bool {
     std::env::var_os("OGH_DEMO").is_some() || std::env::var_os("OGH_WINDOW_TITLE").is_some()
 }
 
-/// Claims the single-instance lock (see the module docs).
-pub fn acquire(window_title: &str) -> Instance {
+/// The start route of this launch: `--start <route>` / `--start=<route>`
+/// on the command line, else `OGH_START`.
+pub fn start_route() -> Option<String> {
+    start_route_from(std::env::args().skip(1), std::env::var("OGH_START").ok())
+}
+
+fn start_route_from(mut args: impl Iterator<Item = String>, env: Option<String>) -> Option<String> {
+    let mut found = None;
+    while let Some(a) = args.next() {
+        if a == "--start" {
+            found = args.next();
+        } else if let Some(r) = a.strip_prefix("--start=") {
+            found = Some(r.to_owned());
+        }
+    }
+    found.or(env).filter(|r| !r.is_empty())
+}
+
+/// Decodes a route sent by another launch (empty: none; bounded, UTF-8).
+fn decode_route(bytes: &[u8]) -> Wake {
+    if bytes.len() > MAX_ROUTE {
+        return None;
+    }
+    let s = std::str::from_utf8(bytes).ok()?.trim();
+    (!s.is_empty() && !s.chars().any(char::is_control)).then(|| s.to_owned())
+}
+
+/// Claims the single-instance lock (see the module docs); `route` is
+/// handed to the running instance when there is one.
+pub fn acquire(window_title: &str, route: Option<&str>) -> Instance {
     let (tx, wake) = tokio::sync::mpsc::unbounded_channel();
     if exempt() {
         return Instance::First { wake };
     }
     #[cfg(windows)]
     {
-        let _ = tx;
         if windows::already_running() {
+            windows::send_route(route.unwrap_or(""));
             windows::bring_forward(window_title);
             return Instance::Other;
         }
+        windows::listen(tx);
         Instance::First { wake }
     }
     #[cfg(unix)]
     {
         let _ = window_title;
-        match unix::claim(&unix::socket_path(), tx) {
+        match unix::claim(&unix::socket_path(), route.unwrap_or(""), tx) {
             unix::Claim::First => Instance::First { wake },
             unix::Claim::Other => Instance::Other,
         }
     }
     #[cfg(not(any(windows, unix)))]
     {
-        let _ = (tx, window_title);
+        let _ = (tx, window_title, route);
         Instance::First { wake }
     }
 }
@@ -64,6 +102,16 @@ mod windows {
         s.encode_utf16().chain(std::iter::once(0)).collect()
     }
 
+    /// Per-user pipe carrying the start route of a second launch.
+    fn pipe_name() -> String {
+        let user: String = std::env::var("USERNAME")
+            .unwrap_or_default()
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric())
+            .collect();
+        format!(r"\\.\pipe\OpenGHubUI-{user}")
+    }
+
     /// Creates the session mutex (kept for the process lifetime); `true`
     /// when it already existed.
     pub(super) fn already_running() -> bool {
@@ -73,6 +121,66 @@ mod windows {
         unsafe {
             let h = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
             !h.is_null() && GetLastError() == ERROR_ALREADY_EXISTS
+        }
+    }
+
+    /// Hands `route` to the running instance (best effort: a busy or
+    /// missing pipe only loses the route, the window still comes forward).
+    pub(super) fn send_route(route: &str) {
+        use std::io::Write;
+        if let Ok(mut pipe) = std::fs::OpenOptions::new().write(true).open(pipe_name()) {
+            let _ = pipe.write_all(route.as_bytes());
+        }
+    }
+
+    /// Serves the pipe on a small thread: each connection is one launch.
+    pub(super) fn listen(wake: tokio::sync::mpsc::UnboundedSender<super::Wake>) {
+        let spawned = std::thread::Builder::new().name("ogh-instance".into()).stack_size(256 * 1024).spawn(move || {
+            let rt = match tokio::runtime::Builder::new_current_thread().enable_io().build() {
+                Ok(rt) => rt,
+                Err(e) => return tracing::warn!("single instance pipe not started: {e}"),
+            };
+            rt.block_on(serve(wake));
+        });
+        if let Err(e) = spawned {
+            tracing::warn!("single instance pipe not started: {e}");
+        }
+    }
+
+    async fn serve(wake: tokio::sync::mpsc::UnboundedSender<super::Wake>) {
+        use tokio::net::windows::named_pipe::ServerOptions;
+        let name = pipe_name();
+        // First instance only: a pipe already owned by someone else is refused.
+        let mut server = match ServerOptions::new().first_pipe_instance(true).create(&name) {
+            Ok(s) => s,
+            Err(e) => return tracing::warn!("single instance pipe not created: {e}"),
+        };
+        loop {
+            if server.connect().await.is_err() {
+                continue;
+            }
+            let conn = server;
+            server = match ServerOptions::new().create(&name) {
+                Ok(s) => s,
+                Err(e) => return tracing::warn!("single instance pipe not recreated: {e}"),
+            };
+            let mut buf = Vec::new();
+            let mut chunk = [0u8; 256];
+            while buf.len() <= super::MAX_ROUTE {
+                if conn.readable().await.is_err() {
+                    break;
+                }
+                match conn.try_read(&mut chunk) {
+                    Ok(0) => break,
+                    Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => continue,
+                    // The client closed the pipe (ERROR_BROKEN_PIPE).
+                    Err(_) => break,
+                }
+            }
+            if wake.send(super::decode_route(&buf)).is_err() {
+                return;
+            }
         }
     }
 
@@ -115,17 +223,31 @@ pub(crate) mod unix {
         }
     }
 
-    /// Asks a running instance to come forward; `false` when none answers.
-    fn wake_running(path: &Path) -> bool {
+    /// Asks a running instance to come forward and open `route` (`show`,
+    /// the route, end of stream); `false` when none answers.
+    fn wake_running(path: &Path, route: &str) -> bool {
         let Ok(mut s) = UnixStream::connect(path) else { return false };
         let _ = s.set_read_timeout(Some(std::time::Duration::from_secs(2)));
         let mut ack = [0u8; 1];
-        s.write_all(b"show").is_ok() && s.read_exact(&mut ack).is_ok()
+        s.write_all(b"show").is_ok()
+            && s.write_all(route.as_bytes()).is_ok()
+            && s.shutdown(std::net::Shutdown::Write).is_ok()
+            && s.read_exact(&mut ack).is_ok()
     }
 
-    /// Claims `path`: listens there (first instance), or wakes the owner.
-    pub(crate) fn claim(path: &Path, wake: tokio::sync::mpsc::UnboundedSender<()>) -> Claim {
-        if wake_running(path) {
+    /// Reads one request: `show` then the route up to the end of stream.
+    fn read_request(c: &mut UnixStream) -> Option<super::Wake> {
+        let _ = c.set_read_timeout(Some(std::time::Duration::from_secs(2)));
+        let mut msg = Vec::new();
+        c.take(4 + super::MAX_ROUTE as u64 + 1).read_to_end(&mut msg).ok()?;
+        let route = msg.strip_prefix(b"show")?;
+        Some(super::decode_route(route))
+    }
+
+    /// Claims `path`: listens there (first instance), or wakes the owner
+    /// with `route`.
+    pub(crate) fn claim(path: &Path, route: &str, wake: tokio::sync::mpsc::UnboundedSender<super::Wake>) -> Claim {
+        if wake_running(path, route) {
             return Claim::Other;
         }
         // Nobody answers: a stale socket from a crashed UI.
@@ -140,10 +262,9 @@ pub(crate) mod unix {
         let spawned = std::thread::Builder::new().name("ogh-instance".into()).stack_size(64 * 1024).spawn(move || {
             for conn in listener.incoming() {
                 let Ok(mut c) = conn else { continue };
-                let mut msg = [0u8; 4];
-                if c.read_exact(&mut msg).is_ok() && &msg == b"show" {
+                if let Some(w) = read_request(&mut c) {
                     let _ = c.write_all(b"k");
-                    if wake.send(()).is_err() {
+                    if wake.send(w).is_err() {
                         break;
                     }
                 }
@@ -157,26 +278,60 @@ pub(crate) mod unix {
 
     #[cfg(test)]
     mod tests {
-        use super::*;
+        use super::{claim, Claim, UnixListener};
 
-        /// A second claim wakes the first, which is told; a stale socket
-        /// (no owner) is taken over.
+        /// A second claim wakes the first, which is told the route of the
+        /// second launch (none when it has none); a stale socket (no
+        /// owner) is taken over.
         #[test]
         fn second_instance_wakes_the_first() {
             let path = std::env::temp_dir().join(format!("ogh-instance-{}.sock", std::process::id()));
             let _ = std::fs::remove_file(&path);
             let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-            assert!(matches!(claim(&path, tx), Claim::First));
+            assert!(matches!(claim(&path, "", tx), Claim::First));
             let (tx2, _rx2) = tokio::sync::mpsc::unbounded_channel();
-            assert!(matches!(claim(&path, tx2), Claim::Other));
-            assert_eq!(rx.blocking_recv(), Some(()));
+            assert!(matches!(claim(&path, "device/dev00000000/lighting", tx2), Claim::Other));
+            assert_eq!(rx.blocking_recv(), Some(Some("device/dev00000000/lighting".to_owned())));
+            let (tx2, _rx2) = tokio::sync::mpsc::unbounded_channel();
+            assert!(matches!(claim(&path, "", tx2), Claim::Other));
+            assert_eq!(rx.blocking_recv(), Some(None));
             // Stale: a socket file nobody listens on.
             let stale = std::env::temp_dir().join(format!("ogh-instance-stale-{}.sock", std::process::id()));
             drop(UnixListener::bind(&stale).unwrap());
             let (tx3, _rx3) = tokio::sync::mpsc::unbounded_channel();
-            assert!(matches!(claim(&stale, tx3), Claim::First));
+            assert!(matches!(claim(&stale, "", tx3), Claim::First));
             let _ = std::fs::remove_file(path);
             let _ = std::fs::remove_file(stale);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{decode_route, start_route_from, MAX_ROUTE};
+
+    fn args(a: &[&str]) -> impl Iterator<Item = String> {
+        a.iter().map(|s| s.to_string()).collect::<Vec<_>>().into_iter()
+    }
+
+    /// `--start` (both spellings) wins over `OGH_START`; empty is none.
+    #[test]
+    fn start_route_comes_from_the_command_line_or_the_environment() {
+        assert_eq!(start_route_from(args(&["--start", "settings"]), Some("grid".into())), Some("settings".into()));
+        assert_eq!(start_route_from(args(&["--start=device/d/dpi"]), None), Some("device/d/dpi".into()));
+        assert_eq!(start_route_from(args(&[]), Some("grid".into())), Some("grid".into()));
+        assert_eq!(start_route_from(args(&["--start"]), None), None);
+        assert_eq!(start_route_from(args(&[]), Some(String::new())), None);
+    }
+
+    /// Routes from another launch are trimmed, bounded and free of
+    /// control characters.
+    #[test]
+    fn routes_from_another_launch_are_checked() {
+        assert_eq!(decode_route(b" settings\n"), Some("settings".into()));
+        assert_eq!(decode_route(b""), None);
+        assert_eq!(decode_route(b"a\x1bb"), None);
+        assert_eq!(decode_route(&[0xff, 0xfe]), None);
+        assert_eq!(decode_route(&vec![b'a'; MAX_ROUTE + 1]), None);
     }
 }
