@@ -74,6 +74,27 @@ ajoutée parce qu'une route n'est « pas encore faite ».
 - **Raison** : `docs/features.md` §28 (images d'appareils), `docs/investigation.md` §8.
 - **Cas** : `get__devices__resources@g502`.
 
+## D-012 Effet d'arrêt et synchro état du PC pour tout appareil éclairé
+
+- **G HUB** : `GET /lighting/<id>/firmware/shutdown` et `/firmware/pc_shutdown` répondent
+  `NO_SUCH_PATH` pour une G502 HERO (pas de prise en charge dans le firmware).
+- **Open G HUB** : les deux documents sont servis pour tout appareil à zones LED
+  (`firmware_lighting.Boot.Effect`, `util.BoolValue`), et l'effet est joué en logiciel par
+  l'agent à la fin de la session (F-LGT-16).
+- **Raison** : la fonction est utile sans prise en charge firmware ; rien n'est écrit dans la
+  mémoire de l'appareil.
+- **Cas** : `get__lighting__*__firmware__shutdown`, `get__lighting__*__firmware__pc_shutdown`.
+
+## D-013 Réglages de notification pour tous les modèles
+
+- **G HUB** : `GET /notifications/devices/config {deviceModel}` répond `INVALID_ARG` pour un
+  modèle sans notifications (la G502 HERO).
+- **Open G HUB** : chaque modèle a ses réglages (`deviceNotificationSettings`), parce que l'agent
+  émet des notifications pour tout appareil (OSD de DPI, batterie, F-NOT-08 / F-NOT-09).
+- **Raison** : les notifications d'Open G HUB ne se limitent pas aux casques et aux appareils
+  sans fil.
+- **Cas** : `get__notifications__devices__config@g502`.
+
 ## Écarts résolus
 
 Ces identifiants ne sont pas réutilisés. Le produit n'a toujours ni compte ni cloud, mais

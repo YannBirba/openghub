@@ -151,17 +151,18 @@ Avec `cargo test -p ogh-conformance` :
 | Mesure | Niveau `schema` (défaut) | Niveau `value` |
 |---|---|---|
 | Cas exécutés / ignorés | 348 / 70 (StreamCam, D-009) | 348 / 70 |
-| Conformes | 341 | 335 |
-| Écarts acceptés (`expected-diff`) | 7 | 13 |
+| Conformes | 340 | 334 |
+| Écarts acceptés (`expected-diff`) | 8 | 14 |
 | Échecs inattendus | **0** | **0** |
 | Attentes périmées (`fixed`) | 0 | 0 |
-| **Conformance stricte** | **98,0 %** | **96,3 %** |
+| **Conformance stricte** | **97,7 %** | **96,0 %** |
 | Avec écarts acceptés | 100 % | 100 % |
-| Par niveau (hors attentes) | code 98,0 %, type 98,0 %, schéma 98,0 % | valeur 96,3 % |
+| Par niveau (hors attentes) | code 97,7 %, type 97,7 %, schéma 97,7 % | valeur 96,0 % |
 | Durée (`--in-process`) | ≈ 1 s | ≈ 1 s |
 
-Écarts acceptés au niveau `schema` : `/api/v1/integrations*` (3) et `/overwolf/extensions` (D-007),
-`/dfu/info` (2, D-004), `/scarif/status` (D-005). Au niveau `value` s'y ajoutent les palettes
+Écarts acceptés au niveau `schema` : `/api/v1/integrations` et `/overwolf/extensions` (D-007),
+`/dfu/info` (2, D-004), `/scarif/status` (D-005), l'effet d'arrêt et la synchro état du PC servis
+pour la G502 (2, D-012), les réglages de notification de la G502 (D-013). Au niveau `value` s'y ajoutent les palettes
 originales (4, D-008), les chaînes non servies par `/resources/localized_packages` (D-010) et la
 liste de ressources vide de `/devices/resources` (D-011). Les données statiques de la G502 (plage
 et pas DPI, taux de rapport, identité et capacités) sont identiques à celles de G HUB.
@@ -169,6 +170,9 @@ et pas DPI, taux de rapport, identité et capacités) sont identiques à celles 
 Historique : 26,1 % au premier passage (2026-11-13). Les corrections de l'agent (30789f9,
 4106fb0) ont porté le score à 96,3 %. Le harnais a ensuite été corrigé : association des
 réponses aux trames illisibles, ordre d'enregistrement, et 29 attentes périmées retirées.
+Le 2026-11-27, nouvelles routes et nouveaux écarts : codes `NO_SUCH_PATH` alignés sur G HUB (angle
+snapping, taux sans fil, webcam), `/devices/pairable` complet, F-INT-07 conforme, D-012 et D-013
+assumés ; le score strict passe à 97,7 % parce que deux écarts voulus sont désormais comptés.
 
 Pour aller plus loin : prendre en charge la StreamCam (70 cas ignorés) et réduire les écarts
 assumés si l'on choisit d'émuler ces routes avec des réponses vides, comme pour les comptes et

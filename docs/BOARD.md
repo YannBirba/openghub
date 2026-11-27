@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `c28b833 Merge branch 'wt/p2-hidpp' ; une seule constante 0x2202`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `253164f fix(agent): conformance — NO_SUCH_PATH sans capacité comme G HUB (angle snapping, `.
 
 ## Vue d'ensemble
 
@@ -76,7 +76,11 @@ xychart-beta
 
 ## En cours
 
-Rien en cours.
+| ID | Fonction | Qui | Où en est |
+|---|---|---|---|
+| F-CAM-08 | Webcam : champ de vision (F-CAM-08), orientation (F-CAM-11), mode diffusion (F-CAM-12), micro mono/stéréo (F-CAM-09) | sous-agent (wt/cam-p1) | développement |
+| F-BAT-02 | Minuterie de veille (F-BAT-02), effet trop volumineux (F-ONB-11), éclairage en mémoire intégrée (F-LGT-19), économie d'énergie (F-LGT-17) | sous-agent (wt/bat-onb-p1) | développement |
+| F-LGT-06 | Effets RIPPLE / KITT / DECOMPOSITION (F-LGT-06), aperçu canvas (F-LGT-13), effet personnalisé par appareil (F-LGT-22) | sous-agent (wt/lgt-fx-p1) | développement |
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -160,6 +164,8 @@ Rien en cours.
 
 ## Derniers commits
 
+- `253164f` 2026-11-27 — fix(agent): conformance — NO_SUCH_PATH sans capacité comme G HUB (angle snapping, taux sans fil, webcam deep/v
+- `4f72c14` 2026-11-27 — docs: statuts F-DPI-14, F-DPI-15, F-DPI-17, F-ONB-07, F-PAI-07
 - `c28b833` 2026-11-27 — Merge branch 'wt/p2-hidpp' ; une seule constante 0x2202
 - `6e97d4d` 2026-11-27 — docs: statuts F-DLK-01, F-DLK-02, F-ONG-04, F-INT-07 ; D-007
 - `247bc43` 2026-11-27 — Merge branch 'wt/p2-ui' ; expectations D-007 limitées à /api/v1/integrations
@@ -168,7 +174,5 @@ Rien en cours.
 - `c6c0d50` 2026-11-27 — docs: statut F-DPI-11
 - `f42b463` 2026-11-27 — feat(F-DPI-14,F-DPI-15,F-DPI-17,F-ONB-07,F-PAI-07): routes HID++ P2 au format G HUB
 - `483fa0e` 2026-11-27 — feat(F-DLK-01,F-DLK-02,F-ONG-04,F-INT-07): liens openghub://, présentation d'un nouvel appareil, instances d'i
-- `3d377ea` 2026-11-27 — docs: statuts F-LUA-05, F-UPD-04, F-LGT-18, F-BAT-08
-- `8c897dc` 2026-11-27 — feat(F-DPI-12,F-DPI-16): DPI avancé X/Y/LOD via 0x2202 et corrections de DPI
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
