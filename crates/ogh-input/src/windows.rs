@@ -10,7 +10,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY,
     GetKeyboardLayout, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MapVirtualKeyExW, MAPVK_VSC_TO_VK_EX, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
     MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP,
-    MOUSEEVENTF_MOVE, MOUSEEVENTF_WHEEL, MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, MOUSEINPUT,
+    MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_MOVE, MOUSEEVENTF_VIRTUALDESK, MOUSEEVENTF_WHEEL, MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, MOUSEINPUT,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetForegroundWindow, GetWindowThreadProcessId, WHEEL_DELTA, XBUTTON1, XBUTTON2,
@@ -139,6 +139,14 @@ impl SendInputSynth {
                 // Union fields are written in place (no read).
                 input.Anonymous.mi.dx = dx;
                 input.Anonymous.mi.dy = dy;
+                input
+            }
+            InputEvent::MouseMoveTo { x, y, all_screens } => {
+                let desk = if all_screens { MOUSEEVENTF_VIRTUALDESK } else { 0 };
+                let mut input = Self::mouse_input(MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | desk, 0);
+                // SendInput's absolute range is 0–65535, like G HUB's.
+                input.Anonymous.mi.dx = i32::from(x);
+                input.Anonymous.mi.dy = i32::from(y);
                 input
             }
         })

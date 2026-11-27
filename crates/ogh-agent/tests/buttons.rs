@@ -565,6 +565,7 @@ function OnEvent(event, arg, family)
     if event == "MOUSE_BUTTON_PRESSED" and arg == 4 then
         PressAndReleaseKey("lshift", "a")
         MoveMouseRelative(5, -3)
+        MoveMouseTo(32768, 70000)
     end
 end"#}),
     )
@@ -589,6 +590,7 @@ end"#}),
             InputEvent::key(0x04, false),
             InputEvent::key(0xE1, false),
             InputEvent::MouseMove { dx: 5, dy: -3 },
+            InputEvent::MouseMoveTo { x: 32768, y: 65535, all_screens: false },
         ]
     );
 

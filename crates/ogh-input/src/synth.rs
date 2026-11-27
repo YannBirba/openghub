@@ -100,6 +100,16 @@ pub enum InputEvent {
         /// Down is positive.
         dy: i32,
     },
+    /// Absolute pointer position (Lua `MoveMouseTo` / `MoveMouseToVirtual`),
+    /// 0–65535 on each axis.
+    MouseMoveTo {
+        /// 0 = left edge, 65535 = right edge.
+        x: u16,
+        /// 0 = top edge, 65535 = bottom edge.
+        y: u16,
+        /// Over the whole desktop (all screens) instead of the primary one.
+        all_screens: bool,
+    },
 }
 
 impl InputEvent {

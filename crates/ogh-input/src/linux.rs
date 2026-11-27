@@ -13,6 +13,9 @@ use crate::{InputError, Result};
 const EV_SYN: u16 = 0x00;
 const EV_KEY: u16 = 0x01;
 const EV_REL: u16 = 0x02;
+const EV_ABS: u16 = 0x03;
+const ABS_X: u16 = 0x00;
+const ABS_Y: u16 = 0x01;
 const SYN_REPORT: u16 = 0;
 const REL_X: u16 = 0x00;
 const REL_Y: u16 = 0x01;
@@ -29,6 +32,8 @@ const BUS_VIRTUAL: u16 = 0x06;
 const UI_SET_EVBIT: u64 = 0x4004_5564;
 const UI_SET_KEYBIT: u64 = 0x4004_5565;
 const UI_SET_RELBIT: u64 = 0x4004_5566;
+const UI_SET_ABSBIT: u64 = 0x4004_5567;
+const UI_ABS_SETUP: u64 = 0x401C_5504;
 const UI_DEV_SETUP: u64 = 0x405C_5503;
 const UI_DEV_CREATE: u64 = 0x5501;
 const UI_DEV_DESTROY: u64 = 0x5502;
@@ -46,6 +51,22 @@ struct UinputSetup {
     id: InputId,
     name: [u8; 80],
     ff_effects_max: u32,
+}
+
+#[repr(C)]
+struct InputAbsinfo {
+    value: i32,
+    minimum: i32,
+    maximum: i32,
+    fuzz: i32,
+    flat: i32,
+    resolution: i32,
+}
+
+#[repr(C)]
+struct UinputAbsSetup {
+    code: u16,
+    absinfo: InputAbsinfo,
 }
 
 #[repr(C)]
@@ -74,6 +95,10 @@ fn ioctl_int(fd: &OwnedFd, req: u64, arg: libc::c_int) -> io::Result<()> {
 #[derive(Debug)]
 pub struct UinputSynth {
     fd: OwnedFd,
+    /// Absolute pointer (`MoveMouseTo`), created on first use: a separate
+    /// device, as libinput handles a relative mouse and an absolute one
+    /// (like a VM tablet) differently.
+    abs: Option<OwnedFd>,
     /// Character → key of the active layout, read on first use.
     layout: Option<HashMap<char, (u16, Level)>>,
 }
@@ -292,10 +317,58 @@ impl UinputSynth {
         if unsafe { libc::ioctl(fd.as_raw_fd(), UI_DEV_CREATE as _) } < 0 {
             return Err(io::Error::last_os_error());
         }
-        Ok(Self { fd, layout: None })
+        Ok(Self { fd, abs: None, layout: None })
+    }
+
+    /// Creates the absolute pointer device (0–65535 on both axes, mapped
+    /// by the compositor to the whole desktop).
+    fn open_absolute() -> io::Result<OwnedFd> {
+        let file = OpenOptions::new()
+            .write(true)
+            .custom_flags(libc::O_NONBLOCK | libc::O_CLOEXEC)
+            .open("/dev/uinput")?;
+        let fd = OwnedFd::from(file);
+        for ev in [EV_SYN, EV_KEY, EV_ABS] {
+            ioctl_int(&fd, UI_SET_EVBIT, libc::c_int::from(ev))?;
+        }
+        // A button makes it a pointer (not a touchscreen) for udev.
+        ioctl_int(&fd, UI_SET_KEYBIT, libc::c_int::from(BTN_LEFT))?;
+        for code in [ABS_X, ABS_Y] {
+            ioctl_int(&fd, UI_SET_ABSBIT, libc::c_int::from(code))?;
+            let setup = UinputAbsSetup {
+                code,
+                absinfo: InputAbsinfo { value: 0, minimum: 0, maximum: 65535, fuzz: 0, flat: 0, resolution: 0 },
+            };
+            // SAFETY: UI_ABS_SETUP takes a pointer to a `struct uinput_abs_setup`.
+            if unsafe { libc::ioctl(fd.as_raw_fd(), UI_ABS_SETUP as _, &setup) } < 0 {
+                return Err(io::Error::last_os_error());
+            }
+        }
+        let mut setup = UinputSetup {
+            id: InputId { bustype: BUS_VIRTUAL, vendor: 0x1209, product: 0x0002, version: 1 },
+            name: [0; 80],
+            ff_effects_max: 0,
+        };
+        let name = b"Open G HUB virtual pointer";
+        setup.name[..name.len()].copy_from_slice(name);
+        // SAFETY: UI_DEV_SETUP takes a pointer to a `struct uinput_setup`.
+        if unsafe { libc::ioctl(fd.as_raw_fd(), UI_DEV_SETUP as _, &setup) } < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        // SAFETY: argument-less ioctl.
+        if unsafe { libc::ioctl(fd.as_raw_fd(), UI_DEV_CREATE as _) } < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(fd)
     }
 
     fn emit(&self, kind: u16, code: u16, value: i32) -> Result<()> {
+        write_event(&self.fd, kind, code, value)
+    }
+}
+
+fn write_event(fd: &OwnedFd, kind: u16, code: u16, value: i32) -> Result<()> {
+    {
         let ev = RawInputEvent {
             time: libc::timeval {
                 tv_sec: 0,
@@ -309,7 +382,7 @@ impl UinputSynth {
         // SAFETY: writes one fully initialised input_event.
         let n = unsafe {
             libc::write(
-                self.fd.as_raw_fd(),
+                fd.as_raw_fd(),
                 (&ev as *const RawInputEvent).cast(),
                 size,
             )
@@ -327,9 +400,11 @@ impl UinputSynth {
 
 impl Drop for UinputSynth {
     fn drop(&mut self) {
-        // SAFETY: argument-less ioctl on our fd.
-        unsafe {
-            libc::ioctl(self.fd.as_raw_fd(), UI_DEV_DESTROY as _);
+        for fd in std::iter::once(&self.fd).chain(self.abs.as_ref()) {
+            // SAFETY: argument-less ioctl on our fd.
+            unsafe {
+                libc::ioctl(fd.as_raw_fd(), UI_DEV_DESTROY as _);
+            }
         }
     }
 }
@@ -381,6 +456,19 @@ impl InputSynth for UinputSynth {
             InputEvent::MouseMove { dx, dy } => {
                 self.emit(EV_REL, REL_X, dx)?;
                 self.emit(EV_REL, REL_Y, dy)?;
+            }
+            InputEvent::MouseMoveTo { x, y, .. } => {
+                if self.abs.is_none() {
+                    let fd = Self::open_absolute()
+                        .map_err(|e| InputError::Os(format!("absolute pointer: {e}")))?;
+                    // The compositor needs a moment to pick up a new device.
+                    std::thread::sleep(std::time::Duration::from_millis(200));
+                    self.abs = Some(fd);
+                }
+                let fd = self.abs.as_ref().ok_or_else(|| InputError::Os("absolute pointer".into()))?;
+                write_event(fd, EV_ABS, ABS_X, i32::from(x))?;
+                write_event(fd, EV_ABS, ABS_Y, i32::from(y))?;
+                return write_event(fd, EV_SYN, SYN_REPORT, 0);
             }
         }
         self.emit(EV_SYN, SYN_REPORT, 0)

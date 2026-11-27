@@ -349,15 +349,9 @@ fn mouse_button(n: i64) -> Option<MouseButton> {
 
 /// G HUB functions not provided here: they log once per call.
 const UNSUPPORTED: &[&str] = &[
-    "MoveMouseTo",
-    "MoveMouseToVirtual",
     "SetBacklightColor",
     "SetMouseDPITable",
     "SetMouseDPITableIndex",
-    "SetMouseSpeed",
-    "GetMouseSpeed",
-    "IncrementMouseSpeed",
-    "DecrementMouseSpeed",
 ];
 
 fn new_state(
@@ -520,10 +514,13 @@ fn new_state(
             lua.create_function(move |_, (dx, dy): (i32, i32)| send(InputEvent::MouseMove { dx, dy }))?,
         )?;
     }
-    g.set(
-        "MoveMouseWheel",
-        lua.create_function(move |_, clicks: i32| send(InputEvent::Wheel { axis: WheelAxis::Vertical, clicks }))?,
-    )?;
+    {
+        let send = send.clone();
+        g.set(
+            "MoveMouseWheel",
+            lua.create_function(move |_, clicks: i32| send(InputEvent::Wheel { axis: WheelAxis::Vertical, clicks }))?,
+        )?;
+    }
     // F-LUA-04: macros of the profile's game by name. `PlayMacro` starts
     // one playback and returns (G HUB queues it); `PressMacro` /
     // `ReleaseMacro` hold it like a button; `AbortMacro` stops them all.
@@ -558,6 +555,46 @@ fn new_state(
             lua.create_function(move |_, _: MultiValue| {
                 if let Some(p) = shared.lock().unwrap_or_else(|e| e.into_inner()).player.as_ref() {
                     p.stop_all();
+                }
+                Ok(())
+            })?,
+        )?;
+    }
+    // F-LUA-04: absolute pointer moves (0–65535 on each axis).
+    for (fname, all_screens) in [("MoveMouseTo", false), ("MoveMouseToVirtual", true)] {
+        let send = send.clone();
+        g.set(
+            fname,
+            lua.create_function(move |_, (x, y): (i64, i64)| {
+                let c = |v: i64| u16::try_from(v.clamp(0, 65535)).unwrap_or(u16::MAX);
+                send(InputEvent::MouseMoveTo { x: c(x), y: c(y), all_screens })
+            })?,
+        )?;
+    }
+    // F-LUA-04: system pointer speed (1–20, Windows; elsewhere logged).
+    {
+        let out = out.clone();
+        g.set(
+            "GetMouseSpeed",
+            lua.create_function(move |_, ()| {
+                Ok(ogh_input::input_state::mouse_speed().unwrap_or_else(|| {
+                    log(&out, "GetMouseSpeed is not available here\n");
+                    10
+                }))
+            })?,
+        )?;
+    }
+    for (fname, step) in [("SetMouseSpeed", 0i32), ("IncrementMouseSpeed", 1), ("DecrementMouseSpeed", -1)] {
+        let out = out.clone();
+        g.set(
+            fname,
+            lua.create_function(move |_, n: Option<i32>| {
+                let target = match step {
+                    0 => n.unwrap_or(10),
+                    s => ogh_input::input_state::mouse_speed().unwrap_or(10) + s * n.unwrap_or(1),
+                };
+                if !ogh_input::input_state::set_mouse_speed(target) {
+                    log(&out, &format!("{fname} is not available here\n"));
                 }
                 Ok(())
             })?,

@@ -42,6 +42,8 @@ end
 | `EnablePrimaryMouseButtonEvents(bool)` | événements du clic gauche |
 | `GetMKeyState()`, `SetMKeyState(n)` | banque mémoire (toujours 1 sur une souris) |
 | `PlayMacro(nom)`, `PressMacro(nom)`, `ReleaseMacro(nom)`, `AbortMacro()` | macro du jeu du profil actif (sinon une macro de même nom ailleurs) jouée par son nom ; tenue entre `PressMacro` et `ReleaseMacro` ; `AbortMacro` arrête tout |
+| `MoveMouseTo(x, y)`, `MoveMouseToVirtual(x, y)` | pointeur placé en absolu, 0–65535 sur chaque axe (écran principal / tout le bureau ; Linux : tout le bureau, via un pointeur virtuel absolu ; macOS : écran principal) |
+| `GetMouseSpeed()`, `SetMouseSpeed(n)`, `IncrementMouseSpeed(n)`, `DecrementMouseSpeed(n)` | vitesse du pointeur du système, 1–20, pour la session seulement (Windows ; ailleurs 10 et journalisé) |
 | `IsModifierPressed(nom)` | `lalt`, `ralt`, `alt`, `lshift`, `rshift`, `shift`, `lctrl`, `rctrl`, `ctrl` (Windows ; ailleurs `false`) |
 | `IsKeyLockOn(nom)` | `capslock`, `numlock`, `scrolllock` (Windows ; Linux par les voyants du clavier) |
 | `GetMousePosition()` | position du pointeur, 0–65535 sur chaque axe (Windows ; ailleurs 0, 0) |
@@ -50,10 +52,7 @@ end
 
 Ces fonctions existent pour que les scripts G HUB se chargent, mais elles
 écrivent seulement « … is not supported by Open G HUB » dans la console :
-`MoveMouseTo`, `MoveMouseToVirtual`,
-`SetBacklightColor`, `SetMouseDPITable`, `SetMouseDPITableIndex`,
-`SetMouseSpeed`, `GetMouseSpeed`, `IncrementMouseSpeed`,
-`DecrementMouseSpeed`.
+`SetBacklightColor`, `SetMouseDPITable`, `SetMouseDPITableIndex`.
 
 ## Bibliothèques
 

@@ -23,6 +23,17 @@ pub fn cursor_position() -> Option<(i32, i32)> {
     imp::cursor_position()
 }
 
+/// System pointer speed, 1–20 (G HUB's `GetMouseSpeed`, Windows' scale).
+pub fn mouse_speed() -> Option<i32> {
+    imp::mouse_speed()
+}
+
+/// Sets the system pointer speed (clamped to 1–20) for this session only
+/// (not saved in the user's settings). `false` when not available.
+pub fn set_mouse_speed(speed: i32) -> bool {
+    imp::set_mouse_speed(speed.clamp(1, 20))
+}
+
 #[cfg(windows)]
 mod imp {
     use windows_sys::Win32::Foundation::POINT;
@@ -30,7 +41,23 @@ mod imp {
         GetAsyncKeyState, GetKeyState, VK_CAPITAL, VK_CONTROL, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_MENU, VK_NUMLOCK,
         VK_RCONTROL, VK_RMENU, VK_RSHIFT, VK_SCROLL, VK_SHIFT,
     };
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetSystemMetrics, SM_CXSCREEN, SM_CYSCREEN};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetCursorPos, GetSystemMetrics, SystemParametersInfoW, SM_CXSCREEN, SM_CYSCREEN, SPI_GETMOUSESPEED,
+        SPI_SETMOUSESPEED,
+    };
+
+    pub fn mouse_speed() -> Option<i32> {
+        let mut v: i32 = 0;
+        // SAFETY: SPI_GETMOUSESPEED writes an int.
+        let ok = unsafe { SystemParametersInfoW(SPI_GETMOUSESPEED, 0, (&raw mut v).cast(), 0) };
+        (ok != 0).then_some(v)
+    }
+
+    pub fn set_mouse_speed(speed: i32) -> bool {
+        // SAFETY: SPI_SETMOUSESPEED takes the value in the pointer argument;
+        // flags 0: not written to the user profile.
+        unsafe { SystemParametersInfoW(SPI_SETMOUSESPEED, 0, speed as usize as *mut _, 0) != 0 }
+    }
 
     pub fn modifier_pressed(name: &str) -> Option<bool> {
         let vk = match name {
@@ -104,6 +131,14 @@ mod imp {
 
     pub fn cursor_position() -> Option<(i32, i32)> {
         None
+    }
+
+    pub fn mouse_speed() -> Option<i32> {
+        None
+    }
+
+    pub fn set_mouse_speed(_speed: i32) -> bool {
+        false
     }
 }
 

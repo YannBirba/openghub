@@ -56,6 +56,15 @@ extern "C" {
     fn CGEventSetIntegerValueField(event: CGEventRef, field: u32, value: i64);
     fn CGEventKeyboardSetUnicodeString(event: CGEventRef, length: usize, string: *const u16);
     fn CGEventPost(tap: u32, event: CGEventRef);
+    fn CGMainDisplayID() -> u32;
+    fn CGDisplayBounds(display: u32) -> CGRect;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct CGRect {
+    origin: CGPoint,
+    size: CGPoint,
 }
 
 #[link(name = "CoreFoundation", kind = "framework")]
@@ -181,6 +190,18 @@ impl InputSynth for CgEventSynth {
             InputEvent::MouseMove { dx, dy } => {
                 let p = self.cursor();
                 let to = CGPoint { x: p.x + f64::from(dx), y: p.y + f64::from(dy) };
+                // SAFETY: plain CoreGraphics constructor.
+                Self::post(unsafe { CGEventCreateMouseEvent(self.src(), MOUSE_MOVED, to, 0) })
+            }
+            InputEvent::MouseMoveTo { x, y, .. } => {
+                // The main display for both variants (other screens are
+                // not mapped).
+                // SAFETY: plain CoreGraphics queries.
+                let b = unsafe { CGDisplayBounds(CGMainDisplayID()) };
+                let to = CGPoint {
+                    x: b.origin.x + b.size.x * f64::from(x) / 65535.0,
+                    y: b.origin.y + b.size.y * f64::from(y) / 65535.0,
+                };
                 // SAFETY: plain CoreGraphics constructor.
                 Self::post(unsafe { CGEventCreateMouseEvent(self.src(), MOUSE_MOVED, to, 0) })
             }
