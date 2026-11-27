@@ -508,6 +508,8 @@ pub struct OpenGHubApp {
     pub known_devices: Vec<crate::agent_sync::KnownEntry>,
     /// Wireless receivers (F-PAI-01).
     pub receivers: Vec<crate::agent_sync::ReceiverEntry>,
+    /// F-PAI-01: choices made so far in the step-by-step pairing tool.
+    pub pairing_wizard: crate::views::settings::PairingWizard,
     /// F-SET-07: detailed logging.
     pub logging: LoggingState,
     /// F-ONB-10: "don't show again" chosen for the onboard memory dialog.
@@ -592,6 +594,7 @@ impl OpenGHubApp {
             cam_cards: Vec::new(),
             known_devices: Vec::new(),
             receivers: Vec::new(),
+            pairing_wizard: Default::default(),
             logging: LoggingState::Disabled,
             onboard_dialog_hidden: false,
             seen_coach_marks: Vec::new(),
