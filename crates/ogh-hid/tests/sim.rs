@@ -209,6 +209,42 @@ fn dpi_get_set() {
     ));
 }
 
+/// 0x8061 (F-DPI-11): wireless rates read on a corded device, set only
+/// through a receiver, within the rates the receiver carries.
+#[test]
+fn extended_report_rate_wireless() {
+    use ogh_hid::sim::{SimDevice, SimReceiver};
+    let (mut corded, _) = Device::open_simulated_device(SimDevice::g502_hero().with_extended_report_rate(0x7F, 0x1F))
+        .expect("open");
+    assert!(!corded.info().wireless_link());
+    let r = corded.wireless_report_rate().unwrap().unwrap();
+    assert_eq!((r.current_hz, r.supported_hz.clone()), (1000, vec![2000, 1000, 500, 250, 125]));
+    assert_eq!(corded.actual_report_rates().unwrap(), vec![8000, 4000, 2000, 1000, 500, 250, 125]);
+    assert!(corded.set_wireless_report_rate(500).is_err(), "applies only on the wireless link");
+    // No 0x8061 at all.
+    let (mut plain, _) = open();
+    assert!(matches!(plain.wireless_report_rate(), Err(Error::FeatureNotSupported(0x8061))));
+
+    let rx = SimReceiver::new(vec![
+        SimDevice::g502_hero().paired(1, 0x407F).with_extended_report_rate(0x7F, 0x1F),
+        SimDevice::g502_hero().paired(2, 0x4079).with_extended_report_rate(0x7F, 0x1F).with_receiver_rate_limit(0x0F),
+    ]);
+    let mut found = ogh_hid::Device::open_all_paired(&SimReceiver::info(), || Ok(Box::new(rx.open())));
+    assert_eq!(found.len(), 2);
+    let (_, fast) = &mut found[0];
+    assert!(fast.info().wireless_link());
+    fast.set_wireless_report_rate(2000).unwrap();
+    assert_eq!(fast.wireless_report_rate().unwrap().unwrap().current_hz, 2000);
+    assert!(fast.set_wireless_report_rate(4000).is_err(), "not a wireless rate");
+    assert!(fast.set_wireless_report_rate(300).is_err());
+    let (_, limited) = &mut found[1];
+    assert_eq!(limited.actual_report_rates().unwrap(), vec![1000, 500, 250, 125]);
+    assert!(limited.set_wireless_report_rate(2000).is_err(), "the receiver stops at 1 kHz");
+    limited.set_wireless_report_rate(250).unwrap();
+    assert_eq!(limited.wireless_report_rate().unwrap().unwrap().current_hz, 250);
+    assert_eq!(rx.device(2).unwrap().lock().ext_rate_codes, [3, 1]);
+}
+
 #[test]
 fn report_rate_get_set() {
     let (mut dev, h) = open();

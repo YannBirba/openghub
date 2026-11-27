@@ -44,6 +44,8 @@ pub struct Applied {
     pub dpi: Option<u16>,
     /// Report rate written (Hz).
     pub report_rate: Option<u32>,
+    /// Wireless report rate written (Hz, F-DPI-11).
+    pub wireless_report_rate: Option<u32>,
     /// Lighting zones written.
     pub zones: usize,
 }
@@ -352,10 +354,12 @@ impl Inner {
                 .insert(format!("{}:{slot}", dev.info.id));
         };
 
+        let mut card_wireless_rate = None;
         if let (Some(ms), Some(dpi_state)) = (
             mouse_card.and_then(|c| c.mouse_settings),
             dev.probe.dpi.as_ref(),
         ) {
+            card_wireless_rate = ms.report_rate.wireless_rate.filter(|hz| *hz != 0);
             let t = &ms.dpi_table;
             let wanted = [t.active_dpi, t.default_dpi]
                 .into_iter()
@@ -386,6 +390,26 @@ impl Inner {
             applied.dpi = d;
             applied.report_rate = r;
             mark(&mouse_slot);
+        }
+
+        // F-DPI-11: the profile's `wirelessRate`, else the device's choice
+        // (`/wireless/<id>/report_rate`), on a device reached through a
+        // receiver (0x8061 sets the rate of the connection in use).
+        if let Some(w) = dev.probe.wireless_report_rate.as_ref().filter(|_| dev.probe.identity.wireless_link()) {
+            let key = keys::wireless_report_rate(&dev.info.device_signature);
+            let stored = self.db.read(|c| c.setting::<u32>(&key));
+            if let Some(hz) = card_wireless_rate.or(stored).filter(|hz| w.supported_hz.contains(hz)) {
+                applied.wireless_report_rate = dev
+                    .worker
+                    .call(move |h| -> ogh_hid::Result<Option<u32>> {
+                        // A rate the receiver cannot carry is left alone.
+                        if !h.actual_report_rates()?.contains(&hz) {
+                            return Ok(None);
+                        }
+                        h.set_wireless_report_rate(hz).map(|()| Some(hz))
+                    })
+                    .await??;
+            }
         }
 
         let light_effects = sync_effects.or_else(|| {

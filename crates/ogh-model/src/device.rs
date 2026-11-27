@@ -135,6 +135,9 @@ pub struct Capabilities {
     pub has_battery_status: bool,
     /// Angle snapping available.
     pub angle_snapping: bool,
+    /// Separate wireless report rate (`/wireless/<id>/report_rate`;
+    /// always sent, `false` on the live G502 HERO).
+    pub wireless_report_rate: bool,
     /// Other capabilities.
     #[serde(flatten)]
     pub extra: Map<String, Value>,

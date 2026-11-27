@@ -25,6 +25,9 @@ pub struct Probe {
     pub dpi: Option<DpiState>,
     /// Report rate, when the device has 0x8060.
     pub report_rate: Option<ReportRateState>,
+    /// Wireless report rate, when the device has 0x8061 with wireless
+    /// rates (F-DPI-11).
+    pub wireless_report_rate: Option<ReportRateState>,
     /// LED zones, when the device has 0x8070.
     pub zones: Vec<LightingZone>,
     /// Running from onboard memory.
@@ -44,6 +47,10 @@ pub fn probe(dev: &mut Device) -> Probe {
         .has_feature(ids::ADJUSTABLE_REPORT_RATE)
         .then(|| dev.report_rate().ok())
         .flatten();
+    let wireless_report_rate = dev
+        .has_feature(ids::EXTENDED_REPORT_RATE)
+        .then(|| dev.wireless_report_rate().ok().flatten())
+        .flatten();
     let zones = if dev.has_feature(ids::COLOR_LED_EFFECTS) {
         dev.lighting_zones().unwrap_or_default()
     } else {
@@ -55,6 +62,7 @@ pub fn probe(dev: &mut Device) -> Probe {
         identity,
         dpi,
         report_rate,
+        wireless_report_rate,
         zones,
         onboard_mode,
     }

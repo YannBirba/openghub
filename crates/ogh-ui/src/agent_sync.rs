@@ -30,7 +30,7 @@ use crate::lighting::Hsl;
 use crate::mock::{
     OnboardSlot,
     Application, Assignment, Capabilities, ConnectionType, Device, DeviceConfig, DeviceType, DpiCaps, Effect, Profile,
-    ZoneLighting, ZoneSpot, ZoneType,
+    WirelessRate, ZoneLighting, ZoneSpot, ZoneType,
 };
 
 /// Interns strings the view-model keeps as `&'static str` (model ids, slot
@@ -82,6 +82,8 @@ pub struct Snapshot {
     pub lights_off: HashMap<String, u32>,
     /// F-DPI-13: angle snapping per device id (devices that announce it).
     pub angle_snapping: HashMap<String, bool>,
+    /// F-DPI-11: wireless report rate per device id.
+    pub wireless_rate: HashMap<String, WirelessRate>,
     /// Overall lighting brightness by device id, percent (F-LGT-15).
     pub overall_brightness: HashMap<String, u8>,
     /// F-BAT-01: `(percent, charging)` per wireless device id.
@@ -497,6 +499,12 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
             angle_snapping.insert(d.id.clone(), angle_snapping_of(&v));
         }
     }
+    let mut wireless_rate = HashMap::new();
+    for d in devices.device_infos.iter().filter(|d| d.capabilities.wireless_report_rate) {
+        if let Some(w) = payload::<Value>(&client.get(&format!("/wireless/{}/report_rate", d.id))).and_then(|v| wireless_rate_of(&v)) {
+            wireless_rate.insert(d.id.clone(), w);
+        }
+    }
     let mut overall_brightness = HashMap::new();
     for d in devices.device_infos.iter().filter(|d| d.capabilities.lighting_support.is_some()) {
         let v = payload::<Value>(&client.get(&format!("/lighting/{}/brightness", d.id)));
@@ -622,6 +630,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         dpi_always_on,
         lights_off,
         angle_snapping,
+        wireless_rate,
         overall_brightness,
         battery,
         onboard_slots,
@@ -738,6 +747,7 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
         onboard_slots: vec![],
         onboard_storage: 0,
         angle_snapping: false,
+        wireless_rate: None,
         dpi_always_on: false,
         device_model: model.clone(),
         notifications: true,
@@ -800,6 +810,28 @@ pub fn angle_snapping_payload(on: bool) -> Value {
 /// when `false`).
 pub fn angle_snapping_of(v: &Value) -> bool {
     v["value"].as_bool().unwrap_or(false)
+}
+
+/// F-DPI-11: `SET /wireless/<id>/report_rate` body (G HUB: `{reportRate}`).
+pub fn wireless_rate_payload(hz: u32) -> Value {
+    json!({ "reportRate": hz })
+}
+
+/// F-DPI-11: a `wireless.Wireless.ReportRate` answer (`reportRate`,
+/// `rateList`; `receiverLimited` from Open G HUB's agent). `None` without
+/// a rate list.
+pub fn wireless_rate_of(v: &Value) -> Option<WirelessRate> {
+    let mut rates: Vec<u32> = v["rateList"]
+        .as_array()?
+        .iter()
+        .filter_map(|r| u32::try_from(r.as_u64()?).ok())
+        .collect();
+    if rates.is_empty() {
+        return None;
+    }
+    rates.sort_unstable();
+    let rate = v["reportRate"].as_u64().and_then(|r| u32::try_from(r).ok()).unwrap_or(1000);
+    Some(WirelessRate { rate, rates, receiver_limited: v["receiverLimited"].as_bool().unwrap_or(false) })
 }
 
 /// `lighting.Palette` body of the user's palette (G HUB: `{colors: [{hex}]}`).
@@ -957,6 +989,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
         d.dpi_always_on = snap.dpi_always_on.get(&d.id).copied().unwrap_or(false);
         d.lights_off_minutes = snap.lights_off.get(&d.id).copied();
         d.angle_snapping = snap.angle_snapping.get(&d.id).copied().unwrap_or(false);
+        d.wireless_rate = snap.wireless_rate.get(&d.id).cloned();
         d.notifications = !snap.muted_models.contains(&d.device_model);
         if let Some(&(percent, charging)) = snap.battery.get(&d.id) {
             d.battery = percent;
@@ -1548,6 +1581,27 @@ mod tests {
         assert_eq!(super::battery_of(&json!({"deviceId": "d", "percentage": 64})), (Some(64), false));
         assert_eq!(super::battery_of(&json!({"percentage": 15, "charging": true})), (Some(15), true));
         assert_eq!(super::battery_of(&json!({"batteryStateOfChargeSupport": "STATE_OF_CHARGE_NOT_SUPPORTED"})), (None, false));
+    }
+
+    /// F-DPI-11: `{reportRate}` goes to the agent; the answer's rate list
+    /// drops rates above 1 kHz behind a limited receiver (warning shown).
+    #[test]
+    fn wireless_rate_answer_and_payload() {
+        use super::{wireless_rate_of, wireless_rate_payload};
+        use crate::mock::WirelessRate;
+        use serde_json::json;
+        assert_eq!(wireless_rate_payload(2000), json!({"reportRate": 2000}));
+        let w = wireless_rate_of(&json!({"reportRate": 500, "rateList": [2000, 1000, 500, 250, 125]})).unwrap();
+        assert_eq!(w, WirelessRate { rate: 500, rates: vec![125, 250, 500, 1000, 2000], receiver_limited: false });
+        assert_eq!(w.offered(), vec![125, 250, 500, 1000, 2000]);
+        assert!(!w.warns());
+        let limited = wireless_rate_of(&json!({"reportRate": 1000, "rateList": [2000, 1000, 125], "receiverLimited": true})).unwrap();
+        assert_eq!(limited.offered(), vec![125, 1000], "rates above 1 kHz hidden");
+        assert!(limited.warns());
+        let slow = wireless_rate_of(&json!({"rateList": [1000, 125], "receiverLimited": true})).unwrap();
+        assert_eq!(slow.rate, 1000);
+        assert!(!slow.warns(), "nothing above 1 kHz to lose");
+        assert_eq!(wireless_rate_of(&json!({"reportRate": 1000})), None);
     }
 
     /// F-DPI-13: the switch goes to the agent as G HUB's `{value}` and is

@@ -108,7 +108,11 @@ pub fn mouse_info(p: &Probe) -> Option<MouseInfo> {
                 .as_ref()
                 .map(|r| r.supported_hz.clone())
                 .unwrap_or_default(),
-            wireless_rates: Vec::new(),
+            wireless_rates: p
+                .wireless_report_rate
+                .as_ref()
+                .map(|r| r.supported_hz.clone())
+                .unwrap_or_default(),
         },
         dpi_info: DpiInfo {
             range: DpiRange {
@@ -168,6 +172,17 @@ pub fn device_info(id: &str, path: &str, p: &Probe) -> DeviceInfo {
     // F-DPI-13: G HUB's agent has a `feature_2230_angle_snapping` handler;
     // a device announcing 0x2230 gets the switch.
     info.capabilities.angle_snapping |= p.identity.features.iter().any(|f| f.id == ids::ANGLE_SNAPPING);
+    // F-DPI-11: 0x8061 with wireless rates gives the wireless rate menu
+    // (renderer: `capabilities.wirelessReportRate`). `wirelessSupport.
+    // supports2khz` is the member the renderer tests for its 2 kHz receiver
+    // warning (with the receiver's own `supports2khz`).
+    if let Some(w) = &p.wireless_report_rate {
+        info.capabilities.wireless_report_rate = true;
+        let supports2khz = w.supported_hz.iter().any(|hz| *hz > 1000);
+        info.capabilities
+            .extra
+            .insert("wirelessSupport".into(), serde_json::json!({ "supports2khz": supports2khz }));
+    }
     let s = |v: &str| serde_json::Value::String(v.to_owned());
     // Members of the observed `Device.Info` not modelled by `DeviceInfo`.
     info.extra.insert("path".into(), s(path));
