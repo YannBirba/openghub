@@ -58,13 +58,10 @@ pub(crate) fn dim_payload(minutes: u32, brightness: u8) -> serde_json::Value {
     })
 }
 
+/// Short label of a delay in minutes ("5 min"): the timer choices are
+/// segmented controls, too narrow for G HUB's "5 minutes" (6 choices).
 fn minutes_label(m: u32) -> SharedString {
-    let key = if m == 1 {
-        "DEVICE_SETTINGS_SLEEP_TIMER_OPTIONS_MINUTE_SINGULAR"
-    } else {
-        "DEVICE_SETTINGS_SLEEP_TIMER_OPTIONS_MINUTES_PLURAL"
-    };
-    t_args(key, &[("VALUE", &m.to_string())])
+    format!("{m} {}", t("MACRO_EDITOR_DELAY_UNITS_MINUTE")).into()
 }
 
 fn hsl_color(c: Hsl) -> Hsla {
