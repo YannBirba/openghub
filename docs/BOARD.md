@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `93f54f0 Merge branch 'wt/not08-devices'`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `08ba2bc fix(F-PRO-16): un chargement de script en attente n'efface plus l'arrêt destiné au`.
 
 ## Vue d'ensemble
 
@@ -76,7 +76,11 @@ xychart-beta
 
 ## En cours
 
-Rien en cours.
+| ID | Fonction | Qui | Où en est |
+|---|---|---|---|
+| F-ONG-02 | Onboarding du premier lancement (diapositives, sans compte) | sous-agent (branche wt/ong02-onboarding) | développement |
+| F-LGT-17 | Extinction des LED configurable par appareil (`/lighting/<id>/power_saving`) | sous-agent (branche wt/lgt17-power) | développement |
+| F-CAM-11 | Orientation de la StreamCam (portrait) | moi | recherche du contrôle sur la vraie caméra |
 
 ## Prochaines fonctions (ordre du catalogue)
 
@@ -147,6 +151,7 @@ Rien en cours.
 
 ## Derniers commits
 
+- `08ba2bc` 2026-11-27 — fix(F-PRO-16): un chargement de script en attente n'efface plus l'arrêt destiné au suivant (test instable) ; s
 - `93f54f0` 2026-11-27 — Merge branch 'wt/not08-devices'
 - `c131bea` 2026-11-27 — feat(F-PAI-01): annuler la recherche en quittant l'étape (REMOVE /receivers/pair sans deviceId) ; statuts F-PA
 - `702fd78` 2026-11-27 — feat(F-NOT-08): préférences de notification par appareil (/notifications/devices/config GET/SET au format G HU
@@ -156,6 +161,5 @@ Rien en cours.
 - `6575283` 2026-11-27 — feat(F-SET-04): 20 langues proposées (tous les catalogues), mappage OS étendu (nb/no/nn, zh Hant/HK/MO) côté U
 - `5d752e9` 2026-11-27 — docs(board): section « En cours » (docs/in-progress.md)
 - `645b0fa` 2026-11-27 — feat(F-LUA-04): PlayMacro, PressMacro, ReleaseMacro, AbortMacro (macro du profil jouée par son nom)
-- `e85ac00` 2026-11-26 — feat(F-LUA-04): IsModifierPressed, IsKeyLockOn, GetMousePosition (Windows ; voyants des verrous sous Linux)
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
