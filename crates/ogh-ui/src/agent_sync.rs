@@ -73,6 +73,8 @@ pub struct Snapshot {
     pub camera_controls: HashMap<String, Vec<WebcamControl>>,
     /// F-CAM-09: microphone gain (0 – 1) of each webcam that has one.
     pub camera_mic: HashMap<String, f32>,
+    /// F-AUD-04: sidetone gain (0 – 1) of each headset announcing it.
+    pub sidetone: HashMap<String, f32>,
     /// F-CAM-12: webcams left to other software (broadcast mode).
     pub camera_broadcast: HashMap<String, bool>,
     pub devices: Vec<DeviceInfo>,
@@ -832,6 +834,13 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
             camera_mic.insert(d.id.clone(), g as f32);
         }
     }
+    let mut sidetone = HashMap::new();
+    for d in devices.device_infos.iter().filter(|d| crate::audio::has_sidetone(&d.capabilities.extra)) {
+        let path = format!("/audio/{}/sidetone", d.id);
+        if let Some(v) = payload::<Value>(&client.request(Verb::Get, &path, Some(crate::audio::sidetone_request()))) {
+            sidetone.insert(d.id.clone(), crate::audio::sidetone_of(&v));
+        }
+    }
     let configuration = payload::<ogh_model::Configuration>(&client.get("/configuration"));
     let persistent_features =
         payload::<ogh_model::PersistentFeatures>(&client.get("/profiles/persistent_features")).unwrap_or_default();
@@ -900,6 +909,7 @@ pub fn fetch(client: &AgentClient) -> Result<Snapshot, String> {
         persistent_features,
         camera_controls,
         camera_mic,
+        sidetone,
         camera_broadcast,
         devices: devices.device_infos,
         mouse,
@@ -1717,6 +1727,7 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     if app.drag.is_none() {
         app.cam_controls = snap.camera_controls.clone();
         app.cam_mic = snap.camera_mic.clone();
+        app.sidetone = snap.sidetone.clone();
         app.cam_broadcast = snap.camera_broadcast.clone();
     }
     for (id, controls) in &snap.camera_controls {

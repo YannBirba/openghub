@@ -1183,6 +1183,34 @@ impl OpenGHubApp {
             ));
         }
 
+        // F-AUD-04: G HUB's sidetone slider (`hasSidetoneInSettings`), only
+        // for a headset that announced it and answered its value.
+        if let Some(g) = self.sidetone.get(&device.id).copied() {
+            let id = SliderId::Sidetone;
+            let slider = value_slider(
+                id,
+                t("DEVICE_SETTINGS_TITLE_SIDETONE"),
+                g,
+                self.drag == Some(DragTarget::Slider(id)),
+                TrackStyle::Fill,
+                color::text(),
+                &self.bounds,
+                cx.listener(move |this, ev: &MouseDownEvent, _, cx| this.begin_drag(DragTarget::Slider(id), ev.position, cx)),
+                window,
+                cx,
+            );
+            body = body.child(
+                section(t("DEVICE_SETTINGS_TITLE_SIDETONE"))
+                    .child(
+                        div()
+                            .text_size(text_size::SMALL)
+                            .text_color(color::text_muted())
+                            .child(t("DEVICE_SETTINGS_TIP_TEXT_SIDETONE")),
+                    )
+                    .child(value_row(slider, crate::audio::sidetone_label(g))),
+            );
+        }
+
         if caps.angle_snapping {
             let id = device.id.clone();
             body = body.child(toggle_row(

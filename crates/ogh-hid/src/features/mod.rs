@@ -11,8 +11,9 @@
 //! (`src/hidpp20.c`) and Solaar (`lib/logitech_receiver/hidpp20.py`). 0x8110
 //! is documented in [`button_spy`], 0x8061 in [`ext_report_rate`], the
 //! keyboard features 0x40A0/0x40A2/0x40A3 in [`fn_inversion`], 0x4521 in
-//! [`disable_keys`] (Solaar `settings_templates.py`) and 0x1814 / 0x1815 in
-//! [`hosts`].
+//! [`disable_keys`] (Solaar `settings_templates.py`), 0x1814 / 0x1815 in
+//! [`hosts`] and the fixed-index headset commands of HeadsetControl in
+//! [`headset`].
 
 use crate::error::{Error, Result};
 use crate::hidpp::{Channel, Report};
@@ -29,6 +30,7 @@ pub mod dpi_ext;
 pub mod feature_set;
 pub mod fn_inversion;
 pub mod fw_version;
+pub mod headset;
 pub mod hosts;
 pub mod onboard;
 pub mod report_rate;

@@ -535,6 +535,9 @@ pub struct OpenGHubApp {
     pub cam_controls: HashMap<String, Vec<crate::agent_sync::WebcamControl>>,
     /// F-CAM-09: webcam microphone gain (0 – 1) by device id.
     pub cam_mic: HashMap<String, f32>,
+    /// F-AUD-04: headset sidetone gain (0 – 1) by device id, for headsets
+    /// announcing it.
+    pub sidetone: HashMap<String, f32>,
     /// F-CAM-12: webcams in broadcast mode (left to other software).
     pub cam_broadcast: HashMap<String, bool>,
     /// F-CAM-11: orientation of the previewed webcam (G HUB's
@@ -714,6 +717,7 @@ impl OpenGHubApp {
             category_color_open: None,
             cam_controls: HashMap::new(),
             cam_mic: HashMap::new(),
+            sidetone: HashMap::new(),
             cam_broadcast: HashMap::new(),
             cam_orientation: None,
             onboard_saving: Default::default(),
@@ -1482,6 +1486,17 @@ impl OpenGHubApp {
                 );
             }
         }
+        // F-AUD-04: the sidetone, written on release.
+        if let (DragTarget::Slider(SliderId::Sidetone), Some(device_id)) = (target, self.current_device_id()) {
+            if let Some(g) = self.sidetone.get(&device_id).copied() {
+                self.agent_call(
+                    ogh_protocol::Verb::Set,
+                    format!("/audio/{device_id}/sidetone"),
+                    crate::audio::sidetone_payload(g),
+                    cx,
+                );
+            }
+        }
         // F-LGT-15: written on release, as G HUB (`noEventsTillMouseUp`).
         if let (DragTarget::Slider(SliderId::OverallBrightness), Some(device_id)) = (target, self.current_device_id()) {
             if let Some(pct) = self.overall_brightness.get(&device_id).copied() {
@@ -1674,6 +1689,11 @@ impl OpenGHubApp {
             DragTarget::Slider(SliderId::OverallBrightness) => {
                 self.overall_brightness
                     .insert(device_id.clone(), crate::lightsync::overall_brightness_of_frac(f));
+            }
+            DragTarget::Slider(SliderId::Sidetone) => {
+                if let Some(g) = self.sidetone.get_mut(&device_id) {
+                    *g = crate::audio::sidetone_at(f);
+                }
             }
             DragTarget::Slider(SliderId::CamMic) => {
                 if let Some(g) = self.cam_mic.get_mut(&device_id) {

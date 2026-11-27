@@ -1183,6 +1183,8 @@ impl Inner {
         if let Err(e) = self.apply_to(&dev).await {
             tracing::warn!(id = %info.id, "cannot apply profile: {e}");
         }
+        // F-AUD-04: headsets do not keep their sidetone.
+        self.restore_sidetone(&dev).await;
         if let Some(i) = self.devices.set_state(&info.id, "ACTIVE") {
             info = i;
             self.publish_device(&info);

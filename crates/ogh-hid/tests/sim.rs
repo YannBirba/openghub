@@ -907,3 +907,31 @@ fn multi_host_slots_and_removal() {
     let (mut plain, _) = open();
     assert!(matches!(plain.hosts(), Err(Error::FeatureNotSupported(_))));
 }
+
+/// F-AUD-04: the simulated G535 (HeadsetControl's fixed-index commands)
+/// opens with the root feature only, takes its sidetone level, echoes it
+/// and refuses a level above 100; a mouse has no sidetone command.
+#[test]
+fn headset_sidetone_at_its_fixed_index() {
+    use ogh_hid::features::headset::G535_PID;
+    use ogh_hid::sim::SimDevice;
+    let (mut dev, sim) = Device::open_simulated_device(SimDevice::g535()).unwrap();
+    assert_eq!(dev.info().pid, G535_PID);
+    assert!(dev.info().features.is_empty(), "no feature set: nothing announced");
+    assert_eq!(dev.headset().map(|m| m.model_id), Some("g535"));
+    assert_eq!(sim.lock().headset_sidetone, Some(0));
+    assert_eq!(dev.set_sidetone(42).unwrap(), 42);
+    assert_eq!(sim.lock().headset_sidetone, Some(42));
+    assert_eq!(dev.set_sidetone(0).unwrap(), 0);
+    assert!(matches!(dev.set_sidetone(101), Err(Error::InvalidArgument(_))), "checked before sending");
+    // A level the device refuses comes back as its HID++ error.
+    let s = dev.headset().and_then(|m| m.sidetone).unwrap();
+    let r = dev.channel().request(s.index, s.function, &[150]);
+    assert!(matches!(r, Err(Error::Hidpp20 { code: Hidpp20ErrorCode::InvalidArgument, .. })), "{r:?}");
+    assert!(dev.channel().request(0x07, 1, &[1]).is_err(), "no other index");
+    assert_eq!(sim.lock().headset_sidetone, Some(0));
+
+    let (mut mouse, _) = open();
+    assert!(mouse.headset().is_none());
+    assert!(mouse.set_sidetone(10).is_err());
+}

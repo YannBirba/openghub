@@ -175,6 +175,10 @@ pub struct SimDevice {
     pub disable_caps: u8,
     /// 0x4521: keys disabled now (bitmap).
     pub disabled_keys: u8,
+    /// Headset sidetone level at the fixed index of
+    /// [`crate::features::headset`] ([`SimDevice::g535`]); `None`: not a
+    /// headset.
+    pub headset_sidetone: Option<u8>,
     write: Option<WriteSession>,
     /// Input reports waiting to be read by the host.
     outbox: VecDeque<Vec<u8>>,
@@ -496,6 +500,7 @@ impl SimDevice {
             hosts: Vec::new(),
             disable_caps: 0,
             disabled_keys: 0,
+            headset_sidetone: None,
             write: None,
             outbox: VecDeque::new(),
             listeners: Vec::new(),
@@ -617,6 +622,9 @@ impl SimDevice {
     }
 
     fn dispatch(&mut self, req: &Report) -> HResult<Vec<u8>> {
+        if self.headset_sidetone.is_some() && req.feature_index() != 0 {
+            return self.headset(req);
+        }
         let (id, _, _) = *self
             .features
             .get(usize::from(req.feature_index()))
@@ -893,6 +901,49 @@ impl SimDevice {
         dev.zones.clear();
         dev.sw_leds.clear();
         dev
+    }
+
+    /// A Logitech G535 headset as HeadsetControl drives it (see
+    /// [`crate::features::headset`]): the root feature only (HYPOTHESIS:
+    /// its other features are not published, so the feature set is
+    /// absent; protocol version kept from the G502) and the sidetone at
+    /// fixed index 4, off.
+    #[must_use]
+    pub fn g535() -> Self {
+        use crate::features::headset::{model, G535_PID};
+        let mut dev = Self::g502_hero();
+        dev.name = model(G535_PID).map_or("G535", |m| m.name).to_string();
+        dev.kind = 0;
+        dev.usb_pid = Some(G535_PID);
+        dev.transport_pid = G535_PID;
+        dev.features = vec![(ids::ROOT, 0, 1)];
+        dev.zones.clear();
+        dev.sw_leds.clear();
+        dev.controls.clear();
+        dev.headset_sidetone = Some(0);
+        dev
+    }
+
+    /// The fixed-index commands of [`SimDevice::g535`]: function 1 of index
+    /// 4 sets the sidetone (0–100) and echoes it, like HeadsetControl
+    /// checks. HYPOTHESIS: other indexes or functions, and levels above
+    /// 100, answer the usual HID++ 2.0 errors.
+    fn headset(&mut self, req: &Report) -> HResult<Vec<u8>> {
+        let s = crate::features::headset::model(crate::features::headset::G535_PID)
+            .and_then(|m| m.sidetone)
+            .ok_or(Hidpp20ErrorCode::InvalidFeatureIndex)?;
+        if req.feature_index() != s.index {
+            return Err(Hidpp20ErrorCode::InvalidFeatureIndex);
+        }
+        if req.function() != s.function {
+            return Err(Hidpp20ErrorCode::InvalidFunctionId);
+        }
+        let level = req.params().first().copied().unwrap_or(0);
+        if level > s.max {
+            return Err(Hidpp20ErrorCode::InvalidArgument);
+        }
+        self.headset_sidetone = Some(level);
+        Ok(vec![level])
     }
 
     /// Adds Fn inversion as `feature` (0x40A0, 0x40A2 or 0x40A3; the

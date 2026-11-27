@@ -507,6 +507,22 @@ impl Device {
         crate::features::battery::read(&mut self.ch, f, i).map(Some)
     }
 
+    /// The HeadsetControl model of this product id (see
+    /// [`crate::features::headset`]), `None` for other devices.
+    pub fn headset(&self) -> Option<&'static crate::features::headset::Model> {
+        crate::features::headset::model(self.identity.pid)
+    }
+
+    /// Sets the sidetone of a [`Self::headset`] to `level` (device units,
+    /// `0..=max`); returns the level the headset echoed.
+    pub fn set_sidetone(&mut self, level: u8) -> Result<u8> {
+        let s = self
+            .headset()
+            .and_then(|m| m.sidetone)
+            .ok_or_else(|| Error::InvalidArgument("no published sidetone command for this device".into()))?;
+        crate::features::headset::set_sidetone(&mut self.ch, s, level)
+    }
+
     /// Whether the DPI-level LEDs stay lit (0x1300 NV config `AlwaysOn`)
     /// rather than lighting on a DPI change only. `None`: no such LEDs.
     pub fn dpi_leds_always_on(&mut self) -> Result<Option<bool>> {

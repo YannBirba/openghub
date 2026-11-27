@@ -337,6 +337,17 @@ fn generic(p: &Probe) -> DeviceInfo {
             ..Default::default()
         });
     }
+    // F-AUD-04: a headset of HeadsetControl's table (fixed-index commands,
+    // see `ogh_hid::features::headset`), described by its product id.
+    if let Some(m) = ogh_hid::features::headset::model(pid) {
+        let name = m.name.trim_start_matches("Logitech ").to_owned();
+        info.device_type = "HEADSET".into();
+        info.device_model = m.model_id.into();
+        info.device_base_model = m.model_id.into();
+        info.display_name = name.clone();
+        info.extended_display_name = name;
+        info.capabilities.extra.insert("audio".into(), crate::audio_routes::capabilities(m));
+    }
     info
 }
 

@@ -386,6 +386,7 @@ fn router() -> &'static Router<Spec> {
             .chain(crate::keyboard_routes::ROUTES)
             .chain(crate::hosts_routes::ROUTES)
             .chain(crate::battery_routes::ROUTES)
+            .chain(crate::audio_routes::ROUTES)
             .chain(crate::light_routes::ROUTES)
             .chain(crate::integrations::ROUTES)
         {
@@ -409,6 +410,7 @@ pub fn routes() -> Vec<(&'static str, Vec<Verb>)> {
                 .chain(crate::keyboard_routes::ROUTES)
                 .chain(crate::hosts_routes::ROUTES)
                 .chain(crate::battery_routes::ROUTES)
+                .chain(crate::audio_routes::ROUTES)
                 .chain(crate::light_routes::ROUTES)
                 .chain(crate::integrations::ROUTES)
                 .map(|(t, v)| (*t, spec(Route::Compat(t), v))),
@@ -720,6 +722,12 @@ impl Inner {
                 let dev = self.devices.get(id)?;
                 if s.route == Route::Compat(crate::compat::IPROFILE) && !crate::compat::has_data_sync(&dev.info) {
                     return Err(ApiError::no_such_path());
+                }
+                // F-AUD-* / F-MIC-*: only on a device with the function.
+                if let Route::Compat(t) = s.route {
+                    if crate::audio_routes::is_audio_route(t) {
+                        crate::audio_routes::check_subscription(t, &dev.info)?;
+                    }
                 }
             }
             return Ok(None);

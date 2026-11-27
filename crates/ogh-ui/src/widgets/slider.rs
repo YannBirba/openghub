@@ -55,6 +55,8 @@ pub enum SliderId {
     FrameHue,
     FrameLength,
     KeyframeSpeed,
+    /// Headset sidetone (F-AUD-04).
+    Sidetone,
 }
 
 impl SliderId {
@@ -85,6 +87,7 @@ impl SliderId {
             Self::FrameHue => 22,
             Self::FrameLength => 23,
             Self::KeyframeSpeed => 24,
+            Self::Sidetone => 25,
             Self::CamControl(n) => 100 + u64::from(n),
         }
     }

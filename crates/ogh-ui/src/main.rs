@@ -8,6 +8,7 @@ mod agent_link;
 mod camera_preview;
 mod agent_sync;
 mod app;
+mod audio;
 mod cards;
 mod config_sync;
 mod crash;

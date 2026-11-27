@@ -769,6 +769,8 @@ impl Inner {
             _ if crate::hosts_routes::ROUTES.iter().any(|(t, _)| *t == tpl) => self.hosts_route(tpl, req, p).await,
             // F-BAT-04 – F-BAT-06, F-PAI-06.
             _ if crate::battery_routes::ROUTES.iter().any(|(t, _)| *t == tpl) => self.battery_route(tpl, req, p).await,
+            // F-AUD-01 – F-AUD-13, F-MIC-01 – F-MIC-07.
+            _ if crate::audio_routes::is_audio_route(tpl) => self.audio_route(tpl, req, p).await,
             // F-LGT-23, F-LGT-24.
             _ if crate::light_routes::ROUTES.iter().any(|(t, _)| *t == tpl) => self.light_route(tpl, p),
             // F-INT-01, F-INT-02, F-INT-05.
