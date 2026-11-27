@@ -746,3 +746,51 @@ end"#}),
     until("new table", || dpi(&a) == 1600).await;
     a.shutdown().await;
 }
+
+/// F-PRO-14: locking ASSIGNMENTS (no slot named, as the UI sends it) makes
+/// the master profile's buttons apply in every profile; unlocking gives
+/// each profile its own buttons again.
+#[tokio::test]
+async fn locked_assignments_follow_the_master_profile() {
+    let (a, rec) = agent().await;
+    let desktop = a.get("/profile/active").await.payload.unwrap().to_value()["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assign(&a, "g502hero_g4_m1", KEY_A).await;
+    let app = set(&a, "/application", json!({"name": "Some Game", "userPaths": ["C:\\Games\\g.exe"]})).await;
+    let game = app["applicationId"].as_str().unwrap().to_owned();
+    set(&a, "/assignment", json!({"profileId": game, "slotId": "g502hero_g4_m1", "cardId": KEY_B})).await;
+    set(&a, "/profile/active", json!({"id": game})).await;
+    let sim = a.sim_handle(DEV).unwrap();
+    let click = async |n: usize| {
+        sim.press_button(3);
+        sim.release_button(3);
+        until("key events", || rec.events().len() == n).await;
+        rec.events()[n - 2]
+    };
+    assert_eq!(click(2).await, InputEvent::key(0x05, true), "per-profile before the lock");
+
+    let pf = set(
+        &a,
+        "/profiles/persistent_features",
+        json!({"features": [{"type": "ASSIGNMENTS", "configuringSlots": [],
+                             "masterProfile": desktop, "devicePrefix": "g502hero"}]}),
+    )
+    .await;
+    let slots = pf["features"][0]["configuringSlots"].as_array().unwrap();
+    assert!(slots.contains(&json!("g502hero_g4_m1")), "master's button slots locked: {slots:?}");
+    assert!(!slots.contains(&json!("g502hero_mouse_settings")), "not the DPI");
+    assert_eq!(click(4).await, InputEvent::key(0x04, true), "locked: master's button in the game profile");
+
+    let r = a
+        .send(
+            Verb::Remove,
+            "/profiles/persistent_features",
+            &json!({"features": [{"type": "ASSIGNMENTS", "devicePrefix": "g502hero"}]}),
+        )
+        .await;
+    assert_eq!(r.code(), ResultCode::Success);
+    assert_eq!(click(6).await, InputEvent::key(0x05, true), "unlocked: the game's own button");
+    a.shutdown().await;
+}

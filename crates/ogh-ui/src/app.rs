@@ -168,6 +168,9 @@ pub fn lock_spec(tool: Tool, slot_prefix: &str) -> Option<(&'static str, Vec<Str
             "PERSISTENT_LIGHTING_ON",
             "PERSISTENT_LIGHTING_OFF",
         ),
+        // No slot named: the agent locks the master profile's button and
+        // wheel slots of the model (G HUB's `configuringSlots` rule).
+        Tool::Assignments => ("ASSIGNMENTS", Vec::new(), "PERSISTENT_ASSIGNMENTS_ON", "PERSISTENT_ASSIGNMENTS_OFF"),
         _ => return None,
     })
 }
@@ -1685,6 +1688,10 @@ mod lock_tests {
         assert!(crate::i18n::has(on) && crate::i18n::has(off));
         let (f, slots, _, _) = lock_spec(Tool::Lighting, "g502hero").unwrap();
         assert_eq!((f, slots[0].as_str()), ("LIGHTING", "g502hero_lighting_setting_firmware"));
+        let (f, slots, on, off) = lock_spec(Tool::Assignments, "g502hero").unwrap();
+        assert_eq!(f, "ASSIGNMENTS");
+        assert!(slots.is_empty(), "the agent picks the master profile's button slots");
+        assert!(crate::i18n::has(on) && crate::i18n::has(off));
         assert!(lock_spec(Tool::Settings, "g502hero").is_none());
         let pf: ogh_model::PersistentFeatures = serde_json::from_value(serde_json::json!({"features": [
             {"type": "LIGHTING", "configuringSlots": ["g502hero_lighting_setting_firmware"], "devicePrefix": "g502hero"}
