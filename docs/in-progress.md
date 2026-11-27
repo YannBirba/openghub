@@ -9,6 +9,5 @@ par tâche : `| ID | Fonction | Qui | Où en est |`.
 | F-DPI-11 | Taux de rapport sans fil (HID++ 0x8061) | sous-agent (wt/dpi11-rate) | développement |
 | F-HOM-12 | Image d'appareil préférée + carrousel (F-HOM-05) | sous-agent (wt/hom12-image) | développement |
 | F-MAC-12 | Couleur de macro + couleur par catégorie (F-ASG-24) | sous-agent (wt/mac12-colors) | développement |
-| F-UPD-07 | Réparer / réinitialiser la configuration + mode débogage (F-UPD-08) | sous-agent (wt/upd07-repair) | en pause (RAM), reprise quand une place se libère |
-| F-DEV-08 | Notice appareil non interactif, sous-appareils (F-HOM-11), tutoriel (F-SET-05), animations d'onboarding (F-ONG-07) | sous-agent (wt/dev08-misc) | développement |
+| F-UPD-07 | Réparer / réinitialiser la configuration + mode débogage (F-UPD-08) | sous-agent (wt/upd07-repair) | développement |
 | F-DPI-12 | DPI avancé X/Y + LOD (HID++ 0x2202) + corrections de DPI (F-DPI-16) | sous-agent (wt/dpi12-xy) | développement |

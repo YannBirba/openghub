@@ -1,24 +1,24 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `238c04b Merge branch 'wt/lgt06-effects'`.
+Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `e81dc0f Merge branch 'wt/dev08-misc'`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 52 %** `████████████████░░░░░░░░░░░░░░`  
-268 fonctions : 107 testées, 51 partielles, 12 hors périmètre, 98 à faire.
+**Catalogue G HUB complet : 53 %** `████████████████░░░░░░░░░░░░░░`  
+268 fonctions : 108 testées, 54 partielles, 12 hors périmètre, 94 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 70 % | `██████████████░░░░░░` | 41 | 41 | 2 | 6 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 5 % | `█░░░░░░░░░░░░░░░░░░░` | 1 | 8 | 10 | 92 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 7 % | `█░░░░░░░░░░░░░░░░░░░` | 2 | 11 | 10 | 88 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 107
-    "Partiel" : 51
+    "Testé" : 108
+    "Partiel" : 54
     "Hors périmètre" : 12
-    "À faire" : 98
+    "À faire" : 94
 ```
 
 ```mermaid
@@ -26,15 +26,15 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 70, 5]
+    bar [99, 70, 7]
 ```
 
 ## Par domaine
 
 | Domaine | Fonctions | Avancement | |
 |---|---|---|---|
-| Accueil et appareils | 14 | 73 % | `███████████░░░░` |
-| Page appareil (structure commune) | 10 | 83 % | `████████████░░░` |
+| Accueil et appareils | 14 | 77 % | `████████████░░░` |
+| Page appareil (structure commune) | 10 | 89 % | `█████████████░░` |
 | Profils et applications | 20 | 72 % | `███████████░░░░` |
 | Assignations | 24 | 54 % | `████████░░░░░░░` |
 | Macros | 18 | 85 % | `█████████████░░` |
@@ -51,8 +51,8 @@ xychart-beta
 | Scripts Lua | 5 | 70 % | `██████████░░░░░` |
 | Intégrations et applets | 7 | 0 % | `░░░░░░░░░░░░░░░` |
 | Notifications | 9 | 72 % | `███████████░░░░` |
-| Paramètres de l'application | 14 | 79 % | `████████████░░░` |
-| Onboarding, visites guidées et coach marks | 7 | 42 % | `██████░░░░░░░░░` |
+| Paramètres de l'application | 14 | 86 % | `█████████████░░` |
+| Onboarding, visites guidées et coach marks | 7 | 50 % | `████████░░░░░░░` |
 | Rapports de plantage et analytique | 6 | 100 % | `███████████████` |
 | Liens profonds (deeplinks) | 2 | 50 % | `████████░░░░░░░` |
 | Zone de notification (tray) et cycle de vie | 5 | 80 % | `████████████░░░` |
@@ -82,8 +82,7 @@ xychart-beta
 | F-DPI-11 | Taux de rapport sans fil (HID++ 0x8061) | sous-agent (wt/dpi11-rate) | développement |
 | F-HOM-12 | Image d'appareil préférée + carrousel (F-HOM-05) | sous-agent (wt/hom12-image) | développement |
 | F-MAC-12 | Couleur de macro + couleur par catégorie (F-ASG-24) | sous-agent (wt/mac12-colors) | développement |
-| F-UPD-07 | Réparer / réinitialiser la configuration + mode débogage (F-UPD-08) | sous-agent (wt/upd07-repair) | en pause (RAM), reprise quand une place se libère |
-| F-DEV-08 | Notice appareil non interactif, sous-appareils (F-HOM-11), tutoriel (F-SET-05), animations d'onboarding (F-ONG-07) | sous-agent (wt/dev08-misc) | développement |
+| F-UPD-07 | Réparer / réinitialiser la configuration + mode débogage (F-UPD-08) | sous-agent (wt/upd07-repair) | développement |
 | F-DPI-12 | DPI avancé X/Y + LOD (HID++ 0x2202) + corrections de DPI (F-DPI-16) | sous-agent (wt/dpi12-xy) | développement |
 
 ## Prochaines fonctions (ordre du catalogue)
@@ -100,9 +99,11 @@ xychart-beta
 - `F-HOM-05` Carrousel horizontal (ancien) (P2) — élément sélectionné non persisté, pas de test du carrousel
 - `F-HOM-06` Infobulles de carte (P1) — heures restantes (aucun appareil ne les fournit encore), PowerPlay, volume, état DFU. Seuils 10/30/90 % choisis par Open G HUB (ceux de G HUB ne sont pas connus)
 - `F-HOM-09` Pilote bloqué / bloqueurs (P2) — `/devices/<id>/blocker/resolve`, résolution assistée
+- `F-HOM-11` Sous-appareils (P2) — forme des entrées déduite du renderer (pas de capture), vrai récepteur
 - `F-HOM-12` Image d'appareil préférée (P2) — sélecteur de variante dans l'UI, `preferredImage` jamais lu
 - `F-HOM-14` Assistance appareil / redémarrage (P1) — mode Aux, récepteur à mettre à jour (aucun appareil ne les signale ici)
 - `F-DEV-06` Réinitialisation d'usine (P1) — voir la preuve dans le fichier d'état
+- `F-DEV-08` Notice « appareil non interactif » (P2) — condition exacte de G HUB déduite du renderer, pas observée ; pas vue à l'écran
 - `F-PRO-06` Jaquettes de jeux (P2) — affiches servies par l'agent (rien sans G HUB installé), test du chargement
 - `F-PRO-12` Notification d'activation de profil (P1) — la confirmation « continuer de configurer l'ancien profil » (G HUB édite un profil autre que l'actif ; l'UI d'Open G HUB édite toujours le profil actif) ; sur une page d'appareil, dialogue d'information G HUB au changement de profil par l'agent au lieu du bandeau (`switch_dialog_wanted` testé) ; « continuer sur l'ancien profil » non fait : l'UI suit le profil actif partout
 - `F-PRO-14` Fonctionnalités persistantes (verrous par domaine) (P1) — verrous des affectations, de la webcam (déjà par instance), audio ; verrou des affectations (cadenas + infobulle `PERSISTENT_ASSIGNMENTS_*`) : slots `_g` / `_scroll` du profil maître déduits si la requête n'en nomme pas (`locked_assignments_follow_the_master_profile`) ; WEBCAM générique côté agent ; MICROPHONE stocké seulement
@@ -143,6 +144,7 @@ xychart-beta
 - `F-SET-08` À propos (P1) — liens EULA / confidentialité, test du contenu ; liens code source, licence Apache-2.0, licence Lucide (`about_links` testé)
 - `F-SET-09` Mon matériel (P1) — voir la preuve dans le fichier d'état
 - `F-ONG-06` Coach marks (P1) — les autres bulles de G HUB (éclairage, macros, Litra…)
+- `F-ONG-07` Animations de transition d'onboarding (P2) — pas vu à l'écran
 - `F-TRY-01` Application de zone de notification (P1) — démarrage de session sous macOS, test
 - `F-TRY-02` Menu du tray (P1) — mixage audio (casques), menu vu sur une vraie session
 - `F-X-01` Chaînes servies par l'agent (P1) — chaînes servies par l'agent, paquets par appareil
@@ -151,6 +153,9 @@ xychart-beta
 
 ## Derniers commits
 
+- `e81dc0f` 2026-11-27 — Merge branch 'wt/dev08-misc'
+- `5e37458` 2026-11-27 — test(F-PRO-15): attendre le détournement de G4 avant d'appuyer (instable sous charge) ; statuts F-LGT-06, F-LG
+- `1785f54` 2026-11-27 — feat(F-DEV-08,F-HOM-11,F-SET-05,F-ONG-07): notice « appareil non interactif » (capabilities.nonInteractive : h
 - `238c04b` 2026-11-27 — Merge branch 'wt/lgt06-effects'
 - `d4a895d` 2026-11-27 — wip(F-LGT-06): UI — effet COLORWAVE (colorwaveParams) dans le panneau éclairage, effets sauvegardés (liste lue
 - `eb9440f` 2026-11-27 — feat(board): tableau de bord en direct (scripts/board-live.py, SSE, sans rafraîchir) : carte du catalogue par 
@@ -158,8 +163,5 @@ xychart-beta
 - `21823c5` 2026-11-27 — Merge branch 'wt/pro17-profiles'
 - `2e308be` 2026-11-27 — wip(F-PRO-17): glisser un profil sur une application = copie (DraggedProfile, on_drag/on_drop, ressort de cibl
 - `1f10f24` 2026-11-27 — fix(F-MAC-03): une séquence interrompue relâche ses touches avant que la nouvelle démarre ; statuts F-NOT-09, 
-- `ea8bf40` 2026-11-27 — docs(board): tâches en cours, 3 en pause (RAM)
-- `ace3bca` 2026-11-27 — Merge branch 'wt/not09-osd'
-- `6ec6dc7` 2026-11-27 — feat(F-LGT-06,F-LGT-22): moteur d'effets logiciels dans l'agent (une tâche tokio par appareil animé, 30 Hz, FI
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
