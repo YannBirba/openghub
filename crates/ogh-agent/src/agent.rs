@@ -201,7 +201,8 @@ pub(crate) struct Camera {
 
 impl Camera {
     /// Device entry of `/devices/list`. The model extension (colour
-    /// variant: `streamcam_ext1` is the white StreamCam) comes from the
+    /// variant: `streamcam_ext1` is the graphite StreamCam, `streamcam` the
+    /// white one) comes from the
     /// known-devices list, which G HUB filled for this serial number.
     pub fn device_info(&self, known: &KnownList) -> DeviceInfo {
         let (model, name) = crate::webcam::model(self.info.pid)

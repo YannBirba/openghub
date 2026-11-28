@@ -137,9 +137,14 @@ impl OpenGHubApp {
     /// F-HOM-12: every view (home cards, list, device page) follows the
     /// device's preferred image, so the art is cached per (model, image).
     pub fn model_art(&mut self, device: &Device, cx: &mut Context<Self>) -> Option<Arc<ModelArt>> {
-        let model = device.model_id.to_string();
         let image_key = self.preferred_images.get(&device.id).map(|p| p.image_key.clone());
-        let key = art_key(&model, image_key.as_deref());
+        let key = art_key(device.model_id.as_ref(), image_key.as_deref());
+        // A colour extension chosen in the picker (`@streamcam_ext1`) is
+        // another model's art, shown from its default image.
+        let (model, image_key) = match image_key.as_deref().and_then(depot::variant_model) {
+            Some(m) => (m.to_owned(), None),
+            None => (device.model_id.to_string(), image_key),
+        };
         if let Some(art) = self.art.models.get(&key) {
             return Some(art.clone());
         }

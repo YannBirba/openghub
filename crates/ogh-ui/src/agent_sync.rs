@@ -1033,7 +1033,7 @@ pub fn map_device(info: &DeviceInfo, mouse: Option<&MouseInfo>, templates: &[Dev
     Device {
         id: info.id.clone(),
         pid: info.pid as u16,
-        // Colour variants have their own art (`streamcam_ext1`: white).
+        // Colour variants have their own art (`streamcam_ext1`: graphite).
         model_id: if info.device_ext > 0 { intern(&format!("{model}_ext{}", info.device_ext)) } else { intern(model) },
         display_name: if info.given_name.is_empty() { info.display_name.clone() } else { info.given_name.clone() },
         device_type: kind,

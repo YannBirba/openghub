@@ -440,7 +440,46 @@ fn parse_variants(model: &str, dir: &Path, manifest: &str, read: impl Fn(&str) -
     if out.len() < 2 { Vec::new() } else { out }
 }
 
-/// Image variants of a model whose thumbnail can be read (blocking).
+/// Prefix of a variant that is another model of the same depot (a colour
+/// extension such as `streamcam_ext1`): `@<modelId>`.
+pub const MODEL_VARIANT_PREFIX: char = '@';
+
+/// The model a preferred image key names (`@streamcam_ext1`), if it is a
+/// colour-extension variant.
+pub fn variant_model(image_key: &str) -> Option<&str> {
+    image_key.strip_prefix(MODEL_VARIANT_PREFIX).filter(|m| !m.is_empty())
+}
+
+/// Colour extensions of a model (pure, for tests): the depot's models
+/// `<base>` and `<base>_ext<N>`, each by its `device_image`, base first.
+/// G HUB tells them apart by the colour it recorded for the serial number;
+/// without G HUB nothing on the USB side does (the white and graphite
+/// StreamCam share their ids), so the user picks one.
+fn parse_model_variants(model: &str, dir: &Path, manifest: &str) -> Vec<ImageVariant> {
+    let Ok(manifest) = serde_json::from_str::<Manifest>(manifest) else { return Vec::new() };
+    let base = model.split("_ext").next().unwrap_or(model);
+    let mut out: Vec<(String, PathBuf)> = manifest
+        .devices
+        .into_iter()
+        .filter(|d| d.model_id == base || d.model_id.strip_prefix(base).is_some_and(|r| r.starts_with("_ext")))
+        .filter_map(|d| {
+            let src = d.resources.iter().find(|r| r.key == DEFAULT_IMAGE_KEY)?.src.clone();
+            Some((d.model_id, dir.join(src)))
+        })
+        .collect();
+    out.sort_by(|a, b| (a.0 != base, &a.0).cmp(&(b.0 != base, &b.0)));
+    let out: Vec<ImageVariant> = out
+        .into_iter()
+        .map(|(m, thumb)| {
+            let key = format!("{MODEL_VARIANT_PREFIX}{m}");
+            ImageVariant { image_key: key.clone(), thumb_key: key, thumb }
+        })
+        .collect();
+    if out.len() < 2 { Vec::new() } else { out }
+}
+
+/// Image variants of a model whose thumbnail can be read (blocking): its
+/// own images, else its colour extensions.
 pub fn image_variants(model: &str) -> Vec<ImageVariant> {
     let Some(dir) = model_index().get(model) else { return Vec::new() };
     let Ok(manifest) = std::fs::read_to_string(dir.join("manifest.json")) else { return Vec::new() };
@@ -448,6 +487,9 @@ pub fn image_variants(model: &str) -> Vec<ImageVariant> {
         let p = Path::new(p);
         (!is_encrypted(p)).then(|| std::fs::read_to_string(p).ok()).flatten()
     });
+    if out.len() < 2 {
+        out = parse_model_variants(model, dir, &manifest);
+    }
     out.retain(|v| v.thumb.is_file() && !is_encrypted(&v.thumb));
     if out.len() < 2 { Vec::new() } else { out }
 }
@@ -689,5 +731,28 @@ mod tests {
         assert_eq!(poster_slug("7 Days to Die"), "7_days_to_die");
         assert_eq!(poster_slug("A Plague Tale: Innocence"), "a_plague_tale_innocence");
         assert_eq!(poster_slug("007 Legends"), "007_legends");
+    }
+}
+
+
+#[cfg(test)]
+mod model_variant_tests {
+    use super::*;
+
+    /// F-HOM-12: the white StreamCam (`streamcam`) and the graphite one
+    /// (`streamcam_ext1`) are offered as colours, the base model first.
+    #[test]
+    fn colour_extensions_are_variants() {
+        let manifest = r#"{"devices":[
+            {"modelId":"streamcam_ext1","resources":[{"key":"device_image","src":"front_ext1.webp"}]},
+            {"modelId":"streamcam","resources":[{"key":"device_image","src":"front.webp"}]},
+            {"modelId":"other","resources":[{"key":"device_image","src":"o.webp"}]}]}"#;
+        let v = parse_model_variants("streamcam_ext1", Path::new("/d"), manifest);
+        let keys: Vec<_> = v.iter().map(|v| v.image_key.as_str()).collect();
+        assert_eq!(keys, ["@streamcam", "@streamcam_ext1"]);
+        assert_eq!(v[1].thumb, Path::new("/d/front_ext1.webp"));
+        assert_eq!(variant_model("@streamcam_ext1"), Some("streamcam_ext1"));
+        assert_eq!(variant_model("device_image"), None);
+        assert!(parse_model_variants("other", Path::new("/d"), manifest).is_empty());
     }
 }

@@ -906,9 +906,11 @@ impl OpenGHubApp {
         } else if cfg!(target_os = "linux") {
             // No capture device for the camera: on Linux, usually its audio
             // profile is "off" in the sound settings (PipeWire / PulseAudio).
-            settings = settings.child(
+            // Shown under the preview: at the end of the controls it was
+            // missed.
+            body = body.child(
                 section(t("WEBCAM_INPUT_GAIN")).child(
-                    div().text_size(text_size::SMALL).text_color(color::text_muted()).child(t("OGH_CAM_MIC_UNAVAILABLE")),
+                    div().text_size(text_size::SMALL).text_color(color::text_secondary()).child(t("OGH_CAM_MIC_UNAVAILABLE")),
                 ),
             );
         }
@@ -1123,7 +1125,13 @@ impl OpenGHubApp {
         let picker = self.image_picker.as_ref()?;
         let variants = picker.variants.clone().filter(|v| !v.is_empty())?;
         let thumbs = picker.thumbs.clone();
-        let preferred = self.preferred_images.get(&device.id).map(|p| p.image_key.clone());
+        // No choice yet: the colour the agent reported (a colour-extension
+        // variant names the device's own model).
+        let preferred = self
+            .preferred_images
+            .get(&device.id)
+            .map(|p| p.image_key.clone())
+            .or_else(|| Some(format!("{}{}", crate::depot::MODEL_VARIANT_PREFIX, device.model_id)));
         let selected = selected_variant(&variants, preferred.as_deref());
         let tiles = variants.into_iter().enumerate().map(|(i, variant)| {
             let on = selected == Some(i);
