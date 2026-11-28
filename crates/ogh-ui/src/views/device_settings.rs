@@ -903,6 +903,14 @@ impl OpenGHubApp {
                     )
                     .child(value_row(slider, format!("{} %", (g * 100.0).round()))),
             );
+        } else if cfg!(target_os = "linux") {
+            // No capture device for the camera: on Linux, usually its audio
+            // profile is "off" in the sound settings (PipeWire / PulseAudio).
+            settings = settings.child(
+                section(t("WEBCAM_INPUT_GAIN")).child(
+                    div().text_size(text_size::SMALL).text_color(color::text_muted()).child(t("OGH_CAM_MIC_UNAVAILABLE")),
+                ),
+            );
         }
         // F-CAM-16: while the camera restarts its settings rest, faded.
         let rebooting = self

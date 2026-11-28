@@ -180,6 +180,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_APP_DESKTOP_SETTINGS", "The desktop profiles apply when no game or application is active: the desktop cannot be disabled or forgotten.", "Les profils du Bureau s'appliquent quand aucun jeu ni aucune application n'est actif : le Bureau ne peut être ni désactivé ni oublié."),
     ("OGH_APP_PATH", "Executable", "Exécutable"),
     ("OGH_SCAN_NOTHING_NEW", "Scan complete: no new games found", "Analyse terminée : aucun nouveau jeu trouvé"),
+    ("OGH_CAM_MIC_UNAVAILABLE", "The system offers no microphone for this camera: check that its audio profile is not \"Off\" in the sound settings.", "Le système ne propose pas de micro pour cette caméra : vérifiez que son profil audio n'est pas sur « Désactivé » dans les paramètres du son."),
     ("OGH_SCAN_FOUND", "Scan complete: {N} games added", "Analyse terminée : {N} jeux ajoutés"),
     ("OGH_AGENT_WRITE_FAILED", "The agent refused the change ({CODE}); settings reloaded.", "L'agent a refusé la modification ({CODE}) ; réglages rechargés."),
     ("OGH_DISCARD", "DISCARD", "ABANDONNER"),
