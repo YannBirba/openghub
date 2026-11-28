@@ -41,6 +41,7 @@ pub struct Preview {
 impl Preview {
     /// Starts capturing the camera whose system name contains `name`.
     pub fn start(device_id: &str, name: &str) -> Self {
+        tracing::debug!(device_id, "webcam preview started");
         let shared = Arc::new(Shared::default());
         let (s, name) = (shared.clone(), name.to_lowercase());
         let started = std::thread::Builder::new().name("ogh-cam-preview".into()).spawn(move || {

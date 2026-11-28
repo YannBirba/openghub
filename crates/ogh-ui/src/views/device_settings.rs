@@ -299,7 +299,13 @@ impl OpenGHubApp {
     /// F-CAM-10: live video of the camera, started when its panel shows
     /// (the capture stops when the panel closes, see `render`).
     fn camera_preview_view(&mut self, device_id: &str, cx: &mut Context<Self>) -> AnyElement {
-        if self.cam_preview.as_ref().is_none_or(|p| p.device_id != device_id) {
+        // Only for the page shown: the page fading out is still rendered,
+        // and `render` drops the preview when the camera panel is gone, so
+        // restarting it here would reopen the camera at every frame of the
+        // fade (EBUSY bursts, one orientation loop per frame, seen on Linux).
+        let shown = matches!(&self.route, crate::app::Route::Device(id)
+            if id == device_id && self.device_ui(id).and_then(|u| u.tool) == Some(crate::app::Tool::Camera));
+        if shown && self.cam_preview.as_ref().is_none_or(|p| p.device_id != device_id) {
             let name = self.store.device(device_id).map(|d| d.display_name.to_string()).unwrap_or_default();
             self.cam_preview = Some(crate::camera_preview::Preview::start(device_id, &name));
             self.cam_orientation = None;

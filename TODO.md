@@ -44,7 +44,7 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 - ☑ Écritures DPI et luminosité sur la vraie G502 (relues, restaurées)
 - ◐ L'agent perd org.openghub.Focus si un autre client le prend et ne le reprend pas. La cause vue ici, les tests kwin sur le vrai bus, est corrigée : ils tournent sur un dbus-daemon privé. L'agent ne reprend toujours pas le nom
 - ☑ Sauvegarde settings.db.bak au premier démarrage : faite avec `VACUUM INTO` au lieu d'un checkpoint WAL suivi d'une copie du fichier. Le checkpoint échouait après quick_check suivi du passage en WAL sur une base neuve, reproduit dans le test a_new_database_is_backed_up_at_first_open
-- ☐ Aperçu webcam : la page sortante recrée l'aperçu à chaque image du fondu (rafale EBUSY + requêtes orientation empilées) — à reproduire fenêtre active
+- ☑ Aperçu webcam : la page sortante recréait l'aperçu à chaque image du fondu (rafale EBUSY, requêtes d'orientation empilées). Il ne démarre plus que pour la page affichée. Vérifié par des liens openghub:// (caméra, accueil, caméra, souris) : 2 démarrages pour 2 visites
 - ☐ Instance unique : accusé « k » envoyé même si la fenêtre se ferme ; vérifier que le réveil est servi
 - ☑ Tests dépendants de l'environnement corrigés : configuration_round_trip compare avec la langue du système, kwin::tests sur un bus privé (6/6 et 40/40 sous Plasma en fr-FR)
 - ☑ Boutons physiques G7/G8 (appui réel) : DPI_DOWN/DPI_UP traités en ≈ 8 ms, DPI changé sur la souris, notification OSD affichée
