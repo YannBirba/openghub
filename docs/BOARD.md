@@ -1,22 +1,22 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `b33883c test(linux): scénario Hyprland en conteneur, bloqué par le GPU NVIDIA`.
+Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `631a3a9 docs(board): RPM retiré, règle udev dans /etc`.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 72 %** `██████████████████████░░░░░░░░`  
-268 fonctions : 114 testées, 133 partielles, 17 hors périmètre, 4 à faire.
+268 fonctions : 115 testées, 132 partielles, 17 hors périmètre, 4 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
-| **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 65 | 2 | 0 | 0 |
+| **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 66 | 1 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 74 % | `███████████████░░░░░` | 42 | 46 | 2 | 0 |
 | **P2** | cloud Logitech, matériel absent ou usage de niche | 52 % | `██████████░░░░░░░░░░` | 7 | 85 | 15 | 4 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 114
-    "Partiel" : 133
+    "Testé" : 115
+    "Partiel" : 132
     "Hors périmètre" : 17
     "À faire" : 4
 ```
@@ -40,7 +40,7 @@ xychart-beta
 | Macros | 18 | 91 % | `██████████████░` |
 | Sensibilité (DPI), taux de rapport et réglage de surface | 17 | 76 % | `███████████░░░░` |
 | LIGHTSYNC (éclairage) | 24 | 62 % | `█████████░░░░░░` |
-| Mémoire intégrée (onboard) | 12 | 92 % | `██████████████░` |
+| Mémoire intégrée (onboard) | 12 | 96 % | `██████████████░` |
 | Audio (casques, haut-parleurs, écouteurs) | 13 | 50 % | `████████░░░░░░░` |
 | Webcam (StreamCam) | 18 | 71 % | `███████████░░░░` |
 | Micros (Blue / Yeti) | 7 | 50 % | `████████░░░░░░░` |
@@ -141,7 +141,6 @@ Rien en cours.
 - `F-LGT-24` Lumière d'éclairage (Litra) (P2) — fonctions HID++ inconnues, pas de lampe
 - `F-LGT-25` Interrupteur maître / maintien de l'éclairage (P2) — passent par HID++ 0x0008, non implémentée ; pas d'événement master switch
 - `F-ONB-07` Défragmenter la mémoire (P2) — non atomique, macros non déplacées, jamais lancé sur un vrai appareil ; type `DefragmentStatus` supposé
-- `F-ONB-12` État de sauvegarde (P0) — voir la preuve dans le fichier d'état
 - `F-AUD-01` Égaliseur graphique (P2) — aucun égaliseur, aucun protocole connu
 - `F-AUD-02` Pro EQ / EQ paramétrique (P2) — EQ paramétrique, protocole non publié
 - `F-AUD-03` EQ embarqué (Centurion) (P2) — protocole Centurion (publié par HeadsetControl pour le G PRO X 2) pas implémenté
@@ -220,6 +219,7 @@ Rien en cours.
 
 ## Derniers commits
 
+- `631a3a9` 2026-11-28 — docs(board): RPM retiré, règle udev dans /etc
 - `b33883c` 2026-11-28 — test(linux): scénario Hyprland en conteneur, bloqué par le GPU NVIDIA
 - `444b3a4` 2026-11-28 — docs(linux): retours à l'écran, retrait du RPM, X11 abandonné
 - `10d792d` 2026-11-28 — feat(agent): couleur de la webcam lue sur la caméra, sans G HUB
@@ -229,6 +229,5 @@ Rien en cours.
 - `0ac9bbf` 2026-11-28 — docs(linux): macro sur vrai appui, correctifs du clavier virtuel
 - `0b75fb7` 2026-11-28 — fix(input): aucune touche bloquée si un envoi échoue, clavier virtuel recréé
 - `1eefd1d` 2026-11-28 — fix(input/linux): première touche de macro plus perdue, clavier virtuel ouvert d'avance
-- `4a038ad` 2026-11-28 — feat(agent): commandes de jeu sans G HUB (touches du jeu + catalogue maison)
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
