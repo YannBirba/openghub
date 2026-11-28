@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `b9c4181 fix(input/linux): jeu Wine sur C: reconnu, tests de bureaux en conteneur`.
+Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `b6a331c fix(input/gnome): extension acceptée par GNOME 51, test GNOME en conteneur`.
 
 ## Vue d'ensemble
 
@@ -67,7 +67,7 @@ xychart-beta
 | Interface | ✅ vraie machine | ✅ vraie machine KDE Wayland : 0,45 s à froid ; le tray ramène la fenêtre ouverte (script KWin) ; GNOME non traité | ⬜ |
 | Souris HID++ (G502) | ✅ vraie souris | ✅ vraie G502 (hidraw, udev) : DPI et luminosité écrits et relus, 5 profils intégrés lus, G7/G8 appuyés → DPI ± en 8 ms | ⬜ |
 | Injection touches / souris | ✅ | ✅ UinputSynth sur vrai Linux (appareil créé, mouvements envoyés) ; G6/G7/G8 physiques détectés ; macro « Couteau » sur G6 jouée dans le vrai CS2 (0,1 ms) ; clavier virtuel créé d'avance (premier appui perdu corrigé), recréé si une écriture échoue | 🟡 écrite, jamais compilée |
-| Webcam (StreamCam) | ✅ vraie caméra | ✅ vraie caméra : 15 contrôles V4L2 lus, aperçu ouvert une fois par visite (rafale EBUSY du fondu corrigée) ; micro coupé par PipeWire expliqué dans l'UI | ⬜ |
+| Webcam (StreamCam) | ✅ vraie caméra | ✅ vraie caméra : 15 contrôles V4L2 lus, aperçu ouvert une fois par visite (rafale EBUSY du fondu corrigée) ; micro coupé par PipeWire expliqué dans l'UI ; couleur (graphite) lue sur la caméra, sans G HUB | ⬜ |
 | Jeu au premier plan | ✅ | ✅ KDE Plasma Wayland (script KWin) : bascule vers le profil CS2 (natif) et retour vérifiés ; en conteneur (scripts/containers/test-desktops.sh) : Sway et GNOME 51 → terminal natif, Wine et Proton reconnus (3/3 chacun) ; extension GNOME refusée par GNOME 51 corrigée ; Hyprland, X11 non vérifiés | ⬜ |
 | Son (couper sortie / micro) | ✅ vrai micro | ✅ commande de l'agent (pactl set-source-mute toggle) : micro coupé puis rétabli | ⬜ |
 | Détection des jeux | ✅ (import G HUB + scan) | ✅ au démarrage + bouton : Steam (CS2, Esports Manager 2026), Heroic et Lutris (tests) ; affiches Steam téléchargées ; commandes de jeu sans G HUB : touches enregistrées par le jeu (Source 2 vérifié sur le vrai CS2 : 25 commandes), Source et Unreal (tests), catalogue maison CS2 | ⬜ |
@@ -220,6 +220,7 @@ Rien en cours.
 
 ## Derniers commits
 
+- `b6a331c` 2026-11-28 — fix(input/gnome): extension acceptée par GNOME 51, test GNOME en conteneur
 - `b9c4181` 2026-11-28 — fix(input/linux): jeu Wine sur C: reconnu, tests de bureaux en conteneur
 - `514399d` 2026-11-28 — fix(ui): couleur de la webcam au choix, message du micro sous l'aperçu
 - `0ac9bbf` 2026-11-28 — docs(linux): macro sur vrai appui, correctifs du clavier virtuel
@@ -229,6 +230,5 @@ Rien en cours.
 - `f6b59e0` 2026-11-28 — docs(board): détection des jeux et micro de webcam sous Linux
 - `f020c5c` 2026-11-28 — docs(linux): démarrage lent isolé dans open_window (gpui)
 - `6502e17` 2026-11-28 — docs(linux): démarrages lents de l'UI, ce qui est établi
-- `dab21cb` 2026-11-28 — test(linux): linux-check --write essaie aussi la couleur de la G502
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

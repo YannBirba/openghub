@@ -154,6 +154,11 @@ Works:
   at 50; the running version is now added), and a Wine program on C: was
   reported as `pfx/dosdevices/c:/…` instead of `pfx/drive_c/…`.
 
+* Webcam colour without G HUB: the agent reads the extended model from
+  Logitech's Device Information extension unit (selector 11); the real
+  graphite StreamCam reads 1, so `streamcam_ext1` (graphite art), as G HUB
+  recorded. No white StreamCam was read.
+
 Problems found:
 * Macro presses lost, and keys 1–4 seen stuck in CS2 (2026-11-28): the
   virtual keyboard was created on the first macro press, in the middle of

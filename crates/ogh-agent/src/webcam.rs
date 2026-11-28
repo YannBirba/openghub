@@ -171,6 +171,33 @@ pub fn read_orientation(path: &str) -> Result<Option<&'static str>, String> {
     Ok(Some(orientation_of(data[1])))
 }
 
+/// Logitech's "Device Information" extension unit (v3, public GUID listed
+/// by libwebcam's `logitech.xml`).
+pub const XU_DEVICE_INFO: u128 = 0x6967_8ee4_410f_40db_a850_7420_d7d8_240e;
+/// Selector of the extended model (colour or edition) in
+/// [`XU_DEVICE_INFO`], one byte. HYPOTHESIS: G HUB's catalogue picks a
+/// webcam's art by `extendedModel` (`streamcam` → `derivatives
+/// [{extendedModel: 1, modelId: streamcam_ext1}]`), as `extendedModelId`
+/// of HID++ 0x0003 for mice; the Device Information unit is the UVC
+/// counterpart of 0x0003 (its selector 6 is VID, PID and bcdDevice). On
+/// the real graphite StreamCam selector 11 reads 1, the `deviceExt` G HUB
+/// recorded for that serial; no white StreamCam was read.
+const DEVICE_INFO_EXTENDED_MODEL: u8 = 11;
+
+/// The extended model of the webcam at `path` (the colour variant: `1` is
+/// the graphite StreamCam); `None` when the camera does not tell.
+pub fn read_extended_model(path: &str) -> Option<u32> {
+    let mut port = imp::XuPort::open(path).ok()?;
+    let mut buf = [0u8; 1];
+    match port.query(XU_DEVICE_INFO, DEVICE_INFO_EXTENDED_MODEL, None, &mut buf) {
+        Ok(()) => Some(u32::from(buf[0])),
+        Err(e) => {
+            tracing::debug!("webcam extended model not read: {e}");
+            None
+        }
+    }
+}
+
 /// Logitech's "Videopipe Control" extension unit (G HUB `VideoPipeUnit`).
 pub const XU_VIDEO_PIPE: u128 = 0x49e4_0215_f434_47fe_b158_0e88_5023_e51b;
 /// Logitech's "Peripheral Control" extension unit (G HUB `PeripheralUnit`).

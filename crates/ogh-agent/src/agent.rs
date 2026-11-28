@@ -197,18 +197,21 @@ pub(crate) struct Camera {
     pub info: crate::webcam::CameraInfo,
     /// Last read controls (DirectShow reads take ~100 ms: served from here).
     pub controls: Option<Vec<crate::webcam::Control>>,
+    /// Extended model (colour variant) the camera reports, read once at
+    /// attach ([`crate::webcam::read_extended_model`]).
+    pub extended_model: Option<u32>,
 }
 
 impl Camera {
     /// Device entry of `/devices/list`. The model extension (colour
     /// variant: `streamcam_ext1` is the graphite StreamCam, `streamcam` the
-    /// white one) comes from the
-    /// known-devices list, which G HUB filled for this serial number.
+    /// white one) is the one the camera reports, else the one of the
+    /// known-devices list (filled by G HUB for this serial number).
     pub fn device_info(&self, known: &KnownList) -> DeviceInfo {
         let (model, name) = crate::webcam::model(self.info.pid)
             .map(|(m, n)| (m.to_owned(), n.to_owned()))
             .unwrap_or_else(|| (format!("webcam_{:04x}", self.info.pid), self.info.name.clone()));
-        let ext = known
+        let ext = self.extended_model.unwrap_or_else(|| known
             .known_list
             .iter()
             .find(|k| {
@@ -217,7 +220,7 @@ impl Camera {
                     && k.serial_number.eq_ignore_ascii_case(&self.info.serial)
                     && (k.model_id == model || k.model_id.starts_with(&format!("{model}_ext")))
             })
-            .map_or(0, |k| k.device_ext);
+            .map_or(0, |k| k.device_ext));
         DeviceInfo {
             id: self.id.clone(),
             pid: u32::from(self.info.pid),
@@ -733,7 +736,9 @@ impl Inner {
                     continue;
                 }
                 let n = (0..).find(|n| !cams.iter().any(|c| c.id == format!("cam{n:08}"))).unwrap_or(0);
-                let cam = Camera { id: format!("cam{n:08}"), info, controls: None };
+                // One extension-unit read per attach (about a millisecond).
+                let extended_model = crate::webcam::read_extended_model(&info.path);
+                let cam = Camera { id: format!("cam{n:08}"), info, controls: None, extended_model };
                 cams.push(cam.clone());
                 added.push(cam);
             }
@@ -1529,6 +1534,7 @@ impl AgentHandle {
                 serial: serial.into(),
             },
             controls: Some(Vec::new()),
+            extended_model: None,
         });
         id
     }
