@@ -153,6 +153,38 @@ pub(crate) fn raise(pids: &[i32]) -> Result<(), String> {
     std::thread::spawn(run).join().map_err(|_| "raise thread panicked".to_string())?
 }
 
+/// How often the watcher checks it still owns [`BUS_NAME`] and that KWin
+/// still runs its script.
+const KEEP_ALIVE: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Takes [`BUS_NAME`] back when another client took it, and reloads the
+/// script when KWin dropped it (another client unloaded it, KWin restarted):
+/// otherwise per-game profiles stop until the agent restarts (seen on Linux).
+async fn keep_alive(conn: &zbus::Connection, reporter: Reporter) {
+    let owner: Option<String> = conn
+        .call_method(Some("org.freedesktop.DBus"), "/org/freedesktop/DBus", Some("org.freedesktop.DBus"), "GetNameOwner", &(BUS_NAME,))
+        .await
+        .ok()
+        .and_then(|m| m.body().deserialize().ok());
+    let mine = conn.unique_name().map(|n| n.as_str().to_owned());
+    if owner.is_none() || owner != mine {
+        match conn.request_name(BUS_NAME).await {
+            Ok(()) => tracing::info!("{BUS_NAME} taken back"),
+            Err(e) => tracing::debug!("{BUS_NAME} still taken: {e}"),
+        }
+    }
+    if reporter == Reporter::Kwin {
+        let loaded: Option<bool> =
+            kwin_call(conn, "isScriptLoaded", &(PLUGIN,)).await.ok().and_then(|m| m.body().deserialize().ok());
+        if loaded == Some(false) {
+            match load_script(conn).await {
+                Ok(_) => tracing::info!("KWin focus script reloaded"),
+                Err(e) => tracing::debug!("KWin focus script not reloaded: {e}"),
+            }
+        }
+    }
+}
+
 type Ready = Result<(), (String, ForegroundCallback)>;
 
 /// Who reports the activated windows to [`BUS_NAME`].
@@ -208,8 +240,11 @@ pub(crate) fn watch_with(
                 let _ = ready_tx.send(Ok(()));
                 let mut last: Option<ForegroundProcess> = None;
                 let mut first = true;
+                let mut check = tokio::time::interval(KEEP_ALIVE);
+                check.tick().await;
                 loop {
                     tokio::select! {
+                        _ = check.tick() => keep_alive(&conn, reporter).await,
                         pid = rx.recv() => {
                             let Some(pid) = pid else { break };
                             let now = process_of(pid);
