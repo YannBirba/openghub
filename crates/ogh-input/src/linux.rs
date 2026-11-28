@@ -479,7 +479,6 @@ impl InputSynth for UinputSynth {
 
 mod x11 {
     use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
-    use std::path::PathBuf;
 
     use x11rb::connection::Connection;
     use x11rb::protocol::xproto::{
@@ -523,7 +522,7 @@ mod x11 {
             .ok()?
             .value32()?
             .next()?;
-        let exe: PathBuf = std::fs::read_link(format!("/proc/{pid}/exe")).ok()?;
+        let exe = crate::foreground::linux_executable(pid)?;
         Some(ForegroundProcess { pid, exe_path: exe })
     }
 

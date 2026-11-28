@@ -28,7 +28,7 @@ const EVENT_WINDOW: u32 = 0x8000_0003;
 
 fn process_of(pid: u64) -> Option<ForegroundProcess> {
     let pid = u32::try_from(pid).ok().filter(|p| *p != 0)?;
-    let exe = std::fs::read_link(format!("/proc/{pid}/exe")).ok()?;
+    let exe = crate::foreground::linux_executable(pid)?;
     Some(ForegroundProcess { pid, exe_path: exe })
 }
 

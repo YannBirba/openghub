@@ -31,6 +31,75 @@ impl ForegroundProcess {
     }
 }
 
+/// Linux: the executable a process stands for: `/proc/<pid>/exe`, except
+/// for Wine / Proton, whose processes all run `wine64-preloader` (or
+/// `wine`…): there the Windows program on its command line is translated
+/// to a Linux path, so a game under Proton matches its folder like a
+/// native one. `None` for 0 or a vanished or foreign process.
+#[cfg(target_os = "linux")]
+pub(crate) fn linux_executable(pid: u32) -> Option<PathBuf> {
+    if pid == 0 {
+        return None;
+    }
+    let exe = std::fs::read_link(format!("/proc/{pid}/exe")).ok()?;
+    if !is_wine_loader(&exe) {
+        return Some(exe);
+    }
+    let split = |b: Vec<u8>| -> Vec<String> {
+        b.split(|c| *c == 0).filter(|a| !a.is_empty()).map(|a| String::from_utf8_lossy(a).into_owned()).collect()
+    };
+    let args = std::fs::read(format!("/proc/{pid}/cmdline")).map(split).unwrap_or_default();
+    let env: Vec<(String, String)> = std::fs::read(format!("/proc/{pid}/environ"))
+        .map(split)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|kv| kv.split_once('=').map(|(k, v)| (k.to_owned(), v.to_owned())))
+        .collect();
+    Some(wine_program(&args, &env, |p| p.exists()).unwrap_or(exe))
+}
+
+/// `wine`, `wine64`, `wine-preloader`, `wine64-preloader` (Proton's too).
+#[cfg(target_os = "linux")]
+fn is_wine_loader(exe: &std::path::Path) -> bool {
+    exe.file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| matches!(n, "wine" | "wine64" | "wine-preloader" | "wine64-preloader"))
+}
+
+/// The Linux path of the Windows program in a Wine command line: the first
+/// `.exe` argument; `Z:\…` is the Linux root, other drives are looked up
+/// in the prefix (`WINEPREFIX`, or Proton's `STEAM_COMPAT_DATA_PATH/pfx`)
+/// `dosdevices`. Failing that, the program's name under Steam's
+/// `STEAM_COMPAT_INSTALL_PATH` (the game folder).
+#[cfg(target_os = "linux")]
+pub(crate) fn wine_program(args: &[String], env: &[(String, String)], exists: impl Fn(&std::path::Path) -> bool) -> Option<PathBuf> {
+    let var = |k: &str| env.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str()).filter(|v| !v.is_empty());
+    let program = args.iter().find(|a| a.to_ascii_lowercase().ends_with(".exe"))?;
+    let unix = program.replace('\\', "/");
+    let name = unix.rsplit('/').next().unwrap_or(&unix).to_owned();
+    let mut candidates = Vec::new();
+    let bytes = unix.as_bytes();
+    if bytes.len() > 2 && bytes[1] == b':' && bytes[0].is_ascii_alphabetic() {
+        let drive = bytes[0].to_ascii_lowercase() as char;
+        let rest = &unix[2..];
+        if drive == 'z' {
+            candidates.push(PathBuf::from(rest));
+        }
+        let prefix = var("WINEPREFIX")
+            .map(PathBuf::from)
+            .or_else(|| var("STEAM_COMPAT_DATA_PATH").map(|d| PathBuf::from(d).join("pfx")));
+        if let Some(prefix) = prefix {
+            candidates.push(prefix.join("dosdevices").join(format!("{drive}:")).join(rest.trim_start_matches('/')));
+        }
+    } else if unix.starts_with('/') {
+        candidates.push(PathBuf::from(&unix));
+    }
+    if let Some(dir) = var("STEAM_COMPAT_INSTALL_PATH") {
+        candidates.push(PathBuf::from(dir).join(&name));
+    }
+    candidates.into_iter().find(|p| exists(p))
+}
+
 /// Reports which process owns the foreground window.
 pub trait ForegroundWatcher: Send {
     /// The current foreground process, `None` when unknown (no window,
@@ -346,6 +415,33 @@ where
 
 #[cfg(test)]
 mod tests {
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn wine_programs_map_to_linux_paths() {
+        use super::wine_program;
+        use std::path::{Path, PathBuf};
+        let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let env = |e: &[(&str, &str)]| e.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>();
+        let all = |_: &Path| true;
+        // Proton: the game on Z: (the Linux root).
+        assert_eq!(
+            wine_program(&args(&[r"Z:\home\u\Steam\steamapps\common\Game\Game.exe", "-dx12"]), &[], all),
+            Some(PathBuf::from("/home/u/Steam/steamapps/common/Game/Game.exe"))
+        );
+        // C: inside the prefix.
+        assert_eq!(
+            wine_program(&args(&[r"C:\Games\X\x.exe"]), &env(&[("STEAM_COMPAT_DATA_PATH", "/s/compatdata/42")]), all),
+            Some(PathBuf::from("/s/compatdata/42/pfx/dosdevices/c:/Games/X/x.exe"))
+        );
+        // Unresolvable path: the program's name in the game folder.
+        let only_install = |p: &Path| p.starts_with("/s/common/Game");
+        assert_eq!(
+            wine_program(&args(&[r"D:\x\Game.exe"]), &env(&[("STEAM_COMPAT_INSTALL_PATH", "/s/common/Game")]), only_install),
+            Some(PathBuf::from("/s/common/Game/Game.exe"))
+        );
+        assert_eq!(wine_program(&args(&["--version"]), &[], all), None);
+    }
+
     use super::*;
     use std::sync::mpsc;
     use std::time::Instant;

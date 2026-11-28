@@ -44,7 +44,7 @@ if (workspace.windowActivated) {
 /// The executable of `pid` (`None` for 0, a vanished or foreign process).
 pub(crate) fn process_of(pid: i32) -> Option<ForegroundProcess> {
     let pid = u32::try_from(pid).ok().filter(|p| *p != 0)?;
-    let exe: PathBuf = std::fs::read_link(format!("/proc/{pid}/exe")).ok()?;
+    let exe = crate::foreground::linux_executable(pid)?;
     Some(ForegroundProcess { pid, exe_path: exe })
 }
 
