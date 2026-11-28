@@ -27,10 +27,10 @@ PLATFORMS = [
     ("Interface", "✅ vraie machine", "✅ vraie machine KDE Wayland : 0,45 s à froid ; le tray ramène la fenêtre ouverte (script KWin) ; GNOME non traité", "⬜"),
     ("Souris HID++ (G502)", "✅ vraie souris", "✅ vraie G502 (hidraw, udev) : DPI et luminosité écrits et relus, 5 profils intégrés lus, G7/G8 appuyés → DPI ± en 8 ms", "⬜"),
     ("Injection touches / souris", "✅", "✅ UinputSynth sur vrai Linux (appareil créé, mouvements envoyés) ; G6/G7/G8 physiques détectés ; macro sur appui pas encore jouée", "🟡 écrite, jamais compilée"),
-    ("Webcam (StreamCam)", "✅ vraie caméra", "✅ vraie caméra : 15 contrôles V4L2 lus, aperçu ouvert une fois par visite (rafale EBUSY du fondu corrigée) ; micro coupé par PipeWire signalé au log", "⬜"),
+    ("Webcam (StreamCam)", "✅ vraie caméra", "✅ vraie caméra : 15 contrôles V4L2 lus, aperçu ouvert une fois par visite (rafale EBUSY du fondu corrigée) ; micro coupé par PipeWire expliqué dans l'UI", "⬜"),
     ("Jeu au premier plan", "✅", "✅ KDE Plasma Wayland (script KWin) : bascule vers le profil CS2 (natif) et retour vérifiés ; Proton/Wine traduit (test), pas vu en vrai ; GNOME, Sway/i3, Hyprland, X11 non vérifiés", "⬜"),
     ("Son (couper sortie / micro)", "✅ vrai micro", "✅ commande de l'agent (pactl set-source-mute toggle) : micro coupé puis rétabli", "⬜"),
-    ("Détection des jeux", "✅ (import G HUB + scan)", "✅ scan Steam : CS2 et Esports Manager 2026 ajoutés ; affiches Steam téléchargées (pas vu à l'écran) ; commandes de jeu absentes (catalogue G HUB)", "⬜"),
+    ("Détection des jeux", "✅ (import G HUB + scan)", "✅ au démarrage + bouton : Steam (CS2, Esports Manager 2026), Heroic et Lutris (tests) ; affiches Steam téléchargées ; commandes de jeu absentes (catalogue G HUB)", "⬜"),
     ("Scripts Lua", "✅", "✅ (tests)", "⬜"),
 ]
 

@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `4259f1e fix(ui): une affiche arrivée après coup (scan Steam) est chargée sans relancer l'U`.
+Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `f020c5c docs(linux): démarrage lent isolé dans open_window (gpui)`.
 
 ## Vue d'ensemble
 
@@ -67,10 +67,10 @@ xychart-beta
 | Interface | ✅ vraie machine | ✅ vraie machine KDE Wayland : 0,45 s à froid ; le tray ramène la fenêtre ouverte (script KWin) ; GNOME non traité | ⬜ |
 | Souris HID++ (G502) | ✅ vraie souris | ✅ vraie G502 (hidraw, udev) : DPI et luminosité écrits et relus, 5 profils intégrés lus, G7/G8 appuyés → DPI ± en 8 ms | ⬜ |
 | Injection touches / souris | ✅ | ✅ UinputSynth sur vrai Linux (appareil créé, mouvements envoyés) ; G6/G7/G8 physiques détectés ; macro sur appui pas encore jouée | 🟡 écrite, jamais compilée |
-| Webcam (StreamCam) | ✅ vraie caméra | ✅ vraie caméra : 15 contrôles V4L2 lus, aperçu ouvert une fois par visite (rafale EBUSY du fondu corrigée) ; micro coupé par PipeWire signalé au log | ⬜ |
+| Webcam (StreamCam) | ✅ vraie caméra | ✅ vraie caméra : 15 contrôles V4L2 lus, aperçu ouvert une fois par visite (rafale EBUSY du fondu corrigée) ; micro coupé par PipeWire expliqué dans l'UI | ⬜ |
 | Jeu au premier plan | ✅ | ✅ KDE Plasma Wayland (script KWin) : bascule vers le profil CS2 (natif) et retour vérifiés ; Proton/Wine traduit (test), pas vu en vrai ; GNOME, Sway/i3, Hyprland, X11 non vérifiés | ⬜ |
 | Son (couper sortie / micro) | ✅ vrai micro | ✅ commande de l'agent (pactl set-source-mute toggle) : micro coupé puis rétabli | ⬜ |
-| Détection des jeux | ✅ (import G HUB + scan) | ✅ scan Steam : CS2 et Esports Manager 2026 ajoutés ; affiches Steam téléchargées (pas vu à l'écran) ; commandes de jeu absentes (catalogue G HUB) | ⬜ |
+| Détection des jeux | ✅ (import G HUB + scan) | ✅ au démarrage + bouton : Steam (CS2, Esports Manager 2026), Heroic et Lutris (tests) ; affiches Steam téléchargées ; commandes de jeu absentes (catalogue G HUB) | ⬜ |
 | Scripts Lua | ✅ | ✅ (tests) | ⬜ |
 
 ✅ vérifié · 🟡 écrit mais pas vérifié sur vrai matériel · ⬜ pas fait
@@ -220,15 +220,15 @@ Rien en cours.
 
 ## Derniers commits
 
+- `f020c5c` 2026-11-28 — docs(linux): démarrage lent isolé dans open_window (gpui)
+- `6502e17` 2026-11-28 — docs(linux): démarrages lents de l'UI, ce qui est établi
+- `dab21cb` 2026-11-28 — test(linux): linux-check --write essaie aussi la couleur de la G502
+- `03bc421` 2026-11-28 — feat(ui/linux): le micro de webcam absent du système est expliqué
+- `e622e5c` 2026-11-28 — feat(linux): jeux Heroic (Epic, GOG) et Lutris détectés
+- `df089b6` 2026-11-28 — feat(agent): les jeux installés sont recherchés au démarrage, comme G HUB
+- `83ed871` 2026-11-28 — test(linux): linux-check lit le menu du tray (dbusmenu)
+- `e97ca24` 2026-11-28 — docs(linux): version du jour installée pour l'utilisateur, images et affiches trouvées
 - `4259f1e` 2026-11-28 — fix(ui): une affiche arrivée après coup (scan Steam) est chargée sans relancer l'UI
 - `ebec6a0` 2026-11-28 — fix(linux): la bascule de profil par jeu se rétablit seule sous KDE
-- `456a1b2` 2026-11-28 — docs(board): état Linux après les correctifs (tray, webcam, Proton, paquet)
-- `df575b3` 2026-11-28 — build(linux): RPM local avec rpmbuild seul (scripts/package-linux-rpmbuild.sh)
-- `062b804` 2026-11-28 — fix(ui/linux): instance unique, accusé seulement après remise du réveil
-- `7337860` 2026-11-28 — fix(ui): l'aperçu webcam ne redémarre plus à chaque image du fondu de sortie
-- `0fdf49d` 2026-11-28 — fix(audio/linux): micro de webcam coupé par le système signalé, pactl borné à 2 s
-- `a3b729f` 2026-11-28 — feat(linux): un jeu Proton/Wine est reconnu par son .exe au premier plan
-- `401881f` 2026-11-28 — fix(store): la sauvegarde settings.db.bak est écrite dès le premier démarrage
-- `9ba749b` 2026-11-28 — fix(linux): l'agent lancé par l'UI n'hérite plus des descripteurs GPU
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
