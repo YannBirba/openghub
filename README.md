@@ -1,90 +1,85 @@
 # Open G HUB
 
-Alternative libre et open source à Logitech G HUB, écrite en Rust, pour
-**Windows** et **Linux** (macOS en cours). Elle règle les souris, claviers,
-casques et webcams Logitech G sans compte, sans cloud et sans télémétrie.
-
-> Projet indépendant, **non affilié à Logitech**. « Logitech », « G HUB »,
-> « LIGHTSYNC » et « LIGHTSPEED » sont des marques de Logitech. Les images
-> d'appareils, catalogues (`assets/ghub`) et textes traduits
-> (`assets/locales`) viennent de G HUB et appartiennent à Logitech ; ils sont
-> repris pour que l'interface reconnaisse et montre les appareils comme
-> G HUB, sans qu'il soit installé.
+Logiciel libre de configuration pour les périphériques Logitech G, écrit en
+Rust. Il fonctionne sous Windows et Linux, sans compte, sans connexion à un
+service en ligne et sans télémétrie.
 
 ![Accueil](docs/screenshots/home.png)
-
-## Ce que ça fait
 
 | | |
 |---|---|
 | ![Affectations](docs/screenshots/assignments.png) | ![Éclairage](docs/screenshots/lighting.png) |
 | ![Sensibilité](docs/screenshots/dpi.png) | ![Jeux et applications](docs/screenshots/apps.png) |
 
-- **Souris** : niveaux de DPI, DPI Shift, taux de rapport, boutons
-  réaffectables (touches, macros, actions média, commandes de jeu), mémoire
-  intégrée (profils écrits dans la souris), éclairage LIGHTSYNC.
-- **Macros** : enregistrement, séquences, répétition, macros sur un appui,
-  scripts Lua compatibles avec l'API G-series.
-- **Profils par jeu** : les jeux Steam, Epic, GOG, Heroic et Lutris sont
-  détectés ; le profil bascule tout seul quand le jeu passe au premier plan,
-  y compris sous Wine / Proton.
-- **Commandes de jeu** : les touches enregistrées par le jeu sont lues
-  (Source 2, Source, Unreal), puis assignables à un bouton en un clic
-  (« Couteau » de CS2 sur un bouton de la souris, par exemple).
-- **Webcam** (StreamCam, C920…) : réglages d'image, cadrage, aperçu en direct,
-  micro.
-- **Zone de notification**, notifications, raccourcis `openghub://`,
-  mises à jour par les releases de ce dépôt (SHA-256 vérifié).
+## Fonctionnalités
 
-Ce qui est couvert, fonction par fonction : [tableau de bord](docs/BOARD.md).
+- **Souris** : niveaux de DPI et DPI Shift, taux de rapport, affectation des
+  boutons, profils en mémoire intégrée, éclairage LIGHTSYNC.
+- **Macros** : enregistrement, séquences, répétition, scripts Lua compatibles
+  avec l'API G-series.
+- **Profils par application** : détection des jeux Steam, Epic, GOG, Heroic et
+  Lutris, et changement de profil automatique lorsque le jeu passe au premier
+  plan, y compris sous Wine et Proton.
+- **Commandes de jeu** : les raccourcis configurés dans le jeu sont importés et
+  s'affectent à un bouton en un clic.
+- **Webcams** : réglages de l'image, cadrage, aperçu en direct, micro.
+- **Mises à jour** : vérification et installation depuis les releases du
+  projet, avec contrôle d'intégrité SHA-256.
 
-## Appareils
+Le détail de la couverture fonctionnelle est suivi dans le
+[tableau de bord](docs/BOARD.md).
 
-Vérifiés sur du vrai matériel : **G502 HERO** et **StreamCam**. Le protocole
-HID++ 2.0 est commun aux souris et claviers Logitech G récents ; les autres
-modèles fonctionnent dans la mesure où ils exposent les mêmes fonctions
-(voir [docs/features.md](docs/features.md)).
+## Compatibilité
 
 | Plateforme | État |
 |---|---|
-| Windows 10/11 | vérifié sur une vraie machine |
-| Linux (KDE Plasma, GNOME, Sway ; Wayland) | vérifié sur Fedora 45 KDE, GNOME 51 et Sway en conteneur |
-| macOS | une partie du code compile ; pas encore exécuté |
+| Windows 10 et 11 | Pris en charge |
+| Linux (Wayland : KDE Plasma, GNOME, Sway) | Pris en charge |
+| macOS | En cours de portage |
 
-## Installer
+Matériel validé : G502 HERO, StreamCam. Les autres périphériques utilisant le
+protocole HID++ 2.0 sont pris en charge selon les fonctions qu'ils exposent.
 
-**Windows** : télécharger `OpenGHUB-setup.exe` depuis les
-[releases](https://github.com/YannBirba/openghub/releases) et le lancer
-(installation pour l'utilisateur, sans droits administrateur).
+## Installation
 
-**Linux** : télécharger `OpenGHUB-linux-x86_64.tar.gz`, puis :
+Les paquets sont publiés sur la page
+[Releases](https://github.com/YannBirba/openghub/releases).
+
+**Windows** : exécuter `OpenGHUB-setup.exe`. L'installation se fait pour
+l'utilisateur courant et ne demande pas de droits administrateur.
+
+**Linux** :
 
 ```sh
 tar -xzf OpenGHUB-linux-x86_64.tar.gz
-OpenGHUB-linux/install-linux.sh          # installe dans ~/.local
-OpenGHUB-linux/install-linux.sh --udev   # une fois : accès aux appareils sans root
+OpenGHUB-linux/install-linux.sh          # installation dans ~/.local
+OpenGHUB-linux/install-linux.sh --udev   # accès aux périphériques sans root (une fois)
 ```
 
-Détails : [Windows](docs/windows-install.md), [Linux](docs/linux-install.md).
+Guides détaillés : [Windows](docs/windows-install.md) · [Linux](docs/linux-install.md).
 
-## Compiler
+## Compilation
+
+Prérequis : une chaîne Rust stable.
 
 ```sh
 cargo build --release -p ogh-agent -p ogh-ui
 cargo test --workspace
 ```
 
-- `ogh-agent` : service en arrière-plan (appareils HID++, webcams, profils,
-  macros), API WebSocket locale compatible avec celle de G HUB.
-- `ogh-ui` : interface (GPUI).
-- `ogh-hid`, `ogh-input`, `ogh-model`, `ogh-store`, `ogh-protocol` : protocole
-  HID++, saisie et premier plan par système, modèle de données, stockage.
+| Crate | Rôle |
+|---|---|
+| `ogh-agent` | Service en arrière-plan : périphériques, profils, macros, API WebSocket locale |
+| `ogh-ui` | Interface graphique (GPUI) |
+| `ogh-hid` | Protocole HID++ |
+| `ogh-input` | Saisie synthétique et détection de l'application au premier plan |
+| `ogh-model`, `ogh-store`, `ogh-protocol` | Modèle de données, stockage, protocole de l'API |
 
-Architecture : [docs/architecture.md](docs/architecture.md).
+L'architecture est décrite dans [docs/architecture.md](docs/architecture.md).
 
 ## Licence
 
-Le code d'Open G HUB est sous licence [Apache-2.0](LICENSE). Icônes
-[Lucide](https://lucide.dev/license). Les fichiers repris de G HUB
-(`assets/ghub`, `assets/locales`) restent la propriété de Logitech et ne sont
-pas couverts par cette licence.
+Distribué sous licence [Apache-2.0](LICENSE).
+
+Projet indépendant, non affilié à Logitech. Logitech, Logitech G, LIGHTSYNC et
+LIGHTSPEED sont des marques de Logitech.
