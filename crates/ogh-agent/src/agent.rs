@@ -385,6 +385,17 @@ impl Agent {
             }
             None => None,
         };
+        if config.scan_games_at_start {
+            // F-PRO-04: like G HUB, installed games are found at start (after
+            // the devices, which come first); a failure only goes to the log.
+            let games = inner.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(Duration::from_secs(3)).await;
+                if let Err(e) = games.scan_applications().await {
+                    tracing::warn!("games scan at start failed: {e:?}");
+                }
+            });
+        }
         if config.scan_hardware {
             let scan = inner.clone();
             tokio::spawn(async move {

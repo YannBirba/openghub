@@ -94,6 +94,9 @@ pub struct AgentConfig {
     /// Where `SET /applications/scan` looks for games (F-PRO-04); `None`:
     /// the launchers' usual places on this system.
     pub scan_roots: Option<crate::app_scan::ScanRoots>,
+    /// Looks for installed games once the devices are attached, as G HUB
+    /// does at start (new games added with a default profile).
+    pub scan_games_at_start: bool,
     /// Where `SAVE` of `/logging/ghub_backend/trigger` writes the log
     /// archive (F-SET-07); `None`: the desktop.
     pub logs_dir: Option<std::path::PathBuf>,
@@ -123,6 +126,7 @@ impl Default for AgentConfig {
             remap_buttons: true,
             input: InputBackend::Platform,
             scan_roots: None,
+            scan_games_at_start: true,
             logs_dir: None,
             capture: crate::capture::CaptureSources::default(),
             crash_times: Vec::new(),
@@ -148,6 +152,7 @@ impl AgentConfig {
             input: InputBackend::Disabled,
             // Tests and previews do not read the machine's game libraries.
             scan_roots: Some(crate::app_scan::ScanRoots::default()),
+            scan_games_at_start: false,
             logs_dir: None,
             capture: crate::capture::CaptureSources::default(),
             crash_times: Vec::new(),

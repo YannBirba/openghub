@@ -1214,7 +1214,7 @@ impl Inner {
     /// adds them (each new one with a default profile); games already known
     /// are marked installed. Answers with the applications (HYPOTHESIS: the
     /// G HUB answer is not observed) and broadcasts `/applications`.
-    async fn scan_applications(&self) -> ApiResult<Option<AnyPayload>> {
+    pub(crate) async fn scan_applications(&self) -> ApiResult<Option<AnyPayload>> {
         let roots = self.scan_roots.clone();
         let started = std::time::Instant::now();
         let (found, catalog) = tokio::task::spawn_blocking(move || {
