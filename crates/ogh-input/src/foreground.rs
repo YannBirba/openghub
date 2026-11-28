@@ -55,7 +55,10 @@ pub(crate) fn linux_executable(pid: u32) -> Option<PathBuf> {
         .into_iter()
         .filter_map(|kv| kv.split_once('=').map(|(k, v)| (k.to_owned(), v.to_owned())))
         .collect();
-    Some(wine_program(&args, &env, |p| p.exists()).unwrap_or(exe))
+    // `dosdevices/c:` is a link to `drive_c`: the real path is the one
+    // the game scan records (an application folder under `pfx/drive_c`).
+    let program = wine_program(&args, &env, |p| p.exists()).map(|p| std::fs::canonicalize(&p).unwrap_or(p));
+    Some(program.unwrap_or(exe))
 }
 
 /// `wine`, `wine64`, `wine-preloader`, `wine64-preloader` (Proton's too).

@@ -1,0 +1,10 @@
+# Bureau Sway sans écran + Wine, pour vérifier la détection du jeu au
+# premier plan (natif et Wine/Proton) sans toucher à la session de
+# l'utilisateur. Voir test-desktops.sh.
+# (setcap -r : la capability cap_sys_nice de sway empêche de le lancer sans
+# root dans podman.)
+FROM registry.fedoraproject.org/fedora:45
+RUN dnf -y install --setopt=install_weak_deps=False \
+        sway xorg-x11-server-Xwayland foot wine-core wine-common xterm \
+        procps-ng python3 libcap && dnf clean all \
+    && setcap -r /usr/bin/sway || true
