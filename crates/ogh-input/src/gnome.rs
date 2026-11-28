@@ -17,15 +17,40 @@ use crate::kwin::{watch_with, Reporter};
 /// Extension uuid.
 pub(crate) const UUID: &str = "openghub-focus@openghub";
 
-/// `metadata.json` (GNOME 45+: ES modules).
-pub(crate) const METADATA: &str = r#"{
-  "uuid": "openghub-focus@openghub",
+/// GNOME versions the extension is known to run on (GNOME 45+: ES
+/// modules). GNOME refuses an extension whose `shell-version` does not list
+/// its own major version (state OUT_OF_DATE, seen with GNOME 51 on Fedora
+/// 45), so the running version is added too: the extension only uses
+/// `global.display` and `Gio.DBus`, stable since GNOME 45.
+const SHELL_VERSIONS: std::ops::RangeInclusive<u32> = 45..=51;
+
+/// `metadata.json` for GNOME Shell `running` (major version), if known.
+pub(crate) fn metadata(running: Option<u32>) -> String {
+    let newest = running.map_or(*SHELL_VERSIONS.end(), |r| r.max(*SHELL_VERSIONS.end()));
+    let versions: Vec<String> = (*SHELL_VERSIONS.start()..=newest).map(|v| format!("\"{v}\"")).collect();
+    format!(
+        r#"{{
+  "uuid": "{UUID}",
   "name": "Open G HUB focus",
   "description": "Tells Open G HUB which application is in front, for its automatic profiles.",
-  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "shell-version": [{}],
   "url": "https://github.com/YannBirba/openghub"
+}}
+"#,
+        versions.join(", ")
+    )
 }
-"#;
+
+/// Major version in `gnome-shell --version` output (`GNOME Shell 51.1`).
+fn parse_shell_version(text: &str) -> Option<u32> {
+    text.split_whitespace().last()?.split('.').next()?.parse().ok()
+}
+
+/// Major version of the installed GNOME Shell.
+fn shell_version() -> Option<u32> {
+    let out = std::process::Command::new("gnome-shell").arg("--version").output().ok()?;
+    parse_shell_version(&String::from_utf8_lossy(&out.stdout))
+}
 
 /// `extension.js`.
 pub(crate) const EXTENSION: &str = r#"import Gio from 'gi://Gio';
@@ -67,7 +92,8 @@ pub(crate) fn install(extensions_dir: &Path) -> std::io::Result<bool> {
     let dir = extensions_dir.join(UUID);
     std::fs::create_dir_all(&dir)?;
     let mut wrote = false;
-    for (name, text) in [("metadata.json", METADATA), ("extension.js", EXTENSION)] {
+    let metadata = metadata(shell_version());
+    for (name, text) in [("metadata.json", metadata.as_str()), ("extension.js", EXTENSION)] {
         let path = dir.join(name);
         if std::fs::read_to_string(&path).ok().as_deref() != Some(text) {
             std::fs::write(&path, text)?;
@@ -152,6 +178,23 @@ mod tests {
         assert_eq!(with_extension("garbage"), None);
     }
 
+    /// GNOME 51 (Fedora 45) refused the extension listing 45–50; a newer
+    /// GNOME gets its own version listed.
+    #[test]
+    fn shell_versions() {
+        assert_eq!(parse_shell_version("GNOME Shell 51.1\n"), Some(51));
+        assert_eq!(parse_shell_version("GNOME Shell 47.beta"), Some(47));
+        assert_eq!(parse_shell_version(""), None);
+        let versions = |m: &str| -> Vec<String> {
+            let v: serde_json::Value = serde_json::from_str(m).unwrap();
+            v["shell-version"].as_array().unwrap().iter().map(|s| s.as_str().unwrap().to_owned()).collect()
+        };
+        assert_eq!(versions(&metadata(None)).first().map(String::as_str), Some("45"));
+        assert_eq!(versions(&metadata(None)).last().map(String::as_str), Some("51"));
+        assert_eq!(versions(&metadata(Some(53))).last().map(String::as_str), Some("53"));
+        assert_eq!(versions(&metadata(Some(46))).last().map(String::as_str), Some("51"));
+    }
+
     #[test]
     fn extension_files() {
         let dir = std::env::temp_dir().join(format!("ogh-gnome-{}", std::process::id()));
@@ -161,6 +204,7 @@ mod tests {
         let meta: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(dir.join(UUID).join("metadata.json")).unwrap()).unwrap();
         assert_eq!(meta["uuid"], UUID);
+        assert!(meta["shell-version"].as_array().unwrap().iter().any(|v| v == "51"));
         let js = std::fs::read_to_string(dir.join(UUID).join("extension.js")).unwrap();
         assert!(js.contains("'Activated'") && js.contains("org.openghub.Focus") && js.contains("get_pid()"));
         let _ = std::fs::remove_dir_all(dir);

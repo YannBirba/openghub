@@ -145,6 +145,15 @@ Works:
 * Macro on a real press: the CS2 "Couteau" command on G6 plays in the game
   (button → key in 0.1 ms, key released on button up).
 
+* Other desktops, in throwaway podman containers
+  (`scripts/containers/test-desktops.sh sway gnome`, nothing shown, low
+  priority, no host folder mounted): headless Sway and GNOME Shell 51 report
+  a native terminal, `notepad.exe` under Wine and a `Game.exe` started with
+  Proton's variables to the agent (3/3 each). Found and fixed on the way:
+  GNOME 51 (Fedora 45) refused the focus extension (`shell-version` stopped
+  at 50; the running version is now added), and a Wine program on C: was
+  reported as `pfx/dosdevices/c:/…` instead of `pfx/drive_c/…`.
+
 Problems found:
 * Macro presses lost, and keys 1–4 seen stuck in CS2 (2026-11-28): the
   virtual keyboard was created on the first macro press, in the middle of
