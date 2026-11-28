@@ -23,12 +23,12 @@ DOCS = os.path.join(ROOT, "docs")
 PLATFORMS = [
     # (élément, Windows, Linux, macOS)
     ("Compilation et tests automatiques", "✅", "✅ Fedora 45 natif : tests OK (les 3 échecs d'environnement corrigés : locale, bus privé pour KWin)", "⬜ jamais compilé"),
-    ("Paquet / installation", "✅ installeur .exe + zip", "🟡 RPM installé (Fedora 45, KDE Wayland) ; images ajoutées au paquet (/usr/share/open-g-hub/assets/ghub), nouveau RPM pas encore installé", "⬜"),
+    ("Paquet / installation", "✅ installeur .exe + zip", "🟡 RPM installé (Fedora 45, KDE Wayland) ; nouveau RPM avec images (dist/, scripts/package-linux-rpmbuild.sh) pas encore installé", "⬜"),
     ("Interface", "✅ vraie machine", "✅ vraie machine KDE Wayland : 0,45 s à froid ; le tray ramène la fenêtre ouverte (script KWin) ; GNOME non traité", "⬜"),
     ("Souris HID++ (G502)", "✅ vraie souris", "✅ vraie G502 (hidraw, udev) : DPI et luminosité écrits et relus, 5 profils intégrés lus, G7/G8 appuyés → DPI ± en 8 ms", "⬜"),
     ("Injection touches / souris", "✅", "✅ UinputSynth sur vrai Linux (appareil créé, mouvements envoyés) ; G6/G7/G8 physiques détectés ; macro sur appui pas encore jouée", "🟡 écrite, jamais compilée"),
-    ("Webcam (StreamCam)", "✅ vraie caméra", "✅ vraie caméra : 15 contrôles V4L2 lus, aperçu ouvert ; rafale EBUSY vue une fois", "⬜"),
-    ("Jeu au premier plan", "✅", "✅ KDE Plasma Wayland (script KWin) : bascule vers le profil CS2 (natif) et retour vérifiés ; Proton non vérifié ; GNOME, Sway/i3, Hyprland, X11 non vérifiés", "⬜"),
+    ("Webcam (StreamCam)", "✅ vraie caméra", "✅ vraie caméra : 15 contrôles V4L2 lus, aperçu ouvert une fois par visite (rafale EBUSY du fondu corrigée) ; micro coupé par PipeWire signalé au log", "⬜"),
+    ("Jeu au premier plan", "✅", "✅ KDE Plasma Wayland (script KWin) : bascule vers le profil CS2 (natif) et retour vérifiés ; Proton/Wine traduit (test), pas vu en vrai ; GNOME, Sway/i3, Hyprland, X11 non vérifiés", "⬜"),
     ("Son (couper sortie / micro)", "✅ vrai micro", "✅ commande de l'agent (pactl set-source-mute toggle) : micro coupé puis rétabli", "⬜"),
     ("Détection des jeux", "✅ (import G HUB + scan)", "✅ scan Steam : CS2 et Esports Manager 2026 ajoutés ; affiches Steam téléchargées (pas vu à l'écran) ; commandes de jeu absentes (catalogue G HUB)", "⬜"),
     ("Scripts Lua", "✅", "✅ (tests)", "⬜"),

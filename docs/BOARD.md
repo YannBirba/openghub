@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `8d9d73d docs(linux): état des lieux sur vraie machine (Fedora 45, KDE Wayland, RPM)`.
+Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `df575b3 build(linux): RPM local avec rpmbuild seul (scripts/package-linux-rpmbuild.sh)`.
 
 ## Vue d'ensemble
 
@@ -63,12 +63,12 @@ xychart-beta
 | Élément | Windows | Linux | macOS |
 |---|---|---|---|
 | Compilation et tests automatiques | ✅ | ✅ Fedora 45 natif : tests OK (les 3 échecs d'environnement corrigés : locale, bus privé pour KWin) | ⬜ jamais compilé |
-| Paquet / installation | ✅ installeur .exe + zip | 🟡 RPM installé (Fedora 45, KDE Wayland) ; images ajoutées au paquet (/usr/share/open-g-hub/assets/ghub), nouveau RPM pas encore installé | ⬜ |
+| Paquet / installation | ✅ installeur .exe + zip | 🟡 RPM installé (Fedora 45, KDE Wayland) ; nouveau RPM avec images (dist/, scripts/package-linux-rpmbuild.sh) pas encore installé | ⬜ |
 | Interface | ✅ vraie machine | ✅ vraie machine KDE Wayland : 0,45 s à froid ; le tray ramène la fenêtre ouverte (script KWin) ; GNOME non traité | ⬜ |
 | Souris HID++ (G502) | ✅ vraie souris | ✅ vraie G502 (hidraw, udev) : DPI et luminosité écrits et relus, 5 profils intégrés lus, G7/G8 appuyés → DPI ± en 8 ms | ⬜ |
 | Injection touches / souris | ✅ | ✅ UinputSynth sur vrai Linux (appareil créé, mouvements envoyés) ; G6/G7/G8 physiques détectés ; macro sur appui pas encore jouée | 🟡 écrite, jamais compilée |
-| Webcam (StreamCam) | ✅ vraie caméra | ✅ vraie caméra : 15 contrôles V4L2 lus, aperçu ouvert ; rafale EBUSY vue une fois | ⬜ |
-| Jeu au premier plan | ✅ | ✅ KDE Plasma Wayland (script KWin) : bascule vers le profil CS2 (natif) et retour vérifiés ; Proton non vérifié ; GNOME, Sway/i3, Hyprland, X11 non vérifiés | ⬜ |
+| Webcam (StreamCam) | ✅ vraie caméra | ✅ vraie caméra : 15 contrôles V4L2 lus, aperçu ouvert une fois par visite (rafale EBUSY du fondu corrigée) ; micro coupé par PipeWire signalé au log | ⬜ |
+| Jeu au premier plan | ✅ | ✅ KDE Plasma Wayland (script KWin) : bascule vers le profil CS2 (natif) et retour vérifiés ; Proton/Wine traduit (test), pas vu en vrai ; GNOME, Sway/i3, Hyprland, X11 non vérifiés | ⬜ |
 | Son (couper sortie / micro) | ✅ vrai micro | ✅ commande de l'agent (pactl set-source-mute toggle) : micro coupé puis rétabli | ⬜ |
 | Détection des jeux | ✅ (import G HUB + scan) | ✅ scan Steam : CS2 et Esports Manager 2026 ajoutés ; affiches Steam téléchargées (pas vu à l'écran) ; commandes de jeu absentes (catalogue G HUB) | ⬜ |
 | Scripts Lua | ✅ | ✅ (tests) | ⬜ |
@@ -220,15 +220,15 @@ Rien en cours.
 
 ## Derniers commits
 
+- `df575b3` 2026-11-28 — build(linux): RPM local avec rpmbuild seul (scripts/package-linux-rpmbuild.sh)
+- `062b804` 2026-11-28 — fix(ui/linux): instance unique, accusé seulement après remise du réveil
+- `7337860` 2026-11-28 — fix(ui): l'aperçu webcam ne redémarre plus à chaque image du fondu de sortie
+- `0fdf49d` 2026-11-28 — fix(audio/linux): micro de webcam coupé par le système signalé, pactl borné à 2 s
+- `a3b729f` 2026-11-28 — feat(linux): un jeu Proton/Wine est reconnu par son .exe au premier plan
+- `401881f` 2026-11-28 — fix(store): la sauvegarde settings.db.bak est écrite dès le premier démarrage
+- `9ba749b` 2026-11-28 — fix(linux): l'agent lancé par l'UI n'hérite plus des descripteurs GPU
+- `65d74e1` 2026-11-28 — fix(linux): le tray ramène la fenêtre ouverte sous KDE, plus de zombies, tests sans effet sur le bureau
 - `8d9d73d` 2026-11-28 — docs(linux): état des lieux sur vraie machine (Fedora 45, KDE Wayland, RPM)
 - `25dbff6` 2026-11-28 — feat(linux): images d'appareils dans les paquets et affiches Steam des jeux inconnus de G HUB
-- `5bbbd4f` 2026-11-27 — fix(ui): cartes d'intégration sur deux rangées (la description repoussait l'interrupteur et « Gérer » hors de 
-- `5e1ac52` 2026-11-27 — fix(ui): la valeur d'un curseur ne passe plus à la ligne (« 5 × 200 ms = 1000 ms » écrasait le curseur de l'éd
-- `de9d923` 2026-11-27 — fix(ui): libellés courts des minuteries d'éclairage (« 5 min ») : les 6 choix de « Commencer après » se chevau
-- `94e268d` 2026-11-27 — docs: statuts après la relecture (webcam, veille de l'éclairage, GSI, volant)
-- `38cd07e` 2026-11-27 — Merge branch 'wt/fix-agent'
-- `2d71f75` 2026-11-27 — fix(agent): veille de l'éclairage, accept GSI, ressort du volant, pages 0x2202, trames sans allocation
-- `14be608` 2026-11-27 — fix(webcam): mode audio relu avant écriture, plages pro lues sur la caméra, tampon de rotation réutilisé
-- `484362b` 2026-11-27 — docs: statuts F-WHL-01 à F-WHL-07
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
