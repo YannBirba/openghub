@@ -15,5 +15,8 @@ for desk in "${@:-sway}"; do
     printf 'FROM ogh-test-%s\nCOPY ogh-agent /agent/ogh-agent\nCOPY *.sh ogh_ws.py /t/\n' "$desk" > "$ctx/Containerfile"
     nice -n 19 podman build -q -t "ogh-test-$desk-run" "$ctx" >/dev/null
     echo "== $desk"
-    timeout 300 nice -n 19 podman run --rm "ogh-test-$desk-run" timeout 280 "/t/foreground-$desk.sh"
+    # Hyprland a besoin du nœud de rendu du GPU (voir Containerfile.hyprland).
+    gpu=()
+    [ "$desk" = hyprland ] && [ -e /dev/dri/renderD128 ] && gpu=(--device /dev/dri/renderD128 --group-add keep-groups)
+    timeout 300 nice -n 19 podman run --rm "${gpu[@]}" "ogh-test-$desk-run" timeout 280 "/t/foreground-$desk.sh"
 done

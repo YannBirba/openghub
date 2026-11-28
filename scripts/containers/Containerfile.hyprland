@@ -1,0 +1,16 @@
+# Hyprland (dépôts officiels d'Arch Linux ; Fedora 45 ne l'a pas) imbriqué
+# dans Sway sans écran, rendu logiciel (llvmpipe), + Wine (multilib) : même
+# vérification que Containerfile.sway. Voir test-desktops.sh.
+# Limite : Aquamarine (Hyprland) exige un GPU avec GBM, même imbriqué. Sur
+# une machine NVIDIA à pilote propriétaire, il s'arrête sur « CBackend::create()
+# failed! » (vu le 2026-11-28, RTX 3060 Ti). Il faut un GPU Mesa (AMD, Intel)
+# passé au conteneur (--device /dev/dri/renderD128).
+FROM docker.io/library/archlinux:latest
+RUN printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf \
+    && pacman -Syu --noconfirm --needed hyprland sway xorg-xwayland foot wine mesa \
+        python procps-ng ttf-dejavu \
+    && pacman -Scc --noconfirm \
+    && setcap -r /usr/bin/sway
+# Hyprland refuse de tourner en root.
+RUN useradd -m ogh
+USER ogh

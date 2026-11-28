@@ -161,6 +161,10 @@ Works:
   GNOME 51 (Fedora 45) refused the focus extension (`shell-version` stopped
   at 50; the running version is now added), and a Wine program on C: was
   reported as `pfx/dosdevices/c:/…` instead of `pfx/drive_c/…`.
+  Hyprland (`test-desktops.sh hyprland`, Arch image, nested in headless
+  Sway) does not start on this machine: Aquamarine needs a GBM-capable GPU
+  and the GPU is NVIDIA with the proprietary driver. Its IPC is covered by a
+  stand-in Hyprland in `wm_ipc` tests.
 
 * Webcam colour without G HUB: the agent reads the extended model from
   Logitech's Device Information extension unit (selector 11); the real
