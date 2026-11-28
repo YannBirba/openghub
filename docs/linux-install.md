@@ -138,6 +138,10 @@ Works:
   (`/usr/share/open-g-hub/assets/ghub`); Steam games G HUB does not know
   get Steam's library art, downloaded once into `~/.cache/OpenGHUB/posters`.
 
+* Game commands without G HUB: the agent read the real CS2 key file
+  (Source 2 `.vcfg` in Steam `userdata`) and made 25 command cards with the
+  player's keys, named from the built-in catalogue (« Couteau » on 3).
+
 Problems found:
 * No device images: the packages ship no `assets/ghub`, and on Linux the
   only other source is a Windows G HUB (`/mnt/c/...`, WSL); the UI log shows

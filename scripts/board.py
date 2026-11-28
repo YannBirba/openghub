@@ -30,7 +30,7 @@ PLATFORMS = [
     ("Webcam (StreamCam)", "✅ vraie caméra", "✅ vraie caméra : 15 contrôles V4L2 lus, aperçu ouvert une fois par visite (rafale EBUSY du fondu corrigée) ; micro coupé par PipeWire expliqué dans l'UI", "⬜"),
     ("Jeu au premier plan", "✅", "✅ KDE Plasma Wayland (script KWin) : bascule vers le profil CS2 (natif) et retour vérifiés ; Proton/Wine traduit (test), pas vu en vrai ; GNOME, Sway/i3, Hyprland, X11 non vérifiés", "⬜"),
     ("Son (couper sortie / micro)", "✅ vrai micro", "✅ commande de l'agent (pactl set-source-mute toggle) : micro coupé puis rétabli", "⬜"),
-    ("Détection des jeux", "✅ (import G HUB + scan)", "✅ au démarrage + bouton : Steam (CS2, Esports Manager 2026), Heroic et Lutris (tests) ; affiches Steam téléchargées ; commandes de jeu absentes (catalogue G HUB)", "⬜"),
+    ("Détection des jeux", "✅ (import G HUB + scan)", "✅ au démarrage + bouton : Steam (CS2, Esports Manager 2026), Heroic et Lutris (tests) ; affiches Steam téléchargées ; commandes de jeu sans G HUB : touches enregistrées par le jeu (Source 2 vérifié sur le vrai CS2 : 25 commandes), Source et Unreal (tests), catalogue maison CS2", "⬜"),
     ("Scripts Lua", "✅", "✅ (tests)", "⬜"),
 ]
 

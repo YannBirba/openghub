@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `f020c5c docs(linux): démarrage lent isolé dans open_window (gpui)`.
+Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `f6b59e0 docs(board): détection des jeux et micro de webcam sous Linux`.
 
 ## Vue d'ensemble
 
@@ -70,7 +70,7 @@ xychart-beta
 | Webcam (StreamCam) | ✅ vraie caméra | ✅ vraie caméra : 15 contrôles V4L2 lus, aperçu ouvert une fois par visite (rafale EBUSY du fondu corrigée) ; micro coupé par PipeWire expliqué dans l'UI | ⬜ |
 | Jeu au premier plan | ✅ | ✅ KDE Plasma Wayland (script KWin) : bascule vers le profil CS2 (natif) et retour vérifiés ; Proton/Wine traduit (test), pas vu en vrai ; GNOME, Sway/i3, Hyprland, X11 non vérifiés | ⬜ |
 | Son (couper sortie / micro) | ✅ vrai micro | ✅ commande de l'agent (pactl set-source-mute toggle) : micro coupé puis rétabli | ⬜ |
-| Détection des jeux | ✅ (import G HUB + scan) | ✅ au démarrage + bouton : Steam (CS2, Esports Manager 2026), Heroic et Lutris (tests) ; affiches Steam téléchargées ; commandes de jeu absentes (catalogue G HUB) | ⬜ |
+| Détection des jeux | ✅ (import G HUB + scan) | ✅ au démarrage + bouton : Steam (CS2, Esports Manager 2026), Heroic et Lutris (tests) ; affiches Steam téléchargées ; commandes de jeu sans G HUB : touches enregistrées par le jeu (Source 2 vérifié sur le vrai CS2 : 25 commandes), Source et Unreal (tests), catalogue maison CS2 | ⬜ |
 | Scripts Lua | ✅ | ✅ (tests) | ⬜ |
 
 ✅ vérifié · 🟡 écrit mais pas vérifié sur vrai matériel · ⬜ pas fait
@@ -220,6 +220,7 @@ Rien en cours.
 
 ## Derniers commits
 
+- `f6b59e0` 2026-11-28 — docs(board): détection des jeux et micro de webcam sous Linux
 - `f020c5c` 2026-11-28 — docs(linux): démarrage lent isolé dans open_window (gpui)
 - `6502e17` 2026-11-28 — docs(linux): démarrages lents de l'UI, ce qui est établi
 - `dab21cb` 2026-11-28 — test(linux): linux-check --write essaie aussi la couleur de la G502
@@ -229,6 +230,5 @@ Rien en cours.
 - `83ed871` 2026-11-28 — test(linux): linux-check lit le menu du tray (dbusmenu)
 - `e97ca24` 2026-11-28 — docs(linux): version du jour installée pour l'utilisateur, images et affiches trouvées
 - `4259f1e` 2026-11-28 — fix(ui): une affiche arrivée après coup (scan Steam) est chargée sans relancer l'UI
-- `ebec6a0` 2026-11-28 — fix(linux): la bascule de profil par jeu se rétablit seule sous KDE
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

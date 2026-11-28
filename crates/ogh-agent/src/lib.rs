@@ -58,6 +58,8 @@ pub mod devices;
 mod engine;
 mod error;
 pub mod ghub_import;
+mod game_binds;
+mod game_commands;
 mod hotplug;
 mod integrations;
 mod macro_validate;

@@ -1,0 +1,245 @@
+{
+  "_comment": "Catalogue de commandes de jeu d'Open G HUB (F-PRO-21), écrit à la main d'après les touches par défaut de chaque jeu, sans aucune donnée de Logitech. « bind » est la commande du moteur : quand le jeu a enregistré ses touches (game_binds.rs), la touche lue remplace « key » et le nom vient d'ici ; « key » vide : pas de touche par défaut, la commande n'est nommée que si le jeu en a enregistré une. Les touches sont des positions physiques (noms de ogh_hid::names::key_name, disposition QWERTY).",
+  "games": [
+    {
+      "key": "cs2",
+      "names": [
+        "Counter-Strike 2",
+        "Counter-Strike: Global Offensive"
+      ],
+      "steam": [
+        "730"
+      ],
+      "categories": [
+        {
+          "tag": "weapons",
+          "en": "Weapons",
+          "fr": "Armes",
+          "hex": "#e8a33d"
+        },
+        {
+          "tag": "movement",
+          "en": "Movement",
+          "fr": "Déplacements",
+          "hex": "#3d9be8"
+        },
+        {
+          "tag": "actions",
+          "en": "Actions",
+          "fr": "Actions",
+          "hex": "#5fc46a"
+        },
+        {
+          "tag": "communication",
+          "en": "Communication",
+          "fr": "Communication",
+          "hex": "#b06be8"
+        },
+        {
+          "tag": "interface",
+          "en": "Interface",
+          "fr": "Interface",
+          "hex": "#9aa3ad"
+        }
+      ],
+      "commands": [
+        {
+          "bind": "slot1",
+          "en": "Primary weapon",
+          "fr": "Arme principale",
+          "category": "weapons",
+          "key": "1"
+        },
+        {
+          "bind": "slot2",
+          "en": "Secondary weapon",
+          "fr": "Arme secondaire",
+          "category": "weapons",
+          "key": "2"
+        },
+        {
+          "bind": "slot3",
+          "en": "Knife",
+          "fr": "Couteau",
+          "category": "weapons",
+          "key": "3"
+        },
+        {
+          "bind": "slot4",
+          "en": "Cycle grenades",
+          "fr": "Grenades (suivante)",
+          "category": "weapons",
+          "key": "4"
+        },
+        {
+          "bind": "slot5",
+          "en": "Bomb",
+          "fr": "Bombe",
+          "category": "weapons",
+          "key": "5"
+        },
+        {
+          "bind": "slot6",
+          "en": "HE grenade",
+          "fr": "Grenade explosive",
+          "category": "weapons",
+          "key": ""
+        },
+        {
+          "bind": "slot7",
+          "en": "Flashbang",
+          "fr": "Grenade aveuglante",
+          "category": "weapons",
+          "key": ""
+        },
+        {
+          "bind": "slot8",
+          "en": "Smoke grenade",
+          "fr": "Fumigène",
+          "category": "weapons",
+          "key": ""
+        },
+        {
+          "bind": "slot9",
+          "en": "Decoy grenade",
+          "fr": "Leurre",
+          "category": "weapons",
+          "key": ""
+        },
+        {
+          "bind": "slot10",
+          "en": "Molotov / Incendiary",
+          "fr": "Molotov / Incendiaire",
+          "category": "weapons",
+          "key": ""
+        },
+        {
+          "bind": "lastinv",
+          "en": "Last weapon used",
+          "fr": "Dernière arme",
+          "category": "weapons",
+          "key": "Q"
+        },
+        {
+          "bind": "+reload",
+          "en": "Reload",
+          "fr": "Recharger",
+          "category": "weapons",
+          "key": "R"
+        },
+        {
+          "bind": "drop",
+          "en": "Drop weapon",
+          "fr": "Lâcher l'arme",
+          "category": "weapons",
+          "key": "G"
+        },
+        {
+          "bind": "+lookatweapon",
+          "en": "Inspect weapon",
+          "fr": "Inspecter l'arme",
+          "category": "weapons",
+          "key": "F"
+        },
+        {
+          "bind": "+forward",
+          "en": "Move forward",
+          "fr": "Avancer",
+          "category": "movement",
+          "key": "W"
+        },
+        {
+          "bind": "+back",
+          "en": "Move back",
+          "fr": "Reculer",
+          "category": "movement",
+          "key": "S"
+        },
+        {
+          "bind": "+moveleft",
+          "en": "Strafe left",
+          "fr": "Pas à gauche",
+          "category": "movement",
+          "key": "A"
+        },
+        {
+          "bind": "+moveright",
+          "en": "Strafe right",
+          "fr": "Pas à droite",
+          "category": "movement",
+          "key": "D"
+        },
+        {
+          "bind": "+jump",
+          "en": "Jump",
+          "fr": "Sauter",
+          "category": "movement",
+          "key": "Space"
+        },
+        {
+          "bind": "+duck",
+          "en": "Crouch",
+          "fr": "S'accroupir",
+          "category": "movement",
+          "key": "LCtrl"
+        },
+        {
+          "bind": "+sprint",
+          "en": "Walk",
+          "fr": "Marcher",
+          "category": "movement",
+          "key": "LShift"
+        },
+        {
+          "bind": "+use",
+          "en": "Use",
+          "fr": "Utiliser",
+          "category": "actions",
+          "key": "E"
+        },
+        {
+          "bind": "buymenu",
+          "en": "Buy menu",
+          "fr": "Menu d'achat",
+          "category": "actions",
+          "key": "B"
+        },
+        {
+          "bind": "+voicerecord",
+          "en": "Voice chat",
+          "fr": "Chat vocal",
+          "category": "communication",
+          "key": "K"
+        },
+        {
+          "bind": "messagemode",
+          "en": "Chat (everyone)",
+          "fr": "Message à tous",
+          "category": "communication",
+          "key": "Y"
+        },
+        {
+          "bind": "messagemode2",
+          "en": "Chat (team)",
+          "fr": "Message à l'équipe",
+          "category": "communication",
+          "key": "U"
+        },
+        {
+          "bind": "+showscores",
+          "en": "Scoreboard",
+          "fr": "Tableau des scores",
+          "category": "interface",
+          "key": "Tab"
+        },
+        {
+          "bind": "toggleconsole",
+          "en": "Console",
+          "fr": "Console",
+          "category": "interface",
+          "key": "`"
+        }
+      ]
+    }
+  ]
+}

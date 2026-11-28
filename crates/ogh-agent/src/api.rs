@@ -1249,8 +1249,34 @@ impl Inner {
             ms = started.elapsed().as_millis() as u64,
             "applications scanned"
         );
+        // F-PRO-21: commands of the games (their saved keys, else the
+        // catalogue's).
+        let installed = self.db.read(|c| c.apps.clone());
+        let steam_roots = self
+            .scan_roots
+            .as_ref()
+            .map(|r| r.steam.clone())
+            .unwrap_or_else(|| crate::app_scan::ScanRoots::platform().steam);
+        let binds = tokio::task::spawn_blocking(move || crate::game_commands::read_binds(&installed, &steam_roots))
+            .await
+            .map_err(|e| ApiError::runtime(e.to_string()))?;
+        let lang = self
+            .db
+            .read(|c| c.setting::<String>("language"))
+            .filter(|l| !l.is_empty())
+            .unwrap_or_else(crate::locale::system_language);
+        let cards = self.db.write(|c| crate::game_commands::seed(c, &lang, &binds));
+        tracing::info!(games_with_saved_keys = binds.len(), cards = cards.len(), "game commands");
+        let commands_changed = !cards.is_empty();
+        if commands_changed {
+            self.publish(
+                keys::PATH_CARDS_UPDATED,
+                urls::card_collection(),
+                &CardCollection { cards, filter: None },
+            );
+        }
         let apps = self.db.read(|c| c.applications());
-        if !merged.added.is_empty() || !merged.updated.is_empty() {
+        if !merged.added.is_empty() || !merged.updated.is_empty() || commands_changed {
             self.publish(keys::PATH_APPLICATIONS, urls::applications(), &apps);
             self.publish_profiles();
             self.refresh_active().await;
