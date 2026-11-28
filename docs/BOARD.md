@@ -1,22 +1,22 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-29 par `scripts/board.py` — dernier commit : `65db8fa fix(agent): touches CS2 relues même quand des emplacements vides sont plus récents`.
+Généré le 2026-11-29 par `scripts/board.py` — dernier commit : `4a3f9b0 build(macos): code macOS vérifié depuis Linux (check + clippy, arm64 et x86_64)`.
 
 ## Vue d'ensemble
 
 **Catalogue G HUB complet : 74 %** `██████████████████████░░░░░░░░`  
-268 fonctions : 118 testées, 133 partielles, 17 hors périmètre, 0 à faire.
+268 fonctions : 119 testées, 132 partielles, 17 hors périmètre, 0 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 66 | 1 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 74 % | `███████████████░░░░░` | 42 | 46 | 2 | 0 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 55 % | `███████████░░░░░░░░░` | 10 | 86 | 15 | 0 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 56 % | `███████████░░░░░░░░░` | 11 | 85 | 15 | 0 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 118
-    "Partiel" : 133
+    "Testé" : 119
+    "Partiel" : 132
     "Hors périmètre" : 17
 ```
 
@@ -25,7 +25,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 74, 55]
+    bar [99, 74, 56]
 ```
 
 ## Par domaine
@@ -51,7 +51,7 @@ xychart-beta
 | Intégrations et applets | 7 | 62 % | `█████████░░░░░░` |
 | Notifications | 9 | 72 % | `███████████░░░░` |
 | Paramètres de l'application | 14 | 86 % | `█████████████░░` |
-| Onboarding, visites guidées et coach marks | 7 | 67 % | `██████████░░░░░` |
+| Onboarding, visites guidées et coach marks | 7 | 75 % | `███████████░░░░` |
 | Rapports de plantage et analytique | 6 | 100 % | `███████████████` |
 | Liens profonds (deeplinks) | 2 | 75 % | `███████████░░░░` |
 | Zone de notification (tray) et cycle de vie | 5 | 80 % | `████████████░░░` |
@@ -207,7 +207,6 @@ Rien en cours.
 - `F-SET-08` À propos (P1) — liens EULA / confidentialité, test du contenu ; liens code source, licence Apache-2.0, licence Lucide (`about_links` testé)
 - `F-SET-09` Mon matériel (P1) — voir la preuve dans le fichier d'état
 - `F-ONG-04` Présentation d'un nouvel appareil (P2) — lien clé ↔ modèle déduit du nom des clés (`HYPOTHESIS`), seuls g604, g915, g915_tkl sont sûrs ; pas vu à l'écran
-- `F-ONG-05` Visites de fonctionnalités (P2) — pas vu à l'écran ; G HUB les lance depuis les pages de clavier (aucun clavier ici)
 - `F-ONG-06` Coach marks (P1) — les autres bulles de G HUB (éclairage, macros, Litra…)
 - `F-ONG-07` Animations de transition d'onboarding (P2) — pas vu à l'écran
 - `F-DLK-02` Lien vers un appareil (P2) — pas vérifié à l'écran
@@ -219,6 +218,7 @@ Rien en cours.
 
 ## Derniers commits
 
+- `4a3f9b0` 2026-11-29 — build(macos): code macOS vérifié depuis Linux (check + clippy, arm64 et x86_64)
 - `65db8fa` 2026-11-29 — fix(agent): touches CS2 relues même quand des emplacements vides sont plus récents
 - `379b3b7` 2026-11-29 — feat: mises à jour de l'app et visites guidées (F-UPD-01/02/09, F-ONG-05)
 - `50edfa6` 2026-11-28 — test(onboard): état de sauvegarde vérifié sur la vraie G502 (F-ONB-12)
@@ -228,6 +228,5 @@ Rien en cours.
 - `10d792d` 2026-11-28 — feat(agent): couleur de la webcam lue sur la caméra, sans G HUB
 - `b6a331c` 2026-11-28 — fix(input/gnome): extension acceptée par GNOME 51, test GNOME en conteneur
 - `b9c4181` 2026-11-28 — fix(input/linux): jeu Wine sur C: reconnu, tests de bureaux en conteneur
-- `514399d` 2026-11-28 — fix(ui): couleur de la webcam au choix, message du micro sous l'aperçu
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

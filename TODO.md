@@ -54,7 +54,7 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 - ☑ Mises à jour de l'app (F-UPD-01/02/09) : releases GitHub du projet, SHA-256 vérifié, installation et relance automatiques, essai réel de bout en bout sous Linux. `scripts/release.sh` publie.
   - ☐ Dépôt privé : l'app installée a besoin d'un jeton (`OGH_UPDATE_TOKEN` ou réglage `updates_token`), ou d'un dépôt public.
   - ☐ Paquet Windows (`OpenGHUB-setup.exe`) à construire sous Windows et à ajouter à chaque release.
-- ☑ Visites guidées (F-ONG-05) : interrupteurs analogiques et personnalisation complète du clavier, depuis Réglages › Général. ☐ Pas vues à l'écran.
+- ☑ Visites guidées (F-ONG-05) : interrupteurs analogiques et personnalisation complète du clavier, depuis Réglages › Général ; visite des interrupteurs analogiques vue à l'écran.
 - ☑ Touches CS2 relues : l'agent prenait parfois un emplacement de touches vide de CS2 (`slot1` à `slot3`, même date que `slot0`) et retombait sur le catalogue.
 - ☑ État de sauvegarde de la mémoire intégrée (F-ONB-12) sur la vraie G502 : écriture réelle par l'agent en 3,0 s, indicateur affiché pendant toute la requête ; secteurs sauvegardés puis restaurés à l'identique (`cargo run -p ogh-hid --example onboard_backup`).
 - ☑ Autres bureaux en conteneur (`scripts/containers/test-desktops.sh`) : Sway et GNOME 51 OK (natif, Wine, Proton). Corrigés : extension GNOME refusée par GNOME 51, chemin Wine sur C:.
