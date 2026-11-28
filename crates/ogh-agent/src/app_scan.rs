@@ -32,6 +32,8 @@ pub enum LauncherId {
     Epic(String),
     /// GOG product id.
     Gog(String),
+    /// Lutris game slug (Linux).
+    Lutris(String),
 }
 
 /// A game found on disk.
@@ -56,6 +58,12 @@ pub struct ScanRoots {
     pub gog_registry: bool,
     /// G HUB's game catalog (`applications.json`).
     pub catalog: Option<PathBuf>,
+    /// Heroic Games Launcher configuration folders (Linux: its Epic and
+    /// GOG installs, `legendaryConfig/legendary/installed.json` and
+    /// `gog_store/installed.json`).
+    pub heroic: Vec<PathBuf>,
+    /// Lutris game databases (`pga.db`).
+    pub lutris: Vec<PathBuf>,
 }
 
 impl ScanRoots {
@@ -76,6 +84,14 @@ impl ScanRoots {
             steam.push(home.join(".var/app/com.valvesoftware.Steam/.local/share/Steam"));
         }
         let program_data = std::env::var_os("ProgramData").map(PathBuf::from);
+        let (mut heroic, mut lutris) = (Vec::new(), Vec::new());
+        #[cfg(target_os = "linux")]
+        if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
+            heroic.push(home.join(".config/heroic"));
+            heroic.push(home.join(".var/app/com.heroicgameslauncher.hgl/config/heroic"));
+            lutris.push(home.join(".local/share/lutris/pga.db"));
+            lutris.push(home.join(".var/app/net.lutris.Lutris/data/lutris/pga.db"));
+        }
         Self {
             steam,
             epic_manifests: program_data
@@ -83,6 +99,8 @@ impl ScanRoots {
                 .map(|p| p.join(r"Epic\EpicGamesLauncher\Data\Manifests")),
             gog_registry: cfg!(windows),
             catalog: program_data.and_then(|p| ghub_catalog(&p.join(r"LGHUB\depots"))),
+            heroic,
+            lutris,
         }
     }
 }
@@ -270,9 +288,98 @@ pub fn scan(roots: &ScanRoots) -> Vec<Found> {
     if roots.gog_registry {
         found.extend(gog_games());
     }
+    for dir in &roots.heroic {
+        if let Ok(j) = std::fs::read_to_string(dir.join("legendaryConfig/legendary/installed.json")) {
+            found.extend(heroic_epic(&j));
+        }
+        if let Ok(j) = std::fs::read_to_string(dir.join("gog_store/installed.json")) {
+            found.extend(heroic_gog(&j));
+        }
+    }
+    for db in &roots.lutris {
+        if db.is_file() {
+            found.extend(lutris_games(db));
+        }
+    }
     found.sort_by_key(|a| a.name.to_lowercase());
     found.dedup_by(|a, b| a.launcher == b.launcher);
     found
+}
+
+/// Heroic's Epic installs (legendary's `installed.json`: an object keyed by
+/// app name, with `title` and `install_path`); DLCs left out.
+pub fn heroic_epic(json: &str) -> Vec<Found> {
+    #[derive(Deserialize)]
+    struct Game {
+        #[serde(default)]
+        title: String,
+        #[serde(default)]
+        install_path: String,
+        #[serde(default)]
+        is_dlc: bool,
+    }
+    let Ok(games) = serde_json::from_str::<HashMap<String, Game>>(json) else { return Vec::new() };
+    games
+        .into_iter()
+        .filter(|(_, g)| !g.is_dlc && !g.install_path.is_empty())
+        .map(|(id, g)| Found {
+            launcher: LauncherId::Epic(id.clone()),
+            name: if g.title.is_empty() { id } else { g.title },
+            folder: g.install_path,
+        })
+        .collect()
+}
+
+/// Heroic's GOG installs (`{"installed": [{appName, install_path, is_dlc}]}`):
+/// the file has no title, the game folder's name stands for it.
+pub fn heroic_gog(json: &str) -> Vec<Found> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Game {
+        app_name: String,
+        #[serde(default, rename = "install_path")]
+        install_path: String,
+        #[serde(default, rename = "is_dlc")]
+        is_dlc: bool,
+    }
+    #[derive(Deserialize)]
+    struct Installed {
+        #[serde(default)]
+        installed: Vec<Game>,
+    }
+    let Ok(list) = serde_json::from_str::<Installed>(json) else { return Vec::new() };
+    list.installed
+        .into_iter()
+        .filter(|g| !g.is_dlc && !g.install_path.is_empty())
+        .map(|g| {
+            let name = Path::new(&g.install_path).file_name().map_or_else(|| g.app_name.clone(), |n| n.to_string_lossy().into_owned());
+            Found { launcher: LauncherId::Gog(g.app_name), name, folder: g.install_path }
+        })
+        .collect()
+}
+
+/// Installed Lutris games (`games` table of `pga.db`, opened read-only);
+/// its Steam games are left to the Steam libraries, games without a folder
+/// are skipped.
+pub fn lutris_games(db: &Path) -> Vec<Found> {
+    let read = || -> rusqlite::Result<Vec<Found>> {
+        let conn = rusqlite::Connection::open_with_flags(
+            db,
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        )?;
+        let mut stmt = conn.prepare(
+            "SELECT slug, name, directory FROM games \
+             WHERE installed = 1 AND COALESCE(runner, '') <> 'steam' AND COALESCE(directory, '') <> ''",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok(Found { launcher: LauncherId::Lutris(r.get(0)?), name: r.get(1)?, folder: r.get(2)? })
+        })?;
+        rows.collect()
+    };
+    read().unwrap_or_else(|e| {
+        tracing::debug!(db = %db.display(), "Lutris games not read: {e}");
+        Vec::new()
+    })
 }
 
 #[cfg(windows)]
@@ -578,6 +685,46 @@ mod tests {
         }
         all.extend(m.added);
         assert_eq!(merge(&all, &found, &catalog, || unreachable!()), Merged::default());
+    }
+
+    /// Heroic (Epic and GOG installs) and Lutris, as their files hold them.
+    #[test]
+    fn heroic_and_lutris_games() {
+        let epic = r#"{"Fortnite": {"app_name": "Fortnite", "title": "Fortnite", "install_path": "/g/Fortnite", "is_dlc": false},
+                       "DLC1": {"app_name": "DLC1", "title": "Pack", "install_path": "/g/F", "is_dlc": true}}"#;
+        let got = heroic_epic(epic);
+        assert_eq!(got, [Found { launcher: LauncherId::Epic("Fortnite".into()), name: "Fortnite".into(), folder: "/g/Fortnite".into() }]);
+        let gog = r#"{"installed": [{"appName": "1207658924", "install_path": "/g/GOG/Witcher 3", "platform": "windows", "is_dlc": false}]}"#;
+        assert_eq!(
+            heroic_gog(gog),
+            [Found { launcher: LauncherId::Gog("1207658924".into()), name: "Witcher 3".into(), folder: "/g/GOG/Witcher 3".into() }]
+        );
+        assert!(heroic_gog("not json").is_empty() && heroic_epic("[]").is_empty());
+
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("pga.db");
+        let c = rusqlite::Connection::open(&db).unwrap();
+        c.execute_batch(
+            "CREATE TABLE games (id INTEGER PRIMARY KEY, name TEXT, slug TEXT, runner TEXT, directory TEXT, installed INTEGER);
+             INSERT INTO games (name, slug, runner, directory, installed) VALUES
+               ('Diablo II', 'diablo-ii', 'wine', '/g/lutris/diablo-ii', 1),
+               ('Portal', 'portal', 'steam', '', 1),
+               ('Old', 'old', 'wine', '/g/old', 0);",
+        )
+        .unwrap();
+        drop(c);
+        assert_eq!(
+            lutris_games(&db),
+            [Found { launcher: LauncherId::Lutris("diablo-ii".into()), name: "Diablo II".into(), folder: "/g/lutris/diablo-ii".into() }]
+        );
+        assert!(lutris_games(&dir.path().join("absent.db")).is_empty());
+        // Through scan(): the roots are read.
+        let heroic = dir.path().join("heroic");
+        std::fs::create_dir_all(heroic.join("gog_store")).unwrap();
+        std::fs::write(heroic.join("gog_store/installed.json"), gog).unwrap();
+        let roots = ScanRoots { heroic: vec![heroic], lutris: vec![db], ..Default::default() };
+        let names: Vec<_> = scan(&roots).into_iter().map(|f| f.name).collect();
+        assert_eq!(names, ["Diablo II", "Witcher 3"]);
     }
 
     /// A Steam library on disk is found through `libraryfolders.vdf`.

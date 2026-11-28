@@ -4542,6 +4542,7 @@ dependencies = [
  "ogh-model",
  "ogh-protocol",
  "ogh-store",
+ "rusqlite",
  "serde",
  "serde_json",
  "tempfile",
