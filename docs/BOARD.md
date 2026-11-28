@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-29 par `scripts/board.py` — dernier commit : `379b3b7 feat: mises à jour de l'app et visites guidées (F-UPD-01/02/09, F-ONG-05)`.
+Généré le 2026-11-29 par `scripts/board.py` — dernier commit : `65db8fa fix(agent): touches CS2 relues même quand des emplacements vides sont plus récents`.
 
 ## Vue d'ensemble
 
@@ -61,11 +61,11 @@ xychart-beta
 
 | Élément | Windows | Linux | macOS |
 |---|---|---|---|
-| Compilation et tests automatiques | ✅ | ✅ Fedora 45 natif : tests OK (les 3 échecs d'environnement corrigés : locale, bus privé pour KWin) | ⬜ jamais compilé |
+| Compilation et tests automatiques | ✅ | ✅ Fedora 45 natif : tests OK (les 3 échecs d'environnement corrigés : locale, bus privé pour KWin) | 🟡 depuis Linux (scripts/check-macos.sh) : check + clippy -D warnings arm64 et x86_64 de ogh-model, ogh-protocol, ogh-input (tray compris) ; ogh-hid, ogh-agent, ogh-ui demandent le SDK Apple : CI macOS (bloquée par la facturation GitHub) ou vrai Mac |
 | Paquet / installation | ✅ installeur .exe + zip | ✅ installé pour l'utilisateur (~/.local, sans root), version du jour avec images ; RPM retiré pendant le développement, règle udev posée dans /etc/udev/rules.d | ⬜ |
 | Interface | ✅ vraie machine | ✅ vraie machine KDE Wayland : 0,45 s à froid ; le tray ramène la fenêtre ouverte (script KWin) ; GNOME non traité | ⬜ |
 | Souris HID++ (G502) | ✅ vraie souris | ✅ vraie G502 (hidraw, udev) : DPI et luminosité écrits et relus, 5 profils intégrés lus, G7/G8 appuyés → DPI ± en 8 ms | ⬜ |
-| Injection touches / souris | ✅ | ✅ UinputSynth sur vrai Linux (appareil créé, mouvements envoyés) ; G6/G7/G8 physiques détectés ; macro « Couteau » sur G6 jouée dans le vrai CS2 (0,1 ms) ; clavier virtuel créé d'avance (premier appui perdu corrigé), recréé si une écriture échoue | 🟡 écrite, jamais compilée |
+| Injection touches / souris | ✅ | ✅ UinputSynth sur vrai Linux (appareil créé, mouvements envoyés) ; G6/G7/G8 physiques détectés ; macro « Couteau » sur G6 jouée dans le vrai CS2 (0,1 ms) ; clavier virtuel créé d'avance (premier appui perdu corrigé), recréé si une écriture échoue | 🟡 compilée (check + clippy) arm64 et x86_64 depuis Linux, jamais exécutée |
 | Webcam (StreamCam) | ✅ vraie caméra | ✅ vraie caméra : 15 contrôles V4L2 lus, aperçu ouvert une fois par visite (rafale EBUSY du fondu corrigée) ; micro coupé par PipeWire expliqué dans l'UI ; couleur (graphite) lue sur la caméra, sans G HUB, vue à l'écran | ⬜ |
 | Jeu au premier plan | ✅ | ✅ KDE Plasma Wayland (script KWin) : bascule vers le profil CS2 (natif) et retour vérifiés ; vu à l'écran : onglet Commandes CS2 ; en conteneur (scripts/containers/test-desktops.sh) : Sway et GNOME 51 → terminal natif, Wine et Proton reconnus (3/3 chacun) ; extension GNOME refusée par GNOME 51 corrigée ; Hyprland : IPC testé contre un faux Hyprland, le vrai ne démarre pas sans GPU Mesa (NVIDIA ici) ; X11 abandonné | ⬜ |
 | Son (couper sortie / micro) | ✅ vrai micro | ✅ commande de l'agent (pactl set-source-mute toggle) : micro coupé puis rétabli | ⬜ |
@@ -219,6 +219,7 @@ Rien en cours.
 
 ## Derniers commits
 
+- `65db8fa` 2026-11-29 — fix(agent): touches CS2 relues même quand des emplacements vides sont plus récents
 - `379b3b7` 2026-11-29 — feat: mises à jour de l'app et visites guidées (F-UPD-01/02/09, F-ONG-05)
 - `50edfa6` 2026-11-28 — test(onboard): état de sauvegarde vérifié sur la vraie G502 (F-ONB-12)
 - `631a3a9` 2026-11-28 — docs(board): RPM retiré, règle udev dans /etc
@@ -228,6 +229,5 @@ Rien en cours.
 - `b6a331c` 2026-11-28 — fix(input/gnome): extension acceptée par GNOME 51, test GNOME en conteneur
 - `b9c4181` 2026-11-28 — fix(input/linux): jeu Wine sur C: reconnu, tests de bureaux en conteneur
 - `514399d` 2026-11-28 — fix(ui): couleur de la webcam au choix, message du micro sous l'aperçu
-- `0ac9bbf` 2026-11-28 — docs(linux): macro sur vrai appui, correctifs du clavier virtuel
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
