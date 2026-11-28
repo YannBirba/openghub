@@ -207,6 +207,18 @@ async def check_mouse(a, dev, write):
     report(code == "SUCCESS", "DPI lu", f"{(dpi or {}).get('value')} en {ms:.0f} ms")
     code, st, _ = await a.call("GET", f"/lighting/{dev}/state")
     report(code == "SUCCESS", "état de l'éclairage lu")
+    if write and code == "SUCCESS" and st and "ZONE_PRIMARY" in st.get("infoMap", {}):
+        before = {"infoMap": st["infoMap"], "persistent": False}
+        red = json.loads(json.dumps(before))
+        red["infoMap"]["ZONE_PRIMARY"]["zoneColor"]["rgba"] = {"alpha": 1, "red": 1, "green": 0, "blue": 0}
+        c1, _, ms = await a.call("SET", f"/lighting/{dev}/state", red)
+        _, back, _ = await a.call("GET", f"/lighting/{dev}/state")
+        await asyncio.sleep(0.5)
+        c2, _, _ = await a.call("SET", f"/lighting/{dev}/state", before)
+        _, restored, _ = await a.call("GET", f"/lighting/{dev}/state")
+        rgba = lambda x: (x or {}).get("infoMap", {}).get("ZONE_PRIMARY", {}).get("zoneColor", {}).get("rgba")
+        report(c1 == c2 == "SUCCESS" and rgba(back) == red["infoMap"]["ZONE_PRIMARY"]["zoneColor"]["rgba"] and rgba(restored) == rgba(st),
+               "couleur de la zone principale écrite, relue et rétablie", f"{ms:.0f} ms (relu par l'API, pas sur la souris)")
     if not write or code != "SUCCESS" or not dpi:
         return
     before = dpi["value"]
