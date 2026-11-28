@@ -365,3 +365,17 @@ fn import_real_ghub_settings_db() {
     let raw: Value = serde_json::from_slice(&file).unwrap();
     assert_eq!(exported.to_ghub_value().unwrap(), raw);
 }
+
+/// First start: a new file database switched to WAL is backed up at once
+/// (seen failing with "database table is locked" on Linux).
+#[test]
+fn a_new_database_is_backed_up_at_first_open() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("settings.db");
+    let s = Store::open(&path).unwrap();
+    assert!(s.quick_check().unwrap());
+    s.enable_wal().unwrap();
+    s.backup_to(&dir.path().join("settings.db.bak")).expect("backup at first open");
+    assert!(dir.path().join("settings.db.bak").is_file());
+}
+

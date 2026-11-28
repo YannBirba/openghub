@@ -96,18 +96,19 @@ impl Store {
         self.conn.path().filter(|p| !p.is_empty()).map(std::path::PathBuf::from)
     }
 
-    /// Writes a copy of the database file to `path` (through a temporary
-    /// file renamed over it): the WAL is folded into the file first, then
-    /// the file is copied as is, without going through SQLite's page
-    /// cache. Call it while nothing else writes (at open).
+    /// Writes a copy of the database to `path` (through a temporary file
+    /// renamed over it) with `VACUUM INTO`: a consistent copy, WAL content
+    /// included, without the checkpoint a plain file copy needs (that
+    /// checkpoint failed with "database table is locked" right after the
+    /// switch to WAL at the first start). Call it at open, once
+    /// [`Self::quick_check`] passed.
     pub fn backup_to(&self, path: &Path) -> Result<()> {
-        let source = self.conn.path().filter(|p| !p.is_empty()).map(std::path::PathBuf::from);
-        let Some(source) = source else {
+        if self.conn.path().filter(|p| !p.is_empty()).is_none() {
             return Ok(()); // in-memory database
-        };
-        self.conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
+        }
         let tmp = path.with_extension("bak-tmp");
-        std::fs::copy(&source, &tmp)?;
+        let _ = std::fs::remove_file(&tmp);
+        self.conn.execute("VACUUM INTO ?1", [tmp.to_string_lossy()])?;
         std::fs::rename(&tmp, path)?;
         Ok(())
     }
