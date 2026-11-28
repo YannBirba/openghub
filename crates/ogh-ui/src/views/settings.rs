@@ -50,7 +50,7 @@ fn device_icon(kind: crate::mock::DeviceType) -> IconName {
     }
 }
 
-fn card() -> Div {
+pub(crate) fn card() -> Div {
     div()
         .flex()
         .flex_col()
@@ -312,7 +312,7 @@ impl OpenGHubApp {
         let content = match current {
             SettingsTab::General => self.settings_general(cx),
             SettingsTab::MyGear => self.settings_my_gear(window, cx),
-            SettingsTab::About => self.settings_about(cx),
+            SettingsTab::About => div().flex().flex_col().gap(space::LG).child(self.settings_about(cx)).child(self.settings_updates(cx)),
         };
 
         div()
@@ -812,6 +812,17 @@ impl OpenGHubApp {
                     ))),
             )
             .child(card().child(section(t("NEW_NAVIGATON_HOME")).child(segmented("home-layout", layout_segments))))
+            // F-ONG-05: G HUB's feature tours.
+            .child(card().child(caption(t("OGH_FEATURE_TOURS"))).child(div().flex().flex_wrap().gap(space::SM).children(
+                crate::views::feature_tour::TOURS.into_iter().map(|(feature, key)| {
+                    button(
+                        ElementId::Name(format!("tour-{feature}").into()),
+                        crate::views::feature_tour::replay_label(key),
+                        ButtonKind::Ghost,
+                        cx.listener(move |this, _, _, cx| this.open_feature_tour(feature, cx)),
+                    )
+                }),
+            )))
     }
 
     /// F-LGT-20: G HUB's `#allow-illumination-toggle` (games and

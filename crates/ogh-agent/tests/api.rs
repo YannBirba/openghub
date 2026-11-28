@@ -1406,3 +1406,47 @@ async fn crash_report_until_acknowledged() {
     assert_eq!(a.get("/agent/crash").await.payload.unwrap().to_value()["referenceId"], serde_json::Value::Null);
     a.shutdown().await;
 }
+
+/// F-UPD-01/02: a release feed (here a file) is read, the newest stable
+/// release newer than this build is offered, with its notes; a test build
+/// is not an installed copy, so it cannot install it (`NOT_SUPPORTED`).
+/// The channel and the periodic check are settings.
+#[tokio::test]
+async fn updates_from_the_release_feed() {
+    let dir = tempfile::tempdir().unwrap();
+    let pkg = if cfg!(windows) { "OpenGHUB-setup.exe" } else { "OpenGHUB-linux-x86_64.tar.gz" };
+    let feed = dir.path().join("releases.json");
+    std::fs::write(
+        &feed,
+        json!([
+            {"tag_name": "v99.0.0-beta.1", "prerelease": true, "body": "beta", "assets": []},
+            {"tag_name": "v98.1.0", "body": "Nouveautés", "assets": [
+                {"name": pkg, "browser_download_url": "file:///nonexistent"},
+                {"name": "SHA256SUMS", "browser_download_url": "file:///nonexistent"}]},
+            {"tag_name": "v0.0.1", "assets": []}
+        ])
+        .to_string(),
+    )
+    .unwrap();
+    let a = Agent::start(AgentConfig {
+        update_feed: Some(format!("file://{}", feed.display())),
+        ..AgentConfig::simulated()
+    })
+    .await
+    .unwrap();
+    assert_eq!(get(&a, "/updates/status").await["state"], "NO_UPDATES");
+    let s = set(&a, "/updates/check_now", json!({})).await;
+    assert_eq!(s["version"], "98.1.0");
+    assert_eq!(s["notes"], "Nouveautés");
+    assert_eq!(s["currentVersion"], env!("CARGO_PKG_VERSION"));
+    if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+        assert_eq!(s["state"], "NOT_SUPPORTED", "a test build is not an installed copy: {s}");
+    }
+    assert_eq!(get(&a, "/updates/channel").await["name"], "stable");
+    set(&a, "/updates/channel", json!({"name": "beta"})).await;
+    assert_eq!(set(&a, "/updates/check_now", json!({})).await["version"], "99.0.0-beta.1");
+    let p = get(&a, "/updates/periodic_check").await;
+    assert_eq!((p["checkPeriodically"].clone(), p["intervalInSeconds"].clone()), (json!(true), json!(86400)));
+    let none = a.send(Verb::Set, "/updates/install", &json!({})).await;
+    assert!(!none.code().is_success(), "nothing downloaded");
+}

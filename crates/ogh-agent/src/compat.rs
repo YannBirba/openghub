@@ -726,14 +726,13 @@ impl Inner {
                 t("updates", "Channel"),
                 json!({"pipelineHost": "", "name": "stable", "accessGroups": []}),
             ),
-            // Open G HUB never checks for updates by itself.
+            // F-UPD-02: read by crate::updates (check every 86 400 s, as
+            // G HUB; a found update is downloaded, not installed).
             "/updates/periodic_check" => self.stored(
                 req,
                 "updates/periodic_check",
                 t("updates", "PeriodicCheck"),
-                json!({"checkPeriodically": false, "intervalInSeconds": 0,
-                       "nextCheckDueDate": "", "downloadAutomatically": false,
-                       "nextCheckDueTimestamp": "0"}),
+                crate::updates::periodic_default(),
             ),
             "/updates/pipeline/info" => message(
                 t("updates", "Depository"),

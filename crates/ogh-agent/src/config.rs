@@ -97,6 +97,10 @@ pub struct AgentConfig {
     /// Looks for installed games once the devices are attached, as G HUB
     /// does at start (new games added with a default profile).
     pub scan_games_at_start: bool,
+    /// F-UPD-01: release feed (`None`: the project's GitHub releases).
+    pub update_feed: Option<String>,
+    /// F-UPD-02: periodic update checks (off for tests and previews).
+    pub update_checks: bool,
     /// Where `SAVE` of `/logging/ghub_backend/trigger` writes the log
     /// archive (F-SET-07); `None`: the desktop.
     pub logs_dir: Option<std::path::PathBuf>,
@@ -127,6 +131,9 @@ impl Default for AgentConfig {
             input: InputBackend::Platform,
             scan_roots: None,
             scan_games_at_start: true,
+            // `OGH_UPDATE_FEED`: another release feed (tests, staging).
+            update_feed: std::env::var("OGH_UPDATE_FEED").ok().filter(|f| !f.is_empty()),
+            update_checks: true,
             logs_dir: None,
             capture: crate::capture::CaptureSources::default(),
             crash_times: Vec::new(),
@@ -153,6 +160,8 @@ impl AgentConfig {
             // Tests and previews do not read the machine's game libraries.
             scan_roots: Some(crate::app_scan::ScanRoots::default()),
             scan_games_at_start: false,
+            update_feed: None,
+            update_checks: false,
             logs_dir: None,
             capture: crate::capture::CaptureSources::default(),
             crash_times: Vec::new(),

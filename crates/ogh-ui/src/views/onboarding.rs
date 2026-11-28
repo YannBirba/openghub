@@ -95,6 +95,8 @@ pub fn is_last_in(slide: usize, len: usize) -> bool {
 pub enum Show {
     First,
     Device,
+    /// F-ONG-05: a feature tour.
+    Feature,
 }
 
 impl Show {
@@ -102,19 +104,20 @@ impl Show {
         match self {
             Show::First => "onboarding",
             Show::Device => "device-splash",
+            Show::Feature => "feature-onboarding",
         }
     }
 
     fn skip_key(self) -> &'static str {
         match self {
-            Show::First => "ONBOARDING_SCREEN_SKIP_BUTTON",
+            Show::First | Show::Feature => "ONBOARDING_SCREEN_SKIP_BUTTON",
             Show::Device => "DEVICE_ONBOARDING_SLIDE_SHOW_SKIP_BUTTON_TEXT",
         }
     }
 
     fn finish_key(self) -> &'static str {
         match self {
-            Show::First => "BUTTON_FINISH",
+            Show::First | Show::Feature => "BUTTON_FINISH",
             Show::Device => "INSTALLER_GENERIC_LETS_PARTY",
         }
     }
@@ -194,6 +197,7 @@ impl OpenGHubApp {
         match show {
             Show::First => self.onboarding_go(step, cx),
             Show::Device => self.device_splash_go(step, cx),
+            Show::Feature => self.feature_tour_go(step, cx),
         }
     }
 
@@ -246,7 +250,12 @@ impl OpenGHubApp {
             }
         }
         if !self.device_splash_shown_now() {
-            return None;
+            if !self.feature_tour_shown_now() {
+                return None;
+            }
+            let tour = self.feature_tour.clone()?;
+            let slides = crate::views::feature_tour::slides(tour.feature)?;
+            return Some(self.render_slides(Show::Feature, tour.state, slides, window, cx));
         }
         let splash = self.device_splash.clone()?;
         let slides = splash

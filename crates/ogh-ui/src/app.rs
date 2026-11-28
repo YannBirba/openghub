@@ -596,6 +596,8 @@ pub struct OpenGHubApp {
     pub release_notes: crate::views::release_notes::ReleaseNotesScreen,
     /// F-ONG-04: presentation of a newly connected model, if up.
     pub device_splash: Option<crate::device_splash::DeviceSplash>,
+    /// F-ONG-05: a feature tour on screen.
+    pub feature_tour: Option<crate::views::feature_tour::FeatureTour>,
     /// F-ONG-04: models presented (or skipped) during this session, so a
     /// snapshot read before the agent stored `deviceSplashShown` does not
     /// present them again.
@@ -612,6 +614,14 @@ pub struct OpenGHubApp {
     pub non_interactive: crate::views::non_interactive::NonInteractiveNotice,
     /// F-LGT-14: lighting off after inactivity.
     pub lighting_sleep: bool,
+    /// F-UPD-01: last `/updates/status` of the agent.
+    pub update_status: serde_json::Value,
+    /// F-UPD-02: automatic updates (`checkPeriodically`) and beta channel.
+    pub update_auto: bool,
+    pub update_beta: bool,
+    /// Update settings read from the agent; a check was asked here.
+    pub updates_loaded: bool,
+    pub update_checked: bool,
     /// F-LGT-20: games may drive the lighting (G HUB's `allowLedSdk`).
     pub led_sdk: bool,
     /// F-LGT-21: devices driven by Windows Dynamic Lighting.
@@ -746,12 +756,18 @@ impl OpenGHubApp {
             onboarding: Default::default(),
             release_notes: Default::default(),
             device_splash: None,
+            feature_tour: None,
             device_splash_done: Default::default(),
             device_splash_seen: Default::default(),
             session_start_ms: crate::device_splash::now_ms(),
             pending_link: None,
             non_interactive: Default::default(),
             lighting_sleep: false,
+            update_status: serde_json::Value::Null,
+            update_auto: true,
+            update_beta: false,
+            updates_loaded: false,
+            update_checked: false,
             led_sdk: true,
             windows_lighting: HashSet::new(),
             wdl_dialog_hidden: HashSet::new(),
@@ -862,6 +878,12 @@ impl OpenGHubApp {
                     }
                 })
                 .detach();
+            }
+            // F-ONG-05: G HUB's `/feature-onboarding` route.
+            Some("feature-onboarding") => {
+                if let Some(f) = parts.next() {
+                    self.open_feature_tour(f, cx);
+                }
             }
             Some("apps") => {
                 self.apps.open = true;
@@ -1396,7 +1418,10 @@ impl OpenGHubApp {
 
     /// What covers the window right now (F-NOT-06).
     pub fn banner_cover(&self) -> BannerCover {
-        BannerCover { splash: self.startup.splash_shown(), onboarding: self.onboarding.open || self.device_splash_shown_now() }
+        BannerCover {
+            splash: self.startup.splash_shown(),
+            onboarding: self.onboarding.open || self.device_splash_shown_now() || self.feature_tour_shown_now(),
+        }
     }
 
     pub fn push_toast(&mut self, text: SharedString, kind: NoticeKind, cx: &mut Context<Self>) {
@@ -1801,6 +1826,8 @@ impl OpenGHubApp {
             self.close_release_notes(cx);
         } else if self.device_splash_shown_now() {
             self.finish_device_splash(cx);
+        } else if self.feature_tour_shown_now() {
+            self.close_feature_tour(cx);
         } else if self.non_interactive_notice_shown() {
             self.close_non_interactive_notice(cx);
         } else if self.apps.adding {

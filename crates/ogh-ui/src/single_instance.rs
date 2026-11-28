@@ -67,7 +67,8 @@ pub const URL_SCHEME: &str = "openghub";
 /// * `openghub://device/<id>[/<menu>…]` → `device/<id>[/<menu>…]` (G HUB's
 ///   renderer takes `device/<deviceUnitId>` from its links);
 /// * `openghub://settings[/gear]`, `openghub://apps[/…]`,
-///   `openghub://home`.
+///   `openghub://home`;
+/// * `openghub://feature-onboarding/<feature>` (F-ONG-05).
 ///
 /// The query and fragment are ignored, `%XX` escapes decoded; the first
 /// segment (a URL host for browsers) is case-insensitive.
@@ -87,7 +88,7 @@ pub fn route_from_link(arg: &str) -> Option<String> {
     let first = segments.first_mut()?;
     *first = first.to_ascii_lowercase();
     match (first.as_str(), count) {
-        ("device", 2..) | ("settings" | "apps" | "home", _) => {}
+        ("device", 2..) | ("feature-onboarding", 2) | ("settings" | "apps" | "home", _) => {}
         _ => return None,
     }
     let route = segments.join("/");

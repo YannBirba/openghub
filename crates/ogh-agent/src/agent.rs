@@ -58,6 +58,10 @@ pub(crate) struct Inner {
     /// F-CRA-01: the crash this agent restarted after, until the UI has
     /// shown it (`/agent/crash`).
     pub(crate) last_crash: Mutex<Option<crate::crash::CrashReport>>,
+    /// F-UPD-01: update in progress.
+    pub(crate) updates: Mutex<crate::updates::Updates>,
+    /// F-UPD-01: release feed (GitHub API, or `file://` in tests).
+    pub(crate) update_feed: String,
     /// Real HID devices are scanned (not only simulated ones).
     pub(crate) scan_hardware: bool,
     /// Wireless receivers seen (F-PAI-02).
@@ -306,6 +310,8 @@ impl Agent {
             me: std::sync::OnceLock::new(),
             scan_done: std::sync::atomic::AtomicBool::new(false),
             last_crash: Mutex::new(crate::crash::CrashReport::latest(&config.crash_times)),
+            updates: Mutex::new(crate::updates::Updates::default()),
+            update_feed: config.update_feed.clone().unwrap_or_else(|| crate::updates::DEFAULT_FEED.into()),
             battery_poke: tokio::sync::Notify::new(),
             battery_levels: Mutex::new(std::collections::HashMap::new()),
             idle_override: Mutex::new(None),
@@ -389,6 +395,9 @@ impl Agent {
             }
             None => None,
         };
+        if config.update_checks {
+            crate::updates::spawn_periodic(inner.clone());
+        }
         if config.scan_games_at_start {
             // F-PRO-04: like G HUB, installed games are found at start (after
             // the devices, which come first); a failure only goes to the log.

@@ -1970,6 +1970,41 @@ impl OpenGHubApp {
             })
             .detach();
         }
+        // F-UPD-01: the update button follows the agent.
+        {
+            let client = client.clone();
+            cx.spawn(async move |this, cx| {
+                let rx = cx.background_spawn(async move { client.subscribe("/updates/status") }).await;
+                let Some(mut rx) = rx else { return };
+                while let Some(b) = rx.recv().await {
+                    let Some(v) = b.payload.map(|p| p.to_value()) else { continue };
+                    if this
+                        .update(cx, |this, cx| {
+                            this.update_status = v;
+                            cx.notify();
+                        })
+                        .is_err()
+                    {
+                        break;
+                    }
+                }
+            })
+            .detach();
+        }
+        // F-UPD-09: the agent installs an update: the window closes (the
+        // installer starts the new version).
+        {
+            let client = client.clone();
+            cx.spawn(async move |_, cx| {
+                let rx = cx.background_spawn(async move { client.subscribe("/updates/frontend_restart_incoming") }).await;
+                let Some(mut rx) = rx else { return };
+                if rx.recv().await.is_some() {
+                    tracing::info!("update being installed: closing");
+                    cx.update(|cx| cx.quit());
+                }
+            })
+            .detach();
+        }
         // Tray "Quit": the agent stops, the window closes with it.
         {
             let client = client.clone();

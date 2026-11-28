@@ -21,6 +21,8 @@ ogh-model.workspace = true
 ogh-store.workspace = true
 # Lutris game database (pga.db, read-only; app_scan.rs). Same version as ogh-store.
 rusqlite = { version = "0.37", features = ["bundled"] }
+ureq = "3"
+sha2 = "0.10"
 ogh-hid.workspace = true
 ogh-input.workspace = true
 serde.workspace = true

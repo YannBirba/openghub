@@ -29,7 +29,6 @@ use crate::error::{ApiError, ApiResult};
 use crate::keys;
 use crate::types::{
     urls, AssignmentRequest, DpiPayload, Enable, KnownList, OnboardModePayload, ProfileSlotPayload,
-    UpdatesStatus,
 };
 
 /// `GET /macros/validate` payload: the macro to check. HYPOTHESIS: G HUB
@@ -159,7 +158,8 @@ enum Route {
     /// Compatibility routes (see [`crate::compat`]), keyed by template.
     Compat(&'static str),
     LightingSleep,
-    UpdatesStatus,
+    /// F-UPD-01/02/09.
+    Updates,
     /// F-UPD-07.
     UpdatesRepair,
     UpdatesReset,
@@ -356,7 +356,14 @@ const ROUTES: &[(&str, Spec)] = &[
         "/lighting/turn_off_for_inactivity",
         spec(Route::LightingSleep, "GSU"),
     ),
-    ("/updates/status", spec(Route::UpdatesStatus, "GU")),
+    // F-UPD-01/02 (Open G HUB: the project's GitHub releases).
+    ("/updates/status", spec(Route::Updates, "GU")),
+    ("/updates/check_now", spec(Route::Updates, "S")),
+    ("/updates/download", spec(Route::Updates, "S")),
+    ("/updates/install", spec(Route::Updates, "S")),
+    ("/updates/restart_now", spec(Route::Updates, "S")),
+    // F-UPD-09: broadcast only.
+    ("/updates/frontend_restart_incoming", spec(Route::Updates, "U")),
     // F-UPD-07: G HUB's renderer sends GET repair, SET reset (no payload).
     (
         "/updates/repair_configuration",
@@ -891,7 +898,7 @@ impl Inner {
             Route::LightingState => self.lighting_state(req, p).await,
             Route::Palette(name) => self.palette(req, name),
             Route::LightingSleep => self.lighting_sleep(req),
-            Route::UpdatesStatus => pack(urls::updates_status(), &UpdatesStatus::default()),
+            Route::Updates => self.updates_route(&req.path).await,
             Route::UpdatesRepair => pack(
                 TypeUrl::logi("updates", "RepairReport"),
                 &self.repair_configuration().await?,

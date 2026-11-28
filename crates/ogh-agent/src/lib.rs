@@ -60,6 +60,7 @@ mod error;
 pub mod ghub_import;
 mod game_binds;
 mod game_commands;
+mod updates;
 mod hotplug;
 mod integrations;
 mod macro_validate;
