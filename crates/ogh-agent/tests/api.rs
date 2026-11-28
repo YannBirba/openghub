@@ -818,7 +818,8 @@ async fn configuration_round_trip() {
         c["@type"],
         "type.googleapis.com/logi.protocol.application.Configuration"
     );
-    assert_eq!(c["language"], "en-US");
+    // Default: the OS display language (fr-FR on a French desktop).
+    assert_eq!(c["language"], ogh_agent::system_language());
     assert_eq!(c["homeLayout"], "grid");
     let mut sub = a.subscribe("/configuration").unwrap();
     let c = set(

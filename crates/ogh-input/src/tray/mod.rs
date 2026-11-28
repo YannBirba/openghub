@@ -149,18 +149,41 @@ pub fn spawn(model: Arc<dyn TrayModel>) -> Result<TrayHandle> {
 }
 
 /// Brings the top-level window titled `title` to the foreground (restoring
-/// it when minimised); `false` when no such window exists or on other OSes
-/// than Windows.
+/// it when minimised); `false` when no such window exists, or on Linux
+/// without KWin, or on macOS.
 #[allow(unused_variables)]
 pub fn focus_window(title: &str) -> bool {
     #[cfg(windows)]
     {
         windows::focus_window(title)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        // KDE Plasma: a KWin script activates the running UI's window
+        // (by process, the title being the same for every window).
+        let pids = running_ui_pids();
+        !pids.is_empty() && crate::kwin::raise(&pids).inspect_err(|e| tracing::debug!("raise: {e}")).is_ok()
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         false
     }
+}
+
+/// Live `ogh-ui` processes of this user (zombies have no `exe` link).
+#[cfg(target_os = "linux")]
+fn running_ui_pids() -> Vec<i32> {
+    let me = unsafe { libc::getuid() };
+    let Ok(dir) = std::fs::read_dir("/proc") else { return Vec::new() };
+    dir.flatten()
+        .filter_map(|e| e.file_name().to_str()?.parse::<i32>().ok())
+        .filter(|pid| {
+            use std::os::unix::fs::MetadataExt;
+            std::fs::metadata(format!("/proc/{pid}")).is_ok_and(|m| m.uid() == me)
+                && std::fs::read_link(format!("/proc/{pid}/exe"))
+                    .is_ok_and(|exe| exe.file_name().is_some_and(|n| n == "ogh-ui"))
+        })
+        .collect()
 }
 
 /// macOS: shows the status item and runs the AppKit application loop on

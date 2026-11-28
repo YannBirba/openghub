@@ -65,6 +65,9 @@ mod maintenance;
 mod onboard_save;
 pub mod keys;
 mod locale;
+/// Default `language` (the OS display language), for tests on any locale.
+#[doc(hidden)]
+pub use locale::system_language;
 pub mod logs;
 mod pairing;
 mod notify;

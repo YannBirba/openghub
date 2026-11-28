@@ -79,8 +79,14 @@ pub fn open_ui() {
         .filter(|p| p.exists());
     let program = beside.unwrap_or_else(|| exe.into());
     match std::process::Command::new(&program).spawn() {
-        // The child is detached: it outlives the menu click.
-        Ok(child) => tracing::info!(pid = child.id(), "started {}", program.display()),
+        // The child outlives the menu click; a thread reaps it when it
+        // quits (no zombie `ogh-ui` left on Linux / macOS).
+        Ok(mut child) => {
+            tracing::info!(pid = child.id(), "started {}", program.display());
+            let _ = std::thread::Builder::new().name("ogh-ui-reaper".into()).stack_size(64 * 1024).spawn(move || {
+                let _ = child.wait();
+            });
+        }
         Err(e) => tracing::warn!("cannot start {}: {e}", program.display()),
     }
 }

@@ -96,6 +96,63 @@ async fn load_script(conn: &zbus::Connection) -> Result<PathBuf, String> {
     Ok(path)
 }
 
+/// KWin plugin name of the one-shot raise script.
+const RAISE_PLUGIN: &str = "openghub-raise";
+
+/// One-shot KWin script activating (and un-minimising) the normal windows
+/// of `pids` (Plasma 6 and 5 APIs). A script may activate a window
+/// without the user input xdg_activation requires: the tray click reaches
+/// the agent, not the running UI, so the UI's own request is refused.
+pub(crate) fn raise_script(pids: &[i32]) -> String {
+    let list = pids.iter().map(i32::to_string).collect::<Vec<_>>().join(",");
+    format!(
+        r#"(function () {{
+    var pids = [{list}];
+    var all = workspace.windowList ? workspace.windowList() : workspace.clientList();
+    for (var i = 0; i < all.length; i++) {{
+        var w = all[i];
+        if (pids.indexOf(w.pid) < 0 || !w.normalWindow) continue;
+        w.minimized = false;
+        if (workspace.windowList) workspace.activeWindow = w; else workspace.activeClient = w;
+    }}
+}})();
+"#
+    )
+}
+
+/// Raises the windows of `pids` through [`raise_script`]. Blocking (own
+/// thread and runtime: the caller is the tray's click handler, inside the
+/// tray's runtime). Fails without a session bus or KWin.
+pub(crate) fn raise(pids: &[i32]) -> Result<(), String> {
+    let script = raise_script(pids);
+    let run = move || -> Result<(), String> {
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
+        rt.block_on(async move {
+            let conn = zbus::Connection::session().await.map_err(|e| e.to_string())?;
+            let dir = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+            let path = dir.join(format!("{RAISE_PLUGIN}.js"));
+            std::fs::write(&path, script).map_err(|e| e.to_string())?;
+            let _ = kwin_call(&conn, "unloadScript", &(RAISE_PLUGIN,)).await;
+            let file = path.to_string_lossy().into_owned();
+            let id: i32 = kwin_call(&conn, "loadScript", &(file.as_str(), RAISE_PLUGIN))
+                .await
+                .map_err(|e| format!("KWin scripting unavailable: {e}"))?
+                .body()
+                .deserialize()
+                .map_err(|e| e.to_string())?;
+            if id < 0 {
+                return Err("KWin refused the script".into());
+            }
+            let started = kwin_call(&conn, "start", &()).await.map_err(|e| e.to_string());
+            // `start` returns once the script ran; unloaded so the next click loads it again.
+            let _ = kwin_call(&conn, "unloadScript", &(RAISE_PLUGIN,)).await;
+            let _ = std::fs::remove_file(&path);
+            started.map(|_| ())
+        })
+    };
+    std::thread::spawn(run).join().map_err(|_| "raise thread panicked".to_string())?
+}
+
 type Ready = Result<(), (String, ForegroundCallback)>;
 
 /// Who reports the activated windows to [`BUS_NAME`].
@@ -200,11 +257,62 @@ mod tests {
     /// The bus-name tests run one at a time (same well-known name).
     static BUS: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+    /// Points this test process at a private session bus (its own
+    /// `dbus-daemon`), never the desktop's: on a real Plasma session the
+    /// tests would otherwise take `org.openghub.Focus` from the running
+    /// agent and unload its KWin script. `false` (test skipped) without
+    /// `dbus-daemon`.
+    fn private_bus() -> bool {
+        use std::sync::atomic::{AtomicI32, Ordering};
+        static ADDRESS: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+        static DAEMON: AtomicI32 = AtomicI32::new(0);
+        extern "C" fn stop_daemon() {
+            let pid = DAEMON.load(Ordering::SeqCst);
+            if pid > 0 {
+                // SAFETY: our own child.
+                unsafe { libc::kill(pid, libc::SIGKILL) };
+            }
+        }
+        ADDRESS
+            .get_or_init(|| {
+                use std::io::BufRead;
+                let mut child = std::process::Command::new("dbus-daemon")
+                    .args(["--session", "--nofork", "--nopidfile", "--print-address=1"])
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::piped())
+                    .stderr(std::process::Stdio::null())
+                    .spawn()
+                    .ok()?;
+                DAEMON.store(child.id() as i32, Ordering::SeqCst);
+                // The test harness leaves through exit(): the daemon goes with it.
+                // SAFETY: registers a plain extern "C" function.
+                unsafe { libc::atexit(stop_daemon) };
+                let mut line = String::new();
+                std::io::BufReader::new(child.stdout.take()?).read_line(&mut line).ok()?;
+                let address = line.trim().to_owned();
+                if address.is_empty() {
+                    return None;
+                }
+                // SAFETY: set once, under the OnceLock, before any bus use.
+                unsafe { std::env::set_var("DBUS_SESSION_BUS_ADDRESS", &address) };
+                Some(address)
+            })
+            .is_some()
+    }
+
     #[test]
     fn script_reports_to_the_watcher() {
         assert!(SCRIPT.contains(r#"callDBus("org.openghub.Focus", "/Focus", "org.openghub.Focus", "Activated""#));
         assert!(SCRIPT.contains("workspace.windowActivated") && SCRIPT.contains("workspace.clientActivated"));
         assert_eq!(BUS_NAME, "org.openghub.Focus");
+    }
+
+    #[test]
+    fn raise_script_targets_the_pids() {
+        let s = raise_script(&[12, 345]);
+        assert!(s.contains("var pids = [12,345];"));
+        assert!(s.contains("workspace.activeWindow = w") && s.contains("workspace.activeClient = w"));
+        assert!(s.contains("w.minimized = false"));
     }
 
     #[test]
@@ -219,7 +327,7 @@ mod tests {
     /// session bus; skipped without one).
     #[test]
     fn activated_calls_reach_the_watcher() {
-        if std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_none() {
+        if !private_bus() {
             return;
         }
         let _one = BUS.lock().unwrap_or_else(|e| e.into_inner());
@@ -235,7 +343,7 @@ mod tests {
     /// Without KWin the watcher hands the callback back (fallback).
     #[test]
     fn without_kwin_the_caller_falls_back() {
-        if std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_none() {
+        if !private_bus() {
             return;
         }
         let _one = BUS.lock().unwrap_or_else(|e| e.into_inner());
@@ -281,7 +389,7 @@ mod tests {
     /// stop.
     #[test]
     fn kwin_reports_the_active_window() {
-        if std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_none() {
+        if !private_bus() {
             return;
         }
         let _one = BUS.lock().unwrap_or_else(|e| e.into_inner());
