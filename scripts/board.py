@@ -23,7 +23,7 @@ DOCS = os.path.join(ROOT, "docs")
 PLATFORMS = [
     # (élément, Windows, Linux, macOS)
     ("Compilation et tests automatiques", "✅", "✅ Fedora 45 natif : tests OK (les 3 échecs d'environnement corrigés : locale, bus privé pour KWin)", "⬜ jamais compilé"),
-    ("Paquet / installation", "✅ installeur .exe + zip", "🟡 RPM installé (Fedora 45, KDE Wayland) ; nouveau RPM avec images (dist/, scripts/package-linux-rpmbuild.sh) pas encore installé", "⬜"),
+    ("Paquet / installation", "✅ installeur .exe + zip", "✅ installé pour l'utilisateur (~/.local, sans root), version du jour avec images ; RPM à jour dans dist/ (sudo requis)", "⬜"),
     ("Interface", "✅ vraie machine", "✅ vraie machine KDE Wayland : 0,45 s à froid ; le tray ramène la fenêtre ouverte (script KWin) ; GNOME non traité", "⬜"),
     ("Souris HID++ (G502)", "✅ vraie souris", "✅ vraie G502 (hidraw, udev) : DPI et luminosité écrits et relus, 5 profils intégrés lus, G7/G8 appuyés → DPI ± en 8 ms", "⬜"),
     ("Injection touches / souris", "✅", "✅ UinputSynth sur vrai Linux (appareil créé, mouvements envoyés) ; G6/G7/G8 physiques détectés ; macro sur appui pas encore jouée", "🟡 écrite, jamais compilée"),

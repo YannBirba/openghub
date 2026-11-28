@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `df575b3 build(linux): RPM local avec rpmbuild seul (scripts/package-linux-rpmbuild.sh)`.
+Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `4259f1e fix(ui): une affiche arrivée après coup (scan Steam) est chargée sans relancer l'U`.
 
 ## Vue d'ensemble
 
@@ -63,7 +63,7 @@ xychart-beta
 | Élément | Windows | Linux | macOS |
 |---|---|---|---|
 | Compilation et tests automatiques | ✅ | ✅ Fedora 45 natif : tests OK (les 3 échecs d'environnement corrigés : locale, bus privé pour KWin) | ⬜ jamais compilé |
-| Paquet / installation | ✅ installeur .exe + zip | 🟡 RPM installé (Fedora 45, KDE Wayland) ; nouveau RPM avec images (dist/, scripts/package-linux-rpmbuild.sh) pas encore installé | ⬜ |
+| Paquet / installation | ✅ installeur .exe + zip | ✅ installé pour l'utilisateur (~/.local, sans root), version du jour avec images ; RPM à jour dans dist/ (sudo requis) | ⬜ |
 | Interface | ✅ vraie machine | ✅ vraie machine KDE Wayland : 0,45 s à froid ; le tray ramène la fenêtre ouverte (script KWin) ; GNOME non traité | ⬜ |
 | Souris HID++ (G502) | ✅ vraie souris | ✅ vraie G502 (hidraw, udev) : DPI et luminosité écrits et relus, 5 profils intégrés lus, G7/G8 appuyés → DPI ± en 8 ms | ⬜ |
 | Injection touches / souris | ✅ | ✅ UinputSynth sur vrai Linux (appareil créé, mouvements envoyés) ; G6/G7/G8 physiques détectés ; macro sur appui pas encore jouée | 🟡 écrite, jamais compilée |
@@ -220,6 +220,9 @@ Rien en cours.
 
 ## Derniers commits
 
+- `4259f1e` 2026-11-28 — fix(ui): une affiche arrivée après coup (scan Steam) est chargée sans relancer l'UI
+- `ebec6a0` 2026-11-28 — fix(linux): la bascule de profil par jeu se rétablit seule sous KDE
+- `456a1b2` 2026-11-28 — docs(board): état Linux après les correctifs (tray, webcam, Proton, paquet)
 - `df575b3` 2026-11-28 — build(linux): RPM local avec rpmbuild seul (scripts/package-linux-rpmbuild.sh)
 - `062b804` 2026-11-28 — fix(ui/linux): instance unique, accusé seulement après remise du réveil
 - `7337860` 2026-11-28 — fix(ui): l'aperçu webcam ne redémarre plus à chaque image du fondu de sortie
@@ -227,8 +230,5 @@ Rien en cours.
 - `a3b729f` 2026-11-28 — feat(linux): un jeu Proton/Wine est reconnu par son .exe au premier plan
 - `401881f` 2026-11-28 — fix(store): la sauvegarde settings.db.bak est écrite dès le premier démarrage
 - `9ba749b` 2026-11-28 — fix(linux): l'agent lancé par l'UI n'hérite plus des descripteurs GPU
-- `65d74e1` 2026-11-28 — fix(linux): le tray ramène la fenêtre ouverte sous KDE, plus de zombies, tests sans effet sur le bureau
-- `8d9d73d` 2026-11-28 — docs(linux): état des lieux sur vraie machine (Fedora 45, KDE Wayland, RPM)
-- `25dbff6` 2026-11-28 — feat(linux): images d'appareils dans les paquets et affiches Steam des jeux inconnus de G HUB
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
