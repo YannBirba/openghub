@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs Open G HUB for the current user (no root needed for the program):
-#   ~/.local/lib/open-g-hub/        ogh-ui, ogh-agent, locales
+#   ~/.local/lib/open-g-hub/        ogh-ui, ogh-agent, locales, assets
 #   ~/.local/bin/ogh-ui, ogh-agent  links
 #   ~/.local/share/applications/    launcher (also opens openghub:// links)
 #   ~/.local/share/icons/           icon
@@ -38,6 +38,7 @@ pkill -x ogh-agent 2>/dev/null || true
 mkdir -p "$lib/locales" "$bin" "$apps" "$icons"
 install -m 0755 "$here/ogh-ui" "$here/ogh-agent" "$lib/"
 cp "$here"/locales/*.json "$lib/locales/"
+rm -rf "$lib/assets" && cp -r "$here/assets" "$lib/assets"
 ln -sf "$lib/ogh-ui" "$bin/ogh-ui"
 ln -sf "$lib/ogh-agent" "$bin/ogh-agent"
 sed "s|@BIN@|$lib|" "$here/open-g-hub.desktop" > "$apps/open-g-hub.desktop"

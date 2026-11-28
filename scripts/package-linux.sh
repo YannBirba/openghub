@@ -25,6 +25,9 @@ rm -rf "$out"
 mkdir -p "$out/locales"
 cp "$bin/ogh-ui" "$bin/ogh-agent" "$out/"
 cp assets/locales/*.json "$out/locales/"
+# Device pictures and game posters, found next to the binary (depot.rs).
+mkdir -p "$out/assets"
+cp -r assets/ghub "$out/assets/"
 cp packaging/linux/70-open-g-hub.rules packaging/linux/open-g-hub.desktop \
     packaging/linux/open-g-hub.png "$out/"
 install -m 0755 packaging/linux/install-linux.sh "$out/"

@@ -313,6 +313,17 @@ pub struct Merged {
     pub updated: Vec<Application>,
 }
 
+/// Steam's portrait library art of a Steam game (600×900, the poster
+/// format), fetched and cached by the UI when no local poster matches.
+pub fn steam_poster(launcher: &LauncherId) -> Option<String> {
+    match launcher {
+        LauncherId::Steam(id) if !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit()) => {
+            Some(format!("https://shared.steamstatic.com/store_item_assets/steam/apps/{id}/library_600x900.jpg"))
+        }
+        _ => None,
+    }
+}
+
 /// Adds the games found to `apps`: an existing application (same G HUB id,
 /// same folder or same name) is marked installed and gets the folder when
 /// it had none; any other game becomes a new application, with G HUB's id
@@ -345,6 +356,12 @@ pub fn merge(
                     a.application_folder.clone_from(&f.folder);
                     changed = true;
                 }
+                if a.poster_url.is_empty() && a.poster_path.is_empty() {
+                    if let Some(url) = steam_poster(&f.launcher) {
+                        a.poster_url = url;
+                        changed = true;
+                    }
+                }
                 if changed {
                     out.updated.retain(|u| u.application_id != a.application_id);
                     out.updated.push(a.clone());
@@ -358,6 +375,7 @@ pub fn merge(
                     name,
                     application_folder: f.folder.clone(),
                     is_installed: true,
+                    poster_url: steam_poster(&f.launcher).unwrap_or_default(),
                     ..Default::default()
                 };
                 known.push(app.clone());
@@ -542,9 +560,15 @@ mod tests {
         let updated: Vec<_> = m.updated.iter().map(|a| (a.application_id.as_str(), a.application_folder.as_str())).collect();
         assert_eq!(updated, [("cs2-id", r"D:\Steam\cs2"), ("x", r"D:\Steam\Hades")]);
         assert!(m.updated.iter().all(|a| a.is_installed));
+        assert_eq!(
+            m.updated[0].poster_url,
+            "https://shared.steamstatic.com/store_item_assets/steam/apps/730/library_600x900.jpg",
+            "a Steam game without poster gets Steam's library art"
+        );
         assert_eq!(m.added.len(), 1, "the same new game from two launchers is added once");
         assert_eq!((m.added[0].application_id.as_str(), m.added[0].name.as_str()), ("new-1", "New Game"));
         assert!(m.added[0].is_installed);
+        assert!(m.added[0].poster_url.is_empty(), "no poster URL outside Steam");
         // A second scan changes nothing.
         let mut all = existing.to_vec();
         for u in &m.updated {

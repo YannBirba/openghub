@@ -41,11 +41,11 @@ pub fn roots() -> &'static [PathBuf] {
         let bundled = std::env::var_os("OGH_ASSETS_DIR")
             .map(PathBuf::from)
             .into_iter()
-            .chain(
-                std::env::current_exe()
-                    .ok()
-                    .and_then(|p| p.parent().map(|d| d.join("assets").join("ghub"))),
-            )
+            .chain(std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)).into_iter().flat_map(
+                // Next to the binary (Windows, Linux tarball), then the
+                // RPM's /usr/share/open-g-hub (binary in /usr/bin).
+                |d| [d.join("assets").join("ghub"), d.join("../share/open-g-hub/assets/ghub")],
+            ))
             .chain(std::iter::once(PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/ghub"))))
             .find(|d| d.is_dir());
         out.extend(bundled);
@@ -496,6 +496,69 @@ pub fn poster(name: &str, poster_url: Option<&str>) -> Option<PathBuf> {
         .into_iter()
         .chain(std::iter::once(images.join(format!("{}_poster.jpg", poster_slug(name)))))
         .find_map(|rel| find_file(&rel))
+        .or_else(|| poster_url.and_then(remote_poster))
+}
+
+/// Poster cache: `%LOCALAPPDATA%\OpenGHUB\posters` on Windows, the XDG
+/// cache folder (`~/.cache/OpenGHUB/posters`) elsewhere.
+fn poster_cache() -> Option<PathBuf> {
+    let base = std::env::var_os("LOCALAPPDATA")
+        .or_else(|| std::env::var_os("XDG_CACHE_HOME"))
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))?;
+    Some(base.join("OpenGHUB").join("posters"))
+}
+
+/// Cache file of a remote poster: the URL's path, made a file name
+/// (`…/apps/730/library_600x900.jpg` → `apps_730_library_600x900.jpg`).
+pub fn remote_poster_file(url: &str) -> Option<String> {
+    let path = url.strip_prefix("https://")?.split_once('/')?.1;
+    let tail: Vec<&str> = path.rsplit('/').take(3).collect();
+    let name: String = tail
+        .into_iter()
+        .rev()
+        .collect::<Vec<_>>()
+        .join("_")
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '_' || c == '-' { c } else { '_' })
+        .collect();
+    (!name.is_empty() && !name.starts_with('.')).then_some(name)
+}
+
+/// A remote (`https://`) poster, downloaded once into the cache. A failed
+/// download leaves an empty marker so it is not retried at each render
+/// (deleting the cache folder retries).
+fn remote_poster(url: &str) -> Option<PathBuf> {
+    let file = poster_cache()?.join(remote_poster_file(url)?);
+    let miss = file.with_extension("missing");
+    if file.is_file() {
+        return Some(file);
+    }
+    if miss.exists() {
+        return None;
+    }
+    let dir = file.parent()?;
+    std::fs::create_dir_all(dir).ok()?;
+    let fetched = ureq::get(url)
+        .call()
+        .ok()
+        .filter(|r| r.status() == 200)
+        .and_then(|r| r.into_body().with_config().limit(8 << 20).read_to_vec().ok())
+        .filter(|b| image::guess_format(b).is_ok());
+    match fetched {
+        Some(bytes) => {
+            let tmp = file.with_extension("part");
+            std::fs::write(&tmp, &bytes).ok()?;
+            std::fs::rename(&tmp, &file).ok()?;
+            tracing::debug!(url, "poster downloaded");
+            Some(file)
+        }
+        None => {
+            tracing::debug!(url, "poster download failed");
+            let _ = std::fs::write(&miss, b"");
+            None
+        }
+    }
 }
 
 // ── decoding cache ───────────────────────────────────────────────────────
@@ -609,6 +672,16 @@ mod tests {
         assert_eq!(front.zones[0].zone, "ZONE_BRANDING");
         assert_eq!(front.zones[0].w, 300.0);
         assert!(parse_views("g502_riot", Path::new("/d"), manifest, DEFAULT_IMAGE_KEY, |_| None).is_none());
+    }
+
+    #[test]
+    fn remote_poster_files() {
+        assert_eq!(
+            super::remote_poster_file("https://shared.steamstatic.com/store_item_assets/steam/apps/730/library_600x900.jpg").as_deref(),
+            Some("apps_730_library_600x900.jpg")
+        );
+        assert_eq!(super::remote_poster_file("pipeline://core_apps/images/x.jpg"), None);
+        assert_eq!(super::remote_poster_file("https://host/../.."), None, "no hidden or parent file name");
     }
 
     #[test]
