@@ -83,6 +83,12 @@ libxkbcommon, libxcb and a Vulkan loader (present on any desktop).
   container: dependencies resolved, 20 languages in
   `/usr/share/open-g-hub/locales`, agent started and stopped cleanly, no
   missing library for the UI.
+  Device pictures and G HUB game posters are in
+  `/usr/share/open-g-hub/assets/ghub` (Logitech files: keep such a package
+  for your own machine).
+* Without zig / cargo-generate-rpm: `scripts/package-linux-rpmbuild.sh
+  [release]` builds the same RPM with `rpmbuild` from this host's binaries,
+  into `dist/`.
 * `OpenGHUB-linux-x86_64.tar.gz` (any distribution, per-user
   `install-linux.sh`). Agent checked in `rockylinux:8` (glibc 2.28),
   `ubuntu:22.04` and `debian:12` containers.
