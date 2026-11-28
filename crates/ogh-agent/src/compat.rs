@@ -312,7 +312,11 @@ impl Inner {
         let v = tokio::task::spawn_blocking(move || crate::audio::input_volume(&name, set))
             .await
             .map_err(|e| ApiError::runtime(e.to_string()))?
-            .map_err(|e| ApiError::new(ogh_protocol::ResultCode::NoSuchPath, e))?;
+            .map_err(|e| {
+                // NO_SUCH_PATH keeps G HUB's wording: the reason goes to the log.
+                tracing::info!(id, "webcam microphone unavailable: {e}");
+                ApiError::new(ogh_protocol::ResultCode::NoSuchPath, e)
+            })?;
         let out = json!({ "channel": "INPUT", "gain": v.gain, "muted": v.muted });
         if req.verb == Verb::Set {
             if let Ok(p) = AnyPayload::pack(&t("audio", "Volume"), &out) {

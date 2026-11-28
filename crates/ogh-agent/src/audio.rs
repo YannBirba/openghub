@@ -241,10 +241,20 @@ mod imp {
     /// Source (not a monitor) of `pactl list short sources` whose name
     /// contains `name`.
     pub(super) fn source_named(list: &str, name: &str) -> Option<String> {
+        // The device's display name ("StreamCam") against lower-cased
+        // source names: both sides lower-cased.
+        let name = name.to_lowercase();
         list.lines()
             .filter_map(|l| l.split('\t').nth(1))
-            .find(|s| !s.ends_with(".monitor") && s.to_lowercase().contains(name))
+            .find(|s| !s.ends_with(".monitor") && s.to_lowercase().contains(&name))
             .map(str::to_owned)
+    }
+
+    /// A sound card of `pactl list short cards` whose name contains `name`
+    /// (case-insensitive).
+    pub(super) fn card_named(list: &str, name: &str) -> bool {
+        let name = name.to_lowercase();
+        list.lines().filter_map(|l| l.split('\t').nth(1)).any(|c| c.to_lowercase().contains(&name))
     }
 
     /// First percentage of `pactl get-source-volume` (`… / 65% / …`).
@@ -254,8 +264,16 @@ mod imp {
     }
 
     pub fn input_volume(name: &str, set: Option<f32>) -> Result<InputVolume, String> {
-        let source = source_named(&pactl(&["list", "short", "sources"])?, name)
-            .ok_or_else(|| format!("no microphone named like '{name}'"))?;
+        let Some(source) = source_named(&pactl(&["list", "short", "sources"])?, name) else {
+            // The camera's sound card is there but its profile is "off"
+            // (PipeWire / PulseAudio setting): say so rather than "absent".
+            let cards = pactl(&["list", "short", "cards"]).unwrap_or_default();
+            return Err(if card_named(&cards, name) {
+                format!("the microphone of '{name}' is turned off in the system sound settings (audio profile off)")
+            } else {
+                format!("no microphone named like '{name}'")
+            });
+        };
         if let Some(g) = set {
             let pct = format!("{}%", (g * 100.0).round());
             pactl(&["set-source-volume", &source, &pct])?;
@@ -376,12 +394,43 @@ mod imp {
         (ids, default)
     }
 
+    /// Longest wait for one `pactl` / `wpctl` call (a stalled sound server
+    /// made a volume read take 4 s).
+    const RUN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
+
     fn run(program: &str, args: &[&str]) -> Result<String, String> {
-        let out = Command::new(program).args(args).stdin(Stdio::null()).stderr(Stdio::null()).output().map_err(|e| format!("{program}: {e}"))?;
-        if !out.status.success() {
+        use std::io::Read;
+        let mut child = Command::new(program)
+            .args(args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|e| format!("{program}: {e}"))?;
+        // Read on a thread: a full pipe must not block the wait below.
+        let mut stdout = child.stdout.take().ok_or("no stdout")?;
+        let reader = std::thread::spawn(move || {
+            let mut out = Vec::new();
+            let _ = stdout.read_to_end(&mut out);
+            out
+        });
+        let started = std::time::Instant::now();
+        let status = loop {
+            match child.try_wait().map_err(|e| e.to_string())? {
+                Some(status) => break status,
+                None if started.elapsed() > RUN_TIMEOUT => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(format!("{program} {} timed out", args.join(" ")));
+                }
+                None => std::thread::sleep(std::time::Duration::from_millis(5)),
+            }
+        };
+        let out = reader.join().unwrap_or_default();
+        if !status.success() {
             return Err(format!("{program} {} failed", args.join(" ")));
         }
-        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+        Ok(String::from_utf8_lossy(&out).into_owned())
     }
 
     fn cycle_pactl(dir: Direction) -> Result<Option<String>, String> {
@@ -435,6 +484,10 @@ mod tests {
             Some("alsa_input.usb-046d_Logitech_StreamCam_ABC-02.analog-stereo")
         );
         assert!(imp::source_named(list, "brio").is_none());
+        // The agent passes the display name, capitalised.
+        assert!(imp::source_named(list, "StreamCam").is_some());
+        let cards = "48\talsa_card.usb-046d_Logitech_StreamCam_ABCD0001-02\tmodule-alsa-card.c\n";
+        assert!(imp::card_named(cards, "StreamCam") && !imp::card_named(cards, "Brio"));
         let v = "Volume: front-left: 42598 /  65% / -11,23 dB,   front-right: 42598 /  65% / -11,23 dB";
         assert_eq!(imp::percent(v), Some(0.65));
     }
