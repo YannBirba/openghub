@@ -142,7 +142,18 @@ Works:
   (Source 2 `.vcfg` in Steam `userdata`) and made 25 command cards with the
   player's keys, named from the built-in catalogue (« Couteau » on 3).
 
+* Macro on a real press: the CS2 "Couteau" command on G6 plays in the game
+  (button → key in 0.1 ms, key released on button up).
+
 Problems found:
+* Macro presses lost, and keys 1–4 seen stuck in CS2 (2026-11-28): the
+  virtual keyboard was created on the first macro press, in the middle of
+  the game; KWin drops the events sent before it opens the new device.
+  Fixed: the device is created as soon as a button is diverted, the first
+  send waits 300 ms after its creation, a held key is recorded before it
+  goes down (a failed send still releases it), and a failed uinput write
+  re-creates the device once. The stuck 1–4 keys are not explained by the
+  app log (every key down had its key up); KWin's journal was not read.
 * No device images: the packages ship no `assets/ghub`, and on Linux the
   only other source is a Windows G HUB (`/mnt/c/...`, WSL); the UI log shows
   `image depots roots=[]`. `OGH_ASSETS_DIR=<repo>/assets/ghub` brings them back.

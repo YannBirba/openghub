@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `f6b59e0 docs(board): détection des jeux et micro de webcam sous Linux`.
+Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `0b75fb7 fix(input): aucune touche bloquée si un envoi échoue, clavier virtuel recréé`.
 
 ## Vue d'ensemble
 
@@ -66,7 +66,7 @@ xychart-beta
 | Paquet / installation | ✅ installeur .exe + zip | ✅ installé pour l'utilisateur (~/.local, sans root), version du jour avec images ; RPM à jour dans dist/ (sudo requis) | ⬜ |
 | Interface | ✅ vraie machine | ✅ vraie machine KDE Wayland : 0,45 s à froid ; le tray ramène la fenêtre ouverte (script KWin) ; GNOME non traité | ⬜ |
 | Souris HID++ (G502) | ✅ vraie souris | ✅ vraie G502 (hidraw, udev) : DPI et luminosité écrits et relus, 5 profils intégrés lus, G7/G8 appuyés → DPI ± en 8 ms | ⬜ |
-| Injection touches / souris | ✅ | ✅ UinputSynth sur vrai Linux (appareil créé, mouvements envoyés) ; G6/G7/G8 physiques détectés ; macro sur appui pas encore jouée | 🟡 écrite, jamais compilée |
+| Injection touches / souris | ✅ | ✅ UinputSynth sur vrai Linux (appareil créé, mouvements envoyés) ; G6/G7/G8 physiques détectés ; macro « Couteau » sur G6 jouée dans le vrai CS2 (0,1 ms) ; clavier virtuel créé d'avance (premier appui perdu corrigé), recréé si une écriture échoue | 🟡 écrite, jamais compilée |
 | Webcam (StreamCam) | ✅ vraie caméra | ✅ vraie caméra : 15 contrôles V4L2 lus, aperçu ouvert une fois par visite (rafale EBUSY du fondu corrigée) ; micro coupé par PipeWire expliqué dans l'UI | ⬜ |
 | Jeu au premier plan | ✅ | ✅ KDE Plasma Wayland (script KWin) : bascule vers le profil CS2 (natif) et retour vérifiés ; Proton/Wine traduit (test), pas vu en vrai ; GNOME, Sway/i3, Hyprland, X11 non vérifiés | ⬜ |
 | Son (couper sortie / micro) | ✅ vrai micro | ✅ commande de l'agent (pactl set-source-mute toggle) : micro coupé puis rétabli | ⬜ |
@@ -220,6 +220,9 @@ Rien en cours.
 
 ## Derniers commits
 
+- `0b75fb7` 2026-11-28 — fix(input): aucune touche bloquée si un envoi échoue, clavier virtuel recréé
+- `1eefd1d` 2026-11-28 — fix(input/linux): première touche de macro plus perdue, clavier virtuel ouvert d'avance
+- `4a038ad` 2026-11-28 — feat(agent): commandes de jeu sans G HUB (touches du jeu + catalogue maison)
 - `f6b59e0` 2026-11-28 — docs(board): détection des jeux et micro de webcam sous Linux
 - `f020c5c` 2026-11-28 — docs(linux): démarrage lent isolé dans open_window (gpui)
 - `6502e17` 2026-11-28 — docs(linux): démarrages lents de l'UI, ce qui est établi
@@ -227,8 +230,5 @@ Rien en cours.
 - `03bc421` 2026-11-28 — feat(ui/linux): le micro de webcam absent du système est expliqué
 - `e622e5c` 2026-11-28 — feat(linux): jeux Heroic (Epic, GOG) et Lutris détectés
 - `df089b6` 2026-11-28 — feat(agent): les jeux installés sont recherchés au démarrage, comme G HUB
-- `83ed871` 2026-11-28 — test(linux): linux-check lit le menu du tray (dbusmenu)
-- `e97ca24` 2026-11-28 — docs(linux): version du jour installée pour l'utilisateur, images et affiches trouvées
-- `4259f1e` 2026-11-28 — fix(ui): une affiche arrivée après coup (scan Steam) est chargée sans relancer l'UI
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
