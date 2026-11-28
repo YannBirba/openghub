@@ -327,10 +327,13 @@ pub(crate) mod unix {
             for conn in listener.incoming() {
                 let Ok(mut c) = conn else { continue };
                 if let Some(w) = read_request(&mut c) {
-                    let _ = c.write_all(b"k");
+                    // Acknowledged only once the window's loop took the
+                    // request: a closing UI (receiver gone) gives no "k",
+                    // and the new launch opens its own window.
                     if wake.send(w).is_err() {
                         break;
                     }
+                    let _ = c.write_all(b"k");
                 }
             }
         });
@@ -366,6 +369,21 @@ pub(crate) mod unix {
             assert!(matches!(claim(&stale, "", tx3), Claim::First));
             let _ = std::fs::remove_file(path);
             let _ = std::fs::remove_file(stale);
+        }
+
+        /// A first instance whose window is gone (receiver dropped) does
+        /// not acknowledge: the new launch takes over instead of exiting
+        /// with no window shown.
+        #[test]
+        fn a_closing_first_instance_lets_the_new_launch_open() {
+            let path = std::env::temp_dir().join(format!("ogh-instance-closing-{}.sock", std::process::id()));
+            let _ = std::fs::remove_file(&path);
+            let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+            assert!(matches!(claim(&path, "", tx), Claim::First));
+            drop(rx);
+            let (tx2, _rx2) = tokio::sync::mpsc::unbounded_channel();
+            assert!(matches!(claim(&path, "home", tx2), Claim::First));
+            let _ = std::fs::remove_file(path);
         }
     }
 }
