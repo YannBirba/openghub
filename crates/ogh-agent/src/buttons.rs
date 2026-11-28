@@ -187,6 +187,8 @@ enum InputJob {
     Press(String, Box<Macro>, std::time::Instant),
     Release(String),
     StopAll,
+    /// Opens the injector ahead of the first press (nothing sent).
+    Open,
 }
 
 /// Host-mode button engine (one per agent).
@@ -275,6 +277,7 @@ impl Buttons {
                                 r
                             }
                             InputJob::Release(t) => player.release(&t),
+                            InputJob::Open => Ok(()),
                             InputJob::StopAll => {
                                 player.stop_all();
                                 Ok(())
@@ -467,6 +470,12 @@ impl Inner {
             let spying = st.is_some_and(|s| s.spying);
             (current != wanted, spying != need_spy)
         };
+        // A diverted button may play a macro: the OS injector is opened
+        // now, so the first press is not lost while the compositor picks
+        // up the new virtual device (Linux).
+        if need_spy {
+            self.buttons.send_input(InputJob::Open);
+        }
         if !write_mapping && !toggle_spy {
             return;
         }

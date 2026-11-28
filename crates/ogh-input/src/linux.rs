@@ -101,7 +101,13 @@ pub struct UinputSynth {
     abs: Option<OwnedFd>,
     /// Character → key of the active layout, read on first use.
     layout: Option<HashMap<char, (u16, Level)>>,
+    /// When the device was created: the compositor opens a new device a
+    /// moment later, and drops the events sent before.
+    created: std::time::Instant,
 }
+
+/// Time the compositor is given to pick up the new virtual device.
+const DEVICE_SETTLE: std::time::Duration = std::time::Duration::from_millis(300);
 
 /// Modifiers giving a character on its key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -317,7 +323,7 @@ impl UinputSynth {
         if unsafe { libc::ioctl(fd.as_raw_fd(), UI_DEV_CREATE as _) } < 0 {
             return Err(io::Error::last_os_error());
         }
-        Ok(Self { fd, abs: None, layout: None })
+        Ok(Self { fd, abs: None, layout: None, created: std::time::Instant::now() })
     }
 
     /// Creates the absolute pointer device (0–65535 on both axes, mapped
@@ -411,6 +417,10 @@ impl Drop for UinputSynth {
 
 impl InputSynth for UinputSynth {
     fn send(&mut self, event: InputEvent) -> Result<()> {
+        if let Some(wait) = DEVICE_SETTLE.checked_sub(self.created.elapsed()) {
+            std::thread::sleep(wait);
+        }
+        tracing::debug!(?event, "uinput");
         match event {
             InputEvent::Key { usage, down } => {
                 let code = linux_key(usage).ok_or(InputError::UnmappedUsage(usage))?;
