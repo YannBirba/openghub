@@ -229,11 +229,16 @@ fn read(p: &Path) -> Option<String> {
 }
 
 fn newest(files: impl IntoIterator<Item = PathBuf>) -> Option<PathBuf> {
-    files
-        .into_iter()
-        .filter_map(|p| Some((std::fs::metadata(&p).ok()?.modified().ok()?, p)))
-        .max_by_key(|(t, _)| *t)
-        .map(|(_, p)| p)
+    by_age(files).into_iter().next()
+}
+
+/// Existing files, newest first; on equal times the smaller name first
+/// (`…_slot0` before `…_slot1`).
+fn by_age(files: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
+    let mut v: Vec<(std::time::SystemTime, PathBuf)> =
+        files.into_iter().filter_map(|p| Some((std::fs::metadata(&p).ok()?.modified().ok()?, p))).collect();
+    v.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    v.into_iter().map(|(_, p)| p).collect()
 }
 
 fn entries(dir: &Path) -> Vec<PathBuf> {
@@ -245,7 +250,9 @@ fn entries(dir: &Path) -> Vec<PathBuf> {
 pub(crate) fn discover(folder: &Path, steam_id: Option<&str>, steam_roots: &[PathBuf]) -> Vec<Bind> {
     // Source 2: Steam's per-user folder of the game.
     if let Some(id) = steam_id {
-        let vcfg = newest(steam_roots.iter().flat_map(|root| {
+        // CS2 writes four key slots at once; slots 1–3 are nearly empty
+        // (13 bytes): the newest file with bindings wins.
+        let vcfgs = by_age(steam_roots.iter().flat_map(|root| {
             entries(&root.join("userdata")).into_iter().flat_map(move |user| {
                 ["local", "remote"].into_iter().flat_map(move |side| {
                     entries(&user.join(id).join(side).join("cfg")).into_iter().filter(|p| {
@@ -255,7 +262,7 @@ pub(crate) fn discover(folder: &Path, steam_id: Option<&str>, steam_roots: &[Pat
                 })
             })
         }));
-        if let Some(b) = vcfg.and_then(|p| read(&p)).map(|t| source2_vcfg(&t)).filter(|b| !b.is_empty()) {
+        if let Some(b) = vcfgs.iter().filter_map(|p| read(p)).map(|t| source2_vcfg(&t)).find(|b| !b.is_empty()) {
             return b;
         }
     }
@@ -415,6 +422,10 @@ mod tests {
         std::fs::write(cfg.join("cs2_user_keys_0_slot0.vcfg"), "\"config\"\n{\n\"bindings\"\n{\n\"4\"\t\"slot3\"\n}\n}\n").unwrap();
         let game = steam.join("steamapps/common/Counter-Strike Global Offensive");
         std::fs::create_dir_all(&game).unwrap();
+        // Empty slots written at the same time (as CS2 does) are skipped.
+        for n in 1..=3 {
+            std::fs::write(cfg.join(format!("cs2_user_keys_0_slot{n}.vcfg")), "\"config\"\n{\n}\n").unwrap();
+        }
         let b = discover(&game, Some("730"), std::slice::from_ref(&steam));
         assert_eq!((b[0].command.as_str(), b[0].key.as_str()), ("slot3", "4"));
 

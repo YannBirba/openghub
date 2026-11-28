@@ -1,24 +1,23 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `631a3a9 docs(board): RPM retiré, règle udev dans /etc`.
+Généré le 2026-11-29 par `scripts/board.py` — dernier commit : `379b3b7 feat: mises à jour de l'app et visites guidées (F-UPD-01/02/09, F-ONG-05)`.
 
 ## Vue d'ensemble
 
-**Catalogue G HUB complet : 72 %** `██████████████████████░░░░░░░░`  
-268 fonctions : 115 testées, 132 partielles, 17 hors périmètre, 4 à faire.
+**Catalogue G HUB complet : 74 %** `██████████████████████░░░░░░░░`  
+268 fonctions : 118 testées, 133 partielles, 17 hors périmètre, 0 à faire.
 
 | Priorité | Sens | Avancement | | Testées | Partielles | Hors pér. | À faire |
 |---|---|---|---|---|---|---|---|
 | **P0** | indispensable pour tes appareils (G502, StreamCam) et les profils | 99 % | `████████████████████` | 66 | 1 | 0 | 0 |
 | **P1** | courant / utile au plus grand nombre | 74 % | `███████████████░░░░░` | 42 | 46 | 2 | 0 |
-| **P2** | cloud Logitech, matériel absent ou usage de niche | 52 % | `██████████░░░░░░░░░░` | 7 | 85 | 15 | 4 |
+| **P2** | cloud Logitech, matériel absent ou usage de niche | 55 % | `███████████░░░░░░░░░` | 10 | 86 | 15 | 0 |
 
 ```mermaid
 pie showData title Fonctions du catalogue
-    "Testé" : 115
-    "Partiel" : 132
+    "Testé" : 118
+    "Partiel" : 133
     "Hors périmètre" : 17
-    "À faire" : 4
 ```
 
 ```mermaid
@@ -26,7 +25,7 @@ xychart-beta
     title "Avancement par priorité (%)"
     x-axis ["P0", "P1", "P2"]
     y-axis "%" 0 --> 100
-    bar [99, 74, 52]
+    bar [99, 74, 55]
 ```
 
 ## Par domaine
@@ -47,12 +46,12 @@ xychart-beta
 | Volants, pédaliers et axes HID | 7 | 50 % | `████████░░░░░░░` |
 | Batterie, veille et alimentation | 8 | 56 % | `████████░░░░░░░` |
 | Appairage, LIGHTSPEED et récepteurs | 9 | 62 % | `█████████░░░░░░` |
-| Mises à jour logicielles et firmware (DFU) | 9 | 25 % | `████░░░░░░░░░░░` |
+| Mises à jour logicielles et firmware (DFU) | 9 | 75 % | `███████████░░░░` |
 | Scripts Lua | 5 | 90 % | `██████████████░` |
 | Intégrations et applets | 7 | 62 % | `█████████░░░░░░` |
 | Notifications | 9 | 72 % | `███████████░░░░` |
 | Paramètres de l'application | 14 | 86 % | `█████████████░░` |
-| Onboarding, visites guidées et coach marks | 7 | 58 % | `█████████░░░░░░` |
+| Onboarding, visites guidées et coach marks | 7 | 67 % | `██████████░░░░░` |
 | Rapports de plantage et analytique | 6 | 100 % | `███████████████` |
 | Liens profonds (deeplinks) | 2 | 75 % | `███████████░░░░` |
 | Zone de notification (tray) et cycle de vie | 5 | 80 % | `████████████░░░` |
@@ -208,6 +207,7 @@ Rien en cours.
 - `F-SET-08` À propos (P1) — liens EULA / confidentialité, test du contenu ; liens code source, licence Apache-2.0, licence Lucide (`about_links` testé)
 - `F-SET-09` Mon matériel (P1) — voir la preuve dans le fichier d'état
 - `F-ONG-04` Présentation d'un nouvel appareil (P2) — lien clé ↔ modèle déduit du nom des clés (`HYPOTHESIS`), seuls g604, g915, g915_tkl sont sûrs ; pas vu à l'écran
+- `F-ONG-05` Visites de fonctionnalités (P2) — pas vu à l'écran ; G HUB les lance depuis les pages de clavier (aucun clavier ici)
 - `F-ONG-06` Coach marks (P1) — les autres bulles de G HUB (éclairage, macros, Litra…)
 - `F-ONG-07` Animations de transition d'onboarding (P2) — pas vu à l'écran
 - `F-DLK-02` Lien vers un appareil (P2) — pas vérifié à l'écran
@@ -219,6 +219,8 @@ Rien en cours.
 
 ## Derniers commits
 
+- `379b3b7` 2026-11-29 — feat: mises à jour de l'app et visites guidées (F-UPD-01/02/09, F-ONG-05)
+- `50edfa6` 2026-11-28 — test(onboard): état de sauvegarde vérifié sur la vraie G502 (F-ONB-12)
 - `631a3a9` 2026-11-28 — docs(board): RPM retiré, règle udev dans /etc
 - `b33883c` 2026-11-28 — test(linux): scénario Hyprland en conteneur, bloqué par le GPU NVIDIA
 - `444b3a4` 2026-11-28 — docs(linux): retours à l'écran, retrait du RPM, X11 abandonné
@@ -227,7 +229,5 @@ Rien en cours.
 - `b9c4181` 2026-11-28 — fix(input/linux): jeu Wine sur C: reconnu, tests de bureaux en conteneur
 - `514399d` 2026-11-28 — fix(ui): couleur de la webcam au choix, message du micro sous l'aperçu
 - `0ac9bbf` 2026-11-28 — docs(linux): macro sur vrai appui, correctifs du clavier virtuel
-- `0b75fb7` 2026-11-28 — fix(input): aucune touche bloquée si un envoi échoue, clavier virtuel recréé
-- `1eefd1d` 2026-11-28 — fix(input/linux): première touche de macro plus perdue, clavier virtuel ouvert d'avance
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
