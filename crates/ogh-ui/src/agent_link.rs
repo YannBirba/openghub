@@ -252,6 +252,21 @@ fn spawn_agent(port: u16) -> Result<(), String> {
     {
         use std::os::unix::process::CommandExt;
         cmd.process_group(0);
+        // The GPU stack opens descriptors without O_CLOEXEC (render node,
+        // udmabuf, memfd, seen in the agent on Linux): the long-lived agent
+        // must not keep them. Everything above stderr is closed in the child.
+        // SAFETY: only async-signal-safe calls (close_range / close).
+        #[cfg(target_os = "linux")]
+        unsafe {
+            cmd.pre_exec(|| {
+                if libc::syscall(libc::SYS_close_range, 3u32, u32::MAX, 0u32) != 0 {
+                    for fd in 3..4096 {
+                        libc::close(fd);
+                    }
+                }
+                Ok(())
+            });
+        }
     }
     #[cfg(windows)]
     {
@@ -260,7 +275,12 @@ fn spawn_agent(port: u16) -> Result<(), String> {
         const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
         cmd.creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP);
     }
-    cmd.spawn().map(|_| ()).map_err(|e| format!("{}: {e}", program.display()))
+    let mut child = cmd.spawn().map_err(|e| format!("{}: {e}", program.display()))?;
+    // Reaped if it quits while the window is open (no zombie agent).
+    let _ = std::thread::Builder::new().name("ogh-agent-reaper".into()).stack_size(64 * 1024).spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
 }
 
 // ── WebSocket client ─────────────────────────────────────────────────────

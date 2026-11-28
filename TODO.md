@@ -39,7 +39,7 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 - ☑ Tray → fenêtre déjà ouverte ramenée devant sous KDE : `tray::focus_window` Linux trouve les `ogh-ui` vivants (/proc) et lance un script KWin ponctuel qui les active (kwin::raise), sans seconde instance. Vérifié : clic SNI → KWin active ogh-ui, pas de « started ». Reste : GNOME et autres (ProvideXdgActivationToken + XDG_ACTIVATION_TOKEN relayé par le socket d'instance unique)
 - ☐ Démarrage de 8,7 s si l'UI est relancée juste après une fermeture (6,9 s avant « platform created » ; instance unique mesurée à 0 ms, donc initialisation de la plateforme GPUI Wayland/GPU, intermittent) — piste : application() crée CosmicTextSystem (gpui-pre-linux platform.rs:130), qui charge toutes les polices système de façon synchrone ; lent si le cache disque est froid (hypothèse, non mesurée) ; ajouter des logs dans application()
 - ☑ Zombies ogh-ui : un thread de l'agent attend l'UI lancée par le tray (0 zombie après ouverture puis fermeture)
-- ☐ Descripteurs GPU hérités par l'agent lancé par l'UI (pas de O_CLOEXEC) : fermer les fd > 2 avant exec
+- ☑ Descripteurs GPU hérités par l'agent lancé par l'UI : close_range(3, …) dans le fils avant exec (agent_link::spawn_agent), et l'UI attend l'agent qu'elle lance. Vérifié : aucun fd dri/udmabuf/memfd dans l'agent, qui survit à la fermeture de l'UI
 - ☑ uinput : UinputSynth de l'app crée son appareil et envoie des événements (mouvement nul)
 - ☑ Écritures DPI et luminosité sur la vraie G502 (relues, restaurées)
 - ◐ L'agent perd org.openghub.Focus si un autre client le prend et ne le reprend pas. La cause vue ici, les tests kwin sur le vrai bus, est corrigée : ils tournent sur un dbus-daemon privé. L'agent ne reprend toujours pas le nom
