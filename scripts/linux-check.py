@@ -119,6 +119,24 @@ def check_dbus():
     sni = [l.split()[0] for l in names.splitlines() if l.startswith("org.kde.StatusNotifierItem-")]
     ours = [n for n in sni if any(n.startswith(f"org.kde.StatusNotifierItem-{p}-") for p in agents)]
     report(bool(ours), "icône de zone de notification (SNI) enregistrée", ", ".join(ours))
+    for name in ours:
+        out = run("busctl", "--user", "--json=short", "call", name, "/MenuBar", "com.canonical.dbusmenu", "GetLayout", "iias", "--", "0", "-1", "0")
+        try:
+            labels = []
+
+            def walk(node):
+                _id, props, kids = node
+                label = props.get("label", {}).get("data", "")
+                if label:
+                    labels.append(label)
+                for k in kids:
+                    walk(k["data"])
+
+            walk(json.loads(out)["data"][1])
+        except (ValueError, KeyError, IndexError, TypeError):
+            report(False, "menu du tray lisible (dbusmenu)", "réponse illisible")
+            continue
+        report(len(labels) >= 3, "menu du tray lisible (dbusmenu)", f"{len(labels)} entrées : " + ", ".join(labels[:6]) + ("…" if len(labels) > 6 else ""))
 
 
 def check_files():
