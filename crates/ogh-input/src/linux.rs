@@ -421,6 +421,27 @@ impl InputSynth for UinputSynth {
             std::thread::sleep(wait);
         }
         tracing::debug!(?event, "uinput");
+        match self.write(event) {
+            Ok(()) => Ok(()),
+            // The virtual device went away (or a write failed): a new one
+            // is created once and the event sent again, instead of every
+            // later macro failing until the agent restarts. The kernel
+            // releases the keys the old device held.
+            Err(e) => {
+                tracing::warn!("uinput write failed ({e}): virtual device re-created");
+                let mut fresh = Self::open().map_err(|e| InputError::Os(format!("uinput: {e}")))?;
+                std::mem::swap(&mut self.fd, &mut fresh.fd);
+                self.created = fresh.created;
+                drop(fresh);
+                std::thread::sleep(DEVICE_SETTLE);
+                self.write(event)
+            }
+        }
+    }
+}
+
+impl UinputSynth {
+    fn write(&mut self, event: InputEvent) -> Result<()> {
         match event {
             InputEvent::Key { usage, down } => {
                 let code = linux_key(usage).ok_or(InputError::UnmappedUsage(usage))?;

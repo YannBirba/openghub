@@ -269,20 +269,20 @@ impl MacroPlayer {
         let generation = self.generation.fetch_add(1, Ordering::Relaxed);
         match m.kind() {
             MacroKind::Keystroke(k) => {
+                // Held before the keys go down: a send that fails half-way
+                // still has its release (no key stuck down).
                 let (downs, ups) = keystroke_events(k);
-                self.send_all(&downs)?;
                 active.insert(trigger.to_owned(), Active::held(generation, ups));
-                Ok(())
+                self.send_all(&downs)
             }
             MacroKind::Mouse(mm) => match mm.action {
                 MouseAction::Button => {
                     let button = button_of(mm)?;
-                    self.send_all(&[InputEvent::button(button, true)])?;
                     active.insert(
                         trigger.to_owned(),
                         Active::held(generation, vec![InputEvent::button(button, false)]),
                     );
-                    Ok(())
+                    self.send_all(&[InputEvent::button(button, true)])
                 }
                 _ => {
                     drop(active);
@@ -294,12 +294,11 @@ impl MacroPlayer {
                 let key = ConsumerKey::from_media_usage(&media.usage).ok_or_else(|| {
                     InputError::Unsupported(format!("media usage {}", media.usage))
                 })?;
-                self.send_all(&[InputEvent::Consumer { key, down: true }])?;
                 active.insert(
                     trigger.to_owned(),
                     Active::held(generation, vec![InputEvent::Consumer { key, down: false }]),
                 );
-                Ok(())
+                self.send_all(&[InputEvent::Consumer { key, down: true }])
             }
             MacroKind::Sequence(seq) => {
                 let (mode, restartable) = if seq.use_toggle_actions {
