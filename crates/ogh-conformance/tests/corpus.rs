@@ -62,21 +62,32 @@ fn corpus_keeps_the_recording_order() {
 
 #[test]
 fn corpus_is_sanitised() {
-    let forbidden = [
-        "268435457",
-        "10000001",
-        "ABCD0001",
-        "Users\\\\user",
-        "Users/user",
-        "PC-USER",
-        "hostid",
-    ];
+    // The developer's own identifiers (serials, user, host) live outside
+    // the repository, in local/private-ids.json (git-ignored), when present.
+    let mut forbidden: Vec<String> = vec!["hostid".into()];
+    let private = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../local/private-ids.json");
+    if let Some(v) = std::fs::read_to_string(private).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()) {
+        if let Some(serials) = v["serials"].as_object() {
+            forbidden.extend(serials.keys().map(|k| k.to_lowercase()));
+        }
+        for key in ["user", "host"] {
+            if let Some(s) = v[key].as_str().filter(|s| !s.is_empty()) {
+                let s = s.to_lowercase();
+                if key == "user" {
+                    forbidden.push(format!("users\\\\{s}"));
+                    forbidden.push(format!("users/{s}"));
+                } else {
+                    forbidden.push(s);
+                }
+            }
+        }
+    }
     let dir = default_corpus_dir();
     for entry in std::fs::read_dir(&dir).unwrap() {
         let path = entry.unwrap().path();
         let text = std::fs::read_to_string(&path).unwrap().to_lowercase();
-        for f in forbidden {
-            assert!(!text.contains(f), "{} contains {f}", path.display());
+        for f in &forbidden {
+            assert!(!text.contains(f.as_str()), "{} contains a private identifier", path.display());
         }
         assert!(
             !text.contains("token\":"),

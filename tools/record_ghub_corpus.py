@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -39,8 +40,16 @@ ROOT = Path(__file__).resolve().parent.parent
 API_REFERENCE = ROOT / "docs" / "api-reference.md"
 CORPUS_DIR = ROOT / "tests" / "corpus" / "ghub-2025.3"
 
-WIN_TEMP_WSL = Path("/mnt/c/Users/user/AppData/Local/Temp/ogh")
-WIN_TEMP = r"C:\Users\user\AppData\Local\Temp\ogh"
+# Identifiers of the developer's own machine and devices, kept out of the
+# repository: local/private-ids.json (git-ignored), e.g.
+#   {"serials": {"<real serial>": "ABCD0001"}, "user": "<Windows user>", "host": "<PC name>"}
+PRIVATE_IDS = ROOT / "local" / "private-ids.json"
+_PRIVATE = json.loads(PRIVATE_IDS.read_text(encoding="utf-8")) if PRIVATE_IDS.is_file() else {}
+WIN_USER = os.environ.get("OGH_WIN_USER") or _PRIVATE.get("user") or os.environ.get("USER", "user")
+HOST = _PRIVATE.get("host", "")
+
+WIN_TEMP_WSL = Path(f"/mnt/c/Users/{WIN_USER}/AppData/Local/Temp/ogh")
+WIN_TEMP = rf"C:\Users\{WIN_USER}\AppData\Local\Temp\ogh"
 AGENT_VERSION = "2025.3.696161"
 
 ALLOWED_VERBS = ("GET", "SUBSCRIBE", "UNSUBSCRIBE")
@@ -405,29 +414,29 @@ def parse_raw(raw: str) -> tuple[dict | None, dict[str, list[dict]], list[dict],
 # Sanitising
 # ---------------------------------------------------------------------------
 
-SERIALS = {
-    "268435457": "100000001",  # G502 HERO serial / unit id (as in ogh-model fixtures)
-    "10000001": "10000001",  # G502 HERO HID++ unit id (hex)
-    "ABCD0001": "ABCD0001",  # StreamCam serial (as in ogh-model fixtures)
-}
+SERIALS = dict(_PRIVATE.get("serials", {}))  # real -> fake
 DROP_KEY = re.compile(r"(?i)^(host_?id|.*token.*|.*secret.*|.*password.*|cookie|email|session_?id|analytics_?id|install_?id|machine_?id)$")
+_USER = re.escape(WIN_USER)
 TEXT_RULES = [
-    (re.compile(r"(?i)C:(\\\\|\\|/)Users(\\\\|\\|/)Yann"), lambda m: f"C:{m.group(1)}Users{m.group(2)}user"),
-    (re.compile(r"(?i)/mnt/c/Users/user"), lambda m: "/mnt/c/Users/user"),
-    (re.compile(r"(?i)PC-USER"), lambda m: "PC-USER"),
+    (re.compile(rf"(?i)C:(\\\\|\\|/)Users(\\\\|\\|/){_USER}"), lambda m: f"C:{m.group(1)}Users{m.group(2)}user"),
+    (re.compile(rf"(?i)/mnt/c/Users/{_USER}"), lambda m: "/mnt/c/Users/user"),
     # Windows device instance ids (USB/HID enumerators): 8&2e27e18a&0&0004 -> 0&00000000&0&0000
     (re.compile(r"\b[0-9A-Fa-f]&[0-9A-Fa-f]{6,8}&[0-9A-Fa-f]&[0-9A-Fa-f]{4}\b"), lambda m: "0&00000000&0&0000"),
     (re.compile(r"(?i)(USB\\+VID_[0-9A-F]{4}&PID_[0-9A-F]{4}\\+)([0-9A-Za-z&]+)"), lambda m: m.group(1) + "0000000000"),
     (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), lambda m: "user@example.invalid"),
-    (re.compile(r"(?i)\byann\b"), lambda m: "user"),
+    (re.compile(rf"(?i)\b{_USER}\b"), lambda m: "user"),
 ]
+if HOST:
+    TEXT_RULES.insert(0, (re.compile(re.escape(HOST), re.IGNORECASE), lambda m: "PC-USER"))
 FORBIDDEN = [
-    re.compile(r"(?i)268435457|10000001|ABCD0001"),
-    re.compile(r"(?i)users[\\/]+yann"),
-    re.compile(r"(?i)PC-USER|\byann\b"),
+    re.compile(rf"(?i)users[\\/]+{_USER}"),
     re.compile(r"\b[0-9A-Fa-f]&(?!00000000)[0-9A-Fa-f]{6,8}&[0-9A-Fa-f]&[0-9A-Fa-f]{4}\b"),
     re.compile(r'"(?i:host_?id|[a-z_]*token[a-z_]*|email)"\s*:'),
 ]
+if SERIALS:
+    FORBIDDEN.append(re.compile("(?i)" + "|".join(re.escape(k) for k in SERIALS)))
+if HOST:
+    FORBIDDEN.append(re.compile(re.escape(HOST), re.IGNORECASE))
 
 
 def sanitize_text(s: str) -> str:
