@@ -253,11 +253,14 @@ impl OpenGHubApp {
 
     /// Official poster of an application, if one exists.
     pub fn poster_image(&mut self, app: &Application, display: &str, cx: &mut Context<Self>) -> Option<Arc<RenderImage>> {
-        if let Some(hit) = self.art.posters.get(&app.id) {
+        // Keyed by application and poster URL: a URL arriving later (a scan
+        // gives Steam games their poster) is looked up again.
+        let key = format!("{}\u{0}{}", app.id, app.poster_url.as_deref().unwrap_or(""));
+        if let Some(hit) = self.art.posters.get(&key) {
             return hit.clone();
         }
-        if self.art.pending_posters.insert(app.id.clone()) {
-            let id = app.id.clone();
+        if self.art.pending_posters.insert(key.clone()) {
+            let id = key;
             let name = display.to_string();
             let url = app.poster_url.clone();
             cx.spawn(async move |this, cx| {
