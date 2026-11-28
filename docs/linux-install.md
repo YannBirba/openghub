@@ -65,6 +65,14 @@ cards), exposure priority, focus.
 
 ## Uninstall
 
+Development installs (per user, `~/.local`) keep only the udev rule from the
+package. To drop an installed RPM without losing device access:
+
+    sudo install -m644 packaging/linux/70-open-g-hub.rules /etc/udev/rules.d/
+    sudo dnf remove open-g-hub
+    sudo udevadm control --reload && sudo udevadm trigger
+
+
 ```sh
 ./install-linux.sh --uninstall  # keeps ~/.local/share/OpenGHUB
 sudo rm /etc/udev/rules.d/70-open-g-hub.rules   # if installed
