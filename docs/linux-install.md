@@ -95,6 +95,87 @@ Not checked on a real Linux machine with a Logitech device (udev rule,
 hidraw, uinput) or webcam (V4L2: built and unit-tested, ioctl numbers
 checked, not run against a camera).
 
+### First real machine (2026-11-28, Fedora 45, KDE Plasma 6 Wayland, RPM)
+
+Hardware: G502 HERO (USB), StreamCam. Read-only checks over the agent API,
+logs and `/proc`; writes limited to DPI and lighting brightness, each restored.
+
+Works:
+* udev rule: `/dev/hidraw*` (046d) and `/dev/uinput` writable by the user.
+* G502: attached in 208 ms, DPI 800 (range 100–25600), report rates,
+  lighting state, onboard mode and 5 onboard slots read; G6–G11 diverted.
+* StreamCam: 15 V4L2 controls read (brightness … audio mode), orientation,
+  microphone mode; live preview opens `/dev/video0`.
+* Writes on the G502: DPI 800 → 1000 → 800 (23 ms, read back from the
+  mouse), lighting brightness 1 → 0.3 → 1.
+* uinput: `UinputSynth` (app code) creates its device in 0.5 ms and sends
+  events (a net-zero pointer move).
+* Physical buttons: G7/G8 pressed by hand → `button down … DPI_DOWN/DPI_UP`
+  (latency ≈ 8 ms), DPI changed on the mouse, OSD notification shown.
+  No macro is assigned in the active profile, so macro playback on a key
+  press was not exercised (uinput itself works, see above).
+* Foreground app: the KWin script reports windows (native Wayland).
+* Tray (SNI) shows; a click starts the UI in ~0.5 s. UI cold start
+  0.40–0.45 s to the first frame.
+* Idle: agent 13 MB RSS / 0 % CPU; UI 248 MB RSS (143 MB private) / 0 % CPU.
+* `cargo test --workspace`: 826 passed, 3 failed for environment reasons
+  (see TODO).
+
+* Game scan ("Scan now"): 2 Steam games added (Counter-Strike 2,
+  Esports Manager 2026) with their Steam folders. Steam only; no
+  automatic scan at startup.
+
+* Per-game profile: CS2 (native Linux build) in the foreground switches to
+  its profile at once and back to the desktop profile on leaving; the
+  diverted buttons follow the profile.
+* Device pictures and G HUB posters are now packaged
+  (`/usr/share/open-g-hub/assets/ghub`); Steam games G HUB does not know
+  get Steam's library art, downloaded once into `~/.cache/OpenGHUB/posters`.
+
+Problems found:
+* No device images: the packages ship no `assets/ghub`, and on Linux the
+  only other source is a Windows G HUB (`/mnt/c/...`, WSL); the UI log shows
+  `image depots roots=[]`. `OGH_ASSETS_DIR=<repo>/assets/ghub` brings them back.
+* Tray click with the UI already open: the second launch hands over to the
+  first, which asks the compositor to activate its window without an
+  activation token; KWin refuses focus (window only marked as demanding
+  attention). The SNI `ProvideXdgActivationToken` is not used and the token is
+  not forwarded through the single-instance socket. Checked: with another
+  window focused, a tray click made the agent start `ogh-ui`, which handed
+  over, and the KWin focus script reported no activation of the UI (it
+  reported one as soon as the other window closed).
+* Slow start right after a UI closes: relaunched 0.2 s after the previous UI
+  was stopped, the UI showed its first frame after 8.7 s (6.9 s before
+  `platform created`, i.e. in the single-instance claim and platform set-up
+  while the old process still exits); 0.4 s and later: normal. The 3.9 s
+  start in the first log followed a close the same way. A build with a log
+  after the single-instance claim measured it at 0 ms in 6 relaunches (0.1–1 s
+  after a close, previous UI alive 2–20 s, camera panel or not), none slow:
+  the lost time is in GPUI's platform set-up (Wayland / GPU), intermittent.
+* Device images, once files are there: `depot::thumbnail` and
+  `depot::device_views` resolve and decode the G502 thumbnail (132×256) and
+  both views from `assets/ghub` (temporary test, removed).
+* `ogh-ui` zombies: the agent starts the UI with `Command::spawn` and never
+  waits for it; one zombie per tray opening.
+* The agent, started by the UI, inherits GPU descriptors without
+  `O_CLOEXEC` (`/dev/dri/renderD128`, `udmabuf`, llvmpipe memfd).
+* `settings backup not written: sqlite: database table is locked` at the
+  first start: no `settings.db.bak` (written at the second start).
+* The agent loses `org.openghub.Focus` for good when another client takes the
+  name (seen when `kwin::tests` ran on the real session bus): automatic profiles
+  stop until the agent restarts. It should hold the name without
+  `AllowReplacement`, or claim it back.
+* Webcam preview: once, ~45 `Device or resource busy` errors in one second with
+  piled-up `/webcam/.../orientation` requests (up to 1.3 s); likely the leaving
+  page re-creating the preview on each frame of its fade-out
+  (`camera_preview_view` is rendered by the leaving page, then dropped by
+  `render`). Not reproduced by route changes with an inactive window.
+* Single-instance race: the first UI acknowledges a wake before checking that
+  its window still exists; a tray click while it is quitting shows nothing.
+* `.SystemUIFont` missing on every start (harmless fallback).
+* `autolaunch` is off by default: after a reboot no agent or tray until the UI
+  is opened once (the Settings page writes the autostart entry).
+
 On KDE Plasma the foreground application comes from KWin (native Wayland
 windows included); checked against a stand-in KWin on the D-Bus session
 bus (`kwin::tests::kwin_reports_the_active_window`), not yet on a real

@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-27 par `scripts/board.py` — dernier commit : `38cd07e Merge branch 'wt/fix-agent'`.
+Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `5bbbd4f fix(ui): cartes d'intégration sur deux rangées (la description repoussait l'interr`.
 
 ## Vue d'ensemble
 
@@ -62,14 +62,15 @@ xychart-beta
 
 | Élément | Windows | Linux | macOS |
 |---|---|---|---|
-| Compilation et tests automatiques | ✅ | ✅ | ⬜ jamais compilé |
-| Paquet / installation | ✅ installeur .exe + zip | ✅ RPM + tar.gz (glibc 2.28+) | ⬜ |
-| Interface | ✅ vraie machine | ✅ WSLg | ⬜ |
-| Souris HID++ (G502) | ✅ vraie souris | 🟡 code prêt, jamais sur vrai Linux | ⬜ |
-| Injection touches / souris | ✅ | 🟡 uinput, jamais sur vrai Linux | 🟡 écrite, jamais compilée |
-| Webcam (StreamCam) | ✅ vraie caméra | 🟡 V4L2, jamais sur vraie caméra | ⬜ |
-| Jeu au premier plan | ✅ | 🟡 KDE, GNOME (extension), Sway/i3, Hyprland, X11 — non vérifié sur vraie machine | ⬜ |
-| Son (couper sortie / micro) | ✅ vrai micro | 🟡 pactl/wpctl, jamais lancé | ⬜ |
+| Compilation et tests automatiques | ✅ | ✅ Fedora 45 natif : 826 tests OK, 3 échecs d'environnement (locale fr, vraie KWin) | ⬜ jamais compilé |
+| Paquet / installation | ✅ installeur .exe + zip | 🟡 RPM installé (Fedora 45, KDE Wayland) ; images ajoutées au paquet (/usr/share/open-g-hub/assets/ghub), nouveau RPM pas encore installé | ⬜ |
+| Interface | ✅ vraie machine | 🟡 vraie machine KDE Wayland : 0,45 s à froid ; fenêtre déjà ouverte non ramenée devant par le tray (vérifié) | ⬜ |
+| Souris HID++ (G502) | ✅ vraie souris | ✅ vraie G502 (hidraw, udev) : DPI et luminosité écrits et relus, 5 profils intégrés lus, G7/G8 appuyés → DPI ± en 8 ms | ⬜ |
+| Injection touches / souris | ✅ | ✅ UinputSynth sur vrai Linux (appareil créé, mouvements envoyés) ; G6/G7/G8 physiques détectés ; macro sur appui pas encore jouée | 🟡 écrite, jamais compilée |
+| Webcam (StreamCam) | ✅ vraie caméra | ✅ vraie caméra : 15 contrôles V4L2 lus, aperçu ouvert ; rafale EBUSY vue une fois | ⬜ |
+| Jeu au premier plan | ✅ | ✅ KDE Plasma Wayland (script KWin) : bascule vers le profil CS2 (natif) et retour vérifiés ; Proton non vérifié ; GNOME, Sway/i3, Hyprland, X11 non vérifiés | ⬜ |
+| Son (couper sortie / micro) | ✅ vrai micro | ✅ commande de l'agent (pactl set-source-mute toggle) : micro coupé puis rétabli | ⬜ |
+| Détection des jeux | ✅ (import G HUB + scan) | ✅ scan Steam : CS2 et Esports Manager 2026 ajoutés ; affiches Steam téléchargées (pas vu à l'écran) ; commandes de jeu absentes (catalogue G HUB) | ⬜ |
 | Scripts Lua | ✅ | ✅ (tests) | ⬜ |
 
 ✅ vérifié · 🟡 écrit mais pas vérifié sur vrai matériel · ⬜ pas fait
@@ -219,15 +220,15 @@ Rien en cours.
 
 ## Derniers commits
 
+- `5bbbd4f` 2026-11-27 — fix(ui): cartes d'intégration sur deux rangées (la description repoussait l'interrupteur et « Gérer » hors de 
+- `5e1ac52` 2026-11-27 — fix(ui): la valeur d'un curseur ne passe plus à la ligne (« 5 × 200 ms = 1000 ms » écrasait le curseur de l'éd
+- `de9d923` 2026-11-27 — fix(ui): libellés courts des minuteries d'éclairage (« 5 min ») : les 6 choix de « Commencer après » se chevau
+- `94e268d` 2026-11-27 — docs: statuts après la relecture (webcam, veille de l'éclairage, GSI, volant)
 - `38cd07e` 2026-11-27 — Merge branch 'wt/fix-agent'
 - `2d71f75` 2026-11-27 — fix(agent): veille de l'éclairage, accept GSI, ressort du volant, pages 0x2202, trames sans allocation
 - `14be608` 2026-11-27 — fix(webcam): mode audio relu avant écriture, plages pro lues sur la caméra, tampon de rotation réutilisé
 - `484362b` 2026-11-27 — docs: statuts F-WHL-01 à F-WHL-07
 - `fad0260` 2026-11-27 — Merge branch 'wt/whl-p2' ; casque simulé et volant simulé côte à côte, sliders sidetone et volant
 - `9cf032a` 2026-11-27 — feat(F-WHL-01,F-WHL-02,F-WHL-03,F-WHL-04,F-WHL-05,F-WHL-06,F-WHL-07): volant simulé (0x8123), cartes de course
-- `3b693cd` 2026-11-27 — docs: statuts F-AUD-01 à F-AUD-13, F-MIC-01 à F-MIC-07
-- `cabc535` 2026-11-27 — feat(F-AUD-01,F-AUD-02,F-AUD-03,F-AUD-04,F-AUD-05,F-AUD-06,F-AUD-07,F-AUD-08,F-AUD-09,F-AUD-10,F-AUD-13,F-MIC-
-- `87fa2fa` 2026-11-27 — docs: scores de conformance (98,0 % strict, 100 % avec écarts acceptés)
-- `524f372` 2026-11-27 — docs: statuts F-INT-01, F-INT-02, F-INT-05 ; D-007 limité à Overwolf
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

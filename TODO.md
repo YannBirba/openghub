@@ -34,6 +34,28 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé (testé) · ⚠ bloqué 
 - ☐ Taille binaire Linux avec tray 8,8 Mo > 8 Mo (zbus) — à réduire
 - ☑ ogh-input : MacroPlayer (simple/répétition/bascule), SendInput / uinput / CGEvent, premier plan événementiel (WinEventHook / X11 / NSWorkspace)
 
+## Linux — premier test sur vraie machine (2026-11-28, Fedora 45 KDE Wayland, voir docs/linux-install.md)
+- ☑ udev (hidraw + uinput), G502 lue, StreamCam lue (V4L2), premier plan KWin, tray SNI, démarrage UI 0,45 s
+- ☐ Images d'appareils absentes : embarquer `assets/ghub` dans le RPM/tar.gz (/usr/share/open-g-hub/ghub, chemin à ajouter dans depot::roots) — ⚠ ressources Logitech, décider si on les redistribue
+- ☐ Tray → fenêtre déjà ouverte non ramenée devant (Wayland, vérifié par le script de focus KWin) : implémenter ProvideXdgActivationToken, passer XDG_ACTIVATION_TOKEN à ogh-ui, le relayer par le socket d'instance unique
+- ☐ Démarrage de 8,7 s si l'UI est relancée juste après une fermeture (6,9 s avant « platform created » ; instance unique mesurée à 0 ms, donc initialisation de la plateforme GPUI Wayland/GPU, intermittent) — piste : application() crée CosmicTextSystem (gpui-pre-linux platform.rs:130), qui charge toutes les polices système de façon synchrone ; lent si le cache disque est froid (hypothèse, non mesurée) ; ajouter des logs dans application()
+- ☐ Zombies ogh-ui : l'agent doit récupérer ses enfants (wait dans un thread, ou double fork)
+- ☐ Descripteurs GPU hérités par l'agent lancé par l'UI (pas de O_CLOEXEC) : fermer les fd > 2 avant exec
+- ☑ uinput : UinputSynth de l'app crée son appareil et envoie des événements (mouvement nul)
+- ☑ Écritures DPI et luminosité sur la vraie G502 (relues, restaurées)
+- ☐ L'agent perd org.openghub.Focus si un autre client le prend (tests kwin sur le vrai bus) et ne le reprend pas : bascule auto arrêtée jusqu'au redémarrage
+- ☐ Sauvegarde settings.db.bak non écrite au premier démarrage (écrite au second) (« database table is locked » sur wal_checkpoint)
+- ☐ Aperçu webcam : la page sortante recrée l'aperçu à chaque image du fondu (rafale EBUSY + requêtes orientation empilées) — à reproduire fenêtre active
+- ☐ Instance unique : accusé « k » envoyé même si la fenêtre se ferme ; vérifier que le réveil est servi
+- ☐ Tests dépendants de l'environnement : configuration_round_trip (locale fr-FR de l'hôte), kwin::tests (vraie KWin sur le bus de session)
+- ☑ Boutons physiques G7/G8 (appui réel) : DPI_DOWN/DPI_UP traités en ≈ 8 ms, DPI changé sur la souris, notification OSD affichée
+- ☐ Jeux sous Linux : pas de recherche automatique (seulement le bouton « Scanner maintenant » de la page Jeux), Steam seul (Heroic, Lutris, Epic et GOG via Wine non lus), pas de catalogue G HUB, donc noms et identifiants G HUB absents. ☑ « Scanner maintenant » cliqué dans l'UI : Counter-Strike 2 et Esports Manager 2026 ajoutés à la vraie config, avec leur dossier Steam
+- ☐ Commandes de jeu (ex. « Couteau » pour CS) absentes sous Linux. Elles viennent uniquement de l'import G HUB (cartes Commandes, F-PRO-21), et le dépôt n'a pas de catalogue propre (app_scan : `commands: []`). En attendant, il faut passer par l'onglet Touches avec la touche du jeu. À faire : catalogue de commandes embarqué, ou import d'un export G HUB Windows
+- ◐ Images embarquées : depot.rs cherche aussi `/usr/share/open-g-hub/assets/ghub` ; assets/ghub ajouté au RPM (Cargo.toml), à l'archive et à install-linux.sh. RPM local construit avec rpmbuild, pas encore installé. Le CS2 a son affiche via son nom ; Pour les jeux Steam inconnus de G HUB, le scan renseigne `posterUrl` avec l'image Steam (library_600x900 par appid, app_scan::steam_poster), et l'UI la télécharge une fois avec ureq dans `~/.cache/OpenGHUB/posters` (depot::remote_poster). En cas d'échec, un marqueur .missing évite de retenter. Tests OK, pas encore vu à l'écran
+- ☑ Bascule de profil par jeu (CS2 natif) : CS2 au premier plan → profil CS2 (en 0 ms dans le log), retour au profil bureau en quittant le jeu (sur ghostty et plasmashell), réglage des boutons détournés appliqué à chaque bascule (3 et 4 en plus dans CS2). G6 appuyé dans le jeu : détecté (75 µs), sans assignation dans ce profil
+- ☐ Jeux Proton : le premier plan lit `/proc/<pid>/exe`, qui donne le `wine64-preloader` de Proton et pas le .exe du jeu, donc la bascule de profil ne correspond probablement pas. Piste : lire `/proc/<pid>/cmdline` ou `environ` (`SteamAppId`). Lu dans le code, pas vérifié
+- ☐ À tester (appui physique ou capture d'écran nécessaires) : images à l'écran, macro jouée sur appui (aucune macro assignée au profil actif), G6/G9–G11, effets d'éclairage, bascule de profil par jeu, son (pactl/wpctl), tray → menu profils
+
 ## Phase 3 — Fonctionnalités (une par une, testées)
 - ◐ Accueil : liste/carrousel des appareils (UI faite, branchement agent à faire)
 - ◐ Profils & applications : création, copie avec assignations, renommage, suppression (tests profiles.rs, api.rs) ; bascule auto au premier plan (api.rs profile_switch_applies_dpi_to_device) ; profil persistant à vérifier
