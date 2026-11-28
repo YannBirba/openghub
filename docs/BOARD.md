@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `444b3a4 docs(linux): retours à l'écran, retrait du RPM, X11 abandonné`.
+Généré le 2026-11-28 par `scripts/board.py` — dernier commit : `b33883c test(linux): scénario Hyprland en conteneur, bloqué par le GPU NVIDIA`.
 
 ## Vue d'ensemble
 
@@ -63,7 +63,7 @@ xychart-beta
 | Élément | Windows | Linux | macOS |
 |---|---|---|---|
 | Compilation et tests automatiques | ✅ | ✅ Fedora 45 natif : tests OK (les 3 échecs d'environnement corrigés : locale, bus privé pour KWin) | ⬜ jamais compilé |
-| Paquet / installation | ✅ installeur .exe + zip | ✅ installé pour l'utilisateur (~/.local, sans root), version du jour avec images ; RPM à jour dans dist/ (sudo requis) | ⬜ |
+| Paquet / installation | ✅ installeur .exe + zip | ✅ installé pour l'utilisateur (~/.local, sans root), version du jour avec images ; RPM retiré pendant le développement, règle udev posée dans /etc/udev/rules.d | ⬜ |
 | Interface | ✅ vraie machine | ✅ vraie machine KDE Wayland : 0,45 s à froid ; le tray ramène la fenêtre ouverte (script KWin) ; GNOME non traité | ⬜ |
 | Souris HID++ (G502) | ✅ vraie souris | ✅ vraie G502 (hidraw, udev) : DPI et luminosité écrits et relus, 5 profils intégrés lus, G7/G8 appuyés → DPI ± en 8 ms | ⬜ |
 | Injection touches / souris | ✅ | ✅ UinputSynth sur vrai Linux (appareil créé, mouvements envoyés) ; G6/G7/G8 physiques détectés ; macro « Couteau » sur G6 jouée dans le vrai CS2 (0,1 ms) ; clavier virtuel créé d'avance (premier appui perdu corrigé), recréé si une écriture échoue | 🟡 écrite, jamais compilée |
@@ -220,6 +220,7 @@ Rien en cours.
 
 ## Derniers commits
 
+- `b33883c` 2026-11-28 — test(linux): scénario Hyprland en conteneur, bloqué par le GPU NVIDIA
 - `444b3a4` 2026-11-28 — docs(linux): retours à l'écran, retrait du RPM, X11 abandonné
 - `10d792d` 2026-11-28 — feat(agent): couleur de la webcam lue sur la caméra, sans G HUB
 - `b6a331c` 2026-11-28 — fix(input/gnome): extension acceptée par GNOME 51, test GNOME en conteneur
@@ -229,6 +230,5 @@ Rien en cours.
 - `0b75fb7` 2026-11-28 — fix(input): aucune touche bloquée si un envoi échoue, clavier virtuel recréé
 - `1eefd1d` 2026-11-28 — fix(input/linux): première touche de macro plus perdue, clavier virtuel ouvert d'avance
 - `4a038ad` 2026-11-28 — feat(agent): commandes de jeu sans G HUB (touches du jeu + catalogue maison)
-- `f6b59e0` 2026-11-28 — docs(board): détection des jeux et micro de webcam sous Linux
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
