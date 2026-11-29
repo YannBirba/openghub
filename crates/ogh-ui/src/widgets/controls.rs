@@ -82,14 +82,12 @@ pub fn pill(text: impl Into<SharedString>, tint: Hsla) -> Div {
         .flex()
         .items_center()
         .gap(space::XS)
-        .px(space::SM)
-        .py(px(2.))
-        .rounded(radius::PILL)
-        .bg(tint.opacity(0.12))
-        .border_1()
-        .border_color(tint.opacity(0.28))
+        .h(px(20.))
+        .px(px(6.))
+        .rounded(px(4.))
+        .bg(tint.opacity(0.10))
         .text_size(text_size::CAPTION)
-        .font_weight(FontWeight::SEMIBOLD)
+        .font_weight(FontWeight::MEDIUM)
         .text_color(tint)
         .child(text.into())
 }
@@ -127,13 +125,14 @@ pub fn segmented(id: impl Into<SharedString>, segments: Vec<Segment>) -> Div {
                 .cursor_pointer()
                 .focus_ring()
                 .text_size(text_size::SMALL)
-                .font_weight(FontWeight::SEMIBOLD)
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(color::text_muted())
+                // Selection: a surface step with a hairline, not a fill of
+                // the accent (which stays for the device's light).
                 .when(selected, |d| {
-                    d.bg(color::accent_soft())
-                        .text_color(color::accent())
-                        .border_1()
-                        .border_color(color::accent().opacity(0.35))
+                    d.bg(color::surface_3()).text_color(color::text()).border_1().border_color(color::border_strong())
                 })
+                .when(!selected, |d| d.hover(|s| s.text_color(color::text_secondary())))
                 .when(!selected, |d| {
                     d.text_color(color::text_secondary())
                         .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
@@ -170,9 +169,9 @@ pub fn segmented_spring(id: impl Into<SharedString>, segments: Vec<Segment>, win
             .left(relative(pos.clamp(0.0, n - 1.0) / n))
             .w(relative(1.0 / n))
             .rounded(radius::SM)
-            .bg(color::accent_soft())
+            .bg(color::surface_3())
             .border_1()
-            .border_color(color::accent().opacity(0.35))
+            .border_color(color::border_strong())
     });
     div()
         .w_full()
@@ -200,11 +199,11 @@ pub fn segmented_spring(id: impl Into<SharedString>, segments: Vec<Segment>, win
                         .cursor_pointer()
                         .focus_ring()
                         .text_size(text_size::SMALL)
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .font_weight(FontWeight::MEDIUM)
                         // The label lights up as the pill reaches it.
                         // A row with no selection (rows of one choice) lights
                         // no label.
-                        .text_color(color::text_secondary().blend(color::accent().opacity(if selected_any {
+                        .text_color(color::text_muted().blend(color::text().opacity(if selected_any {
                             (1.0 - (pos - i as f32).abs()).clamp(0.0, 1.0)
                         } else {
                             0.0
@@ -404,7 +403,7 @@ pub fn ghost_button(
         .border_color(color::border_strong())
         .text_color(color::text_secondary())
         .text_size(text_size::SMALL)
-        .font_weight(FontWeight::SEMIBOLD)
+        .font_weight(FontWeight::MEDIUM)
         .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
         .on_click(on_click)
         .role(Role::Button)

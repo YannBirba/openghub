@@ -206,7 +206,7 @@ fn muted(text: SharedString) -> Div {
 }
 
 fn step_title(text: SharedString) -> Div {
-    div().text_size(text_size::BODY).font_weight(FontWeight::SEMIBOLD).child(text)
+    div().text_size(text_size::BODY).font_weight(FontWeight::MEDIUM).child(text)
 }
 
 /// Position in the pairing tool: four dots, the current one wide.
@@ -246,7 +246,7 @@ fn choice_tile(id: ElementId, glyph: IconName, title: SharedString, subtitle: Sh
                 .flex()
                 .flex_col()
                 .gap(px(2.))
-                .child(div().text_size(text_size::BODY).font_weight(FontWeight::SEMIBOLD).child(title))
+                .child(div().text_size(text_size::BODY).font_weight(FontWeight::MEDIUM).child(title))
                 .child(muted(subtitle)),
         )
 }
@@ -561,7 +561,7 @@ impl OpenGHubApp {
                     .flex()
                     .flex_col()
                     .gap(space::SM)
-                    .child(div().text_size(text_size::BODY).font_weight(FontWeight::SEMIBOLD).child(r.display_name.clone()))
+                    .child(div().text_size(text_size::BODY).font_weight(FontWeight::MEDIUM).child(r.display_name.clone()))
                     .when(r.paired_devices.is_empty(), |d| d.child(muted(t("PAIRING_TOOL_RECEIVER_STATE_NO_DEVICE_PAIRED"))))
                     .children(rows)
                     .when(!compatible_names.is_empty(), |d| {

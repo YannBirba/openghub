@@ -150,7 +150,7 @@ impl OpenGHubApp {
                                 div()
                                     .text_size(text_size::BODY)
                                     .line_height(px(18.))
-                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .font_weight(FontWeight::MEDIUM)
                                     .child(profile_name),
                             ),
                     )
@@ -341,7 +341,7 @@ impl OpenGHubApp {
                             .px(space::SM)
                             .py(px(4.))
                             .text_size(text_size::SMALL)
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .font_weight(FontWeight::MEDIUM)
                             .text_color(color::text_secondary())
                             .child(match poster {
                                 Some(image) => img(image)
@@ -402,7 +402,7 @@ impl OpenGHubApp {
                             .focus_ring()
                             .bg(color::accent_soft())
                             .text_size(text_size::SMALL)
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .font_weight(FontWeight::MEDIUM)
                             .text_color(color::accent())
                             .hover(|s| s.bg(color::accent().opacity(0.22)))
                             .on_click(cx.listener(|this, _, _, cx| this.open_apps_overlay(cx)))

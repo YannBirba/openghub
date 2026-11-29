@@ -159,7 +159,7 @@ impl OpenGHubApp {
                 .cursor_pointer()
                 .focus_ring()
                 .text_size(text_size::CAPTION)
-                .font_weight(FontWeight::SEMIBOLD)
+                .font_weight(FontWeight::MEDIUM)
                 .text_color(color::text_secondary())
                 .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
                 .child(label)

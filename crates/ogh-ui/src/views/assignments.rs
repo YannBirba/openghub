@@ -35,7 +35,7 @@ impl Render for DraggedCard {
             .shadow(elevation())
             .font_family(crate::fonts::ui_family())
             .text_size(text_size::SMALL)
-            .font_weight(FontWeight::SEMIBOLD)
+            .font_weight(FontWeight::MEDIUM)
             .text_color(color::text())
             .child(icon(IconName::GripVertical, px(14.), color::accent()))
             .child(self.name.clone())
@@ -114,7 +114,7 @@ impl OpenGHubApp {
             .child(
                 div()
                     .text_size(text_size::CAPTION)
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(color::text_muted())
                     .child(t("OGH_KEY_MODIFIERS")),
             )
@@ -209,7 +209,7 @@ impl OpenGHubApp {
                     div()
                         .flex_1()
                         .text_size(text_size::CAPTION)
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .font_weight(FontWeight::MEDIUM)
                         .text_color(color::text_muted())
                         .child(t("OGH_MSTATE_HEADER")),
                 )
@@ -330,7 +330,7 @@ impl OpenGHubApp {
                 .text_size(text_size::SMALL)
                 .text_color(color::text_muted())
                 .child(icon(IconName::GripVertical, px(16.), color::text_muted()))
-                .child(div().flex_1().child(t("OGH_DRAG_HINT"))),
+                .child(div().flex_1().min_w_0().child(t("OGH_DRAG_HINT"))),
         };
 
         // ── tabs (compact: five labels must fit the panel) ──

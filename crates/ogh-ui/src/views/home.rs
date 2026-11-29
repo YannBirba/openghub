@@ -355,11 +355,17 @@ impl OpenGHubApp {
     fn render_grid(&mut self, seq: u64, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let devices: Vec<Device> = self.home_devices();
         let n = devices.len() + 1;
+        // Cards sized to the window, so the first screen is filled rather
+        // than a row of small tiles over an empty band.
+        let avail = f32::from(window.viewport_size().width) - 64.0;
+        let per_row = n.clamp(1, 4) as f32;
+        let card_w = ((avail - 24.0 * (per_row - 1.0)) / per_row).clamp(260.0, 340.0).floor();
+        let card_h = (card_w * 1.3).floor();
         let mut tiles: Vec<AnyElement> = Vec::new();
         for (i, device) in devices.iter().enumerate() {
             let hover = self.hover_spring(seq, i, window, cx);
             let entrance = self.entrance(seq, i, n, window, cx);
-            let look = CardLook { w: 260.0, h: 320.0, emphasis: hover, entrance, dim: 1.0 };
+            let look = CardLook { w: card_w, h: card_h, emphasis: hover, entrance, dim: 1.0 };
             let id = device.id.clone();
             tiles.push(
                 self.device_card(seq, i, device, look, window, cx)
@@ -374,9 +380,9 @@ impl OpenGHubApp {
         tiles.push(
             div()
                 .id("grid-add-app")
-                .w(px(260.))
-                .h(px(320.))
-                .mt(px((1.0 - entrance) * 24.0 - hover * 4.0))
+                .w(px(card_w))
+                .h(px(card_h))
+                .mt(px((1.0 - entrance) * motion::RISE))
                 .opacity(entrance)
                 .flex()
                 .flex_col()
@@ -384,9 +390,9 @@ impl OpenGHubApp {
                 .justify_center()
                 .gap(space::MD)
                 .rounded(radius::XL)
-                .border_2()
+                .border_1()
                 .border_dashed()
-                .border_color(color::border_strong().blend(color::accent().opacity(0.5 * hover)))
+                .border_color(color::border_strong().blend(color::text_muted().opacity(0.6 * hover)))
                 .cursor_pointer()
                 .focus_ring()
                 .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
@@ -394,13 +400,13 @@ impl OpenGHubApp {
                     cx.notify();
                 }))
                 .on_click(cx.listener(|this, _, window, cx| this.open_add_application(window, cx)))
-                .child(icon(IconName::CirclePlus, px(36. + hover * 4.), color::accent().opacity(0.6 + 0.4 * hover)))
+                .child(icon(IconName::Plus, px(20.), color::text_muted().blend(color::text().opacity(hover))))
                 .child(
                     div()
                         .px(space::XL)
                         .text_center()
                         .text_size(text_size::SMALL)
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .font_weight(FontWeight::MEDIUM)
                         .text_color(color::text_secondary())
                         .child(t("APPLICATION_OVERLAY_APPLICATIONS_ADD_NEW_APPLICATION")),
                 )
@@ -645,13 +651,14 @@ impl OpenGHubApp {
     fn device_card(&mut self, seq: u64, i: usize, device: &Device, look: CardLook, window: &Window, cx: &mut Context<Self>) -> Stateful<Div> {
         let reduce = !crate::app::ambient_motion(window, cx);
         let e = look.emphasis.clamp(0.0, 1.2);
-        let inset = (1.0 - e.min(1.0)) * 8.0;
+        // Fixed frame: hover lifts the card a little, it does not grow.
+        let inset = 0.0;
         let (art_w, art_h) = fit_art(
             device_art_aspect(device.device_type),
             (look.w - 2.0 * inset) * 0.72,
             (look.h - 2.0 * inset) * 0.56,
         );
-        let art_scale = 0.94 + 0.06 * e.min(1.0);
+        let art_scale = 0.97 + 0.03 * e.min(1.0);
         let art = self.model_art(device, cx);
         // Still loading (not looked up yet): a skeleton, not the generic
         // silhouette.
@@ -721,7 +728,7 @@ impl OpenGHubApp {
             .relative()
             .w(px(look.w))
             .h(px(look.h))
-            .mt(px((1.0 - look.entrance) * 28.0))
+            .mt(px((1.0 - look.entrance) * motion::RISE))
             .opacity(look.entrance * look.dim)
             .cursor_pointer()
             .focus_ring()
@@ -860,15 +867,7 @@ impl OpenGHubApp {
                                         .child(name),
                                     t("HOME_TOOLTIP_ACTIVE_PROFILE"),
                                 ))
-                            })
-                            .child(
-                                div()
-                                    .h(px(2.))
-                                    .mt(space::SM)
-                                    .w(px(24. + 40. * e.min(1.0)))
-                                    .rounded(radius::PILL)
-                                    .bg(color::accent().opacity(0.25 + 0.75 * e.min(1.0))),
-                            ),
+                            }),
                     ),
             )
     }

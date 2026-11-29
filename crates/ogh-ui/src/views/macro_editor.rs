@@ -1097,7 +1097,7 @@ impl OpenGHubApp {
                                     .cursor_pointer()
                                     .focus_ring()
                                     .text_size(text_size::SMALL)
-                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .font_weight(FontWeight::MEDIUM)
                                     .hover(|s| s.border_color(color::accent().opacity(0.6)).text_color(color::accent()))
                                     .on_click(cx.listener(move |this, _, _, cx| this.pick_key(name, cx)))
                                     .child(crate::keys::label(k))

@@ -15,7 +15,7 @@ use crate::i18n::{t, t_args};
 use crate::mock::{Application, DESKTOP_APP};
 use crate::theme::{color, glow, layout, motion, radius, space, text_size};
 use crate::validate::{self, PROFILE_NAME_MAX};
-use crate::widgets::{ButtonKind, button, caption, dialog_title, icon, icon_button, modal, pill, text_field};
+use crate::widgets::{ButtonKind, button, caption, dialog_title, icon, icon_button, modal, text_field};
 use crate::widgets::FocusRing;
 
 const CARD_W: f32 = 140.0;
@@ -77,7 +77,7 @@ impl Render for DraggedProfile {
             .shadow(glow(color::accent(), 0.35))
             .font_family(crate::fonts::ui_family())
             .text_size(text_size::SMALL)
-            .font_weight(FontWeight::SEMIBOLD)
+            .font_weight(FontWeight::MEDIUM)
             .text_color(color::text())
             .child(icon(IconName::Copy, px(14.), color::accent()))
             .child(self.name.clone())
@@ -145,16 +145,6 @@ impl Default for AppsUi {
     }
 }
 
-/// A deterministic hue pair for a poster, so a title always gets the same art.
-fn poster_hues(name: &str) -> (f32, f32) {
-    let mut h: u32 = 2166136261;
-    for b in name.bytes() {
-        h = (h ^ b as u32).wrapping_mul(16777619);
-    }
-    let a = (h % 360) as f32;
-    (a, (a + 38.0 + ((h >> 9) % 50) as f32) % 360.0)
-}
-
 /// Up to two initials (`Star Courier` → `SC`).
 fn initials(name: &str) -> String {
     let mut out: String = name
@@ -168,13 +158,12 @@ fn initials(name: &str) -> String {
     out.to_uppercase()
 }
 
-/// Original generated poster: diagonal gradient, soft orb and initials.
+/// Poster of an application without official art: a neutral surface with
+/// a small tone shift (no hues, no orbs), a hairline that brightens on
+/// hover, and the desktop icon or the initials in the mono face.
 pub fn poster(app: &Application, display: &str, w: f32, h: f32, emphasis: f32) -> Div {
     let desktop = app.is_desktop();
-    let (h1, h2) = if desktop { (196.0, 222.0) } else { poster_hues(display) };
-    let c1 = hsla(h1 / 360.0, 0.55, 0.30, 1.0);
-    let c2 = hsla(h2 / 360.0, 0.65, 0.14, 1.0);
-    let orb = hsla(h1 / 360.0, 0.9, 0.62, 0.22 + 0.12 * emphasis);
+    let ink = color::text_muted().blend(color::text_secondary().opacity(emphasis.clamp(0.0, 1.0)));
     div()
         .relative()
         .w(px(w))
@@ -182,46 +171,26 @@ pub fn poster(app: &Application, display: &str, w: f32, h: f32, emphasis: f32) -
         .flex_none()
         .rounded(radius::LG)
         .overflow_hidden()
-        .bg(linear_gradient(150., linear_color_stop(c1, 0.), linear_color_stop(c2, 1.)))
-        .child(
-            div()
-                .absolute()
-                .top(px(-h * 0.25))
-                .right(px(-w * 0.35))
-                .size(px(w * 1.1))
-                .rounded(radius::PILL)
-                .bg(orb),
-        )
-        .child(
-            div()
-                .absolute()
-                .bottom(px(-w * 0.45))
-                .left(px(-w * 0.3))
-                .size(px(w * 0.9))
-                .rounded(radius::PILL)
-                .bg(hsla(h2 / 360.0, 0.8, 0.5, 0.10)),
-        )
-        .child(
-            div()
-                .absolute()
-                .size_full()
-                .flex()
-                .items_center()
-                .justify_center()
-                .map(|d| {
-                    if desktop {
-                        d.child(icon(IconName::Monitor, px(w * 0.34), color::text().opacity(0.92)))
-                    } else {
-                        d.child(
-                            div()
-                                .text_size(px((w * 0.3).min(44.0)))
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_color(color::text().opacity(0.92))
-                                .child(initials(display)),
-                        )
-                    }
-                }),
-        )
+        .bg(linear_gradient(180., linear_color_stop(color::surface_3(), 0.), linear_color_stop(color::surface(), 1.)))
+        .border_1()
+        .border_color(color::border().blend(color::border_strong().opacity(emphasis.clamp(0.0, 1.0))))
+        .flex()
+        .items_center()
+        .justify_center()
+        .map(|d| {
+            if desktop {
+                d.child(icon(IconName::Monitor, px((w * 0.28).min(40.0)), ink))
+            } else {
+                d.child(
+                    div()
+                        .font_family(crate::fonts::mono_family())
+                        .text_size(px((w * 0.24).min(36.0)))
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(ink)
+                        .child(initials(display)),
+                )
+            }
+        })
 }
 
 impl OpenGHubApp {
@@ -655,7 +624,15 @@ impl OpenGHubApp {
                             .font_weight(FontWeight::MEDIUM)
                             .child(t("APPLICATION_OVERLAY_APPLICATIONS_TITLE")),
                     )
-                    .child(pill(total.to_string(), color::text_secondary()))
+                    // Count as quiet mono text, not a badge.
+                    .child(
+                        div()
+                            .font_family(crate::fonts::mono_family())
+                            .font_features(crate::fonts::tabular())
+                            .text_size(text_size::BODY)
+                            .text_color(color::text_muted())
+                            .child(total.to_string()),
+                    )
                     .child(div().flex_1())
                     .children(search.map(|s| {
                         div().w(px(280.)).child(
@@ -885,7 +862,7 @@ impl OpenGHubApp {
                         div()
                             .truncate()
                             .text_size(text_size::BODY)
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .font_weight(FontWeight::MEDIUM)
                             .text_color(if selected { color::accent() } else { color::text() })
                             .child(name),
                     ),
@@ -1038,7 +1015,7 @@ impl OpenGHubApp {
                         .flex_1()
                         .truncate()
                         .text_size(text_size::BODY)
-                        .font_weight(if is_active { FontWeight::SEMIBOLD } else { FontWeight::NORMAL })
+                        .font_weight(if is_active { FontWeight::MEDIUM } else { FontWeight::NORMAL })
                         .text_color(if is_active { color::accent() } else { color::text() })
                         .child(pname),
                 )

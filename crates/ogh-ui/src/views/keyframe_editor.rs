@@ -313,7 +313,7 @@ impl OpenGHubApp {
                 div()
                     .flex_1()
                     .text_size(text_size::BODY)
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .child(t_args("OGH_KEYFRAME_FRAME", &[("INDEX", &(sel + 1).to_string()), ("COUNT", &k.len().to_string())])),
             )
             .child(tool("kf-left", IconName::ChevronLeft, sel > 0, |this, id, i| {

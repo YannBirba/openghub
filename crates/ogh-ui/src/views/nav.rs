@@ -130,7 +130,7 @@ impl OpenGHubApp {
                 .cursor_pointer()
                 .focus_ring()
                 .text_size(text_size::BODY)
-                .font_weight(FontWeight::SEMIBOLD)
+                .font_weight(FontWeight::MEDIUM)
                 .text_color(if current { color::accent() } else { color::text_secondary() })
                 .when(current, |d| d.bg(color::accent_soft()))
                 .hover(|s| s.bg(color::surface_2()).text_color(color::text()))

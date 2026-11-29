@@ -119,7 +119,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_ONBOARD_LIGHTING_UNAVAILABLE", "LIGHTSYNC is not available in on-board memory mode. Turn that mode off to change it.", "LIGHTSYNC n'est pas disponible en mode mémoire intégrée. Désactivez ce mode pour le régler."),
     ("OGH_SPLASH_STARTING", "Starting…", "Démarrage…"),
     ("OGH_PROFILE_SEARCH", "Search profiles", "Rechercher un profil"),
-    ("OGH_CARD_SEARCH", "Search keys, commands, actions, macros", "Rechercher une touche, une commande, une action, une macro"),
+    ("OGH_CARD_SEARCH", "Search", "Rechercher"),
     ("OGH_CARD_SEARCH_EMPTY", "Nothing matches", "Aucun résultat"),
     ("OGH_ONBOARD_SAVING", "Writing to the device memory…", "Écriture dans la mémoire du dispositif…"),
     ("OGH_UPDATE_INSTALLING", "INSTALLING…", "INSTALLATION…"),

@@ -107,8 +107,11 @@ pub mod color {
     pub fn accent() -> Hsla {
         hex(super::ACCENT.load(std::sync::atomic::Ordering::Relaxed))
     }
+    /// Selected fill: a surface step barely tinted by the accent (6 %), so
+    /// a selection reads without a coloured slab; the accent itself goes on
+    /// a small mark (text, edge, dot).
     pub fn accent_soft() -> Hsla {
-        accent().alpha(0.12)
+        surface_3().blend(accent().alpha(0.06))
     }
     /// Text drawn on top of the accent (accents are kept light enough).
     pub fn on_accent() -> Hsla {
@@ -310,14 +313,13 @@ pub fn apply(cx: &mut App) {
         theme.scrollbar = color::bg();
         theme.scrollbar_thumb = color::surface_3();
         theme.scrollbar_thumb_hover = color::border_strong();
-        theme.selection = color::accent_soft();
         theme.radius = radius::MD;
         theme.radius_lg = radius::LG;
         theme.font_size = text_size::BODY;
         theme.font_family = crate::fonts::ui_family();
         theme.mono_font_family = crate::fonts::mono_family();
         theme.shadow = true;
-        theme.selection = color::accent_soft();
+        theme.selection = color::accent().alpha(0.25);
         theme.motion.spring_control = motion::spring_control();
         theme.motion.spring_move = Spring::new(Duration::from_millis(320))
             .with_damping(0.8)

@@ -469,7 +469,8 @@ impl OpenGHubApp {
     ) -> impl IntoElement {
         let viewport = window.viewport_size();
         let stage_w = f32::from(viewport.width) - rail_w - inset_right;
-        let stage_h = f32::from(viewport.height) - f32::from(layout::TOP_BAR_HEIGHT) - 120.0;
+        // Room for the title, the instrument readouts and the zoom bar.
+        let stage_h = f32::from(viewport.height) - f32::from(layout::TOP_BAR_HEIGHT) - 250.0;
         let OfficialStage { device: owned, image, aspect, views } = self.official_stage(device, window, cx);
         let device = &owned;
         // F-DEV-04: legends hidden per model; the zoom scales the fitted
@@ -504,7 +505,7 @@ impl OpenGHubApp {
                     .font_weight(FontWeight::MEDIUM)
                     .child(device.display_name.clone()),
             )
-            .child(pill(t(device.connection.label_key()), color::accent()))
+            .child(pill(t(device.connection.label_key()), color::text_secondary()))
             .when_some(device.battery, |d, b| {
                 d.child(pill(
                     format!("{b}%"),
@@ -543,7 +544,11 @@ impl OpenGHubApp {
                         }
                     })
                     .collect();
-                d.child(crate::widgets::segmented_spring("device-view", segments, window, cx))
+                // A compact control at the end of the title row, not a bar
+                // across the stage.
+                d.child(div().flex_1()).child(
+                    div().w(px(88.0 * views as f32)).flex_none().child(crate::widgets::segmented_spring("device-view", segments, window, cx)),
+                )
             });
 
         let mut art = div()
@@ -585,9 +590,6 @@ impl OpenGHubApp {
         let toolbar = {
             let (zin, zout, leg) = (device.id.clone(), device.id.clone(), device.id.clone());
             div()
-                .absolute()
-                .right(space::XL)
-                .bottom(space::XL)
                 .flex()
                 .items_center()
                 .gap(px(2.))
@@ -651,8 +653,10 @@ impl OpenGHubApp {
             .pt(space::XL)
             .gap(space::LG)
             .child(div().flex().flex_col().gap(space::MD).child(header).children(self.instrument_readouts(device)))
-            .child(div().flex_1().flex().items_center().justify_center().child(art))
-            .child(toolbar)
+            .child(div().flex_1().min_h_0().flex().items_center().justify_center().child(art))
+            // Toolbar in the flow under the device, centred: it never covers
+            // the picture nor slides under the side panel.
+            .child(div().flex().justify_center().pb(space::LG).child(toolbar))
     }
 
     #[allow(clippy::too_many_arguments)]
