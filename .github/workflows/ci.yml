@@ -24,3 +24,18 @@ jobs:
           OGH_CONFORMANCE_MIN_SCORE: "95"
       - run: cargo build -p ogh-ui
       - run: cargo clippy --workspace --all-targets -- -D warnings
+  # A real macOS session: the agent sees the frontmost application, the UI
+  # opens and keeps running (scripts/macos-smoke.sh); logs and a screenshot
+  # are kept as an artifact.
+  macos-smoke:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release -p ogh-agent -p ogh-ui
+      - run: scripts/macos-smoke.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-smoke
+          path: smoke/
+

@@ -4,7 +4,8 @@
 //!
 //! * Windows: value `Open G HUB` of `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`;
 //! * Linux: `~/.config/autostart/open-g-hub.desktop` (XDG autostart);
-//! * macOS: not implemented yet (logged).
+//! * macOS: LaunchAgent `~/Library/LaunchAgents/io.github.yannbirba.openghub.plist`
+//!   (`RunAtLoad`), read by launchd at login.
 
 use std::path::PathBuf;
 
@@ -85,11 +86,72 @@ mod imp {
     }
 }
 
-#[cfg(not(any(windows, target_os = "linux")))]
+/// macOS LaunchAgent label (and file name).
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+const LAUNCH_AGENT: &str = "io.github.yannbirba.openghub";
+
+/// The LaunchAgent property list starting `exe` at login.
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+fn launch_agent_plist(exe: &std::path::Path) -> String {
+    let escape = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>{LAUNCH_AGENT}</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>{}</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>ProcessType</key>
+    <string>Interactive</string>
+</dict>
+</plist>
+"#,
+        escape(&exe.display().to_string())
+    )
+}
+
+#[cfg(target_os = "macos")]
+mod imp {
+    use std::path::Path;
+
+    pub fn set(enabled: bool, exe: &Path) -> Result<(), String> {
+        let home = std::env::var_os("HOME").ok_or("no home directory")?;
+        let dir = Path::new(&home).join("Library/LaunchAgents");
+        let file = dir.join(format!("{}.plist", super::LAUNCH_AGENT));
+        if !enabled {
+            return match std::fs::remove_file(&file) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+                _ => Ok(()),
+            };
+        }
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        std::fs::write(&file, super::launch_agent_plist(exe)).map_err(|e| e.to_string())
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 mod imp {
     use std::path::Path;
 
     pub fn set(_enabled: bool, _exe: &Path) -> Result<(), String> {
         Err("start with the session is not implemented on this system yet".into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// macOS: a LaunchAgent run at login, the path escaped for XML.
+    #[test]
+    fn launch_agent() {
+        let p = super::launch_agent_plist(std::path::Path::new("/Applications/Open G HUB & co/ogh-agent"));
+        assert!(p.contains("<string>io.github.yannbirba.openghub</string>"));
+        assert!(p.contains("<string>/Applications/Open G HUB &amp; co/ogh-agent</string>"));
+        assert!(p.contains("<key>RunAtLoad</key>\n    <true/>"));
     }
 }
