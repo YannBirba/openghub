@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-29 par `scripts/board.py` — dernier commit : `b6d3c8d test(input): bloc non interruptible mesuré depuis l'appui`.
+Généré le 2026-11-29 par `scripts/board.py` — dernier commit : `599c134 release: version 0.3.3 (macOS Intel, attestations)`.
 
 ## Vue d'ensemble
 
@@ -61,8 +61,8 @@ xychart-beta
 
 | Élément | Windows | Linux | macOS |
 |---|---|---|---|
-| Compilation et tests automatiques | ✅ | ✅ Fedora 45 natif : tests OK (les 3 échecs d'environnement corrigés : locale, bus privé pour KWin) | ✅ CI GitHub macOS : tout compile, tests et clippy verts ; job macos-smoke dans une vraie session macOS : agent et icône de barre de menus, TextEdit détecté au premier plan, interface ouverte et stable, LaunchAgent chargé par launchd, paquet arm64 installé dans ~/Applications ; CGEvent bloqué sans autorisation Accessibilité (issue #1) |
-| Paquet / installation | ✅ installeur .exe, publié par la CI à chaque tag (release.yml) | ✅ installé pour l'utilisateur (~/.local, sans root), version du jour avec images ; RPM retiré pendant le développement, règle udev posée dans /etc/udev/rules.d | ✅ OpenGHUB-macos-arm64.tar.gz publié par la CI, install-macos.sh (~/Applications/OpenGHUB), mises à jour |
+| Compilation et tests automatiques | ✅ | ✅ Fedora 45 natif : tests OK (les 3 échecs d'environnement corrigés : locale, bus privé pour KWin) | ✅ CI GitHub macOS : tout compile, tests et clippy verts ; job macos-smoke dans une vraie session macOS : agent et icône de barre de menus, TextEdit détecté au premier plan, interface ouverte et stable, LaunchAgent chargé par launchd, paquet installé dans ~/Applications, sur Apple silicon et Intel ; CGEvent bloqué sans autorisation Accessibilité (issue #1) |
+| Paquet / installation | ✅ installeur .exe, publié par la CI à chaque tag (release.yml) | ✅ installé pour l'utilisateur (~/.local, sans root), version du jour avec images ; RPM retiré pendant le développement, règle udev posée dans /etc/udev/rules.d | ✅ paquets Apple silicon et Intel publiés par la CI (v0.3.3), install-macos.sh (~/Applications/OpenGHUB), mises à jour ; attestations de provenance |
 | Interface | ✅ vraie machine | ✅ vraie machine KDE Wayland : 0,45 s à froid ; le tray ramène la fenêtre ouverte (script KWin) ; GNOME non traité | ⬜ |
 | Souris HID++ (G502) | ✅ vraie souris | ✅ vraie G502 (hidraw, udev) : DPI et luminosité écrits et relus, 5 profils intégrés lus, G7/G8 appuyés → DPI ± en 8 ms | ⬜ |
 | Injection touches / souris | ✅ | ✅ UinputSynth sur vrai Linux (appareil créé, mouvements envoyés) ; G6/G7/G8 physiques détectés ; macro « Couteau » sur G6 jouée dans le vrai CS2 (0,1 ms) ; clavier virtuel créé d'avance (premier appui perdu corrigé), recréé si une écriture échoue | 🟡 compilée et testée sur la CI macOS (enregistreur), jamais exécutée sur un vrai Mac |
@@ -218,15 +218,15 @@ Rien en cours.
 
 ## Derniers commits
 
+- `599c134` 2026-11-29 — release: version 0.3.3 (macOS Intel, attestations)
+- `f1a8ed4` 2026-11-29 — feat(macos): Mac Intel dans la CI et les releases, attestations de provenance
+- `8792c81` 2026-11-29 — docs: notes de version 0.3.2 complètes
+- `7e44472` 2026-11-29 — release: version 0.3.2 (paquet macOS)
 - `b6d3c8d` 2026-11-29 — test(input): bloc non interruptible mesuré depuis l'appui
 - `92138a0` 2026-11-29 — feat(macos): paquet Apple silicon, installation par l'utilisateur, mises à jour
 - `6ff38b5` 2026-11-29 — docs: macOS exécuté sur la CI (agent, premier plan, interface)
 - `51b2b04` 2026-11-29 — feat(macos): démarrage avec la session (LaunchAgent), essai de fumée sur la CI macOS
 - `4a5b2d0` 2026-11-29 — docs: release v0.3.1 publiée par la CI et vue par l'agent installé
 - `22c8a08` 2026-11-29 — release: version 0.3.1 (le tag v0.3.0 est verrouillé par une release immuable vide)
-- `cdf12de` 2026-11-29 — ci(release): release créée avec ses fichiers en une fois (releases immuables)
-- `4775a9f` 2026-11-29 — docs(board): macOS compile et passe la CI, releases par la CI
-- `4667658` 2026-11-29 — fix(ui/macos): aperçu webcam sans capture sous macOS, sans avertissement
-- `53f1458` 2026-11-29 — test(input): mode bascule mesuré sur 250 ms
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
