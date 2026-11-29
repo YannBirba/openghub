@@ -105,12 +105,16 @@ impl OpenGHubApp {
         reduce: bool,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        const W: f32 = 220.0;
         let views = self.model_art(device, cx)?.views.clone()?.views;
         let view = views.iter().find(|v| !v.zones.is_empty())?.clone();
         let image = self.depot_image(&view.path, crate::views::official_art::device_px(), cx)?;
         let (ow, oh) = (view.width.max(1.0), view.height.max(1.0));
-        let h = W * oh / ow;
+        // A zone map, not a second hero: at most 220 wide and 200 tall, so
+        // the controls stay on the first screen of the panel.
+        let k = (220.0 / ow).min(200.0 / oh);
+        #[allow(non_snake_case)]
+        let W = ow * k;
+        let h = oh * k;
         let selected = config.lighting.get(zone_index).map(|z| z.zone);
         let spots: Vec<ZoneSpot> = view
             .zones
@@ -779,7 +783,7 @@ impl OpenGHubApp {
             .flex()
             .flex_col()
             .gap(space::XL)
-            .child(section(t("DEVICE_LIGHTING_EFFECT_DROPDOWN_HEADER")).child(segment_rows("effects", effect_segments, 4, window, cx)));
+            .child(section(t("DEVICE_LIGHTING_EFFECT_DROPDOWN_HEADER")).child(segment_rows("effects", effect_segments, 2, window, cx)));
 
         if zone.effect.has_color() {
             let current_hsl = zone_hsl(&zone);
@@ -1332,14 +1336,58 @@ impl OpenGHubApp {
 
 /// `segments` as rows of `per_row` (one choice among them all): long
 /// lists stay readable.
-pub(crate) fn segment_rows(id: &str, mut segments: Vec<Segment>, per_row: usize, window: &mut Window, cx: &mut App) -> Div {
-    let mut rows = div().flex().flex_col().gap(px(6.));
-    let mut i = 0;
-    while !segments.is_empty() {
-        let rest = segments.split_off(per_row.min(segments.len()));
-        rows = rows.child(segmented_spring(format!("{id}-{i}"), segments, window, cx));
-        segments = rest;
-        i += 1;
+pub(crate) fn segment_rows(id: &str, segments: Vec<Segment>, per_row: usize, _window: &mut Window, _cx: &mut App) -> Div {
+    // One grid of equal cells (not a stack of separate segmented bars):
+    // labels never collide, the selection is a surface step with a hairline,
+    // hover a text tint.
+    let per_row = per_row.max(1);
+    let n = segments.len();
+    let mut rows = div().flex().flex_col().gap(px(4.));
+    let mut row = div().flex().gap(px(4.));
+    for (i, seg) in segments.into_iter().enumerate() {
+        let selected = seg.selected;
+        let on_click = seg.on_click;
+        let label = crate::i18n::ui_case(&seg.label);
+        row = row.child(
+            div()
+                .id(ElementId::NamedInteger(SharedString::from(id.to_string()), i as u64))
+                .flex_1()
+                .min_w_0()
+                .h(px(32.))
+                .px(px(8.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(radius::SM)
+                .border_1()
+                .cursor_pointer()
+                .focus_ring()
+                .text_size(text_size::SMALL)
+                .font_weight(FontWeight::MEDIUM)
+                .truncate()
+                .map(|d| {
+                    if selected {
+                        d.bg(color::surface_3()).border_color(color::border_strong()).text_color(color::text())
+                    } else {
+                        d.bg(color::bg()).border_color(color::border()).text_color(color::text_muted()).hover(|s| {
+                            s.text_color(color::text_secondary()).bg(color::surface())
+                        })
+                    }
+                })
+                .role(Role::RadioButton)
+                .aria_toggled(if selected { Toggled::True } else { Toggled::False })
+                .aria_label(label.clone())
+                .on_click(move |ev, window, cx| on_click(ev, window, cx))
+                .child(label),
+        );
+        if (i + 1) % per_row == 0 || i + 1 == n {
+            // Pad the last row so its cells keep the grid width.
+            for _ in 0..(per_row - 1 - i % per_row) {
+                row = row.child(div().flex_1());
+            }
+            rows = rows.child(row);
+            row = div().flex().gap(px(4.));
+        }
     }
     rows
 }
