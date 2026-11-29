@@ -294,7 +294,7 @@ impl OpenGHubApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        const SLOT: f32 = 68.0;
+        const SLOT: f32 = 76.0;
         let selected_index = selected.and_then(|s| tools.iter().position(|t| *t == s));
         let indicator_y = spring(
             ElementId::NamedInteger("rail-indicator".into(), seq),
@@ -326,9 +326,9 @@ impl OpenGHubApp {
                 div()
                     .absolute()
                     .left(px(0.))
-                    .top(px(f32::from(space::LG) + indicator_y + 14.0))
+                    .top(px(f32::from(space::LG) + indicator_y + 8.0))
                     .w(px(2.))
-                    .h(px(36.))
+                    .h(px(34.))
                     .rounded(px(1.))
                     .bg(color::accent().opacity(indicator_alpha.clamp(0.0, 1.0))),
             )
@@ -346,7 +346,10 @@ impl OpenGHubApp {
                     .flex()
                     .flex_col()
                     .items_center()
-                    .justify_center()
+                    // Icons on a fixed pitch whatever the label length (one
+                    // or two lines): top aligned, not centred as a group.
+                    .justify_start()
+                    .pt(px(8.))
                     .gap(px(4.))
                     .cursor_pointer()
                     .focus_ring()
@@ -924,20 +927,23 @@ impl OpenGHubApp {
 /// "Instrument" readouts (unslop direction): the device's live values in
 /// the mono face, like gauges: sensitivity with a segmented level gauge,
 /// report rate and onboard profile.
-fn readout(label: SharedString, value: String) -> Div {
+/// One instrument readout: a label, then the figure in the mono face with
+/// its unit smaller and muted, on one baseline.
+fn readout(label: SharedString, value: String, unit: &'static str) -> Div {
     div()
         .flex()
         .flex_col()
-        .gap(px(2.))
+        .gap(px(4.))
         .child(div().text_size(text_size::SMALL).text_color(color::text_muted()).child(label))
         .child(
             div()
+                .flex()
+                .items_baseline()
+                .gap(px(4.))
                 .font_family(crate::fonts::mono_family())
                 .font_features(crate::fonts::tabular())
-                .text_size(px(20.))
-                .font_weight(FontWeight::MEDIUM)
-                .text_color(color::text())
-                .child(value),
+                .child(div().text_size(px(22.)).font_weight(FontWeight::MEDIUM).text_color(color::text()).child(value))
+                .when(!unit.is_empty(), |d| d.child(div().text_size(text_size::SMALL).text_color(color::text_muted()).child(unit))),
         )
 }
 
@@ -946,18 +952,29 @@ impl OpenGHubApp {
         let mouse = self.store.config(&device.id)?.mouse?;
         let level = mouse.default_index.min(mouse.dpi_levels.len().saturating_sub(1));
         let dpi = *mouse.dpi_levels.get(level)?;
-        let gauge = div().flex().gap(px(3.)).mt(px(6.)).children((0..mouse.dpi_levels.len()).map(|i| {
-            div().w(px(18.)).h(px(4.)).rounded(px(1.)).bg(if i <= level { color::accent() } else { color::surface_3() })
-        }));
+        // Level gauge only when there are levels to step through: one
+        // segment per level, the current one in the device's light.
+        let levels = mouse.dpi_levels.len();
+        let gauge = (levels > 1).then(|| {
+            div().flex().gap(px(4.)).mt(px(4.)).children((0..levels).map(|i| {
+                div().w(px(16.)).h(px(3.)).rounded(px(1.)).bg(if i == level {
+                    color::accent()
+                } else if i < level {
+                    color::text_muted()
+                } else {
+                    color::surface_3()
+                })
+            }))
+        });
         Some(
             div()
                 .flex()
                 .items_start()
-                .gap(space::XL)
-                .child(readout(t("OGH_READOUT_SENSITIVITY"), format!("{dpi} DPI")).child(gauge))
-                .when(mouse.report_rate > 0, |d| d.child(readout(t("OGH_READOUT_RATE"), format!("{} Hz", mouse.report_rate))))
+                .gap(px(40.))
+                .child(readout(t("OGH_READOUT_SENSITIVITY"), dpi.to_string(), "DPI").children(gauge))
+                .when(mouse.report_rate > 0, |d| d.child(readout(t("OGH_READOUT_RATE"), mouse.report_rate.to_string(), "Hz")))
                 .when_some(device.capabilities.onboard_profiles.filter(|_| device.onboard_mode), |d, n| {
-                    d.child(readout(t("OGH_READOUT_ONBOARD"), format!("{} / {n}", device.onboard_active + 1)))
+                    d.child(readout(t("OGH_READOUT_ONBOARD"), format!("{}/{n}", device.onboard_active + 1), ""))
                 }),
         )
     }
