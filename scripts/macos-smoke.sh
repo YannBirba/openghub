@@ -34,11 +34,23 @@ done
 # the test program in the system's TCC database (what a user does once in
 # System Settings › Privacy & Security › Accessibility).
 if [ -n "${CI:-}" ]; then
-    client="$(pwd)/$bin/examples/type_keys"
-    sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" \
-        "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags, last_modified)
-         VALUES ('kTCCServiceAccessibility', '$client', 1, 2, 4, 1, 0, $(date +%s));" 2>>"$out/tcc.log" \
-        && echo "--  Accessibility granted to $client (CI)" || echo "--  could not grant Accessibility: $(tail -1 "$out/tcc.log")"
+    # macOS checks the "responsible" process (the app that started the
+    # chain), so the test program and every parent process get it.
+    clients="$(pwd)/$bin/examples/type_keys /bin/bash /bin/sh /usr/bin/osascript"
+    pid=$$
+    while [ "$pid" -gt 1 ]; do
+        exe=$(ps -o comm= -p "$pid" 2>/dev/null)
+        case "$exe" in /*) clients="$clients $exe" ;; esac
+        pid=$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')
+        [ -n "$pid" ] || break
+    done
+    echo "--  process chain: $clients"
+    for client in $clients; do
+        sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" \
+            "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags, last_modified)
+             VALUES ('kTCCServiceAccessibility', '$client', 1, 2, 4, 1, 0, $(date +%s));" 2>>"$out/tcc.log"
+    done
+    echo "--  Accessibility granted on the CI ($(sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "select count(*) from access where service='kTCCServiceAccessibility' and auth_value=2;" 2>/dev/null) entries)"
 fi
 osascript -e 'tell application "TextEdit" to activate' >/dev/null 2>&1
 sleep 1
