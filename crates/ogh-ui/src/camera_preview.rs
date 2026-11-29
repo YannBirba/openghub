@@ -18,6 +18,7 @@ use std::time::Duration;
 use gpui_kit::RenderImage;
 
 /// Narrowest capture size picked.
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))] // no macOS capture yet
 pub const MIN_WIDTH: u32 = 480;
 /// Frames kept per second.
 pub const FPS: u64 = 15;
@@ -79,12 +80,14 @@ impl Drop for Preview {
     }
 }
 
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))] // no macOS capture yet
 fn frame_period() -> Duration {
     Duration::from_millis(1000 / FPS)
 }
 
 /// A BGRA texture of `width` × `height` pixels (`bgra` top-down).
 /// `spare` is the capture thread's rotation buffer, kept across frames.
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))] // no macOS capture yet
 fn publish(shared: &Shared, spare: &mut Vec<u8>, width: u32, height: u32, bgra: Vec<u8>) {
     let (width, height, bgra) = rotate(bgra, spare, width, height, shared.turns.load(Ordering::Relaxed));
     let Some(img) = image::RgbaImage::from_raw(width, height, bgra) else { return };
@@ -112,6 +115,7 @@ pub fn quarter_turns(orientation: &str) -> u8 {
 /// into `spare` (resized only when the frame size changes), which then
 /// keeps `bgra`'s buffer for the next frame. Without a quarter turn,
 /// `spare` is freed.
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))] // no macOS capture yet
 fn rotate(mut bgra: Vec<u8>, spare: &mut Vec<u8>, width: u32, height: u32, turns: u8) -> (u32, u32, Vec<u8>) {
     let (w, h) = (width as usize, height as usize);
     let turns = turns % 4;
