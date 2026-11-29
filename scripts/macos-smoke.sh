@@ -27,6 +27,36 @@ for _ in $(seq 30); do
 done
 [ $found = 1 ] && ok "TextEdit seen in the foreground (NSWorkspace)" || ko "foreground application not seen"
 
+# Synthetic input (CGEvent): keys typed into TextEdit, read back. macOS
+# asks for the Accessibility permission; without it the events are dropped
+# (reported, not a failure of the job).
+osascript -e 'tell application "TextEdit" to activate' >/dev/null 2>&1
+sleep 1
+"$bin/examples/type_keys" 2>>"$out/agent.log"
+sleep 1
+typed=$(osascript -e 'tell application "TextEdit" to get text of document 1' 2>/dev/null)
+case "$typed" in
+    *ogh*) ok "keys injected with CGEvent reached TextEdit" ;;
+    *) echo "--  injected keys not received (Accessibility permission?): '$typed'" ;;
+esac
+
+# Start with the session (LaunchAgent): the setting writes the plist, and
+# launchd starts the agent from it as at login.
+python3 scripts/containers/ogh_ws.py 9111 SET /configuration '{"autolaunch": true}' >/dev/null
+plist="$HOME/Library/LaunchAgents/io.github.yannbirba.openghub.plist"
+if [ -f "$plist" ]; then
+    ok "LaunchAgent written"
+    cp "$plist" "$out/"
+    before=$(pgrep -x ogh-agent | wc -l)
+    launchctl bootstrap "gui/$(id -u)" "$plist" 2>>"$out/launchctl.log" || launchctl load "$plist" 2>>"$out/launchctl.log"
+    sleep 4
+    after=$(pgrep -x ogh-agent | wc -l)
+    [ "$after" -gt "$before" ] && ok "launchd started the agent from the LaunchAgent" || ko "launchd did not start the agent"
+    launchctl bootout "gui/$(id -u)/io.github.yannbirba.openghub" 2>/dev/null || launchctl unload "$plist" 2>/dev/null
+else
+    ko "LaunchAgent not written"
+fi
+
 # UI: opens on the agent above and keeps running.
 OGH_AGENT_PORT=9111 "$bin/ogh-ui" >"$out/ui.log" 2>&1 &
 ui=$!
@@ -35,5 +65,15 @@ if kill -0 "$ui" 2>/dev/null; then ok "UI running after 12 s"; else ko "UI exite
 screencapture -x "$out/screen.png" 2>/dev/null && ok "screenshot taken" || echo "--  no screenshot (screen recording not allowed)"
 
 kill "$ui" "$agent" 2>/dev/null
+
+# Package (OpenGHUB-macos-arm64.tar.gz) and per-user install.
+if scripts/package-macos.sh >"$out/package.log" 2>&1 \
+    && tar -xzf dist/OpenGHUB-macos-arm64.tar.gz -C "$out" \
+    && "$out/OpenGHUB-macos/install-macos.sh" >>"$out/package.log" 2>&1 \
+    && [ -x "$HOME/Applications/OpenGHUB/ogh-agent" ] && [ -d "$HOME/Applications/OpenGHUB/assets/ghub" ]; then
+    ok "package built and installed in ~/Applications/OpenGHUB"
+else
+    ko "package or install failed: $(tail -3 "$out/package.log")"
+fi
 cp "$HOME/Library/Application Support/OpenGHUB/ogh-agent.log" "$out/agent-file.log" 2>/dev/null
 exit $fail

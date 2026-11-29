@@ -1,6 +1,6 @@
 name: Release
 # Pushing a tag vX.Y.Z (or vX.Y.Z-beta.N, published as a pre-release) builds
-# the packages, lists their SHA-256 in SHA256SUMS and publishes the release
+# the packages (Linux, Windows, macOS), lists their SHA-256 in SHA256SUMS and publishes the release
 # that the app's updater reads (crates/ogh-agent/src/updates.rs).
 on:
   push:
@@ -52,8 +52,19 @@ jobs:
         with:
           name: windows
           path: dist/OpenGHUB-setup.exe
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - run: scripts/package-macos.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/OpenGHUB-macos-arm64.tar.gz
   publish:
-    needs: [linux, windows]
+    needs: [linux, windows, macos]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -65,7 +76,7 @@ jobs:
           merge-multiple: true
       - name: Notes and checksums
         run: |
-          cd out && sha256sum OpenGHUB-linux-x86_64.tar.gz OpenGHUB-setup.exe > SHA256SUMS && cat SHA256SUMS && cd ..
+          cd out && sha256sum OpenGHUB-linux-x86_64.tar.gz OpenGHUB-setup.exe OpenGHUB-macos-arm64.tar.gz > SHA256SUMS && cat SHA256SUMS && cd ..
           v="${TAG#v}"
           # The version's section of CHANGELOG.md, else generated notes.
           awk -v v="## $v" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
@@ -79,4 +90,4 @@ jobs:
           # release is created with its files in one step (draft, upload,
           # publish), never edited afterwards.
           gh release create "$TAG" --title "Open G HUB ${TAG#v}" $pre $notes \
-            out/OpenGHUB-linux-x86_64.tar.gz out/OpenGHUB-setup.exe out/SHA256SUMS
+            out/OpenGHUB-linux-x86_64.tar.gz out/OpenGHUB-setup.exe out/OpenGHUB-macos-arm64.tar.gz out/SHA256SUMS

@@ -14,7 +14,9 @@
 //!   `install-linux.sh` installs it under `~/.local/lib/open-g-hub`. Only
 //!   such per-user installs update themselves; a system package (RPM)
 //!   belongs to the package manager (`NOT_SUPPORTED`).
-//! * macOS: no package yet (`NOT_SUPPORTED`).
+//! * macOS (Apple silicon): the package is `OpenGHUB-macos-arm64.tar.gz`,
+//!   whose `install-macos.sh` installs it under `~/Applications/OpenGHUB`;
+//!   only such installs update themselves.
 //!
 //! Before installing, the agent sends `/updates/frontend_restart_incoming`
 //! (F-UPD-09): the UI closes and is started again once the new version runs.
@@ -162,6 +164,8 @@ pub(crate) fn package_name() -> Option<&'static str> {
         Some("OpenGHUB-setup.exe")
     } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
         Some("OpenGHUB-linux-x86_64.tar.gz")
+    } else if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        Some("OpenGHUB-macos-arm64.tar.gz")
     } else {
         None
     }
@@ -181,8 +185,9 @@ pub(crate) fn digest_for(sums: &str, name: &str) -> Option<String> {
 pub(crate) enum InstallKind {
     /// Windows: run the downloaded installer.
     WindowsSetup,
-    /// Linux, per-user install in this folder.
-    LinuxUser(PathBuf),
+    /// Per-user install in this folder (Linux `~/.local/lib/open-g-hub`,
+    /// macOS `~/Applications/OpenGHUB`), updated by its install script.
+    UserFolder(PathBuf),
     /// Not this way (reason for the UI).
     Unsupported(String),
 }
@@ -192,12 +197,18 @@ pub(crate) fn install_kind_of(exe: &Path, home: Option<&Path>) -> InstallKind {
     if cfg!(windows) {
         return InstallKind::WindowsSetup;
     }
+    let dir = exe.parent().unwrap_or(Path::new(""));
+    if cfg!(target_os = "macos") {
+        return match home {
+            Some(h) if dir == h.join("Applications/OpenGHUB") => InstallKind::UserFolder(dir.to_owned()),
+            _ => InstallKind::Unsupported("not installed by install-macos.sh".into()),
+        };
+    }
     if !cfg!(target_os = "linux") {
         return InstallKind::Unsupported("no Open G HUB package for this system yet".into());
     }
-    let dir = exe.parent().unwrap_or(Path::new(""));
     match home {
-        Some(h) if dir == h.join(".local/lib/open-g-hub") => InstallKind::LinuxUser(dir.to_owned()),
+        Some(h) if dir == h.join(".local/lib/open-g-hub") => InstallKind::UserFolder(dir.to_owned()),
         _ if dir.starts_with("/usr") => {
             InstallKind::Unsupported("installed by the system package manager: update it there".into())
         }
@@ -305,7 +316,7 @@ pub(crate) fn start_install(kind: &InstallKind, package: &Path, ui: bool) -> Res
             // Not silent: the installer starts Open G HUB again at the end.
             std::process::Command::new(package).spawn().map(|_| ()).map_err(|e| e.to_string())
         }
-        InstallKind::LinuxUser(lib) => {
+        InstallKind::UserFolder(lib) => {
             let work = package.with_extension("d");
             let _ = std::fs::remove_dir_all(&work);
             std::fs::create_dir_all(&work).map_err(|e| e.to_string())?;
@@ -317,9 +328,14 @@ pub(crate) fn start_install(kind: &InstallKind, package: &Path, ui: bool) -> Res
                 .status()
                 .map_err(|e| format!("tar: {e}"))?
                 .success();
-            let script = work.join("OpenGHUB-linux").join("install-linux.sh");
+            let (folder, name) = if cfg!(target_os = "macos") {
+                ("OpenGHUB-macos", "install-macos.sh")
+            } else {
+                ("OpenGHUB-linux", "install-linux.sh")
+            };
+            let script = work.join(folder).join(name);
             if !ok || !script.is_file() {
-                return Err("the package has no install-linux.sh".into());
+                return Err(format!("the package has no {name}"));
             }
             // install-linux.sh stops this agent; the new one (and the UI, if
             // it was open) start once it has finished.
@@ -659,7 +675,7 @@ mod tests {
         let home = Path::new("/home/u");
         assert_eq!(
             install_kind_of(Path::new("/home/u/.local/lib/open-g-hub/ogh-agent"), Some(home)),
-            InstallKind::LinuxUser(PathBuf::from("/home/u/.local/lib/open-g-hub"))
+            InstallKind::UserFolder(PathBuf::from("/home/u/.local/lib/open-g-hub"))
         );
         assert!(matches!(install_kind_of(Path::new("/usr/bin/ogh-agent"), Some(home)), InstallKind::Unsupported(_)));
         assert!(matches!(install_kind_of(Path::new("/src/target/release/ogh-agent"), Some(home)), InstallKind::Unsupported(_)));
