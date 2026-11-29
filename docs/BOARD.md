@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-29 par `scripts/board.py` — dernier commit : `22c8a08 release: version 0.3.1 (le tag v0.3.0 est verrouillé par une release immuable vide`.
+Généré le 2026-11-29 par `scripts/board.py` — dernier commit : `51b2b04 feat(macos): démarrage avec la session (LaunchAgent), essai de fumée sur la CI mac`.
 
 ## Vue d'ensemble
 
@@ -61,7 +61,7 @@ xychart-beta
 
 | Élément | Windows | Linux | macOS |
 |---|---|---|---|
-| Compilation et tests automatiques | ✅ | ✅ Fedora 45 natif : tests OK (les 3 échecs d'environnement corrigés : locale, bus privé pour KWin) | ✅ CI GitHub macOS : tout le workspace compile (agent, HID++, interface), tests et clippy -D warnings verts ; jamais exécuté sur un vrai Mac |
+| Compilation et tests automatiques | ✅ | ✅ Fedora 45 natif : tests OK (les 3 échecs d'environnement corrigés : locale, bus privé pour KWin) | ✅ CI GitHub macOS : tout compile, tests et clippy verts ; job macos-smoke dans une vraie session macOS : agent et icône de barre de menus, TextEdit détecté au premier plan, interface ouverte et stable (issue #1) |
 | Paquet / installation | ✅ installeur .exe, publié par la CI à chaque tag (release.yml) | ✅ installé pour l'utilisateur (~/.local, sans root), version du jour avec images ; RPM retiré pendant le développement, règle udev posée dans /etc/udev/rules.d | ⬜ |
 | Interface | ✅ vraie machine | ✅ vraie machine KDE Wayland : 0,45 s à froid ; le tray ramène la fenêtre ouverte (script KWin) ; GNOME non traité | ⬜ |
 | Souris HID++ (G502) | ✅ vraie souris | ✅ vraie G502 (hidraw, udev) : DPI et luminosité écrits et relus, 5 profils intégrés lus, G7/G8 appuyés → DPI ± en 8 ms | ⬜ |
@@ -218,6 +218,8 @@ Rien en cours.
 
 ## Derniers commits
 
+- `51b2b04` 2026-11-29 — feat(macos): démarrage avec la session (LaunchAgent), essai de fumée sur la CI macOS
+- `4a5b2d0` 2026-11-29 — docs: release v0.3.1 publiée par la CI et vue par l'agent installé
 - `22c8a08` 2026-11-29 — release: version 0.3.1 (le tag v0.3.0 est verrouillé par une release immuable vide)
 - `cdf12de` 2026-11-29 — ci(release): release créée avec ses fichiers en une fois (releases immuables)
 - `4775a9f` 2026-11-29 — docs(board): macOS compile et passe la CI, releases par la CI
@@ -226,7 +228,5 @@ Rien en cours.
 - `834af94` 2026-11-29 — test(input): répétition de macro mesurée sur 400 ms (minuterie plus grossière sur la CI macOS)
 - `9c3a0b9` 2026-11-29 — fix(lua): un script chargé pendant la désactivation du précédent reste interruptible
 - `690d6f3` 2026-11-29 — test(macos): chemin du dossier temporaire comparé une fois résolu; release.sh pousse le tag (la CI construit)
-- `4b6941d` 2026-11-29 — release: version 0.3.0
-- `c59fb80` 2026-11-29 — fix(ci): avertissements macOS et Windows, chemin /private/var sous macOS
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.

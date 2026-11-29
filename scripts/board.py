@@ -22,7 +22,7 @@ DOCS = os.path.join(ROOT, "docs")
 # quand une vérification change ; voir docs/linux-install.md).
 PLATFORMS = [
     # (élément, Windows, Linux, macOS)
-    ("Compilation et tests automatiques", "✅", "✅ Fedora 45 natif : tests OK (les 3 échecs d'environnement corrigés : locale, bus privé pour KWin)", "✅ CI GitHub macOS : tout le workspace compile (agent, HID++, interface), tests et clippy -D warnings verts ; jamais exécuté sur un vrai Mac"),
+    ("Compilation et tests automatiques", "✅", "✅ Fedora 45 natif : tests OK (les 3 échecs d'environnement corrigés : locale, bus privé pour KWin)", "✅ CI GitHub macOS : tout compile, tests et clippy verts ; job macos-smoke dans une vraie session macOS : agent et icône de barre de menus, TextEdit détecté au premier plan, interface ouverte et stable (issue #1)"),
     ("Paquet / installation", "✅ installeur .exe, publié par la CI à chaque tag (release.yml)", "✅ installé pour l'utilisateur (~/.local, sans root), version du jour avec images ; RPM retiré pendant le développement, règle udev posée dans /etc/udev/rules.d", "⬜"),
     ("Interface", "✅ vraie machine", "✅ vraie machine KDE Wayland : 0,45 s à froid ; le tray ramène la fenêtre ouverte (script KWin) ; GNOME non traité", "⬜"),
     ("Souris HID++ (G502)", "✅ vraie souris", "✅ vraie G502 (hidraw, udev) : DPI et luminosité écrits et relus, 5 profils intégrés lus, G7/G8 appuyés → DPI ± en 8 ms", "⬜"),
