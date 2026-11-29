@@ -75,5 +75,8 @@ jobs:
         run: |
           pre=""; case "$TAG" in *-*) pre="--prerelease";; esac
           notes="--notes-file notes.md"; [ -s notes.md ] || notes="--generate-notes"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Open G HUB ${TAG#v}" $pre $notes
-          gh release upload "$TAG" out/OpenGHUB-linux-x86_64.tar.gz out/OpenGHUB-setup.exe out/SHA256SUMS --clobber
+          # Releases are immutable once published (repository setting): the
+          # release is created with its files in one step (draft, upload,
+          # publish), never edited afterwards.
+          gh release create "$TAG" --title "Open G HUB ${TAG#v}" $pre $notes \
+            out/OpenGHUB-linux-x86_64.tar.gz out/OpenGHUB-setup.exe out/SHA256SUMS
