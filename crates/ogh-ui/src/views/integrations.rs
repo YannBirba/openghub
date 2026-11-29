@@ -116,7 +116,7 @@ impl OpenGHubApp {
                     if install {
                         o.installed = Some(ok);
                     } else if !ok {
-                        o.error = Some(t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", r.code().as_str())]));
+                        o.error = Some(crate::app::write_failed_resp(&r));
                     }
                 }
                 cx.notify();

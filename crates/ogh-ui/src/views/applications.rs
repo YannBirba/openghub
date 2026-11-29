@@ -258,7 +258,7 @@ impl OpenGHubApp {
                     };
                     this.push_toast(text, NoticeKind::Info, cx);
                 } else {
-                    this.push_toast(t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", code.as_str())]), NoticeKind::Warning, cx);
+                    this.push_toast(crate::app::write_failed_resp(&resp), NoticeKind::Warning, cx);
                 }
                 this.refresh_from_agent(cx);
                 cx.notify();

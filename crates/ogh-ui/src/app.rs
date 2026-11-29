@@ -1258,7 +1258,7 @@ impl OpenGHubApp {
                             let code = resp.code();
                             if !code.is_success() && code != ogh_protocol::ResultCode::NotFound {
                                 this.push_toast(
-                                    t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", code.as_str())]),
+                                    crate::app::write_failed_resp(&resp),
                                     NoticeKind::Warning,
                                     cx,
                                 );
@@ -1343,7 +1343,7 @@ impl OpenGHubApp {
                                 this.push_toast(t("OGH_FACTORY_RESET_DONE"), NoticeKind::Success, cx);
                             } else {
                                 this.push_toast(
-                                    t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", code.as_str())]),
+                                    crate::app::write_failed_resp(&resp),
                                     NoticeKind::Warning,
                                     cx,
                                 );
@@ -1428,6 +1428,11 @@ impl OpenGHubApp {
 
     pub fn push_toast(&mut self, text: SharedString, kind: NoticeKind, cx: &mut Context<Self>) {
         if !self.store.configuration.notifications_enabled {
+            return;
+        }
+        // The same message already on screen (a refused change repeated by
+        // each retry) is not stacked again.
+        if self.toasts.iter().any(|t| t.visible && t.text == text) {
             return;
         }
         self.next_toast += 1;
@@ -2348,4 +2353,18 @@ mod tools_tests {
         assert!(!tools.contains(&Tool::Onboard));
         assert_eq!(tools.last(), Some(&Tool::Settings));
     }
+}
+
+/// Toast text of a change the agent refused: its code and, when it gave
+/// one, its reason (what the device or the store answered).
+pub fn write_failed(code: &str, what: &str) -> SharedString {
+    let what = what.trim();
+    let what = if what.is_empty() { String::new() } else { format!(" : {what}") };
+    crate::i18n::t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", code), ("WHAT", &what)])
+}
+
+/// [`write_failed`] of an agent response.
+pub fn write_failed_resp(resp: &ogh_protocol::Response) -> SharedString {
+    let what = resp.result.as_ref().map(|r| r.what.as_str()).unwrap_or("");
+    write_failed(resp.code().as_str(), what)
 }

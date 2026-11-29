@@ -197,7 +197,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_SCAN_NOTHING_NEW", "Scan complete: no new games found", "Analyse terminée : aucun nouveau jeu trouvé"),
     ("OGH_CAM_MIC_UNAVAILABLE", "The system offers no microphone for this camera: check that its audio profile is not \"Off\" in the sound settings.", "Le système ne propose pas de micro pour cette caméra : vérifie que son profil audio n'est pas sur « Désactivé » dans les paramètres du son."),
     ("OGH_SCAN_FOUND", "Scan complete: {N} games added", "Analyse terminée : {N} jeux ajoutés"),
-    ("OGH_AGENT_WRITE_FAILED", "The agent refused the change ({CODE}); settings reloaded.", "L'agent a refusé la modification ({CODE}) ; réglages rechargés."),
+    ("OGH_AGENT_WRITE_FAILED", "The agent refused the change ({CODE}){WHAT}. Settings reloaded.", "L'agent a refusé la modification ({CODE}){WHAT}. Réglages rechargés."),
     ("OGH_DISCARD", "DISCARD", "ABANDONNER"),
     ("OGH_MACRO_NAME_REQUIRED", "Name this macro before saving.", "Nomme cette macro avant de l'enregistrer."),
     ("OGH_MACRO_EMPTY", "Add at least one action: record keystrokes or pick a step below.", "Ajoute au moins une action : enregistre des frappes ou choisis une étape."),

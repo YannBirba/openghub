@@ -523,7 +523,7 @@ impl OpenGHubApp {
                             let name = this.store.cards.iter().find(|c| c.id == uid).map(|c| t(&c.name).to_string());
                             t_args("PROGRESS_EFFECT_ERROR", &[("ERROR", name.as_deref().unwrap_or(uid))])
                         }
-                        None => t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", resp.code().as_str())]),
+                        None => crate::app::write_failed_resp(&resp),
                     };
                     this.push_toast(message, crate::app::NoticeKind::Warning, cx);
                 }

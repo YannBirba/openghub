@@ -949,7 +949,7 @@ impl OpenGHubApp {
                 let code = resp.code();
                 if !code.is_success() {
                     this.logging = LoggingState::Disabled;
-                    this.push_toast(t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", code.as_str())]), crate::app::NoticeKind::Warning, cx);
+                    this.push_toast(crate::app::write_failed_resp(&resp), crate::app::NoticeKind::Warning, cx);
                 } else if this.logging == LoggingState::Archiving {
                     let path = resp
                         .payload

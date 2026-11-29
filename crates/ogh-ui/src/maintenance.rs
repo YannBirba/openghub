@@ -115,7 +115,7 @@ impl OpenGHubApp {
                     let kind = if key == "OGH_REPAIR_DAMAGED" { NoticeKind::Warning } else { NoticeKind::Success };
                     this.push_toast(t_args(key, &args), kind, cx);
                 } else {
-                    this.push_toast(t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", code.as_str())]), NoticeKind::Warning, cx);
+                    this.push_toast(crate::app::write_failed_resp(&resp), NoticeKind::Warning, cx);
                 }
                 this.refresh_from_agent(cx);
             });

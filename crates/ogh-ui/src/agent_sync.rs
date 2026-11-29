@@ -26,7 +26,6 @@ use serde_json::{Value, json};
 
 use crate::agent_link::{AgentClient, LinkKind};
 use crate::app::{NoticeKind, OpenGHubApp};
-use crate::i18n::t_args;
 use crate::lighting::Hsl;
 use crate::mock::{
     OnboardSlot,
@@ -2173,7 +2172,7 @@ impl OpenGHubApp {
                     tracing::warn!(%path, code = resp.code().as_str(), %what, "agent write refused");
                     let _ = this.update(cx, |this, cx| {
                         this.push_toast(
-                            t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", resp.code().as_str())]),
+                            crate::app::write_failed_resp(&resp),
                             NoticeKind::Warning,
                             cx,
                         );
@@ -2196,7 +2195,7 @@ impl OpenGHubApp {
             let resp = cx.background_spawn(async move { client.request(verb, path, Some(payload)) }).await;
             let _ = this.update(cx, |this, cx| {
                 if !resp.code().is_success() {
-                    this.push_toast(t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", resp.code().as_str())]), NoticeKind::Warning, cx);
+                    this.push_toast(crate::app::write_failed_resp(&resp), NoticeKind::Warning, cx);
                 }
                 this.refresh_from_agent(cx);
             });
@@ -2332,7 +2331,7 @@ impl OpenGHubApp {
                             "/assignment",
                             Some(json!({"profileId": profile, "slotId": slot, "cardId": id})),
                         );
-                        if a.code().is_success() { Ok((slot, id)) } else { Err(a.code().as_str().to_string()) }
+                        if a.code().is_success() { Ok((slot, id)) } else { Err(crate::app::write_failed_resp(&a).to_string()) }
                     })
                     .await;
                 let _ = this.update(cx, |this, cx| match res {
@@ -2340,7 +2339,7 @@ impl OpenGHubApp {
                         this.cards_by_slot.insert((key.0.clone(), slot), id);
                     }
                     Err(code) => {
-                        this.push_toast(t_args("OGH_AGENT_WRITE_FAILED", &[("CODE", &code)]), NoticeKind::Warning, cx)
+                        this.push_toast(code.into(), NoticeKind::Warning, cx)
                     }
                 });
             })

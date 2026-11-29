@@ -530,8 +530,8 @@ impl OpenGHubApp {
                     .flex()
                     .items_center()
                     .gap(space::MD)
-                    .w(px(320.))
-                    .ml(px((1.0 - p) * 40.0))
+                    .w(px(360.))
+                    .ml(px((1.0 - p) * 12.0))
                     .opacity(p)
                     .px(space::LG)
                     .py(space::MD)
@@ -552,6 +552,10 @@ impl OpenGHubApp {
                     .child(
                         div()
                             .flex_1()
+                            // The whole message wraps: an error's reason is
+                            // after the code and must be readable.
+                            .min_w_0()
+                            .whitespace_normal()
                             .text_size(text_size::SMALL)
                             .text_color(color::text())
                             .child(toast.text.clone()),
