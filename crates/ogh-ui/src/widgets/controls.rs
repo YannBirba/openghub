@@ -42,13 +42,38 @@ pub fn icon(name: IconName, size: Pixels, tint: Hsla) -> Svg {
     svg().path(name.path()).size(size).flex_none().text_color(tint)
 }
 
-/// Upper-case caption used for section headers.
+/// Section header: sentence case, muted, medium weight (no tracked
+/// capitals).
 pub fn caption(text: impl Into<SharedString>) -> Div {
     div()
-        .text_size(text_size::CAPTION)
-        .font_weight(FontWeight::SEMIBOLD)
+        .text_size(text_size::SMALL)
+        .font_weight(FontWeight::MEDIUM)
         .text_color(color::text_muted())
-        .child(text.into().to_uppercase())
+        .child(crate::i18n::ui_case(&text.into()))
+}
+
+/// A key drawn as a keycap (the interface's signature for key bindings):
+/// mono label on a raised cap with a darker bottom edge, after gpui-kit's
+/// `Kbd`.
+pub fn keycap(label: impl Into<SharedString>) -> Div {
+    div()
+        .flex_none()
+        .h(px(20.))
+        .min_w(px(20.))
+        .px(px(6.))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(4.))
+        .bg(color::surface_3())
+        .border_1()
+        .border_color(color::border())
+        .border_b_2()
+        .border_color(color::border_strong())
+        .font_family(crate::fonts::mono_family())
+        .text_size(px(11.))
+        .text_color(color::text_secondary())
+        .child(label.into())
 }
 
 /// A rounded badge.
@@ -91,6 +116,7 @@ pub fn segmented(id: impl Into<SharedString>, segments: Vec<Segment>) -> Div {
         .children(segments.into_iter().enumerate().map(|(i, seg)| {
             let selected = seg.selected;
             let on_click = seg.on_click;
+            let label = crate::i18n::ui_case(&seg.label);
             div()
                 .id(ElementId::NamedInteger(id.clone(), i as u64))
                 .flex_1()
@@ -114,9 +140,9 @@ pub fn segmented(id: impl Into<SharedString>, segments: Vec<Segment>) -> Div {
                 })
                 .role(Role::RadioButton)
                 .aria_toggled(if selected { Toggled::True } else { Toggled::False })
-                .aria_label(seg.label.clone())
+                .aria_label(label.clone())
                 .on_click(move |ev, window, cx| on_click(ev, window, cx))
-                .child(seg.label)
+                .child(label)
         }))
 }
 
@@ -188,7 +214,7 @@ pub fn segmented_spring(id: impl Into<SharedString>, segments: Vec<Segment>, win
                         .aria_toggled(if selected { Toggled::True } else { Toggled::False })
                         .aria_label(seg.label.clone())
                         .on_click(move |ev, window, cx| on_click(ev, window, cx))
-                        .child(seg.label)
+                        .child(crate::i18n::ui_case(&seg.label))
                 })),
         )
 }
@@ -201,7 +227,7 @@ pub fn toggle_row(
     checked: bool,
     on_change: impl Fn(&bool, &mut Window, &mut App) + 'static,
 ) -> Div {
-    let title: SharedString = title.into();
+    let title: SharedString = crate::i18n::ui_case(&title.into());
     div()
         .flex()
         .items_center()

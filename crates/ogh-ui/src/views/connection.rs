@@ -178,7 +178,7 @@ impl OpenGHubApp {
                         .child(
                             div()
                                 .text_size(text_size::SMALL)
-                                .font_weight(FontWeight::BOLD)
+                                .font_weight(FontWeight::MEDIUM)
                                 .text_color(color::warning())
                                 .child(t("OGH_AGENT_DISCONNECTED")),
                         )

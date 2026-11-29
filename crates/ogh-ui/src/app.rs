@@ -443,7 +443,7 @@ fn render_splash() -> AnyElement {
         .items_center()
         .justify_center()
         .gap(space::SM)
-        .child(div().text_size(text_size::DISPLAY).font_weight(FontWeight::BOLD).child("Open G HUB"))
+        .child(div().text_size(text_size::DISPLAY).font_weight(FontWeight::MEDIUM).child("Open G HUB"))
         .child(
             div()
                 .text_size(text_size::SMALL)
@@ -983,6 +983,8 @@ impl OpenGHubApp {
         }
         let old = std::mem::replace(&mut self.route, route);
         self.history.push(old.clone());
+        // The accent follows the light of the device now on screen.
+        self.sync_accent(cx);
         self.leaving = Some((old, self.route_seq));
         self.route_seq += 1;
         self.profile_menu_open = false;
@@ -1920,7 +1922,7 @@ impl OpenGHubApp {
         }
         let p = sample.progress;
         let content = self.render_route(route, seq, window, cx);
-        let offset = if present { (1.0 - p) * 18.0 } else { (1.0 - p) * -10.0 };
+        let offset = if present { (1.0 - p) * motion::RISE } else { (1.0 - p) * -motion::RISE / 2.0 };
         Some(
             div()
                 .absolute()

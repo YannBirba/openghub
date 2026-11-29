@@ -29,13 +29,13 @@ pub struct FeatureTour {
 
 /// `(title, text)` slides of `feature`; `None` for an unknown one.
 pub fn slides(feature: &str) -> Option<Vec<(String, String)>> {
-    let s = |title: &str, body: &str| (slide_text(title, "").to_uppercase(), slide_text(body, ""));
+    let s = |title: &str, body: &str| (crate::i18n::ui_case(&slide_text(title, "")).to_string(), slide_text(body, ""));
     match feature {
         DYNAMIC_SWITCHES => {
             let list: Vec<String> = (1..=4)
                 .map(|i| format!("• {}", slide_text(&format!("DYNAMIC_SWITCHES_ONBOARDING_SCREEN_1_CONTENT_{i}"), "").trim_end_matches(':')))
                 .collect();
-            let mut out = vec![(slide_text("DYNAMIC_SWITCHES_ONBOARDING_SCREEN_1_TITLE", "").to_uppercase(), list.join("\n"))];
+            let mut out = vec![(crate::i18n::ui_case(&slide_text("DYNAMIC_SWITCHES_ONBOARDING_SCREEN_1_TITLE", "")).to_string(), list.join("\n"))];
             out.extend((2..=5).map(|i| {
                 s(&format!("DYNAMIC_SWITCHES_ONBOARDING_SCREEN_{i}_TITLE"), &format!("DYNAMIC_SWITCHES_ONBOARDING_SCREEN_{i}_BODY"))
             }));
@@ -108,13 +108,13 @@ mod tests {
         crate::i18n::set_language("fr-FR");
         let d = slides(DYNAMIC_SWITCHES).unwrap();
         assert_eq!(d.len(), 5);
-        assert_eq!(d[0].0, "APERÇU DU SWITCH ANALOGIQUE");
+        assert_eq!(d[0].0, "Aperçu du switch analogique");
         assert!(d[0].1.contains("• Déclencheur rapide"));
-        assert_eq!(d[1].0, "POINT D’ACTIONNEMENT");
+        assert_eq!(d[1].0, "Point d’actionnement");
         assert!(d[1].1.contains('\n') && !d[1].1.contains("{LINE_BREAK}"));
         let f = slides(FKC).unwrap();
         assert_eq!(f.len(), 4);
-        assert_eq!(f[0].0, "PREMIÈRE UTILISATION");
+        assert_eq!(f[0].0, "Première utilisation");
         assert!(f.iter().all(|(_, body)| !body.starts_with("OGH_")), "bodies are translated");
         assert_eq!(feature_named("fkc_feature_overlay"), Some(FKC));
         assert_eq!(slides("OTHER"), None);

@@ -558,7 +558,7 @@ impl OpenGHubApp {
                             // switch out of the card.
                             .min_w_0()
                             .text_size(text_size::SMALL)
-                            .font_weight(FontWeight::BOLD)
+                            .font_weight(FontWeight::MEDIUM)
                             .child(t("DEVICE_LIGHTING_SYNC_LIGHTING_BUTTON")),
                     )
                     .child(div().flex_none().child(
@@ -896,7 +896,7 @@ impl OpenGHubApp {
                                     .child(
                                         div()
                                             .text_size(text_size::LARGE)
-                                            .font_weight(FontWeight::BOLD)
+                                            .font_weight(FontWeight::MEDIUM)
                                             .font_family(crate::fonts::mono_family())
                                             .child(hex_of(current)),
                                     )
@@ -1393,7 +1393,7 @@ pub fn value_row(slider: impl IntoElement, value: String) -> Div {
                 .whitespace_nowrap()
                 .text_right()
                 .text_size(text_size::BODY)
-                .font_weight(FontWeight::BOLD)
+                .font_weight(FontWeight::MEDIUM)
                 .font_features(crate::fonts::tabular())
                 .child(value),
         )

@@ -215,7 +215,7 @@ pub fn poster(app: &Application, display: &str, w: f32, h: f32, emphasis: f32) -
                         d.child(
                             div()
                                 .text_size(px((w * 0.3).min(44.0)))
-                                .font_weight(FontWeight::BOLD)
+                                .font_weight(FontWeight::MEDIUM)
                                 .text_color(color::text().opacity(0.92))
                                 .child(initials(display)),
                         )
@@ -652,7 +652,7 @@ impl OpenGHubApp {
                     .child(
                         div()
                             .text_size(text_size::DISPLAY)
-                            .font_weight(FontWeight::BOLD)
+                            .font_weight(FontWeight::MEDIUM)
                             .child(t("APPLICATION_OVERLAY_APPLICATIONS_TITLE")),
                     )
                     .child(pill(total.to_string(), color::text_secondary()))
@@ -721,7 +721,7 @@ impl OpenGHubApp {
                             .child(
                                 div()
                                     .text_size(text_size::SMALL)
-                                    .font_weight(FontWeight::BOLD)
+                                    .font_weight(FontWeight::MEDIUM)
                                     .child(t("APPLICATION_SETTINGS_PERSISTENT_PROFILE_HEADER")),
                             )
                             .child(
@@ -1126,7 +1126,7 @@ impl OpenGHubApp {
                             .child(
                                 div()
                                     .text_size(text_size::TITLE)
-                                    .font_weight(FontWeight::BOLD)
+                                    .font_weight(FontWeight::MEDIUM)
                                     .child(name.clone()),
                             )
                             .child(
@@ -1179,7 +1179,7 @@ impl OpenGHubApp {
                             .cursor_pointer()
                             .focus_ring()
                             .text_size(text_size::CAPTION)
-                            .font_weight(FontWeight::BOLD)
+                            .font_weight(FontWeight::MEDIUM)
                             .text_color(color::accent())
                             .hover(|s| s.text_color(color::text()))
                             .on_click(cx.listener(|this, _, window, cx| this.create_profile(window, cx)))

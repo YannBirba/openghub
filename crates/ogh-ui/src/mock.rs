@@ -487,6 +487,8 @@ pub struct Card {
     pub color: Option<[u8; 3]>,
     /// Command category (`card.category`, game commands), F-ASG-24.
     pub group: String,
+    /// The key a keystroke card presses (`3`, `Space`), drawn as a keycap.
+    pub key: Option<gpui_kit::SharedString>,
 }
 
 /// Built-in card id scheme `0f82f693-5b78-4cf5-867e-TTVV00000000`.
@@ -1048,6 +1050,7 @@ impl MockStore {
             category: CardCategory::Macros,
             color: demo_macro.color,
             group: String::new(),
+            key: None,
         });
 
         Self {
@@ -1277,6 +1280,7 @@ impl MockStore {
                 category: CardCategory::Macros,
                 color: def.color,
                 group: String::new(),
+                key: None,
             }),
         }
         match self.macros.iter_mut().find(|m| m.id == id) {

@@ -3,6 +3,7 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::Sizable as _;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -25,42 +26,82 @@ pub fn button(
     kind: ButtonKind,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    let label: SharedString = label.into();
+    button_inner(id, label, kind, false, on_click)
+}
+
+/// A button whose action is running: gpui-kit's spinner before the label,
+/// dimmed and not clickable. The spinner animates only while `busy` (a live
+/// state), so an idle window draws nothing.
+pub fn button_busy(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    kind: ButtonKind,
+    busy: bool,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    button_inner(id, label, kind, busy, on_click)
+}
+
+fn button_inner(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    kind: ButtonKind,
+    busy: bool,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    // Sentence case (G HUB's strings are mostly in capitals).
+    let label: SharedString = crate::i18n::ui_case(&label.into());
+    let ink = match kind {
+        ButtonKind::Primary => color::on_accent(),
+        ButtonKind::Danger => color::danger(),
+        ButtonKind::Ghost => color::text_secondary(),
+    };
     let base = div()
         .id(id)
         .flex()
         .items_center()
         .justify_center()
         .gap(space::SM)
+        .h(px(32.))
         .px(space::LG)
-        .py(px(8.))
         .rounded(radius::MD)
-        .cursor_pointer()
         .focus_ring()
         .text_size(text_size::SMALL)
-        .font_weight(FontWeight::BOLD)
+        .font_weight(FontWeight::MEDIUM)
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .on_click(on_click)
         .role(Role::Button)
         .aria_label(label.clone())
+        .when(busy, |d| {
+            d.opacity(0.72).cursor_default().child(
+                gpui_kit::component::spinner::Spinner::new()
+                    .color(ink)
+                    .with_size(gpui_kit::component::Size::Small),
+            )
+        })
+        .when(!busy, |d| d.cursor_pointer().on_click(on_click))
         .child(label);
     match kind {
+        // Primary on the dark chrome: off-white with dark text; the accent
+        // stays for the selection and the device's light.
         ButtonKind::Primary => base
-            .bg(color::accent())
+            .bg(color::text())
             .text_color(color::on_accent())
-            .hover(|s| s.bg(color::accent().opacity(0.88)))
-            .active(|s| s.bg(color::accent().opacity(0.75))),
+            .when(!busy, |d| d.hover(|s| s.bg(color::text().opacity(0.9))).active(|s| s.bg(color::text().opacity(0.78)))),
         ButtonKind::Danger => base
-            .bg(color::danger().opacity(0.16))
+            .bg(color::danger().opacity(0.14))
             .border_1()
-            .border_color(color::danger().opacity(0.5))
+            .border_color(color::danger().opacity(0.4))
             .text_color(color::danger())
-            .hover(|s| s.bg(color::danger().opacity(0.26))),
+            .when(!busy, |d| d.hover(|s| s.bg(color::danger().opacity(0.22))).active(|s| s.bg(color::danger().opacity(0.3)))),
         ButtonKind::Ghost => base
+            .bg(color::surface_2())
             .border_1()
-            .border_color(color::border_strong())
+            .border_color(color::border())
             .text_color(color::text_secondary())
-            .hover(|s| s.bg(color::surface_2()).text_color(color::text())),
+            .when(!busy, |d| {
+                d.hover(|s| s.bg(color::surface_3()).text_color(color::text()))
+                    .active(|s| s.bg(color::surface()).text_color(color::text()))
+            }),
     }
 }
 
@@ -81,9 +122,9 @@ pub fn text_field(
                 .flex()
                 .justify_between()
                 .text_size(text_size::CAPTION)
-                .font_weight(FontWeight::SEMIBOLD)
+                .font_weight(FontWeight::MEDIUM)
                 .text_color(color::text_muted())
-                .child(label.into().to_uppercase())
+                .child(crate::i18n::ui_case(&label.into()))
                 .when_some(counter, |d, (n, max)| {
                     d.child(
                         div()
@@ -148,6 +189,6 @@ pub fn modal(id: impl Into<ElementId>, p: f32, width: Pixels, on_dismiss: impl F
 pub fn dialog_title(text: impl Into<SharedString>) -> Div {
     div()
         .text_size(text_size::TITLE)
-        .font_weight(FontWeight::BOLD)
+        .font_weight(FontWeight::MEDIUM)
         .child(text.into())
 }

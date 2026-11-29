@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Open G HUB — propositions d'interface</title>
+<style>
+  body { margin:0; background:#0a0a0b; color:#d9dbe0; font:14px/1.5 system-ui,sans-serif; }
+  .intro { max-width:1200px; margin:0 auto; padding:40px 32px 8px; }
+  .intro h1 { font-size:24px; font-weight:500; margin:0 0 8px; color:#f1f2f4 }
+  .intro p { color:#9a9ca3; margin:0; max-width:760px }
+  section.prop { max-width:1200px; margin:0 auto; padding:40px 32px; border-bottom:1px solid #1d1e21 }
+  section.prop h2 { font-size:20px; font-weight:500; margin:0 0 4px; color:#f1f2f4 }
+  section.prop .why { color:#9a9ca3; margin:0 0 20px; max-width:820px }
+  .screens { display:flex; flex-direction:column; gap:24px }
+  .cap { color:#7d8088; font-size:12px; margin:0 0 6px }
+
+  /* ---------- one app window, styled by the proposal's variables ---------- */
+  .win { width:1120px; height:580px; background:var(--bg); color:var(--t1); border-radius:12px; overflow:hidden;
+         box-shadow:0 0 0 1px rgba(255,255,255,.06); display:flex; flex-direction:column;
+         font-family:var(--font); font-feature-settings:"tnum" 1; }
+  .top { height:56px; flex:none; display:flex; align-items:center; gap:12px; padding:0 20px;
+         border-bottom:1px solid var(--hair); background:var(--bg-top) }
+  .brand { display:flex; align-items:center; gap:8px; font-weight:500; font-size:15px; min-width:180px }
+  .brand i { width:18px; height:18px; border:1.5px solid var(--t1); border-radius:5px; transform:rotate(45deg) scale(.78) }
+  .prof { margin:0 auto; display:flex; align-items:center; gap:10px; height:36px; padding:0 12px; border-radius:var(--r-ctl);
+          background:var(--raised); box-shadow:inset 0 0 0 1px var(--hair) }
+  .prof small { color:var(--t3); font-size:12px } .prof b { font-weight:500; font-size:13px }
+  .prof .dot { width:6px; height:6px; border-radius:3px; background:var(--accent) }
+  .tools { display:flex; gap:4px; min-width:180px; justify-content:flex-end }
+  .ib { width:32px; height:32px; border-radius:var(--r-ctl); display:grid; place-items:center; color:var(--t2) }
+  .ib:hover { background:var(--raised) }
+  .ib svg, .rail svg, .row svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:1.5 }
+
+  .page { flex:1; padding:28px 32px; overflow:hidden }
+  .head { display:flex; align-items:center; gap:12px; margin-bottom:24px }
+  .head h3 { font-size:24px; font-weight:500; margin:0; letter-spacing:-.01em }
+  .head .sp { flex:1 }
+  .btn { height:36px; padding:0 16px; border-radius:var(--r-ctl); display:inline-flex; align-items:center; gap:8px;
+         font-size:13px; font-weight:500; border:0; cursor:pointer; transition:background-color .15s var(--ease), transform .12s var(--ease) }
+  .btn:active { transform:scale(.97) }
+  .btn.pri { background:var(--pri-bg); color:var(--pri-t) }
+  .btn.sec { background:var(--raised); color:var(--t1); box-shadow:inset 0 0 0 1px var(--hair) }
+  .seg { display:flex; padding:2px; border-radius:var(--r-ctl); background:var(--raised); box-shadow:inset 0 0 0 1px var(--hair) }
+  .seg span { width:30px; height:30px; display:grid; place-items:center; border-radius:calc(var(--r-ctl) - 2px); color:var(--t3) }
+  .seg span.on { background:var(--seg-on); color:var(--t1) }
+
+  .cards { display:grid; grid-template-columns:repeat(3, 248px); gap:16px }
+  .card { height:300px; border-radius:var(--r-card); background:var(--card); box-shadow:inset 0 0 0 1px var(--hair);
+          display:flex; flex-direction:column; align-items:center; padding:20px; position:relative; overflow:hidden;
+          transition:background-color .15s var(--ease) }
+  .card:hover { background:var(--card-hover) }
+  .card .conn { position:absolute; top:16px; left:16px; font:12px var(--mono); color:var(--t3); display:flex; align-items:center; gap:6px }
+  .card .conn i { width:6px; height:6px; border-radius:3px; background:var(--ok) }
+  .card img { height:150px; margin-top:32px; object-fit:contain; position:relative }
+  .card .name { margin-top:auto; font-size:15px; font-weight:500 }
+  .card .sub { font-size:12px; color:var(--t3); margin-top:2px }
+  .card.add { box-shadow:none; background:transparent; border:1px dashed var(--hair-strong); justify-content:center; color:var(--t2) }
+  .card.add .plus { width:36px; height:36px; border-radius:18px; display:grid; place-items:center; box-shadow:inset 0 0 0 1px var(--hair-strong); margin-bottom:12px; font-size:18px }
+  .card .pool { position:absolute; left:50%; bottom:92px; width:150px; height:34px; transform:translateX(-50%);
+                background:radial-gradient(closest-side, var(--led) , transparent); opacity:var(--pool, 0) }
+
+  /* device page */
+  .dev { flex:1; display:flex; min-height:0 }
+  .rail { width:84px; flex:none; border-right:1px solid var(--hair); padding:12px 8px; display:flex; flex-direction:column; gap:4px; background:var(--bg-rail) }
+  .rail div { height:56px; border-radius:var(--r-ctl); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+              font-size:11px; color:var(--t3) }
+  .rail div.on { background:var(--raised); color:var(--t1); box-shadow:inset 0 1px 0 rgba(255,255,255,.06) }
+  .rail div.on svg { color:var(--accent) }
+  .stage { flex:1; position:relative; display:flex; flex-direction:column; padding:24px 28px; overflow:hidden }
+  .stage h3 { font-size:22px; font-weight:500; margin:0; display:flex; align-items:center; gap:10px }
+  .stage h3 small { font:12px var(--mono); color:var(--t3); font-weight:400 }
+  .mouse { position:absolute; left:50%; top:84px; height:400px; transform:translateX(-50%) }
+  .mk { position:absolute; display:flex; align-items:center; gap:0; font-size:12px }
+  .mk .lab { height:26px; padding:0 10px; display:flex; align-items:center; border-radius:6px; background:var(--card);
+             box-shadow:inset 0 0 0 1px var(--hair); color:var(--t2); white-space:nowrap }
+  .mk.on .lab { color:var(--t1); box-shadow:inset 0 0 0 1px var(--accent-line) }
+  .mk .ln { height:1px; width:56px; background:var(--hair-strong) }
+  .mk .pt { width:8px; height:8px; border-radius:4px; background:var(--bg); box-shadow:inset 0 0 0 1.5px var(--t3) }
+  .mk.on .pt { box-shadow:inset 0 0 0 1.5px var(--accent); background:var(--accent-soft) }
+  .panel { width:340px; flex:none; border-left:1px solid var(--hair); background:var(--bg-panel); display:flex; flex-direction:column }
+  .ph { height:52px; display:flex; align-items:center; padding:0 16px; gap:8px; font-weight:500; font-size:14px; border-bottom:1px solid var(--hair) }
+  .ph svg { color:var(--t3) }
+  .tabs { display:flex; gap:2px; padding:12px 12px 8px }
+  .tabs span { text-align:center; font-size:12px; padding:6px 7px; border-radius:6px; color:var(--t3) }
+  .tabs span.on { background:var(--raised); color:var(--t1) }
+  .search { margin:4px 16px 8px; height:32px; border-radius:var(--r-ctl); background:var(--raised); box-shadow:inset 0 0 0 1px var(--hair);
+            display:flex; align-items:center; padding:0 10px; color:var(--t3); font-size:13px; gap:8px }
+  .grp { font-size:12px; color:var(--t3); padding:12px 16px 4px; display:flex; align-items:center; gap:8px }
+  .grp i { width:6px; height:6px; border-radius:3px }
+  .row { height:34px; margin:0 8px; padding:0 8px; display:flex; align-items:center; gap:10px; border-radius:6px; font-size:13px; color:var(--t2) }
+  .row:hover { background:var(--raised); color:var(--t1) }
+  .row.on { background:var(--raised); color:var(--t1); box-shadow:inset 0 0 0 1px var(--hair) }
+  .row .sp { flex:1 }
+  .kc { min-width:20px; height:20px; padding:0 6px; border-radius:4px; display:inline-grid; place-items:center;
+        font:11px var(--mono); color:var(--t2); background:var(--kc-bg); box-shadow:inset 0 -1px 0 var(--kc-edge), inset 0 0 0 1px var(--hair) }
+
+  /* ---------- proposals ---------- */
+  .p1 { --bg:#07090d; --bg-top:#07090d; --bg-rail:#07090d; --bg-panel:#0b0e14; --card:#11151e; --card-hover:#151a25; --raised:#171c28;
+        --hair:rgba(232,237,246,.08); --hair-strong:rgba(232,237,246,.16); --t1:#e8edf6; --t2:#a8b1c4; --t3:#7d879c;
+        --accent:#19e3c9; --accent-soft:rgba(25,227,201,.14); --accent-line:rgba(25,227,201,.55); --ok:#4cc38a;
+        --pri-bg:#19e3c9; --pri-t:#03110f; --seg-on:#232a3a; --kc-bg:#1d2331; --kc-edge:rgba(0,0,0,.5);
+        --r-ctl:8px; --r-card:14px; --font:Inter, "Segoe UI", system-ui, sans-serif; --mono:"JetBrains Mono", ui-monospace, monospace;
+        --ease:cubic-bezier(.22,1,.36,1); --led:transparent }
+  .p2 { --bg:#141415; --bg-top:#0f0f10; --bg-rail:#0f0f10; --bg-panel:#111112; --card:#19191b; --card-hover:#1d1d20; --raised:#232325;
+        --hair:rgba(237,237,237,.08); --hair-strong:rgba(237,237,237,.16); --t1:#ededed; --t2:#a1a1a6; --t3:#85858b;
+        --accent:#2dd4bf; --accent-soft:rgba(45,212,191,.12); --accent-line:rgba(45,212,191,.5); --ok:#4cc38a;
+        --pri-bg:#ededed; --pri-t:#141415; --seg-on:#2c2c2f; --kc-bg:#2a2a2d; --kc-edge:rgba(0,0,0,.55);
+        --r-ctl:8px; --r-card:12px; --font:"Geist", Inter, system-ui, sans-serif; --mono:"Geist Mono", "JetBrains Mono", ui-monospace, monospace;
+        --ease:cubic-bezier(.22,1,.36,1); --led:transparent }
+  .p3 { --bg:#0f1012; --bg-top:#0b0c0e; --bg-rail:#0b0c0e; --bg-panel:#0d0e10; --card:#16171a; --card-hover:#1a1c1f; --raised:#202226;
+        --hair:rgba(236,238,242,.08); --hair-strong:rgba(236,238,242,.16); --t1:#eceef2; --t2:#a3a7b0; --t3:#848894;
+        --led:#33d6ff; --accent:#33d6ff; --accent-soft:rgba(51,214,255,.12); --accent-line:rgba(51,214,255,.55); --ok:#4cc38a;
+        --pri-bg:#eceef2; --pri-t:#0f1012; --seg-on:#2a2c31; --kc-bg:#26282d; --kc-edge:rgba(0,0,0,.55);
+        --r-ctl:8px; --r-card:16px; --font:Inter, system-ui, sans-serif; --mono:"JetBrains Mono", ui-monospace, monospace;
+        --ease:cubic-bezier(.22,1,.36,1) }
+  .p3 .card.g502 { --pool:.28 }
+
+  /* ---------- second round: gaming, but classy ---------- */
+  .hud, .lightbar, .edge, .rgbnote { display:none }
+  /* D · Carbone tactique: chamfered corners (like the hardware), accent bars */
+  .p4 { --bg:#0b0c0e; --bg-top:#08090a; --bg-rail:#08090a; --bg-panel:#0a0b0d; --card:#121316; --card-hover:#16181b; --raised:#1b1d21;
+        --hair:rgba(236,238,242,.08); --hair-strong:rgba(236,238,242,.18); --t1:#eceef2; --t2:#a3a7b0; --t3:#858a96;
+        --accent:#19e3c9; --accent-soft:rgba(25,227,201,.12); --accent-line:rgba(25,227,201,.6); --ok:#4cc38a;
+        --pri-bg:#19e3c9; --pri-t:#04110f; --seg-on:#262930; --kc-bg:#23262c; --kc-edge:rgba(0,0,0,.6);
+        --r-ctl:0px; --r-card:0px; --font:Inter, system-ui, sans-serif; --mono:"JetBrainsMono NF", "JetBrains Mono", monospace;
+        --ease:cubic-bezier(.22,1,.36,1); --led:transparent; --cut:12px }
+  .p4 .card, .p4 .prof, .p4 .btn, .p4 .seg, .p4 .search, .p4 .row.on, .p4 .mk .lab, .p4 .rail div.on, .p4 .tabs span.on {
+        clip-path:polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)) }
+  .p4 .btn, .p4 .prof, .p4 .seg, .p4 .search, .p4 .row.on, .p4 .mk .lab, .p4 .tabs span.on, .p4 .rail div.on { --cut:6px }
+  .p4 .card .edge { display:block; position:absolute; left:0; right:0; bottom:0; height:2px; background:var(--accent); opacity:0; transition:opacity .15s var(--ease) }
+  .p4 .card:hover .edge, .p4 .card.g502 .edge { opacity:1 }
+  .p4 .rail div.on { box-shadow:inset 2px 0 0 var(--accent) }
+  .p4 .tabs span.on { box-shadow:inset 0 -2px 0 var(--accent); background:transparent }
+  .p4 .head h3, .p4 .stage h3 { letter-spacing:.02em; font-weight:600 }
+
+  /* E · Instrument: HUD readouts in mono, segmented DPI gauge */
+  .p5 { --bg:#0a0d10; --bg-top:#080a0d; --bg-rail:#080a0d; --bg-panel:#0b0e12; --card:#10141a; --card-hover:#141920; --raised:#1a2028;
+        --hair:rgba(226,234,242,.08); --hair-strong:rgba(226,234,242,.16); --t1:#e6edf4; --t2:#9fabb9; --t3:#7f8b9b;
+        --accent:#ffb547; --accent-soft:rgba(255,181,71,.12); --accent-line:rgba(255,181,71,.55); --ok:#4cc38a;
+        --pri-bg:#e6edf4; --pri-t:#0a0d10; --seg-on:#232a34; --kc-bg:#202731; --kc-edge:rgba(0,0,0,.6);
+        --r-ctl:6px; --r-card:10px; --font:Inter, system-ui, sans-serif; --mono:"JetBrainsMono NF", "JetBrains Mono", monospace;
+        --ease:cubic-bezier(.22,1,.36,1); --led:transparent }
+  .p5 .hud { display:flex; gap:24px; margin-top:12px; font:12px var(--mono); color:var(--t3) }
+  .p5 .hud b { display:block; font:500 22px var(--mono); color:var(--t1); letter-spacing:-.01em }
+  .p5 .hud .gauge { display:flex; gap:3px; margin-top:8px }
+  .p5 .hud .gauge i { width:22px; height:4px; background:var(--raised) }
+  .p5 .hud .gauge i.on { background:var(--accent) }
+  .p5 .card .sub, .p5 .card .conn { font-family:var(--mono) }
+  .p5 .card .name { font-weight:500; letter-spacing:.01em }
+  .p5 .mk .lab { font-family:var(--font) }
+  .p5 .head h3::before { content:"// "; color:var(--t3); font-family:var(--mono); font-size:16px }
+
+  /* F · Halo de bureau (axe C poussé): the device lights its own card, live */
+  .p6 { --bg:#0c0d0f; --bg-top:#090a0c; --bg-rail:#090a0c; --bg-panel:#0b0c0e; --card:#131417; --card-hover:#17181c; --raised:#1e2024;
+        --hair:rgba(236,238,242,.08); --hair-strong:rgba(236,238,242,.16); --t1:#eceef2; --t2:#a3a7b0; --t3:#858a96;
+        --led:#33d6ff; --accent:#33d6ff; --accent-soft:rgba(51,214,255,.12); --accent-line:rgba(51,214,255,.55); --ok:#4cc38a;
+        --pri-bg:#eceef2; --pri-t:#0c0d0f; --seg-on:#282a2f; --kc-bg:#24262b; --kc-edge:rgba(0,0,0,.6);
+        --r-ctl:8px; --r-card:16px; --font:Inter, system-ui, sans-serif; --mono:"JetBrainsMono NF", "JetBrains Mono", monospace;
+        --ease:cubic-bezier(.22,1,.36,1) }
+  .p6 .card.g502 { --pool:.35 }
+  .p6 .card.g502 .lightbar { display:block; position:absolute; left:20%; right:20%; bottom:0; height:2px;
+        background:linear-gradient(90deg, transparent, var(--led), transparent) }
+  .p6 .card.g502::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+        background:radial-gradient(120% 60% at 50% 100%, color-mix(in srgb, var(--led) 10%, transparent), transparent 60%) }
+  /* RGB animé : seul le reflet suit l'effet (ralenti), l'accent reste fixe */
+  .p6 .card.rgb .pool { opacity:.32; background:conic-gradient(from var(--a,0deg), #ff4d6d, #ffb547, #4cc38a, #33d6ff, #9b7bff, #ff4d6d);
+        filter:blur(18px); border-radius:50%; animation:spin 8s linear infinite }
+  .p6 .card.rgb .lightbar { display:block; position:absolute; left:20%; right:20%; bottom:0; height:2px;
+        background:linear-gradient(90deg, #ff4d6d, #ffb547, #4cc38a, #33d6ff, #9b7bff); opacity:.8 }
+  .p6 .rgbnote { display:block; position:absolute; top:16px; right:16px; font:11px var(--mono); color:var(--t3) }
+  .p5 .mouse { top:150px; height:360px }
+  .p6 .cards { grid-template-columns:repeat(4, 248px) }
+  @property --a { syntax:"<angle>"; inherits:false; initial-value:0deg }
+  @keyframes spin { to { --a:360deg } }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Open G HUB — propositions d'interface</h1>
+  <p>Mêmes écrans, mêmes contenus réels (G502 HERO, StreamCam, commandes de CS2). Partout : majuscules supprimées, graisses 400 et 500, filets fins au lieu des halos, chiffres en police à chasse fixe, raccourcis en touches de clavier dessinées, animations courtes en fondu sans rebond. Ce qui change entre elles : la palette, la place de l'accent et la signature.</p>
+</div>
+
+<template id="home">
+  <div class="win">
+    <div class="top">
+      <div class="brand"><i></i>Open G HUB</div>
+      <div class="prof"><span class="dot"></span><small>Bureau</small><b>Par défaut</b><svg width="14" height="14" viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:1.5"><path d="m6 9 6 6 6-6"/></svg></div>
+      <div class="tools">
+        <div class="ib"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
+        <div class="ib"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+      </div>
+    </div>
+    <div class="page">
+      <div class="head"><h3>Accueil</h3><span class="sp"></span>
+        <button class="btn sec">Ajouter un jeu</button>
+        <div class="seg"><span class="on">▦</span><span>☰</span><span>▭</span></div>
+      </div>
+      <div class="cards">
+        <div class="card g502"><div class="pool"></div><div class="lightbar"></div><div class="edge"></div><div class="conn"><i></i>USB</div><img src="../../assets/ghub/core_assets/thumbnails/g502_hero.png"><div class="name">G502 HERO</div><div class="sub">Par défaut · 800 DPI</div></div>
+        <div class="card"><div class="edge"></div><div class="conn"><i></i>USB</div><img src="../../assets/ghub/core_assets/thumbnails/streamcam_ext1.webp"><div class="name">StreamCam</div><div class="sub">Par défaut · 1080p</div></div>
+        <div class="card g502 rgb" style="display:var(--show-rgb,none)"><div class="pool"></div><div class="lightbar"></div><span class="rgbnote">effet : vague</span><div class="conn"><i></i>USB</div><img src="../../assets/ghub/core_assets/thumbnails/g502_hero.png"><div class="name">G502 HERO</div><div class="sub">Accent fixe · reflet animé</div></div>
+        <div class="card add"><div class="plus">+</div>Ajouter un jeu ou une application</div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="device">
+  <div class="win">
+    <div class="top">
+      <div class="brand"><i></i>Open G HUB</div>
+      <div class="prof"><span class="dot"></span><small>Counter-Strike 2</small><b>Par défaut</b><svg width="14" height="14" viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:1.5"><path d="m6 9 6 6 6-6"/></svg></div>
+      <div class="tools"><div class="ib"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></div></div>
+    </div>
+    <div class="dev">
+      <div class="rail">
+        <div><svg viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Sensibilité</div>
+        <div class="on"><svg viewBox="0 0 24 24"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.04 12.44a.5.5 0 0 1 .64-.64l11 4a.5.5 0 0 1-.06.96l-4.2.87a2 2 0 0 0-1.56 1.56l-.87 4.2a.5.5 0 0 1-.96.06z"/></svg>Affectations</div>
+        <div><svg viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/></svg>Éclairage</div>
+        <div><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10v4M10 10v4M14 10v4M18 10v4"/></svg>Mémoire</div>
+      </div>
+      <div class="stage">
+        <h3>G502 HERO <small>USB · 800 DPI · 1000 Hz</small></h3>
+        <div class="hud"><div>Sensibilité<b>800 DPI</b><div class="gauge"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div><div>Taux<b>1000 Hz</b></div><div>Profil intégré<b>1 / 5</b></div></div>
+        <img class="mouse" src="../../assets/ghub/g502_hero/front_hero.png">
+        <div class="mk" style="left:118px;top:170px"><span class="lab">Clic principal</span><span class="ln"></span><span class="pt"></span></div>
+        <div class="mk on" style="left:74px;top:250px"><span class="lab">Couteau&nbsp;&nbsp;<span class="kc">3</span></span><span class="ln"></span><span class="pt"></span></div>
+        <div class="mk" style="left:96px;top:296px"><span class="lab">Désactivé</span><span class="ln"></span><span class="pt"></span></div>
+        <div class="mk" style="left:430px;top:170px"><span class="pt"></span><span class="ln"></span><span class="lab">Clic secondaire</span></div>
+        <div class="mk" style="left:430px;top:222px"><span class="pt"></span><span class="ln"></span><span class="lab">Augmenter la résolution</span></div>
+      </div>
+      <div class="panel">
+        <div class="ph"><svg viewBox="0 0 24 24" width="16" height="16" style="stroke:currentColor;fill:none;stroke-width:1.5"><path d="M9.04 12.44a.5.5 0 0 1 .64-.64l11 4a.5.5 0 0 1-.06.96l-4.2.87a2 2 0 0 0-1.56 1.56l-.87 4.2a.5.5 0 0 1-.96.06z"/></svg>Affectations</div>
+        <div class="tabs"><span class="on">Commandes</span><span>Touches</span><span>Actions</span><span>Macros</span><span>Système</span></div>
+        <div class="search"><svg viewBox="0 0 24 24" width="14" height="14" style="stroke:currentColor;fill:none;stroke-width:1.5"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Rechercher</div>
+        <div class="grp"><i style="background:#e8a33d"></i>Armes</div>
+        <div class="row on">Couteau<span class="sp"></span><span class="kc">3</span></div>
+        <div class="row">Fumigène<span class="sp"></span><span class="kc">V</span></div>
+        <div class="row">Grenade aveuglante<span class="sp"></span><span class="kc">C</span></div>
+        <div class="row">Inspecter l'arme<span class="sp"></span><span class="kc">G</span></div>
+        <div class="grp"><i style="background:#3d9be8"></i>Déplacements</div>
+        <div class="row">Sauter<span class="sp"></span><span class="kc">Espace</span></div>
+        <div class="row">S'accroupir<span class="sp"></span><span class="kc">Maj</span></div>
+        <div class="row">Marcher<span class="sp"></span><span class="kc">Ctrl</span></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<section class="prop p1">
+  <h2>A · Nuit précise <small style="color:#7d8088;font-weight:400">(retouche de l'actuel)</small></h2>
+  <p class="why">On garde ton fond bleu nuit et l'accent turquoise électrique. Le turquoise ne marque plus que la sélection, le bouton principal et le profil actif. Le texte secondaire est plus contrasté. Effort faible, identité intacte.</p>
+  <div class="screens" data-p="p1"></div>
+</section>
+<section class="prop p2">
+  <h2>B · Graphite atelier</h2>
+  <p class="why">Fond graphite neutre, plus calme pour des heures d'usage. Bouton principal blanc cassé sur texte sombre, turquoise adouci et réservé à la sélection. Police Geist et chiffres en Geist Mono. Le rendu le plus « outil professionnel ».</p>
+  <div class="screens" data-p="p2"></div>
+</section>
+<section class="prop p3" id="c">
+  <h2>C · Lumière de l'appareil</h2>
+  <p class="why">Interface graphite, mais l'accent prend la vraie couleur LED de ta souris (ici le cyan de ta G502), et l'appareil pose un léger reflet de sa lumière sur sa carte. La couleur vient du matériel, pas du décor : c'est la signature la plus propre à Open G HUB.</p>
+  <div class="screens" data-p="p3"></div>
+</section>
+
+<div class="intro" style="padding-top:48px">
+  <h1>Deuxième série : gaming, mais classe</h1>
+  <p>Règle pour un éclairage RGB animé : l'interface ne clignote jamais. L'accent prend une couleur fixe (la couleur de base de l'effet, ou la plus présente pour un cycle ou une vague), et seul le reflet sous l'appareil suit l'effet, ralenti et seulement quand il est visible.</p>
+</div>
+<section class="prop p4">
+  <h2>D · Carbone tactique</h2>
+  <p class="why">Noir carbone, coins coupés à 45° comme les arêtes de la G502, barres d'accent turquoise pour l'élément actif (onglet souligné, filet sur le bord gauche de l'outil actif, liseré sous la carte survolée). Titres légèrement espacés. Le plus « matériel gaming », sans néon.</p>
+  <div class="screens" data-p="p4"></div>
+</section>
+<section class="prop p5">
+  <h2>E · Instrument</h2>
+  <p class="why">Esprit cockpit. Les valeurs de l'appareil sont des relevés en police à chasse fixe (800 DPI, 1000 Hz, profil 1 / 5), la sensibilité est une jauge segmentée, et l'accent ambre fait penser à un voyant. Les titres sont préfixés d'un « // » discret. Très caractéristique, lecture des réglages immédiate.</p>
+  <div class="screens" data-p="p5"></div>
+</section>
+<section class="prop p6" style="--show-rgb:flex">
+  <h2>F · Halo de bureau <small style="color:#7d8088;font-weight:400">(axe C poussé)</small></h2>
+  <p class="why">L'appareil éclaire sa propre carte : un reflet sur le « bureau » et une fine lumière sur le bord, de la couleur réelle de ses LED. L'accent de l'interface suit cette couleur. Troisième carte : la même souris avec un effet vague, où l'accent reste fixe et seul le reflet tourne doucement.</p>
+  <div class="screens" data-p="p6"></div>
+</section>
+
+<script>
+  for (const box of document.querySelectorAll(".screens")) {
+    for (const [id, cap] of [["home", "Accueil"], ["device", "Page appareil · Affectations"]]) {
+      const p = document.createElement("p"); p.className = "cap"; p.textContent = cap; box.appendChild(p);
+      box.appendChild(document.getElementById(id).content.cloneNode(true));
+    }
+  }
+</script>
+</body>
+</html>

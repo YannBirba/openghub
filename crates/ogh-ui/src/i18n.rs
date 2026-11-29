@@ -123,6 +123,9 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_CARD_SEARCH_EMPTY", "Nothing matches", "Aucun résultat"),
     ("OGH_ONBOARD_SAVING", "Writing to the device memory…", "Écriture dans la mémoire du dispositif…"),
     ("OGH_UPDATE_INSTALLING", "INSTALLING…", "INSTALLATION…"),
+    ("OGH_READOUT_SENSITIVITY", "Sensitivity", "Sensibilité"),
+    ("OGH_READOUT_RATE", "Report rate", "Taux de rapport"),
+    ("OGH_READOUT_ONBOARD", "Onboard profile", "Profil intégré"),
     ("OGH_FKC_TOUR_GETTING_STARTED", "Choose a key on the keyboard picture, then give it an action from the list: a key, a macro, a media control or a command of the game.", "Choisis une touche sur l'image du clavier, puis donne-lui une action de la liste : une touche, une macro, une commande multimédia ou une commande du jeu."),
     ("OGH_FKC_TOUR_LAYERS", "Each key has a base layer and a G-Shift layer: hold the G-Shift key and every key does its second action.", "Chaque touche a un calque Base et un calque Sélecteur G : maintiens la touche Sélecteur G et chaque touche fait sa seconde action."),
     ("OGH_FKC_TOUR_MODIFIERS", "Add modifiers (Ctrl, Shift, Alt) to an action, and choose when it runs: on press, on release or while the key is held.", "Ajoute des modificateurs (Ctrl, Maj, Alt) à une action, et choisis quand elle se joue : à l'appui, au relâchement ou tant que la touche est maintenue."),
@@ -332,8 +335,20 @@ impl Catalog {
     }
 }
 
+/// Parses a locale table. Texts written all in capitals (G HUB's buttons,
+/// titles and section labels) are put in sentence case once, here, so no
+/// render pays for it ([`ui_case`]; identifiers with `_` are left alone).
 fn parse(json: &str) -> Table {
-    serde_json::from_str::<Table>(json).unwrap_or_default()
+    let mut table = serde_json::from_str::<Table>(json).unwrap_or_default();
+    for v in table.values_mut() {
+        if !v.contains('_') && !v.chars().any(char::is_lowercase) {
+            let cased = ui_case(v);
+            if cased.as_ref() != v.as_str() {
+                *v = cased.to_string();
+            }
+        }
+    }
+    table
 }
 
 /// Candidate locale folders: `OGH_LOCALES_DIR`, `locales/` next to the
@@ -588,5 +603,75 @@ mod tests {
         assert_eq!(t_args("OGH_DPI_LEVEL", &[("N", "3")]).as_ref(), "Level 3");
         assert_eq!(t("PROFILE_NAME_DEFAULT").as_ref(), "Default");
         assert_eq!(t("NO_DEVICES_DETECTED").as_ref(), "Connect Your Gear");
+    }
+}
+
+/// Words kept as written when a label goes to sentence case: acronyms,
+/// units and product names.
+const KEEP_CASE: &[&str] = &[
+    "DPI", "PPP", "USB", "RGB", "LED", "LEDS", "G", "HUB", "LIGHTSYNC", "LIGHTSPEED", "HID++", "EQ", "OSD", "FPS",
+    "ID", "OK", "UI", "IA", "AI", "OBS", "PC", "DFU", "FOV", "UVC", "DTS", "HDR", "API", "SDK", "TKL", "FKC", "BHOP",
+    "KITT", "VO!CE", "PRO", "XL", "X", "HERO", "Hz", "Lua", "Bluetooth", "Windows", "Logitech", "Linux", "macOS", "Steam",
+    "Discord", "Twitch", "Streamlabs", "Blue", "Yeti", "StreamCam", "Litra", "Unifying", "PowerPlay", "Mac",
+];
+
+/// Sentence case for interface labels (unslop pass): a label written all in
+/// capitals, as most of G HUB's strings are, becomes "First word, rest in
+/// lower case"; acronyms, product names, words with digits (`G502`) and
+/// `{PLACEHOLDERS}` keep their case. Text that already has lower-case
+/// letters is returned unchanged.
+pub fn ui_case(s: &str) -> SharedString {
+    if s.chars().any(char::is_lowercase) || !s.chars().any(char::is_alphabetic) {
+        return SharedString::from(s.to_owned());
+    }
+    let mut out = String::with_capacity(s.len());
+    let mut first = true;
+    for (i, word) in s.split(' ').enumerate() {
+        if i > 0 {
+            out.push(' ');
+        }
+        let core: String = word.chars().filter(|c| c.is_alphanumeric() || *c == '+' || *c == '!').collect();
+        let keep = KEEP_CASE.iter().find(|k| k.eq_ignore_ascii_case(&core));
+        let lowered = if word.contains('{') || word.chars().any(|c| c.is_ascii_digit()) {
+            word.to_owned()
+        } else if let Some(k) = keep {
+            word.replacen(core.as_str(), k, 1)
+        } else {
+            word.to_lowercase()
+        };
+        if first && lowered.chars().any(char::is_alphabetic) {
+            // Capitalise the first letter of the label.
+            let mut done = false;
+            for c in lowered.chars() {
+                if !done && c.is_alphabetic() {
+                    out.extend(c.to_uppercase());
+                    done = true;
+                } else {
+                    out.push(c);
+                }
+            }
+            first = false;
+        } else {
+            out.push_str(&lowered);
+        }
+    }
+    SharedString::from(out)
+}
+
+#[cfg(test)]
+mod ui_case_tests {
+    use super::ui_case;
+
+    #[test]
+    fn capitals_become_sentence_case() {
+        assert_eq!(ui_case("AJOUTER UN JEU OU UNE APPLICATION").as_ref(), "Ajouter un jeu ou une application");
+        assert_eq!(ui_case("VITESSES EN PPP").as_ref(), "Vitesses en PPP");
+        assert_eq!(ui_case("SYNCHRONISER LES OPTIONS D'ÉCLAIRAGE").as_ref(), "Synchroniser les options d'éclairage");
+        assert_eq!(ui_case("PRÉSENTATION DE {DEVICE}").as_ref(), "Présentation de {DEVICE}");
+        assert_eq!(ui_case("G502 HERO").as_ref(), "G502 HERO");
+        assert_eq!(ui_case("LIGHTSYNC").as_ref(), "LIGHTSYNC");
+        assert_eq!(ui_case("ÉCLAIRAGE").as_ref(), "Éclairage");
+        assert_eq!(ui_case("Déjà en minuscules").as_ref(), "Déjà en minuscules");
+        assert_eq!(ui_case("1000 HZ").as_ref(), "1000 Hz");
     }
 }

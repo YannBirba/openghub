@@ -1531,6 +1531,39 @@ pub fn profile_body(p: &crate::mock::Profile) -> Value {
     })
 }
 
+/// The accent colour from a device's lighting: its primary zone (else the
+/// first lit zone). An animated effect gives its base colour, so the
+/// interface never blinks with it; a zone that is off gives none.
+pub fn device_light(config: &crate::mock::DeviceConfig) -> Option<u32> {
+    use crate::mock::{Effect, ZoneType};
+    let lit = |z: &&crate::mock::ZoneLighting| z.effect != Effect::Off && z.lum > 0.02;
+    let zone = config
+        .lighting
+        .iter()
+        .find(|z| z.zone == ZoneType::Primary && lit(z))
+        .or_else(|| config.lighting.iter().find(lit))?;
+    let [r, g, b] = crate::keyframes::rgb_of_hsl(crate::lighting::Hsl { h: zone.hue, s: zone.sat, l: zone.lum });
+    Some(u32::from(r) << 16 | u32::from(g) << 8 | u32::from(b))
+}
+
+impl OpenGHubApp {
+    /// "Desk light": the accent is the light of the device on screen (else
+    /// of the first lit device), the brand teal without one. The component
+    /// theme is mapped again only when the colour changes.
+    pub fn sync_accent(&mut self, cx: &mut Context<Self>) {
+        let shown = match &self.route {
+            crate::app::Route::Device(id) => Some(id.clone()),
+            _ => None,
+        };
+        let ids: Vec<String> = shown.into_iter().chain(self.store.devices.iter().map(|d| d.id.clone())).collect();
+        let light = ids.iter().find_map(|id| self.store.config(id).as_ref().and_then(device_light));
+        if crate::theme::set_accent(light) {
+            crate::theme::apply(cx);
+            cx.notify();
+        }
+    }
+}
+
 pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
     // The saved language wins over the OS one, once: later snapshots must
     // not undo a choice still on its way to the agent.
@@ -1680,6 +1713,14 @@ pub fn apply(app: &mut OpenGHubApp, snap: Snapshot) {
             category: user_card_tab(c),
             color: c.macro_.as_ref().and_then(|m| m.color.as_ref()).and_then(ogh_model::MacroColor::rgb8),
             group: c.category.clone(),
+            // Signature: the key of a keystroke card, shown as a keycap.
+            key: c
+                .macro_
+                .as_ref()
+                .filter(|m| m.keystroke.is_some())
+                .map(|m| m.action_name.clone())
+                .filter(|k| !k.is_empty())
+                .map(SharedString::from),
         };
         match app.store.cards.iter_mut().find(|x| x.id == c.id) {
             Some(x) => *x = entry,
@@ -2073,6 +2114,7 @@ impl OpenGHubApp {
                             .flatten();
                         let agent_crash = snap.agent_crash.clone();
                         apply(this, snap);
+                        this.sync_accent(cx);
                         this.offer_agent_crash(agent_crash);
                         this.profile_seen = true;
                         if let Some(text) = notice {

@@ -788,7 +788,7 @@ impl OpenGHubApp {
                 .child(
                     div()
                         .text_size(text_size::SMALL)
-                        .font_weight(FontWeight::BOLD)
+                        .font_weight(FontWeight::MEDIUM)
                         .text_color(color::text().blend(color::accent().opacity(k)))
                         .child(t(m.label_key())),
                 )
@@ -968,7 +968,7 @@ impl OpenGHubApp {
             .when(recording, |d| d.shadow(glow(color::danger(), 0.5)))
             .hover(|s| s.bg(color::danger().opacity(0.22)))
             .text_size(text_size::SMALL)
-            .font_weight(FontWeight::BOLD)
+            .font_weight(FontWeight::MEDIUM)
             .text_color(color::danger())
             .on_click(cx.listener(|this, _, window, cx| this.toggle_recording(window, cx)))
             .child(rec_dot)
@@ -988,7 +988,7 @@ impl OpenGHubApp {
                 .border_1()
                 .border_color(color::border_strong())
                 .text_size(text_size::CAPTION)
-                .font_weight(FontWeight::BOLD)
+                .font_weight(FontWeight::MEDIUM)
                 .text_color(color::text_secondary())
                 .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
                 .on_click(cx.listener(move |this, _, window, cx| f(this, window, cx)))
@@ -1007,14 +1007,14 @@ impl OpenGHubApp {
                     Self::push_step(ed, Step::Delay(d))
                 })
             }), cx))
-            .child(chip("add-mouse", IconName::MousePointer2, t("DEVICE_ASSIGNMENTS_TAB_LABEL_SYSTEM_SUBMENU_MOUSE").to_uppercase().into(), Box::new(|this, _, cx| {
+            .child(chip("add-mouse", IconName::MousePointer2, crate::i18n::ui_case(&t("DEVICE_ASSIGNMENTS_TAB_LABEL_SYSTEM_SUBMENU_MOUSE")), Box::new(|this, _, cx| {
                 this.edit_draft(cx, |ed| {
                     Self::push_step(ed, Step::MouseDown(MouseBtn::Left));
                     Self::push_step(ed, Step::MouseUp(MouseBtn::Left));
                 })
             }), cx))
             .child(chip("add-wheel", IconName::MousePointer2, t("OGH_STEP_WHEEL"), Box::new(|this, w, cx| this.open_composer(Composer::Wheel, w, cx)), cx))
-            .child(chip("add-media", IconName::Music, t("DEVICE_ASSIGNMENTS_TAB_LABEL_SYSTEM_SUBMENU_MEDIA").to_uppercase().into(), Box::new(|this, _, cx| {
+            .child(chip("add-media", IconName::Music, crate::i18n::ui_case(&t("DEVICE_ASSIGNMENTS_TAB_LABEL_SYSTEM_SUBMENU_MEDIA")), Box::new(|this, _, cx| {
                 this.edit_draft(cx, |ed| Self::push_step(ed, Step::Media(MediaKey::PlayPause)))
             }), cx))
             .child(chip("add-system", IconName::Command, t("MACRO_EDITOR_SYSTEM"), Box::new(|this, _, cx| {

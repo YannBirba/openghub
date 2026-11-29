@@ -116,7 +116,7 @@ impl OpenGHubApp {
                     .text_size(text_size::CAPTION)
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(color::text_muted())
-                    .child(t("OGH_KEY_MODIFIERS").to_uppercase()),
+                    .child(t("OGH_KEY_MODIFIERS")),
             )
             .children([("Ctrl", 0u8), ("Shift", 1), ("Alt", 2), ("Win", 3)].into_iter().map(|(label, bit)| {
                 let on = mods & (1 << bit) != 0;
@@ -128,7 +128,7 @@ impl OpenGHubApp {
                     .cursor_pointer()
                     .focus_ring()
                     .text_size(text_size::SMALL)
-                    .font_weight(FontWeight::BOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .border_1()
                     .border_color(if on { color::accent().opacity(0.6) } else { color::border() })
                     .bg(if on { color::accent_soft() } else { color::bg() })
@@ -211,7 +211,7 @@ impl OpenGHubApp {
                         .text_size(text_size::CAPTION)
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(color::text_muted())
-                        .child(t("OGH_MSTATE_HEADER").to_uppercase()),
+                        .child(t("OGH_MSTATE_HEADER")),
                 )
                 .children((1..=mstates).map(|m| {
                     let id = device_id.clone();
@@ -224,7 +224,7 @@ impl OpenGHubApp {
                         .cursor_pointer()
                         .focus_ring()
                         .text_size(text_size::SMALL)
-                        .font_weight(FontWeight::BOLD)
+                        .font_weight(FontWeight::MEDIUM)
                         .border_1()
                         .border_color(if sel { color::accent().opacity(0.6) } else { color::border() })
                         .bg(if sel { color::accent_soft() } else { color::bg() })
@@ -278,7 +278,7 @@ impl OpenGHubApp {
                             .w_full()
                             .truncate()
                             .text_size(text_size::LARGE)
-                            .font_weight(FontWeight::BOLD)
+                            .font_weight(FontWeight::MEDIUM)
                             .text_color(if current.is_some() { color::text() } else { color::text_muted() })
                             .child(current.as_ref().map(|c| c.1.clone()).unwrap_or_else(|| t("OGH_LAYER_EMPTY"))),
                     )
@@ -375,7 +375,7 @@ impl OpenGHubApp {
                     .cursor_pointer()
                     .focus_ring()
                     .text_size(px(10.))
-                    .font_weight(FontWeight::BOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(tint)
                     .hover(|s| s.text_color(color::text()))
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -520,7 +520,7 @@ impl OpenGHubApp {
                         .cursor_pointer()
                         .focus_ring()
                         .text_size(text_size::CAPTION)
-                        .font_weight(FontWeight::BOLD)
+                        .font_weight(FontWeight::MEDIUM)
                         .text_color(color::text_muted())
                         .hover(|s| s.text_color(color::text()))
                         .on_click(cx.listener(move |this, _, _, cx| {
@@ -565,6 +565,7 @@ impl OpenGHubApp {
                 let i = row_index;
                 row_index += 1;
                 let is_current = current_id.as_deref() == Some(card_id.as_str());
+                let key = self.store.cards.iter().find(|c| c.id == card_id).and_then(|c| c.key.clone());
                 let display = t(&name);
                 let dragged = DraggedCard { card_id: card_id.clone(), name: display.clone() };
                 let edit_id = card_id.clone();
@@ -594,6 +595,7 @@ impl OpenGHubApp {
                         .child(icon(IconName::GripVertical, px(14.), color::text_disabled()))
                         .children(macro_color.map(|c| crate::widgets::color_dot(c, px(10.))))
                         .child(div().flex_1().truncate().child(display))
+                        .children(key.map(crate::widgets::keycap))
                         .when(is_current, |d| d.child(icon(IconName::Check, px(14.), color::accent())))
                         .when(is_macros && editable.contains(&edit_id), |d| {
                             d.child(
@@ -678,12 +680,12 @@ fn status_action(
         .cursor_pointer()
         .focus_ring()
         .text_size(text_size::CAPTION)
-        .font_weight(FontWeight::BOLD)
+        .font_weight(FontWeight::MEDIUM)
         .text_color(color::text_secondary())
         .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
         .on_click(on_click)
         .child(icon(glyph, px(13.), color::text_secondary()))
-        .child(label.to_uppercase())
+        .child(crate::i18n::ui_case(&label))
 }
 
 /// F-ASG-15: whether `card_id` may go on `slot_id` (G HUB's wheel-slot

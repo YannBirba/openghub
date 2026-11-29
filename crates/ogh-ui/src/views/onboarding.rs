@@ -240,7 +240,7 @@ impl OpenGHubApp {
 
     pub fn render_onboarding(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         if self.onboarding_shown_now() {
-            let slides = SLIDES.iter().map(|(title, text)| (t(title).to_uppercase(), t(text).to_string())).collect();
+            let slides = SLIDES.iter().map(|(title, text)| (crate::i18n::ui_case(&t(title)).to_string(), t(text).to_string())).collect();
             return Some(self.render_slides(Show::First, self.onboarding.clone(), slides, window, cx));
         }
         // F-ONG-04: G HUB closes the presentation when its device goes.
@@ -263,7 +263,7 @@ impl OpenGHubApp {
             .iter()
             .map(|s| {
                 let body: Vec<String> = s.body.iter().map(|k| crate::device_splash::slide_text(k, &splash.name)).collect();
-                (crate::device_splash::slide_text(s.title, &splash.name).to_uppercase(), body.join("\n"))
+                (crate::i18n::ui_case(&crate::device_splash::slide_text(s.title, &splash.name)).to_string(), body.join("\n"))
             })
             .collect();
         Some(self.render_slides(Show::Device, splash.state, slides, window, cx))
@@ -357,7 +357,7 @@ impl OpenGHubApp {
             .items_center()
             .justify_center()
             .text_size(text_size::DISPLAY)
-            .font_weight(FontWeight::BOLD)
+            .font_weight(FontWeight::MEDIUM)
             .text_color(color::accent())
             .child(format!("{}", slide + 1));
         let content = div()
@@ -374,7 +374,7 @@ impl OpenGHubApp {
                     .mt(px((1.0 - title_p) * TITLE_RISE))
                     .opacity(title_p)
                     .text_size(text_size::DISPLAY)
-                    .font_weight(FontWeight::BOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_center()
                     .child(title),
             )

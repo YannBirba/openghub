@@ -134,33 +134,13 @@ impl OpenGHubApp {
             .when(enabled, |d| {
                 // F-ONB-12: while the profile is written (seconds of HID
                 // traffic), the button shows it and cannot start another write.
-                if self.onboard_saving.contains(&device_id_save) {
-                    let spin = icon(IconName::LoaderCircle, px(14.), color::accent()).with_animation(
-                        "onboard-saving-spin",
-                        Animation::new(std::time::Duration::from_millis(900)).repeat(),
-                        |svg, delta| svg.with_transformation(Transformation::rotate(percentage(delta))),
-                    );
-                    return d.child(
-                        div()
-                            .id("onboard-saving")
-                            .flex()
-                            .items_center()
-                            .gap(space::SM)
-                            .px(space::LG)
-                            .py(px(7.))
-                            .rounded(radius::MD)
-                            .border_1()
-                            .border_color(color::accent().opacity(0.45))
-                            .bg(color::accent_soft())
-                            .text_size(text_size::SMALL)
-                            .text_color(color::accent())
-                            .child(spin)
-                            .child(t("OGH_ONBOARD_SAVING")),
-                    );
-                }
-                d.child(div().flex().child(ghost_button(
+                let saving = self.onboard_saving.contains(&device_id_save);
+                let label = if saving { t("OGH_ONBOARD_SAVING") } else { t("OGH_ONBOARD_SAVE_HERE") };
+                d.child(div().flex().child(crate::widgets::button_busy(
                     "onboard-save",
-                    t("OGH_ONBOARD_SAVE_HERE"),
+                    label,
+                    crate::widgets::ButtonKind::Ghost,
+                    saving,
                     cx.listener(move |this, _, _, cx| this.save_to_onboard(device_id_save.clone(), cx)),
                 )))
             })

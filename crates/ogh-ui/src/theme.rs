@@ -1,10 +1,14 @@
 //! Open G HUB design system.
 //!
-//! Original visual identity: near-black backgrounds with a slight blue tint,
-//! a single electric teal accent, restrained glow. Tokens are plain functions
-//! and constants so every view reads from one place; [`apply`] maps them onto
-//! the gpui-kit component theme so stock components (switches, scrollbars…)
-//! match.
+//! Visual identity ("desk light", reviewed with the unslop method): a quiet
+//! graphite chrome, and one accent that is the light of the user's own
+//! device. The accent follows the active device's LED colour (a fixed colour:
+//! an animated effect never makes the interface blink), and falls back to the
+//! brand teal. Depth comes from surface steps and hairlines, never from
+//! glows; only the lighting previews carry coloured light ([`led_glow`]).
+//! Tokens are plain functions and constants so every view reads from one
+//! place; [`apply`] maps them onto the gpui-kit component theme so stock
+//! components (switches, scrollbars…) match.
 
 use std::time::Duration;
 
@@ -22,71 +26,117 @@ pub fn hexa(rgb_hex: u32, alpha: f32) -> Hsla {
     hex(rgb_hex).alpha(alpha)
 }
 
+/// The accent colour (`0xRRGGBB`): the active device's LED colour, else the
+/// brand teal. Set by [`set_accent`].
+static ACCENT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(color::BRAND);
+
+/// Makes `rgb` (`0xRRGGBB`) the accent; `None` restores the brand teal.
+/// Colours too dark to read on the chrome are lifted. Returns `true` when
+/// the accent changed (the caller re-applies the theme and redraws).
+pub fn set_accent(rgb: Option<u32>) -> bool {
+    let next = rgb.map(readable_accent).unwrap_or(color::BRAND);
+    ACCENT.swap(next, std::sync::atomic::Ordering::Relaxed) != next
+}
+
+/// Relative luminance (WCAG) of `0xRRGGBB`.
+fn luminance(rgb: u32) -> f32 {
+    let c = |v: u32| {
+        let s = ((rgb >> v) & 0xFF) as f32 / 255.0;
+        if s <= 0.03928 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) }
+    };
+    0.2126 * c(16) + 0.7152 * c(8) + 0.0722 * c(0)
+}
+
+/// A LED colour as an accent: black or very dark colours (LEDs off, deep
+/// blue) are mixed with white until they read on the graphite chrome
+/// (luminance ≥ 0.18, about 4.5:1 against the surfaces).
+pub fn readable_accent(rgb: u32) -> u32 {
+    let mut c = rgb & 0xFF_FFFF;
+    if c == 0 {
+        return color::BRAND;
+    }
+    for _ in 0..12 {
+        if luminance(c) >= 0.18 {
+            break;
+        }
+        let mix = |v: u32| {
+            let x = (c >> v) & 0xFF;
+            (x + (255 - x) / 4) << v
+        };
+        c = mix(16) | mix(8) | mix(0);
+    }
+    c
+}
+
 /// Color tokens.
 pub mod color {
     use super::{hex, hexa};
     use gpui_kit::Hsla;
 
+    /// Brand teal: the accent when no device colour is known.
+    pub const BRAND: u32 = 0x19E3C9;
+
     /// Window background (deepest layer).
     pub fn bg() -> Hsla {
-        hex(0x07090D)
+        hex(0x090A0C)
     }
     /// Page background, slightly lifted.
     pub fn bg_raised() -> Hsla {
-        hex(0x0B0E14)
+        hex(0x0C0D0F)
     }
     /// Cards, panels.
     pub fn surface() -> Hsla {
-        hex(0x11151E)
+        hex(0x131417)
     }
     /// Hovered / nested surfaces.
     pub fn surface_2() -> Hsla {
-        hex(0x171C28)
+        hex(0x17181C)
     }
     /// Controls (tracks, inputs).
     pub fn surface_3() -> Hsla {
-        hex(0x1F2534)
+        hex(0x1E2024)
     }
+    /// Hairline: primary text at 8 %.
     pub fn border() -> Hsla {
-        hex(0x1E2432)
+        hexa(0xECEEF2, 0.08)
     }
     pub fn border_strong() -> Hsla {
-        hex(0x2C3447)
+        hexa(0xECEEF2, 0.16)
     }
-    /// The single accent: an electric teal.
+    /// The accent: the active device's light (see [`super::set_accent`]).
     pub fn accent() -> Hsla {
-        hex(0x19E3C9)
+        hex(super::ACCENT.load(std::sync::atomic::Ordering::Relaxed))
     }
     pub fn accent_soft() -> Hsla {
-        hexa(0x19E3C9, 0.14)
+        accent().alpha(0.12)
     }
-    /// Text drawn on top of the accent.
+    /// Text drawn on top of the accent (accents are kept light enough).
     pub fn on_accent() -> Hsla {
-        hex(0x03110F)
+        hex(0x0A0B0D)
     }
     pub fn text() -> Hsla {
-        hex(0xE8EDF6)
+        hex(0xECEEF2)
     }
     pub fn text_secondary() -> Hsla {
-        hex(0xA2ACC1)
+        hex(0xA3A7B0)
     }
     pub fn text_muted() -> Hsla {
-        hex(0x67718A)
+        hex(0x858A96)
     }
     pub fn text_disabled() -> Hsla {
-        hex(0x434B60)
+        hex(0x4A4E57)
     }
     pub fn success() -> Hsla {
-        hex(0x4ADE80)
+        hex(0x4CC38A)
     }
     pub fn warning() -> Hsla {
-        hex(0xF5B83D)
+        hex(0xF5B547)
     }
     pub fn danger() -> Hsla {
-        hex(0xFF5A6E)
+        hex(0xE5484D)
     }
     pub fn scrim() -> Hsla {
-        hexa(0x000000, 0.35)
+        hexa(0x000000, 0.45)
     }
 }
 
@@ -135,44 +185,63 @@ pub mod layout {
     pub const PANEL_WIDTH: Pixels = px(380.);
 }
 
-/// Motion tokens: springs are slightly under-damped (0.72–0.85) so motion
-/// feels organic without bouncing around.
+/// Motion tokens: critically damped springs (no overshoot, no bounce) and
+/// short durations; one ease-out feel everywhere.
 pub mod motion {
     use super::*;
 
     /// Hover / press feedback on small controls.
     pub fn spring_control() -> Spring {
-        Spring::new(Duration::from_millis(260)).with_damping(0.72)
+        Spring::new(Duration::from_millis(180)).with_damping(1.0)
     }
     /// Cards and markers growing or lifting.
     pub fn spring_card() -> Spring {
-        Spring::new(Duration::from_millis(380)).with_damping(0.74)
+        Spring::new(Duration::from_millis(260)).with_damping(1.0)
     }
     /// Large surfaces sliding (side panel, carousel strip).
     pub fn spring_panel() -> Spring {
-        Spring::new(Duration::from_millis(460))
-            .with_damping(0.8)
+        Spring::new(Duration::from_millis(340))
+            .with_damping(1.0)
             .with_epsilon(0.002)
     }
     /// Value tracks (DPI markers), expressed in normalized track units.
     pub fn spring_value() -> Spring {
-        Spring::new(Duration::from_millis(340))
-            .with_damping(0.82)
+        Spring::new(Duration::from_millis(260))
+            .with_damping(1.0)
             .with_epsilon(0.0005)
     }
 
-    pub const PAGE_ENTER: Duration = Duration::from_millis(320);
+    pub const PAGE_ENTER: Duration = Duration::from_millis(300);
+    /// Rise distance of an entering page or popover, in px.
+    pub const RISE: f32 = 8.0;
     /// Toast slide-in from the bottom edge (F-NOT-01).
     pub const TOAST_SLIDE: Duration = Duration::from_millis(350);
     pub const PAGE_EXIT: Duration = Duration::from_millis(180);
     pub const STAGGER_STEP: Duration = Duration::from_millis(55);
     pub const OVERLAY: Duration = Duration::from_millis(180);
-    pub const BREATHE: Duration = Duration::from_millis(2400);
     pub const TOAST_LIFETIME: Duration = Duration::from_secs(5);
 }
 
-/// A soft outer glow in `color`, scaled by `strength` (0 = none).
+/// Selection ring in `color` (1.5 px, no blur), shown from `strength` > 0:
+/// chrome is outlined, never lit.
 pub fn glow(color: Hsla, strength: f32) -> Vec<BoxShadow> {
+    let s = strength.clamp(0.0, 1.0);
+    if s <= 0.001 {
+        return vec![];
+    }
+    vec![BoxShadow {
+        color: color.opacity(0.75 * s),
+        offset: point(px(0.), px(0.)),
+        blur_radius: px(0.),
+        spread_radius: px(1.5),
+        inset: false,
+    }]
+}
+
+/// The light of a LED in `color`, scaled by `strength`: only for what shows
+/// the device's lighting (zone previews, keyframes, the light a device
+/// casts on its card).
+pub fn led_glow(color: Hsla, strength: f32) -> Vec<BoxShadow> {
     let s = strength.clamp(0.0, 1.5);
     if s <= 0.001 {
         return vec![];
@@ -248,6 +317,7 @@ pub fn apply(cx: &mut App) {
         theme.font_family = crate::fonts::ui_family();
         theme.mono_font_family = crate::fonts::mono_family();
         theme.shadow = true;
+        theme.selection = color::accent_soft();
         theme.motion.spring_control = motion::spring_control();
         theme.motion.spring_move = Spring::new(Duration::from_millis(320))
             .with_damping(0.8)

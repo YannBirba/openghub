@@ -144,7 +144,7 @@ impl OpenGHubApp {
                     .child(
                         div()
                             .text_size(text_size::TITLE)
-                            .font_weight(FontWeight::BOLD)
+                            .font_weight(FontWeight::MEDIUM)
                             .child(t("NEW_NAVIGATON_HOME")),
                     )
                     .when(self.store.devices.iter().any(|d| d.simulated), |d| {
@@ -449,7 +449,7 @@ impl OpenGHubApp {
             .child(
                 div()
                     .text_size(text_size::LARGE)
-                    .font_weight(FontWeight::BOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(color::text())
                     .child(name.clone()),
             )
@@ -653,6 +653,9 @@ impl OpenGHubApp {
         );
         let art_scale = 0.94 + 0.06 * e.min(1.0);
         let art = self.model_art(device, cx);
+        // Still loading (not looked up yet): a skeleton, not the generic
+        // silhouette.
+        let art_loading = art.is_none();
         let thumb = art.as_ref().and_then(|a| a.thumbnail.clone());
         let thumb_zones = art.map(|a| a.thumb_zones.clone()).unwrap_or_default();
         let lighting = self.store.config(&device.id).map(|c| c.lighting).unwrap_or_default();
@@ -665,6 +668,54 @@ impl OpenGHubApp {
         } else {
             self.store.active_profile().map(|p| t(&p.name))
         };
+        // "Desk light": the device casts its own LED colour on its card (a
+        // reflection under it and a thin light on the bottom edge). Static:
+        // an animated effect shows its base colour, nothing redraws.
+        let light = self
+            .store
+            .config(&device.id)
+            .as_ref()
+            .and_then(crate::agent_sync::device_light)
+            .map(crate::theme::hex);
+        let card_w = look.w - 2.0 * inset;
+        let light_layers: Vec<AnyElement> = light
+            .map(|c| {
+                vec![
+                    // A soft pool of light where the device meets the desk.
+                    div()
+                        .absolute()
+                        .left(px(card_w * 0.3))
+                        .w(px(card_w * 0.4))
+                        .bottom(px(look.h * 0.27))
+                        .h(px(2.))
+                        .rounded_full()
+                        .shadow(vec![BoxShadow {
+                            color: c.opacity(0.32),
+                            offset: point(px(0.), px(0.)),
+                            blur_radius: px(30.),
+                            spread_radius: px(6.),
+                            inset: false,
+                        }])
+                        .into_any_element(),
+                    div()
+                        .absolute()
+                        .bottom_0()
+                        .left(px(card_w * 0.2))
+                        .w(px(card_w * 0.3))
+                        .h(px(2.))
+                        .bg(linear_gradient(90., linear_color_stop(c.opacity(0.0), 0.), linear_color_stop(c.opacity(0.9), 1.)))
+                        .into_any_element(),
+                    div()
+                        .absolute()
+                        .bottom_0()
+                        .left(px(card_w * 0.5))
+                        .w(px(card_w * 0.3))
+                        .h(px(2.))
+                        .bg(linear_gradient(90., linear_color_stop(c.opacity(0.9), 0.), linear_color_stop(c.opacity(0.0), 1.)))
+                        .into_any_element(),
+                ]
+            })
+            .unwrap_or_default();
         div()
             .id(ElementId::NamedInteger(SharedString::from(format!("device-card-{seq}")), i as u64))
             .relative()
@@ -686,7 +737,7 @@ impl OpenGHubApp {
                 div()
                     .absolute()
                     .left(px(inset))
-                    .top(px(inset - e * 6.0))
+                    .top(px(inset - e * 2.0))
                     .w(px(look.w - 2.0 * inset))
                     .h(px(look.h - 2.0 * inset))
                     .flex()
@@ -703,6 +754,7 @@ impl OpenGHubApp {
                     .border_1()
                     .border_color(color::border().blend(color::accent().opacity(0.55 * e.min(1.0))))
                     .shadow(glow(color::accent(), 0.7 * e))
+                    .children(light_layers)
                     .child(
                         div()
                             .w_full()
@@ -779,6 +831,12 @@ impl OpenGHubApp {
                                             .child(img(t).absolute().top_0().left_0().w(px(w)).h(px(h))),
                                     )
                                 }
+                                None if art_loading => d.child(
+                                    gpui_kit::component::skeleton::Skeleton::new()
+                                        .w(px(thumb_box.0 * 0.6))
+                                        .h(px(thumb_box.1 * 0.8))
+                                        .rounded(radius::LG),
+                                ),
                                 None => d.child(
                                     img(device_art(device.device_type))
                                         .w(px(art_w * art_scale))

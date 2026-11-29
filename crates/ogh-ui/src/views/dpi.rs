@@ -134,7 +134,7 @@ impl OpenGHubApp {
                                 .bg(color::accent())
                                 .text_color(color::on_accent())
                                 .text_size(text_size::CAPTION)
-                                .font_weight(FontWeight::BOLD)
+                                .font_weight(FontWeight::MEDIUM)
                                 .font_features(crate::fonts::tabular())
                                 .child(format!("{value} DPI")),
                         ),
@@ -232,7 +232,7 @@ impl OpenGHubApp {
                         .w(px(64.))
                         .text_center()
                         .text_size(text_size::BODY)
-                        .font_weight(FontWeight::BOLD)
+                        .font_weight(FontWeight::MEDIUM)
                         .text_color(if is_sel { color::accent() } else { color::text() })
                         .font_features(crate::fonts::tabular())
                         .child(v.to_string()),
@@ -480,7 +480,7 @@ impl OpenGHubApp {
                                 div()
                                     .w(px(64.))
                                     .text_right()
-                                    .font_weight(FontWeight::BOLD)
+                                    .font_weight(FontWeight::MEDIUM)
                                     .font_features(crate::fonts::tabular())
                                     .child(mouse.shift_dpi.to_string()),
                             ),

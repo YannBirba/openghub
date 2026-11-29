@@ -23,7 +23,7 @@ use crate::keyframes::{
 };
 use crate::lighting::{Hsl, PaletteKind};
 use crate::mock::{Effect, ZoneLighting};
-use crate::theme::{color, glow, motion, radius, space, text_size};
+use crate::theme::{color, glow, led_glow, motion, radius, space, text_size};
 use crate::views::lighting::{segment_rows, value_row};
 use crate::widgets::{button, dialog_title, icon_button, modal, section, value_slider, ButtonKind, FocusRing, Segment, SliderId, TrackStyle};
 
@@ -181,7 +181,7 @@ impl OpenGHubApp {
         // ------------------------------------------------ preview + timeline
         let preview = {
             let still = paint(k.color_at(0));
-            let el = div().size(px(56.)).flex_none().rounded(radius::LG).bg(still).shadow(glow(still, 0.6));
+            let el = div().size(px(56.)).flex_none().rounded(radius::LG).bg(still).shadow(led_glow(still, 0.6));
             if reduce {
                 el.into_any_element()
             } else {
@@ -191,7 +191,7 @@ impl OpenGHubApp {
                     Animation::new(Duration::from_millis(cycle)).repeat(),
                     move |el, phase| {
                         let c = paint(k.color_at((f64::from(phase) * cycle as f64) as u64));
-                        el.bg(c).shadow(glow(c, 0.6))
+                        el.bg(c).shadow(led_glow(c, 0.6))
                     },
                 )
                 .into_any_element()

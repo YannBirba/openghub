@@ -106,6 +106,7 @@ pub fn builtin_cards() -> Vec<Card> {
                 category: tab(category, name)?,
                 color: None,
                 group: String::new(),
+                key: None,
             })
         })
         .collect();
@@ -117,6 +118,7 @@ pub fn builtin_cards() -> Vec<Card> {
             category: CardCategory::Actions,
             color: None,
             group: String::new(),
+            key: None,
         })
     }));
     out.extend(keys::KEYS.iter().filter_map(|k| {
@@ -126,6 +128,7 @@ pub fn builtin_cards() -> Vec<Card> {
             category: CardCategory::Keys,
             color: None,
             group: String::new(),
+            key: None,
         })
     }));
     out
@@ -146,6 +149,7 @@ pub fn card_for_id(id: &str) -> Option<Card> {
             category: CardCategory::Keys,
             color: None,
             group: String::new(),
+            key: None,
         });
     }
     let &(_, _, name, _) = builtin_actions()
@@ -157,6 +161,7 @@ pub fn card_for_id(id: &str) -> Option<Card> {
         category: tab(b.category, name).unwrap_or(CardCategory::System),
         color: None,
         group: String::new(),
+        key: None,
     })
 }
 
@@ -204,6 +209,7 @@ fn disabled_card() -> Card {
         category: CardCategory::System,
         color: None,
         group: String::new(),
+        key: None,
     }
 }
 

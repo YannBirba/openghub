@@ -109,7 +109,7 @@ impl OpenGHubApp {
                                 div()
                                     .w(px(56.))
                                     .text_center()
-                                    .font_weight(FontWeight::BOLD)
+                                    .font_weight(FontWeight::MEDIUM)
                                     .font_features(crate::fonts::tabular())
                                     .text_color(if y == *x { color::text_secondary() } else { color::accent() })
                                     .child(y.to_string()),
@@ -173,7 +173,7 @@ impl OpenGHubApp {
                         .child(
                             div()
                                 .w(px(64.))
-                                .font_weight(FontWeight::BOLD)
+                                .font_weight(FontWeight::MEDIUM)
                                 .font_features(crate::fonts::tabular())
                                 .child(x.to_string()),
                         )

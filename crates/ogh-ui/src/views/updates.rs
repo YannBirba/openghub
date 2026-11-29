@@ -16,7 +16,7 @@ use crate::app::OpenGHubApp;
 use crate::i18n::{t, t_args};
 use crate::theme::{color, space, text_size};
 use crate::views::settings::card;
-use crate::widgets::{ButtonKind, Segment, button, caption, segmented, toggle_row};
+use crate::widgets::{ButtonKind, Segment, button_busy, caption, segmented, toggle_row};
 
 /// What the update button does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -143,20 +143,20 @@ impl OpenGHubApp {
                     .flex()
                     .items_center()
                     .gap(space::MD)
-                    .child(
-                        button(
-                            "settings-updates-check",
-                            label,
-                            if action == UpdateAction::None { ButtonKind::Ghost } else { ButtonKind::Primary },
-                            cx.listener(move |this, _, _, cx| {
-                                if action == UpdateAction::Check {
-                                    this.update_checked = true;
-                                }
-                                this.run_update_action(action, cx)
-                            }),
-                        )
-                        .when(action == UpdateAction::None, |b| b.opacity(0.6)),
-                    )
+                    .child(button_busy(
+                        "settings-updates-check",
+                        label,
+                        if matches!(action, UpdateAction::Download | UpdateAction::Install) { ButtonKind::Primary } else { ButtonKind::Ghost },
+                        // Checking, downloading, unpacking, installing: the
+                        // button shows the work in progress.
+                        action == UpdateAction::None && !state.is_empty(),
+                        cx.listener(move |this, _, _, cx| {
+                            if action == UpdateAction::Check {
+                                this.update_checked = true;
+                            }
+                            this.run_update_action(action, cx)
+                        }),
+                    ))
                     .children(info.map(|i| div().text_size(text_size::SMALL).text_color(color::text_secondary()).child(i))),
             )
             .when(!notes.is_empty() && !version.is_empty(), |d| {

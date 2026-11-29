@@ -14,7 +14,7 @@ use crate::views::assignments::DraggedCard;
 use crate::i18n::{t, t_args};
 use crate::mock::{Device, DeviceConfig, Effect, Hotspot, Side, ZoneLighting, ZoneSpot, ZoneType};
 use ogh_model::lighting_fx::{color_at, SoftEffect};
-use crate::theme::{color, glow, layout, motion, radius, space, text_size};
+use crate::theme::{color, glow, layout, led_glow, motion, radius, space, text_size};
 use crate::widgets::{device_art, device_art_aspect, fit_art, icon, icon_button, pill};
 use crate::widgets::FocusRing;
 
@@ -106,7 +106,7 @@ pub fn zone_lights(
         };
         let paint = move |el: Div, c: Hsla| {
             let el = el.bg(c.opacity(fill));
-            if glow_k > 0.0 { el.shadow(glow(c, glow_k)) } else { el }
+            if glow_k > 0.0 { el.shadow(led_glow(c, glow_k)) } else { el }
         };
         let blob = div()
             .absolute()
@@ -327,17 +327,18 @@ impl OpenGHubApp {
                     .absolute()
                     .left(px(0.))
                     .top(px(f32::from(space::LG) + indicator_y + 14.0))
-                    .w(px(3.))
-                    .h(px(40.))
-                    .rounded(radius::PILL)
-                    .bg(color::accent().opacity(indicator_alpha.clamp(0.0, 1.0)))
-                    .shadow(glow(color::accent(), 0.6 * indicator_alpha)),
+                    .w(px(2.))
+                    .h(px(36.))
+                    .rounded(px(1.))
+                    .bg(color::accent().opacity(indicator_alpha.clamp(0.0, 1.0))),
             )
             .children(tools.iter().enumerate().map(|(i, tool)| {
                 let tool = *tool;
                 let active = selected == Some(tool);
                 let id = device_id.to_string();
-                let tint = if active { color::accent() } else { color::text_secondary() };
+                // The icon carries the accent; the label stays text.
+                let tint = if active { color::accent() } else { color::text_muted() };
+                let label_tint = if active { color::text() } else { color::text_muted() };
                 div()
                     .id(ElementId::NamedInteger("tool".into(), i as u64))
                     .w_full()
@@ -350,7 +351,7 @@ impl OpenGHubApp {
                     .cursor_pointer()
                     .focus_ring()
                     .text_color(tint)
-                    .hover(|s| s.bg(color::surface()))
+                    .hover(|s| s.bg(color::surface()).text_color(color::text_secondary()))
                     .on_click(cx.listener(move |this, _, _, cx| this.select_tool(&id, tool, cx)))
                     .child(
                         div()
@@ -367,11 +368,11 @@ impl OpenGHubApp {
                             .w_full()
                             .px(px(4.))
                             .text_center()
-                            .text_size(px(9.))
-                            .line_height(px(11.))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(tint)
-                            .child(t(tool.label_key()).to_uppercase()),
+                            .text_size(px(11.))
+                            .line_height(px(13.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(label_tint)
+                            .child(crate::i18n::ui_case(&t(tool.label_key()))),
                     )
             }))
     }
@@ -500,7 +501,7 @@ impl OpenGHubApp {
             .child(
                 div()
                     .text_size(text_size::DISPLAY)
-                    .font_weight(FontWeight::BOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .child(device.display_name.clone()),
             )
             .child(pill(t(device.connection.label_key()), color::accent()))
@@ -649,7 +650,7 @@ impl OpenGHubApp {
             .px(space::XXL)
             .pt(space::XL)
             .gap(space::LG)
-            .child(header)
+            .child(div().flex().flex_col().gap(space::MD).child(header).children(self.instrument_readouts(device)))
             .child(div().flex_1().flex().items_center().justify_center().child(art))
             .child(toolbar)
     }
@@ -669,7 +670,6 @@ impl OpenGHubApp {
         let selected = self.device_ui(&device.id).and_then(|u| u.selected_slot);
         let layer = self.device_ui(&device.id).map(|u| u.layer).unwrap_or_default();
         let dragging = cx.has_active_drag();
-        let reduce = !crate::app::ambient_motion(window, cx);
         let placed = place_labels(device, col, art_w, art_h);
         for pl in placed {
             let Some(h) = device.hotspots.get(pl.index).cloned() else {
@@ -791,18 +791,8 @@ impl OpenGHubApp {
             if !is_selected {
                 marker = marker.shadow(glow(color::accent(), 0.5 * grow));
             }
-            if is_selected && !reduce {
-                art = art.child(marker.with_animation(
-                    SharedString::from(format!("breathe-{slot}")),
-                    Animation::new(motion::BREATHE).repeat(),
-                    |el, phase| {
-                        let s = 0.5 - 0.5 * (phase * std::f32::consts::TAU).cos();
-                        el.shadow(glow(color::accent(), 0.4 + 0.8 * s))
-                    },
-                ));
-            } else {
-                art = art.child(marker.when(is_selected, |m| m.shadow(glow(color::accent(), 0.8))));
-            }
+            // The selected marker is outlined, steady (no breathing loop).
+            art = art.child(marker.when(is_selected, |m| m.shadow(glow(color::accent(), 1.0))));
         }
         art
     }
@@ -892,7 +882,7 @@ impl OpenGHubApp {
                             .child(
                                 div()
                                     .text_size(text_size::LARGE)
-                                    .font_weight(FontWeight::BOLD)
+                                    .font_weight(FontWeight::MEDIUM)
                                     .child(t(tool.label_key())),
                             ),
                     )
@@ -924,6 +914,48 @@ impl OpenGHubApp {
                         |el, d| el.opacity(d).mt(px((1.0 - d) * 10.0)),
                     )),
             )
+    }
+}
+
+/// "Instrument" readouts (unslop direction): the device's live values in
+/// the mono face, like gauges: sensitivity with a segmented level gauge,
+/// report rate and onboard profile.
+fn readout(label: SharedString, value: String) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(2.))
+        .child(div().text_size(text_size::SMALL).text_color(color::text_muted()).child(label))
+        .child(
+            div()
+                .font_family(crate::fonts::mono_family())
+                .font_features(crate::fonts::tabular())
+                .text_size(px(20.))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(color::text())
+                .child(value),
+        )
+}
+
+impl OpenGHubApp {
+    fn instrument_readouts(&self, device: &crate::mock::Device) -> Option<Div> {
+        let mouse = self.store.config(&device.id)?.mouse?;
+        let level = mouse.default_index.min(mouse.dpi_levels.len().saturating_sub(1));
+        let dpi = *mouse.dpi_levels.get(level)?;
+        let gauge = div().flex().gap(px(3.)).mt(px(6.)).children((0..mouse.dpi_levels.len()).map(|i| {
+            div().w(px(18.)).h(px(4.)).rounded(px(1.)).bg(if i <= level { color::accent() } else { color::surface_3() })
+        }));
+        Some(
+            div()
+                .flex()
+                .items_start()
+                .gap(space::XL)
+                .child(readout(t("OGH_READOUT_SENSITIVITY"), format!("{dpi} DPI")).child(gauge))
+                .when(mouse.report_rate > 0, |d| d.child(readout(t("OGH_READOUT_RATE"), format!("{} Hz", mouse.report_rate))))
+                .when_some(device.capabilities.onboard_profiles.filter(|_| device.onboard_mode), |d, n| {
+                    d.child(readout(t("OGH_READOUT_ONBOARD"), format!("{} / {n}", device.onboard_active + 1)))
+                }),
+        )
     }
 }
 

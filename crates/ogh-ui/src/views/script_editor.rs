@@ -502,7 +502,7 @@ impl OpenGHubApp {
             .child(
                 div()
                     .text_size(text_size::CAPTION)
-                    .font_weight(FontWeight::BOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(color::text_muted())
                     .pb(space::SM)
                     .child(t("APPLICATION_OVERLAY_PROFILE_SCRIPTING_BUTTON_TOOLTIP")),
@@ -600,7 +600,7 @@ impl OpenGHubApp {
                     .px(space::LG)
                     .py(px(6.))
                     .text_size(text_size::CAPTION)
-                    .font_weight(FontWeight::BOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(color::text_muted())
                     .child(t("SCRIPTING_LUA_EDITOR_CONSOLE_PLACEHOLDER"))
                     .child(
@@ -707,7 +707,7 @@ impl OpenGHubApp {
                             div()
                                 .flex_1()
                                 .text_size(text_size::TITLE)
-                                .font_weight(FontWeight::BOLD)
+                                .font_weight(FontWeight::MEDIUM)
                                 .child(title),
                         )
                         .child(icon_button(

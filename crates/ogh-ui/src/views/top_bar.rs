@@ -75,7 +75,7 @@ impl OpenGHubApp {
                             .child(
                                 div()
                                     .text_size(text_size::LARGE)
-                                    .font_weight(FontWeight::BOLD)
+                                    .font_weight(FontWeight::MEDIUM)
                                     .text_color(color::text())
                                     .child("Open G HUB"),
                             ),
@@ -143,7 +143,7 @@ impl OpenGHubApp {
                                     .child(if locked {
                                         t("PROFILE_SELECTOR_PERSISTENT_PROFILE_HEADER")
                                     } else {
-                                        app_name.to_uppercase().into()
+                                        app_name.clone()
                                     }),
                             )
                             .child(
@@ -199,7 +199,7 @@ impl OpenGHubApp {
                                         .bg(color::accent())
                                         .text_color(color::on_accent())
                                         .text_size(px(10.))
-                                        .font_weight(FontWeight::BOLD)
+                                        .font_weight(FontWeight::MEDIUM)
                                         .child(unread.min(99).to_string()),
                                 )
                             }),

@@ -33,11 +33,7 @@ fn tab_label(tab: SettingsTab) -> SharedString {
 
 /// "MON ÉQUIPEMENT" → "Mon équipement" (scripts without case unchanged).
 fn sentence_case(s: &str) -> SharedString {
-    let mut chars = s.chars();
-    match chars.next() {
-        Some(first) => format!("{first}{}", chars.as_str().to_lowercase()).into(),
-        None => SharedString::default(),
-    }
+    crate::i18n::ui_case(s)
 }
 
 fn device_icon(kind: crate::mock::DeviceType) -> IconName {
@@ -268,7 +264,7 @@ impl OpenGHubApp {
                 div()
                     .pb(space::LG)
                     .text_size(text_size::TITLE)
-                    .font_weight(FontWeight::BOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .child(t("SETTINGS")),
             )
             .children(
@@ -1177,7 +1173,7 @@ impl OpenGHubApp {
                             .child(
                                 div()
                                     .text_size(text_size::DISPLAY)
-                                    .font_weight(FontWeight::BOLD)
+                                    .font_weight(FontWeight::MEDIUM)
                                     .child("Open G HUB"),
                             )
                             // F-UPD-08: Shift+click opens the debug block.
