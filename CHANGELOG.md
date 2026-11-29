@@ -1,5 +1,10 @@
 # Notes de version d'Open G HUB
 
+## 0.3.2
+
+- macOS (Apple silicon), en préversion : paquet d'installation, démarrage avec la session, profils par application et mises à jour depuis l'application.
+- Scripts Lua : un script en boucle infinie reste toujours interruptible au changement de profil.
+
 ## 0.3.1
 
 - Linux : prise en charge complète sous KDE Plasma, GNOME et Sway (Wayland), avec installation pour l'utilisateur et règle udev pour l'accès aux périphériques.
