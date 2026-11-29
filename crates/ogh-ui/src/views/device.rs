@@ -741,7 +741,7 @@ impl OpenGHubApp {
                     .cursor_pointer()
                     .focus_ring()
                     .border_1()
-                    .border_color(if is_selected { color::accent().opacity(0.6) } else { color::border() })
+                    .border_color(if is_selected { color::border_strong() } else { color::border() })
                     .bg(if is_selected { color::accent_soft() } else { color::surface().opacity(0.85) })
                     .text_size(text_size::SMALL)
                     .text_color(if is_selected {

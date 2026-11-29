@@ -1098,7 +1098,7 @@ impl OpenGHubApp {
                                     .focus_ring()
                                     .text_size(text_size::SMALL)
                                     .font_weight(FontWeight::MEDIUM)
-                                    .hover(|s| s.border_color(color::accent().opacity(0.6)).text_color(color::accent()))
+                                    .hover(|s| s.border_color(color::border_strong()).text_color(color::text()))
                                     .on_click(cx.listener(move |this, _, _, cx| this.pick_key(name, cx)))
                                     .child(crate::keys::label(k))
                             })),
@@ -1219,7 +1219,7 @@ impl OpenGHubApp {
                                     .truncate()
                                     .text_size(text_size::BODY)
                                     .when(is_delay, |d| d.font_family(crate::fonts::mono_family()).text_color(color::text_secondary()))
-                                    .when(cyclable, |d| d.cursor_pointer().hover(|s| s.text_color(color::accent())))
+                                    .when(cyclable, |d| d.cursor_pointer().hover(|s| s.text_color(color::text())))
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         if !cyclable {
                                             return;

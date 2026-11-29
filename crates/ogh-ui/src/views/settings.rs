@@ -236,7 +236,7 @@ fn choice_tile(id: ElementId, glyph: IconName, title: SharedString, subtitle: Sh
         .when(enabled, |d| {
             d.cursor_pointer()
                 .focus_ring()
-                .hover(|s| s.border_color(color::accent().opacity(0.5)).bg(color::accent_soft()))
+                .hover(|s| s.border_color(color::border_strong()).bg(color::surface_2()))
         })
         .when(!enabled, |d| d.opacity(0.5))
         .child(icon(glyph, px(22.), if enabled { color::accent() } else { color::text_muted() }))
@@ -273,7 +273,7 @@ impl OpenGHubApp {
                     .enumerate()
                     .map(|(i, tab)| {
                         let active = tab == current;
-                        let tint = if active { color::accent() } else { color::text_secondary() };
+                        let tint = if active { color::text() } else { color::text_secondary() };
                         div()
                             .id(ElementId::NamedInteger("settings-tab".into(), i as u64))
                             .flex()
@@ -738,9 +738,9 @@ impl OpenGHubApp {
                 .focus_ring()
                 .text_size(text_size::SMALL)
                 .border_1()
-                .border_color(if active { color::accent().opacity(0.5) } else { color::border() })
+                .border_color(if active { color::border_strong() } else { color::border() })
                 .bg(if active { color::accent_soft() } else { color::bg_raised() })
-                .text_color(if active { color::accent() } else { color::text_secondary() })
+                .text_color(if active { color::text() } else { color::text_secondary() })
                 .hover(|s| s.text_color(color::text()))
                 .on_click(cx.listener(move |this, _, _, cx| this.set_language(code, cx)))
                 .child(*name)
@@ -989,9 +989,9 @@ impl OpenGHubApp {
                 .focus_ring()
                 .text_size(text_size::SMALL)
                 .border_1()
-                .border_color(if active { color::accent().opacity(0.5) } else { color::border() })
+                .border_color(if active { color::border_strong() } else { color::border() })
                 .bg(if active { color::accent_soft() } else { color::bg_raised() })
-                .text_color(if active { color::accent() } else { color::text_secondary() })
+                .text_color(if active { color::text() } else { color::text_secondary() })
                 .hover(|s| s.text_color(color::text()))
                 .on_click(cx.listener(move |this, _, _, cx| this.set_persistent(id.clone(), cx)))
                 .child(label)

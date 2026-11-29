@@ -179,7 +179,7 @@ impl OpenGHubApp {
                 .cursor_pointer()
                 .focus_ring()
                 .border_1()
-                .border_color(if is_sel { color::accent().opacity(0.45) } else { color::border() })
+                .border_color(if is_sel { color::border_strong() } else { color::border() })
                 .bg(if is_sel { color::accent_soft() } else { color::bg_raised() })
                 .on_click(cx.listener(move |this, _, _, cx| {
                     if let Some(ui) = this.device_ui_mut(&id_sel) {
@@ -233,7 +233,7 @@ impl OpenGHubApp {
                         .text_center()
                         .text_size(text_size::BODY)
                         .font_weight(FontWeight::MEDIUM)
-                        .text_color(if is_sel { color::accent() } else { color::text() })
+                        .text_color(color::text())
                         .font_features(crate::fonts::tabular())
                         .child(v.to_string()),
                 )

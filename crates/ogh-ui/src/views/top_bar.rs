@@ -103,7 +103,7 @@ impl OpenGHubApp {
                     .cursor_pointer()
                     .focus_ring()
                     .border_1()
-                    .border_color(if menu_open { color::accent().opacity(0.5) } else { color::border() })
+                    .border_color(if menu_open { color::border_strong() } else { color::border() })
                     .bg(if menu_open { color::surface_2() } else { color::surface() })
                     .hover(|s| s.bg(color::surface_2()))
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -374,7 +374,7 @@ impl OpenGHubApp {
                             .cursor_pointer()
                             .focus_ring()
                             .text_size(text_size::BODY)
-                            .when(is_active, |d| d.bg(color::accent_soft()).text_color(color::accent()))
+                            .when(is_active, |d| d.bg(color::accent_soft()).text_color(color::text()))
                             .when(!is_active, |d| d.hover(|s| s.bg(color::surface_2())))
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.activate_profile(id.clone(), cx)
@@ -400,13 +400,15 @@ impl OpenGHubApp {
                             .rounded(radius::MD)
                             .cursor_pointer()
                             .focus_ring()
-                            .bg(color::accent_soft())
+                            .bg(color::surface_2())
+                            .border_1()
+                            .border_color(color::border())
                             .text_size(text_size::SMALL)
                             .font_weight(FontWeight::MEDIUM)
-                            .text_color(color::accent())
-                            .hover(|s| s.bg(color::accent().opacity(0.22)))
+                            .text_color(color::text_secondary())
+                            .hover(|s| s.bg(color::surface_3()).text_color(color::text()))
                             .on_click(cx.listener(|this, _, _, cx| this.open_apps_overlay(cx)))
-                            .child(icon(IconName::LayoutGrid, px(16.), color::accent()))
+                            .child(icon(IconName::LayoutGrid, px(16.), color::text_muted()))
                             .child(t("HOME_MANAGE_PROFILES")),
                     )
                     .child(
@@ -422,7 +424,7 @@ impl OpenGHubApp {
                             .border_1()
                             .border_dashed()
                             .border_color(color::border_strong())
-                            .hover(|s| s.border_color(color::accent().opacity(0.5)))
+                            .hover(|s| s.border_color(color::border_strong()))
                             .on_click(cx.listener(|this, _, window, cx| this.open_add_application(window, cx)))
                             .child(icon(IconName::Plus, px(16.), color::accent())),
                     ),
@@ -462,7 +464,7 @@ impl OpenGHubApp {
                                 .focus_ring()
                                 .text_size(text_size::CAPTION)
                                 .text_color(color::text_muted())
-                                .hover(|s| s.text_color(color::accent()))
+                                .hover(|s| s.text_color(color::text()))
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.notices.clear();
                                     cx.notify();

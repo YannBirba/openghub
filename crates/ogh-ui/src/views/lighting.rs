@@ -547,7 +547,7 @@ impl OpenGHubApp {
             .p(space::MD)
             .rounded(radius::LG)
             .border_1()
-            .border_color(if synced { color::accent().opacity(0.45) } else { color::border() })
+            .border_color(if synced { color::border_strong() } else { color::border() })
             .bg(if synced { color::accent_soft() } else { color::bg_raised() })
             .child(
                 div()
@@ -657,7 +657,7 @@ impl OpenGHubApp {
                     .cursor_pointer()
                     .focus_ring()
                     .border_1()
-                    .border_color(if is_sel { color::accent().opacity(0.5) } else { color::border() })
+                    .border_color(if is_sel { color::border_strong() } else { color::border() })
                     .bg(if is_sel { color::accent_soft() } else { color::surface() })
                     .hover(|s| s.bg(color::surface_2()))
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -696,7 +696,7 @@ impl OpenGHubApp {
                             .flex_1()
                             .text_size(text_size::BODY)
                             .font_weight(if is_sel { FontWeight::MEDIUM } else { FontWeight::NORMAL })
-                            .text_color(if is_sel { color::accent() } else { color::text() })
+                            .text_color(color::text())
                             .child(t(prefab.key)),
                     )
                     .child(
@@ -807,9 +807,9 @@ impl OpenGHubApp {
                     .text_size(text_size::CAPTION)
                     .font_weight(FontWeight::MEDIUM)
                     .border_1()
-                    .border_color(if sel { color::accent().opacity(0.5) } else { color::border() })
+                    .border_color(if sel { color::border_strong() } else { color::border() })
                     .bg(if sel { color::accent_soft() } else { transparent_black() })
-                    .text_color(if sel { color::accent() } else { color::text_secondary() })
+                    .text_color(if sel { color::text() } else { color::text_secondary() })
                     .hover(|s| s.text_color(color::text()))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.store.palette = k;
@@ -858,7 +858,7 @@ impl OpenGHubApp {
                         .border_1()
                         .border_dashed()
                         .border_color(color::border_strong())
-                        .hover(|s| s.border_color(color::accent()))
+                        .hover(|s| s.border_color(color::text_secondary()))
                         .on_click(cx.listener(move |this, _, _, cx| {
                             lighting::add_custom(&mut this.store.custom_palette, current_hsl);
                             // F-LGT-05: kept by the agent (survives a restart).

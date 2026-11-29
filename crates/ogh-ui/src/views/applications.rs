@@ -839,15 +839,17 @@ impl OpenGHubApp {
                 div()
                     .rounded(radius::LG)
                     .border_2()
-                    .border_color(if armed || selected {
+                    .border_color(if armed {
                         color::accent()
+                    } else if selected {
+                        color::text_secondary()
                     } else if dragging {
                         color::accent().opacity(0.3)
                     } else {
                         transparent_black()
                     })
                     .when(dragging && !armed && !selected, |d| d.border_dashed())
-                    .when(selected || drop > 0.01, |d| d.shadow(glow(color::accent(), 0.5 + 0.5 * drop)))
+                    .when(drop > 0.01, |d| d.shadow(glow(color::accent(), 0.5 + 0.5 * drop)))
                     .child(self.poster_or_art(&app, &name, CARD_W - 4.0, POSTER_H, hover, cx).when(app.disabled, |p| p.opacity(0.45))),
             )
             .child(
@@ -863,7 +865,7 @@ impl OpenGHubApp {
                             .truncate()
                             .text_size(text_size::BODY)
                             .font_weight(FontWeight::MEDIUM)
-                            .text_color(if selected { color::accent() } else { color::text() })
+                            .text_color(color::text())
                             .child(name),
                     ),
             )
@@ -949,7 +951,7 @@ impl OpenGHubApp {
                         .rounded(radius::MD)
                         .bg(color::surface_2())
                         .border_1()
-                        .border_color(color::accent().opacity(0.4))
+                        .border_color(color::border_strong())
                         .child(text_field(
                             t("USER_PROFILE_CONTEXT_MENU_RENAME"),
                             &input,
@@ -997,7 +999,7 @@ impl OpenGHubApp {
                 .cursor_pointer()
                 .focus_ring()
                 .border_1()
-                .border_color(if is_active { color::accent().opacity(0.45) } else { color::border() })
+                .border_color(if is_active { color::border_strong() } else { color::border() })
                 .bg(if is_active { color::accent_soft() } else { color::surface() })
                 .hover(|s| s.bg(color::surface_2()))
                 .on_click(cx.listener(move |this, _, _, cx| this.activate_profile(activate_id.clone(), cx)))
@@ -1016,7 +1018,7 @@ impl OpenGHubApp {
                         .truncate()
                         .text_size(text_size::BODY)
                         .font_weight(if is_active { FontWeight::MEDIUM } else { FontWeight::NORMAL })
-                        .text_color(if is_active { color::accent() } else { color::text() })
+                        .text_color(color::text())
                         .child(pname),
                 )
                 .when(is_persistent, |d| d.child(icon(IconName::Lock, px(14.), color::warning())))
@@ -1157,10 +1159,10 @@ impl OpenGHubApp {
                             .focus_ring()
                             .text_size(text_size::CAPTION)
                             .font_weight(FontWeight::MEDIUM)
-                            .text_color(color::accent())
+                            .text_color(color::text_secondary())
                             .hover(|s| s.text_color(color::text()))
                             .on_click(cx.listener(|this, _, window, cx| this.create_profile(window, cx)))
-                            .child(icon(IconName::CirclePlus, px(14.), color::accent()))
+                            .child(icon(IconName::Plus, px(14.), color::text_muted()))
                             .child(t("APPLICATION_OVERLAY_ADD_PROFILES")),
                     ),
             )

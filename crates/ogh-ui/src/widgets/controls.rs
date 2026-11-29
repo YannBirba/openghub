@@ -300,7 +300,7 @@ pub fn icon_button(
         .focus_ring()
         .role(Role::Button)
         .aria_label(label.clone())
-        .text_color(if active { color::accent() } else { color::text_secondary() })
+        .text_color(if active { color::text() } else { color::text_secondary() })
         .when(active, |d| d.bg(color::accent_soft()))
         .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -308,7 +308,7 @@ pub fn icon_button(
         .child(icon(
             name,
             px(18.),
-            if active { color::accent() } else { color::text_secondary() },
+            if active { color::text() } else { color::text_secondary() },
         ));
     text_tooltip(el, label, px(320.))
 }

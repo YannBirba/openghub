@@ -213,7 +213,7 @@ impl OpenGHubApp {
                 .cursor_pointer()
                 .focus_ring()
                 .border_1()
-                .border_color(if is_sel { color::accent().opacity(0.45) } else { color::border() })
+                .border_color(if is_sel { color::border_strong() } else { color::border() })
                 .bg(if is_sel { color::accent_soft() } else { color::bg_raised() })
                 .on_click(cx.listener(move |this, _, _, cx| {
                     // Selecting a preset applies it to the profile's card.

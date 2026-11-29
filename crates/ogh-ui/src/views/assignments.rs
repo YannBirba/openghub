@@ -130,9 +130,9 @@ impl OpenGHubApp {
                     .text_size(text_size::SMALL)
                     .font_weight(FontWeight::MEDIUM)
                     .border_1()
-                    .border_color(if on { color::accent().opacity(0.6) } else { color::border() })
+                    .border_color(if on { color::border_strong() } else { color::border() })
                     .bg(if on { color::accent_soft() } else { color::bg() })
-                    .text_color(if on { color::accent() } else { color::text_secondary() })
+                    .text_color(if on { color::text() } else { color::text_secondary() })
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.key_mods ^= 1 << bit;
                         cx.notify();
@@ -226,9 +226,9 @@ impl OpenGHubApp {
                         .text_size(text_size::SMALL)
                         .font_weight(FontWeight::MEDIUM)
                         .border_1()
-                        .border_color(if sel { color::accent().opacity(0.6) } else { color::border() })
+                        .border_color(if sel { color::border_strong() } else { color::border() })
                         .bg(if sel { color::accent_soft() } else { color::bg() })
-                        .text_color(if sel { color::accent() } else { color::text_secondary() })
+                        .text_color(if sel { color::text() } else { color::text_secondary() })
                         .hover(|s| s.text_color(color::text()))
                         .on_click(cx.listener(move |this, _, _, cx| {
                             if let Some(ui) = this.device_ui_mut(&id) {
@@ -257,17 +257,17 @@ impl OpenGHubApp {
                     .gap(space::SM)
                     .p(space::MD)
                     .rounded(radius::MD)
-                    .bg(color::accent_soft())
+                    .bg(color::surface_2())
                     .border_1()
-                    .border_color(color::accent().opacity(0.35))
+                    .border_color(color::border_strong())
                     .child(
                         div()
                             .flex()
                             .items_center()
                             .gap(space::SM)
                             .text_size(text_size::SMALL)
-                            .text_color(color::accent())
-                            .child(icon(IconName::MousePointerClick, px(16.), color::accent()))
+                            .text_color(color::text_secondary())
+                            .child(icon(IconName::MousePointerClick, px(16.), color::text_muted()))
                             .child(div().flex_1().child(t_args("OGH_ASSIGNED_TO", &[("SLOT", &h.slot.to_uppercase())])))
                             .when(layer.shifted, |d| d.child(crate::widgets::pill(t("DEVICE_ASSIGNMENTS_TOGGLE_G_SHIFT"), color::warning()))),
                     )
@@ -584,7 +584,7 @@ impl OpenGHubApp {
                         .cursor_grab()
                         .focus_ring()
                         .hover(|s| s.bg(color::surface_2()))
-                        .when(is_current, |d| d.bg(color::accent_soft()).text_color(color::accent()))
+                        .when(is_current, |d| d.bg(color::accent_soft()).text_color(color::text()))
                         .on_drag(dragged, |card, _, _, cx| cx.new(|_| card.clone()))
                         .on_click(cx.listener(move |this, _, _, cx| {
                             if let Some(slot) = slot {

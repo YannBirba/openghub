@@ -131,11 +131,11 @@ impl OpenGHubApp {
                 .focus_ring()
                 .text_size(text_size::BODY)
                 .font_weight(FontWeight::MEDIUM)
-                .text_color(if current { color::accent() } else { color::text_secondary() })
+                .text_color(if current { color::text() } else { color::text_secondary() })
                 .when(current, |d| d.bg(color::accent_soft()))
                 .hover(|s| s.bg(color::surface_2()).text_color(color::text()))
                 .on_click(cx.listener(move |this, _, _, cx| this.select_nav(item, cx)))
-                .child(icon(item.icon(), px(18.), if current { color::accent() } else { color::text_secondary() }))
+                .child(icon(item.icon(), px(18.), if current { color::text() } else { color::text_muted() }))
                 .child(t(item.label_key()))
         });
         Some(

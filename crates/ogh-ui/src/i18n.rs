@@ -92,11 +92,11 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_NEW_APPLICATION", "New application {N}", "Nouvelle application {N}"),
     ("OGH_PROFILE_ACTIVATED", "{PROFILE} profile is active", "Le profil {PROFILE} est actif"),
     ("OGH_PROFILE_SWITCH_EDITS_ACTIVE", "Open G HUB always edits the active profile: this page now shows it.", "Open G HUB modifie toujours le profil actif : cette page l'affiche désormais."),
-    ("OGH_SELECT_BUTTON", "Select a button on the device to change its assignment.", "Sélectionnez un bouton de l'appareil pour modifier son assignation."),
+    ("OGH_SELECT_BUTTON", "Select a button on the device to change its assignment.", "Sélectionne un bouton de l'appareil pour modifier son assignation."),
     ("OGH_ASSIGNED_TO", "Assigned to {SLOT}", "Assigné à {SLOT}"),
     ("OGH_DPI_LEVEL", "Level {N}", "Niveau {N}"),
     ("OGH_ADD_LEVEL", "Add level", "Ajouter un niveau"),
-    ("OGH_PRESET_NAME_EMPTY", "Enter a name.", "Saisissez un nom."),
+    ("OGH_PRESET_NAME_EMPTY", "Enter a name.", "Saisis un nom."),
     ("OGH_PRESET_NAME_TAKEN", "A preset already has this name.", "Un préréglage porte déjà ce nom."),
     ("OGH_SET_DEFAULT", "Set as default", "Définir par défaut"),
     ("OGH_HUE", "Hue", "Teinte"),
@@ -115,8 +115,8 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_ONBOARD_SLOT", "Profile {N}", "Profil {N}"),
     ("OGH_ONBOARD_USED", "{STORAGE}% used", "{STORAGE} % utilisé"),
     ("OGH_ONBOARD_DISABLED", "Disabled", "Désactivé"),
-    ("OGH_ONBOARD_DPI_UNAVAILABLE", "DPI is not available in on-board memory mode. Turn that mode off to change it.", "Le DPI n'est pas disponible en mode mémoire intégrée. Désactivez ce mode pour le régler."),
-    ("OGH_ONBOARD_LIGHTING_UNAVAILABLE", "LIGHTSYNC is not available in on-board memory mode. Turn that mode off to change it.", "LIGHTSYNC n'est pas disponible en mode mémoire intégrée. Désactivez ce mode pour le régler."),
+    ("OGH_ONBOARD_DPI_UNAVAILABLE", "DPI is not available in on-board memory mode. Turn that mode off to change it.", "Le DPI n'est pas disponible en mode mémoire intégrée. Désactive ce mode pour le régler."),
+    ("OGH_ONBOARD_LIGHTING_UNAVAILABLE", "LIGHTSYNC is not available in on-board memory mode. Turn that mode off to change it.", "LIGHTSYNC n'est pas disponible en mode mémoire intégrée. Désactive ce mode pour le régler."),
     ("OGH_SPLASH_STARTING", "Starting…", "Démarrage…"),
     ("OGH_PROFILE_SEARCH", "Search profiles", "Rechercher un profil"),
     ("OGH_CARD_SEARCH", "Search", "Rechercher"),
@@ -138,12 +138,12 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_UPDATE_CHANNEL_BETA", "Beta (pre-releases)", "Bêta (préversions)"),
     ("OGH_UPDATE_AUTOMATIC_DESCRIPTION", "Looks for a new version every day and downloads it; it is installed when you choose.", "Cherche une nouvelle version chaque jour et la télécharge ; elle s'installe quand tu le décides."),
     ("OGH_ONBOARD_SAVE_HERE", "Save the current profile to the selected slot", "Enregistrer le profil actuel dans le profil sélectionné"),
-    ("OGH_DPI_RANGE", "{MIN}–{MAX} DPI, step {STEP}", "{MIN}–{MAX} PPP, pas de {STEP}"),
+    ("OGH_DPI_RANGE", "{MIN}–{MAX} DPI, step {STEP}", "{MIN}–{MAX} DPI, pas de {STEP}"),
     ("OGH_MINUTES", "{N} min", "{N} min"),
     ("OGH_NAME_TOO_LONG", "Names are limited to {MAX} characters ({LEN} entered).", "Les noms sont limités à {MAX} caractères ({LEN} saisis)."),
     ("OGH_NAME_TAKEN", "This name is already in use.", "Ce nom est déjà utilisé."),
-    ("OGH_PATH_REQUIRED", "Enter the path of the game's executable.", "Indiquez le chemin de l'exécutable du jeu."),
-    ("OGH_PATH_NOT_ABSOLUTE", "Use a full path, e.g. C:\\Games\\game.exe or /usr/bin/game.", "Indiquez un chemin complet, par ex. C:\\Jeux\\jeu.exe ou /usr/bin/jeu."),
+    ("OGH_PATH_REQUIRED", "Enter the path of the game's executable.", "Indique le chemin de l'exécutable du jeu."),
+    ("OGH_PATH_NOT_ABSOLUTE", "Use a full path, e.g. C:\\Games\\game.exe or /usr/bin/game.", "Indique un chemin complet, par ex. C:\\Jeux\\jeu.exe ou /usr/bin/jeu."),
     ("OGH_APP_NAME_PLACEHOLDER", "Optional: taken from the executable", "Facultatif : tiré de l'exécutable"),
     ("OGH_APP_PATH_PLACEHOLDER", "C:\\Games\\MyGame\\game.exe", "C:\\Jeux\\MonJeu\\jeu.exe"),
     ("OGH_PROFILE_COUNT", "{N} profiles", "{N} profils"),
@@ -177,7 +177,7 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_RESTORE_DEFAULT", "Restore default", "Rétablir par défaut"),
     ("OGH_MSTATE", "M{N}", "M{N}"),
     ("OGH_MSTATE_HEADER", "Memory state", "Mode mémoire"),
-    ("OGH_DRAG_HINT", "Drag a command onto a button, or select a button then click a command.", "Glissez une commande sur un bouton, ou sélectionnez un bouton puis cliquez sur une commande."),
+    ("OGH_DRAG_HINT", "Drag a command onto a button, or select a button then click a command.", "Glisse une commande sur un bouton, ou sélectionne un bouton puis clique sur une commande."),
     ("OGH_LAYER_EMPTY", "Empty", "Vide"),
     ("OGH_AGENT_DISCONNECTED", "Lost connection to the Open G HUB agent", "Connexion à l'agent Open G HUB perdue"),
     ("OGH_AGENT_READ_ONLY", "Settings stay visible; editing resumes once the agent is back.", "Les réglages restent visibles ; l'édition reprendra au retour de l'agent."),
@@ -195,12 +195,12 @@ const EXTRAS: &[(&str, &str, &str)] = &[
     ("OGH_APP_DESKTOP_SETTINGS", "The desktop profiles apply when no game or application is active: the desktop cannot be disabled or forgotten.", "Les profils du Bureau s'appliquent quand aucun jeu ni aucune application n'est actif : le Bureau ne peut être ni désactivé ni oublié."),
     ("OGH_APP_PATH", "Executable", "Exécutable"),
     ("OGH_SCAN_NOTHING_NEW", "Scan complete: no new games found", "Analyse terminée : aucun nouveau jeu trouvé"),
-    ("OGH_CAM_MIC_UNAVAILABLE", "The system offers no microphone for this camera: check that its audio profile is not \"Off\" in the sound settings.", "Le système ne propose pas de micro pour cette caméra : vérifiez que son profil audio n'est pas sur « Désactivé » dans les paramètres du son."),
+    ("OGH_CAM_MIC_UNAVAILABLE", "The system offers no microphone for this camera: check that its audio profile is not \"Off\" in the sound settings.", "Le système ne propose pas de micro pour cette caméra : vérifie que son profil audio n'est pas sur « Désactivé » dans les paramètres du son."),
     ("OGH_SCAN_FOUND", "Scan complete: {N} games added", "Analyse terminée : {N} jeux ajoutés"),
     ("OGH_AGENT_WRITE_FAILED", "The agent refused the change ({CODE}); settings reloaded.", "L'agent a refusé la modification ({CODE}) ; réglages rechargés."),
     ("OGH_DISCARD", "DISCARD", "ABANDONNER"),
-    ("OGH_MACRO_NAME_REQUIRED", "Name this macro before saving.", "Nommez cette macro avant de l'enregistrer."),
-    ("OGH_MACRO_EMPTY", "Add at least one action: record keystrokes or pick a step below.", "Ajoutez au moins une action : enregistrez des frappes ou choisissez une étape."),
+    ("OGH_MACRO_NAME_REQUIRED", "Name this macro before saving.", "Nomme cette macro avant de l'enregistrer."),
+    ("OGH_MACRO_EMPTY", "Add at least one action: record keystrokes or pick a step below.", "Ajoute au moins une action : enregistre des frappes ou choisis une étape."),
     ("OGH_MACRO_SAVED", "Macro {NAME} saved", "Macro {NAME} enregistrée"),
     ("OGH_MACRO_ASSIGNED", "Macro {NAME} assigned to {SLOT}", "Macro {NAME} assignée à {SLOT}"),
     ("OGH_MACRO_UNKNOWN_KEY", "Key {KEY} is not supported in macros yet.", "La touche {KEY} n'est pas encore prise en charge dans les macros."),
@@ -375,11 +375,87 @@ fn load_table(code: &str, english: &Arc<Table>) -> Arc<Table> {
             locales_dirs()
                 .iter()
                 .find_map(|dir| std::fs::read_to_string(dir.join(&file)).ok())
-                .map(|json| Arc::new(parse(&json)))
+                .map(|json| {
+                    let mut table = parse(&json);
+                    if other.starts_with("fr") {
+                        polish_fr(&mut table);
+                    }
+                    Arc::new(table)
+                })
                 .unwrap_or_else(|| {
                     tracing::warn!("locale {other} not found, falling back to en-US");
                     english.clone()
                 })
+        }
+    }
+}
+
+/// French texts rewritten once at load: one word for the hardware
+/// (« appareil », as the rest of the interface, not « dispositif ») and a
+/// few long sentences said plainly.
+const FR_REWRITES: &[(&str, &str)] = &[
+    (
+        "APPLICATION_OVERLAY_PROFILES_DESCRIPTION",
+        "Le dernier profil activé ou modifié devient le profil utilisé. Sélectionne un profil pour régler ses appareils.",
+    ),
+    (
+        "APPLICATION_SETTINGS_PERSISTENT_PROFILE_HELP",
+        "Ce profil s'applique à tous les jeux et applications jusqu'à ce que tu en actives un autre.",
+    ),
+    (
+        "DEVICE_DPI_PANEL_INTRODUCTION",
+        "Les DPI règlent la vitesse du pointeur. Les boutons DPI de la souris passent d'une valeur à l'autre.",
+    ),
+    // The DPI commands, named as on the mouse (« résolution » reads as the
+    // screen's).
+    ("ASSIGNMENT_NAME_DPI_SHIFT", "DPI temporaire"),
+    ("ASSIGNMENT_NAME_DPI_UP", "DPI +"),
+    ("ASSIGNMENT_NAME_DPI_DOWN", "DPI −"),
+    ("ASSIGNMENT_NAME_DPI_CYCLE", "Cycle DPI"),
+    ("DEVICE_LIGHTING_SYNC_LIGHTING_INFO_TEXT", "Choisis les appareils qui suivent cet éclairage."),
+    (
+        "WEBCAM_BROADCAST_MODE_CONFIG_TEXT",
+        "Laisse le contrôle de la caméra à d'autres logiciels : Open G HUB n'y touche plus.",
+    ),
+    ("APPLICATION_OVERLAY_APPLICATION_STATUS_TEXT_DESKTOP", "Réglages utilisés quand aucun jeu ni aucune application n'est actif."),
+    ("APPLICATION_OVERLAY_SETTINGS_STATUS_DEFUALT", "Réglages utilisés quand aucun jeu ni aucune application n'est actif."),
+];
+
+/// See [`FR_REWRITES`].
+fn polish_fr(table: &mut Table) {
+    const TERMS: &[(&str, &str)] = &[
+        ("le dispositif", "l'appareil"),
+        ("Le dispositif", "L'appareil"),
+        ("du dispositif", "de l'appareil"),
+        ("Du dispositif", "De l'appareil"),
+        ("au dispositif", "à l'appareil"),
+        ("ce dispositif", "cet appareil"),
+        ("Ce dispositif", "Cet appareil"),
+        ("nouveau dispositif", "nouvel appareil"),
+        // One unit across the screen: DPI, as the readouts and the devices.
+        ("vitesse en PPP", "valeur DPI"),
+        ("vitesses en PPP", "valeurs DPI"),
+        ("Vitesses en PPP", "Valeurs DPI"),
+        ("Les PPP", "Les DPI"),
+        ("les PPP", "les DPI"),
+        ("PPP", "DPI"),
+        ("dispositifs", "appareils"),
+        ("Dispositifs", "Appareils"),
+        ("dispositif", "appareil"),
+        ("Dispositif", "Appareil"),
+    ];
+    for v in table.values_mut() {
+        if v.contains("ispositif") || v.contains("PPP") {
+            for (from, to) in TERMS {
+                if v.contains(from) {
+                    *v = v.replace(from, to);
+                }
+            }
+        }
+    }
+    for (key, text) in FR_REWRITES {
+        if table.contains_key(*key) {
+            table.insert((*key).to_string(), (*text).to_string());
         }
     }
 }
@@ -578,6 +654,21 @@ mod tests {
 
     /// Open G HUB's own strings only exist in English and French: the other
     /// languages fall back to English.
+    #[test]
+    fn french_says_appareil() {
+        let mut table: Table = [
+            ("A".to_string(), "Le dispositif est prêt".to_string()),
+            ("B".to_string(), "Réglages du dispositif et de ce dispositif".to_string()),
+            ("C".to_string(), "Tes dispositifs".to_string()),
+        ]
+        .into_iter()
+        .collect();
+        super::polish_fr(&mut table);
+        assert_eq!(table["A"], "L'appareil est prêt");
+        assert_eq!(table["B"], "Réglages de l'appareil et de cet appareil");
+        assert_eq!(table["C"], "Tes appareils");
+    }
+
     #[test]
     fn extras_fall_back_to_english() {
         let english = Arc::new(Table::new());
