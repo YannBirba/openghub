@@ -52,10 +52,13 @@ if [ -n "${CI:-}" ]; then
     done
     echo "--  Accessibility granted on the CI ($(sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "select count(*) from access where service='kTCCServiceAccessibility' and auth_value=2;" 2>/dev/null) entries)"
 fi
-osascript -e 'tell application "TextEdit" to activate' >/dev/null 2>&1
+# TextEdit starts on its Open panel: create an empty document to type into.
+osascript -e 'tell application "TextEdit" to make new document' -e 'tell application "TextEdit" to activate' >/dev/null 2>&1
+sleep 2
+echo "--  front app: $(osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' 2>/dev/null), documents: $(osascript -e 'tell application "TextEdit" to count documents' 2>/dev/null)"
+"$bin/examples/type_keys" 2>>"$out/agent.log"; echo "--  type_keys exit $?"
 sleep 1
-"$bin/examples/type_keys" 2>>"$out/agent.log"
-sleep 1
+screencapture -x "$out/after-typing.png" 2>/dev/null || true
 typed=$(osascript -e 'tell application "TextEdit" to get text of document 1' 2>/dev/null)
 case "$typed" in
     *ogh*) ok "keys injected with CGEvent reached TextEdit" ;;
