@@ -1,6 +1,6 @@
 # Notes de version d'Open G HUB
 
-## 0.3.0
+## 0.3.1
 
 - Linux : prise en charge complète sous KDE Plasma, GNOME et Sway (Wayland), avec installation pour l'utilisateur et règle udev pour l'accès aux périphériques.
 - Profils par jeu : jeux Heroic et Lutris détectés, recherche des jeux au démarrage, jeux Wine et Proton reconnus au premier plan.
