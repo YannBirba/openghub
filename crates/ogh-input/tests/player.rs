@@ -243,7 +243,9 @@ fn repeat_mode_loops_while_held() {
         ..Default::default()
     };
     p.press("g7", &Macro::sequence(seq)).unwrap();
-    sleep(Duration::from_millis(120));
+    // Long enough for 3 loops on a slow CI machine (macOS timers are
+    // coarser): each loop is a tap plus 10 ms.
+    sleep(Duration::from_millis(400));
     let during = rec.events();
     assert!(!during.contains(&down(KEY_C)), "release block ran early");
     p.release("g7").unwrap();
