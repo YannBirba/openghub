@@ -105,7 +105,9 @@ async fn diagnostics_give_the_version_and_paths() {
     let a = start(&db).await;
     let d = get(&a, "/agent/diagnostics").await;
     assert_eq!(d["version"], env!("CARGO_PKG_VERSION"));
-    assert_eq!(d["settingsPath"], db.display().to_string());
+    // macOS: the temp dir is reached through /var → /private/var.
+    let canon = |p: &std::path::Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    assert_eq!(canon(std::path::Path::new(d["settingsPath"].as_str().unwrap())), canon(&db));
     assert!(d["deviceCount"].is_u64() && d["uiLogPath"].is_string(), "{d}");
     a.shutdown().await;
 }
