@@ -37,7 +37,7 @@ Le détail de la couverture fonctionnelle est suivi dans le
 |---|---|
 | Windows 10 et 11 | Pris en charge |
 | Linux (Wayland : KDE Plasma, GNOME, Sway) | Pris en charge |
-| macOS (Apple silicon) | Préversion : interface, profils par application, démarrage avec la session |
+| macOS (Apple silicon et Intel) | Préversion : interface, profils par application, démarrage avec la session |
 
 Matériel validé : G502 HERO, StreamCam. Les autres périphériques utilisant le
 protocole HID++ 2.0 sont pris en charge selon les fonctions qu'ils exposent.
@@ -61,7 +61,7 @@ OpenGHUB-linux/install-linux.sh --udev   # accès aux périphériques sans root 
 **macOS** (préversion) :
 
 ```sh
-tar -xzf OpenGHUB-macos-arm64.tar.gz
+tar -xzf OpenGHUB-macos-arm64.tar.gz       # Intel : OpenGHUB-macos-x86_64.tar.gz
 OpenGHUB-macos/install-macos.sh          # installation dans ~/Applications/OpenGHUB
 ```
 

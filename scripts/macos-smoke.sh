@@ -66,9 +66,9 @@ screencapture -x "$out/screen.png" 2>/dev/null && ok "screenshot taken" || echo 
 
 kill "$ui" "$agent" 2>/dev/null
 
-# Package (OpenGHUB-macos-arm64.tar.gz) and per-user install.
+# Package (OpenGHUB-macos-<arch>.tar.gz) and per-user install.
 if scripts/package-macos.sh >"$out/package.log" 2>&1 \
-    && tar -xzf dist/OpenGHUB-macos-arm64.tar.gz -C "$out" \
+    && tar -xzf "dist/OpenGHUB-macos-$(uname -m).tar.gz" -C "$out" \
     && "$out/OpenGHUB-macos/install-macos.sh" >>"$out/package.log" 2>&1 \
     && [ -x "$HOME/Applications/OpenGHUB/ogh-agent" ] && [ -d "$HOME/Applications/OpenGHUB/assets/ghub" ]; then
     ok "package built and installed in ~/Applications/OpenGHUB"

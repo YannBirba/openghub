@@ -14,7 +14,8 @@
 //!   `install-linux.sh` installs it under `~/.local/lib/open-g-hub`. Only
 //!   such per-user installs update themselves; a system package (RPM)
 //!   belongs to the package manager (`NOT_SUPPORTED`).
-//! * macOS (Apple silicon): the package is `OpenGHUB-macos-arm64.tar.gz`,
+//! * macOS: the package is `OpenGHUB-macos-arm64.tar.gz` (Apple silicon) or
+//!   `OpenGHUB-macos-x86_64.tar.gz` (Intel),
 //!   whose `install-macos.sh` installs it under `~/Applications/OpenGHUB`;
 //!   only such installs update themselves.
 //!
@@ -166,6 +167,8 @@ pub(crate) fn package_name() -> Option<&'static str> {
         Some("OpenGHUB-linux-x86_64.tar.gz")
     } else if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
         Some("OpenGHUB-macos-arm64.tar.gz")
+    } else if cfg!(all(target_os = "macos", target_arch = "x86_64")) {
+        Some("OpenGHUB-macos-x86_64.tar.gz")
     } else {
         None
     }

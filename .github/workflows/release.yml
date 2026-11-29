@@ -12,6 +12,9 @@ on:
         required: true
 permissions:
   contents: write
+  # Build provenance attestations (gh attestation verify).
+  id-token: write
+  attestations: write
 env:
   TAG: ${{ github.event.inputs.tag || github.ref_name }}
 jobs:
@@ -53,7 +56,11 @@ jobs:
           name: windows
           path: dist/OpenGHUB-setup.exe
   macos:
-    runs-on: macos-latest
+    strategy:
+      matrix:
+        # Apple silicon, then Intel.
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,8 +68,8 @@ jobs:
       - run: scripts/package-macos.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: macos
-          path: dist/OpenGHUB-macos-arm64.tar.gz
+          name: macos-${{ matrix.os }}
+          path: dist/OpenGHUB-macos-*.tar.gz
   publish:
     needs: [linux, windows, macos]
     runs-on: ubuntu-24.04
@@ -76,10 +83,19 @@ jobs:
           merge-multiple: true
       - name: Notes and checksums
         run: |
-          cd out && sha256sum OpenGHUB-linux-x86_64.tar.gz OpenGHUB-setup.exe OpenGHUB-macos-arm64.tar.gz > SHA256SUMS && cat SHA256SUMS && cd ..
+          cd out && sha256sum OpenGHUB-linux-x86_64.tar.gz OpenGHUB-setup.exe OpenGHUB-macos-arm64.tar.gz OpenGHUB-macos-x86_64.tar.gz > SHA256SUMS && cat SHA256SUMS && cd ..
           v="${TAG#v}"
           # The version's section of CHANGELOG.md, else generated notes.
           awk -v v="## $v" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+      # Signed statement, kept by GitHub, that these files were built by this
+      # workflow from this repository: gh attestation verify <file> -R YannBirba/openghub
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            out/OpenGHUB-linux-x86_64.tar.gz
+            out/OpenGHUB-setup.exe
+            out/OpenGHUB-macos-arm64.tar.gz
+            out/OpenGHUB-macos-x86_64.tar.gz
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -90,4 +106,5 @@ jobs:
           # release is created with its files in one step (draft, upload,
           # publish), never edited afterwards.
           gh release create "$TAG" --title "Open G HUB ${TAG#v}" $pre $notes \
-            out/OpenGHUB-linux-x86_64.tar.gz out/OpenGHUB-setup.exe out/OpenGHUB-macos-arm64.tar.gz out/SHA256SUMS
+            out/OpenGHUB-linux-x86_64.tar.gz out/OpenGHUB-setup.exe out/OpenGHUB-macos-arm64.tar.gz \
+            out/OpenGHUB-macos-x86_64.tar.gz out/SHA256SUMS

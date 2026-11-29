@@ -1,8 +1,12 @@
 #!/bin/bash
-# Builds the macOS package (Apple silicon) under dist/:
-#   dist/OpenGHUB-macos-arm64.tar.gz   per-user install (install-macos.sh)
+# Builds the macOS package of this Mac's architecture under dist/:
+#   dist/OpenGHUB-macos-arm64.tar.gz    Apple silicon
+#   dist/OpenGHUB-macos-x86_64.tar.gz   Intel
+# (per-user install by install-macos.sh)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+arch=$(uname -m)
+pkg="dist/OpenGHUB-macos-$arch.tar.gz"
 cargo build --release -p ogh-agent -p ogh-ui
 out=dist/OpenGHUB-macos
 rm -rf "$out"
@@ -11,5 +15,5 @@ cp target/release/ogh-ui target/release/ogh-agent "$out/"
 cp assets/locales/*.json "$out/locales/"
 cp -R assets/ghub "$out/assets/"
 install -m 0755 packaging/macos/install-macos.sh "$out/"
-tar -C dist -czf dist/OpenGHUB-macos-arm64.tar.gz OpenGHUB-macos
-echo "package: dist/OpenGHUB-macos-arm64.tar.gz ($(du -h dist/OpenGHUB-macos-arm64.tar.gz | cut -f1))"
+tar -C dist -czf "$pkg" OpenGHUB-macos
+echo "package: $pkg ($(du -h "$pkg" | cut -f1))"
