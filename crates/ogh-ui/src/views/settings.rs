@@ -402,7 +402,19 @@ impl OpenGHubApp {
                                 .child(k.first_seen().map_or_else(String::new, |d| t_args("OGH_KNOWN_FIRST_SEEN", &[("DATE", &d)]).to_string())),
                         ),
                 )
-                .when(connected.is_some(), |r| r.child(crate::widgets::pill(t("OGH_KNOWN_CONNECTED"), color::accent())))
+                .when(connected.is_some(), |r| {
+                    // Live status: a small dot and quiet text, not a badge.
+                    r.child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(6.))
+                            .text_size(text_size::CAPTION)
+                            .text_color(color::text_secondary())
+                            .child(div().size(px(6.)).rounded(px(3.)).bg(color::success()))
+                            .child(t("OGH_KNOWN_CONNECTED")),
+                    )
+                })
         });
         let known: Vec<_> = known.collect();
         div()

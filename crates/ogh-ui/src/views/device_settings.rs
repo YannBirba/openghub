@@ -123,11 +123,30 @@ impl OpenGHubApp {
             .child(Self::onboard_mode_toggle("onboard-toggle", id_toggle, enabled, cx))
             .child(
                 section(t("APPLICATION_OVERLAY_PROFILES_TITLE"))
+                    // Memory use as a gauge: a thin track, the used part in
+                    // neutral ink (the accent stays for the device's light).
                     .child(
                         div()
-                            .text_size(text_size::CAPTION)
-                            .text_color(color::text_muted())
-                            .child(t_args("OGH_ONBOARD_USED", &[("STORAGE", &device.onboard_storage.to_string())])),
+                            .flex()
+                            .flex_col()
+                            .gap(px(6.))
+                            .child(
+                                div()
+                                    .font_family(crate::fonts::mono_family())
+                                    .font_features(crate::fonts::tabular())
+                                    .text_size(text_size::CAPTION)
+                                    .text_color(color::text_muted())
+                                    .child(t_args("OGH_ONBOARD_USED", &[("STORAGE", &device.onboard_storage.to_string())])),
+                            )
+                            .child(
+                                div().w_full().h(px(4.)).rounded(px(2.)).bg(color::surface_3()).child(
+                                    div()
+                                        .h_full()
+                                        .w(relative((device.onboard_storage as f32 / 100.0).clamp(0.0, 1.0)))
+                                        .rounded(px(2.))
+                                        .bg(if device.onboard_storage >= 90 { color::warning() } else { color::text_secondary() }),
+                                ),
+                            ),
                     )
                     .child(slots),
             )
