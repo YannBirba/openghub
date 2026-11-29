@@ -306,13 +306,15 @@ fn interruptible_block_stops_on_release_and_unsticks_keys() {
 #[test]
 fn non_interruptible_block_finishes() {
     let (p, rec) = player();
+    // Measured from the press: the 400 ms block runs to its end whatever
+    // the moment of the release (a slow CI machine oversleeps the 30 ms).
+    let t = Instant::now();
     p.press("g9", &long_held(false)).unwrap();
     sleep(Duration::from_millis(30));
-    let t = Instant::now();
     p.release("g9").unwrap();
     assert!(p.wait_idle(Duration::from_secs(5)));
     assert!(
-        t.elapsed() >= Duration::from_millis(300),
+        t.elapsed() >= Duration::from_millis(400),
         "{:?}",
         t.elapsed()
     );
