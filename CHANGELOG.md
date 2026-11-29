@@ -1,5 +1,16 @@
 # Notes de version d'Open G HUB
 
+## 0.3.0
+
+- Linux : prise en charge complète sous KDE Plasma, GNOME et Sway (Wayland), avec installation pour l'utilisateur et règle udev pour l'accès aux périphériques.
+- Profils par jeu : jeux Heroic et Lutris détectés, recherche des jeux au démarrage, jeux Wine et Proton reconnus au premier plan.
+- Commandes de jeu sans G HUB : les touches enregistrées par le jeu (moteurs Source 2, Source et Unreal) deviennent des commandes affectables.
+- Mises à jour de l'application depuis les Réglages : vérification quotidienne, téléchargement automatique, contrôle d'intégrité SHA-256, canal stable ou bêta.
+- Visites guidées des interrupteurs analogiques et de la personnalisation complète du clavier.
+- Webcam : couleur du modèle détectée automatiquement, micro désactivé par le système signalé sous l'aperçu.
+- Macros : le premier appui n'est plus perdu, et aucune touche ne peut rester enfoncée après un échec d'envoi.
+- Affiches des jeux téléchargées depuis Steam lorsqu'elles manquent.
+
 ## 0.2.0
 
 - Effets d'éclairage RIPPLE, KITT et DECOMPOSITION, et aperçu animé identique à ce que fait la souris.
