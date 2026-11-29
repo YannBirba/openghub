@@ -202,7 +202,18 @@ fn run(
                     continue;
                 }
                 if let Some((lua, name)) = current.take() {
-                    deadline_call(&lua, &abort, "PROFILE_DEACTIVATED", 0, &out, &name);
+                    deadline_call(&lua, "PROFILE_DEACTIVATED", 0, &out, &name);
+                    // A load that came during the deactivation takes over:
+                    // its abort stays set (the next message clears it), so
+                    // a looping script of this load could not be stopped.
+                    if g != generation.load(Ordering::Acquire) {
+                        continue;
+                    }
+                    abort.store(false, Ordering::Release);
+                    if g != generation.load(Ordering::Acquire) {
+                        abort.store(true, Ordering::Release);
+                        continue;
+                    }
                 }
                 if let Some((id, source)) = script {
                     match new_state(&source, &id, abort.clone(), shared.clone(), out.clone()) {
@@ -261,12 +272,11 @@ fn call(lua: &Lua, event: &str, arg: i64, out: &broadcast::Sender<Broadcast>, id
 }
 
 /// `PROFILE_DEACTIVATED` with a time budget: past it, the call is aborted.
-fn deadline_call(lua: &Lua, abort: &AtomicBool, event: &str, arg: i64, out: &broadcast::Sender<Broadcast>, id: &str) {
+fn deadline_call(lua: &Lua, event: &str, arg: i64, out: &broadcast::Sender<Broadcast>, id: &str) {
     let until = Instant::now() + DEACTIVATE_BUDGET;
     lua.set_app_data(Deadline(until));
     call(lua, event, arg, out, id);
     lua.remove_app_data::<Deadline>();
-    abort.store(false, Ordering::Release);
 }
 
 /// Time limit of the call in progress.
