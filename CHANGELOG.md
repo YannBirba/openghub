@@ -2,7 +2,10 @@
 
 ## 0.3.2
 
-- macOS (Apple silicon), en préversion : paquet d'installation, démarrage avec la session, profils par application et mises à jour depuis l'application.
+- macOS (Apple silicon), en préversion : paquet d'installation dans ~/Applications/OpenGHUB, sans droits administrateur.
+- macOS : profil changé automatiquement selon l'application au premier plan.
+- macOS : démarrage avec la session, et icône dans la barre de menus.
+- macOS : mises à jour depuis l'application, comme sous Windows et Linux.
 - Scripts Lua : un script en boucle infinie reste toujours interruptible au changement de profil.
 
 ## 0.3.1
