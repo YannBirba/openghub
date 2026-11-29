@@ -331,7 +331,8 @@ fn toggle_mode_starts_and_stops() {
     });
     p.press("g10", &m).unwrap();
     p.release("g10").unwrap();
-    sleep(Duration::from_millis(80));
+    // Two loops at least, on a slow CI machine too.
+    sleep(Duration::from_millis(250));
     assert!(p.is_active("g10"));
     p.press("g10", &m).unwrap();
     assert!(p.wait_idle(Duration::from_secs(5)));
