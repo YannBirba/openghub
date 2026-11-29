@@ -84,6 +84,8 @@ impl ScanRoots {
             steam.push(home.join(".var/app/com.valvesoftware.Steam/.local/share/Steam"));
         }
         let program_data = std::env::var_os("ProgramData").map(PathBuf::from);
+        // Filled on Linux only (Heroic and Lutris are read there).
+        #[cfg_attr(not(target_os = "linux"), allow(unused_mut))]
         let (mut heroic, mut lutris) = (Vec::new(), Vec::new());
         #[cfg(target_os = "linux")]
         if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {

@@ -8,7 +8,8 @@
 
 use std::path::PathBuf;
 
-/// Name of the startup entry.
+/// Name of the startup entry (used by the Windows and Linux backends).
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 const ENTRY: &str = "Open G HUB";
 
 /// The agent executable to start.

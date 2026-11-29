@@ -1278,7 +1278,9 @@ async fn script_documentation_is_served_as_a_local_file() {
     .unwrap();
     let r = ok(&a.send(Verb::Get, "/script/documentation", &json!({"language": "fr_FR"})).await);
     let path = std::path::PathBuf::from(r["localPath"].as_str().unwrap());
-    assert_eq!(path, dir.path().join("docs").join("lua-api.md"));
+    // macOS: the temp dir is reached through /var → /private/var.
+    let canon = |p: &std::path::Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    assert_eq!(canon(&path), canon(&dir.path().join("docs").join("lua-api.md")));
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(text.contains("OnEvent"), "{text}");
     // Asked again: same file.
