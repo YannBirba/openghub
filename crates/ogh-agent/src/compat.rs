@@ -357,7 +357,17 @@ impl Inner {
                 for r in crate::db::lock(&self.receivers).iter() {
                     summary.push_str(&format!("- receiver {:04X} {}\n", r.hid.pid, r.hid.path));
                 }
-                let mut entries = vec![("system.txt".to_owned(), Entry::Bytes(summary.into_bytes()))];
+                let errors = crate::error::recent_errors();
+                summary.push_str(&format!("\nRefused requests ({}):\n", errors.len()));
+                for e in &errors {
+                    summary.push_str(e);
+                    summary.push('\n');
+                }
+                let devices = serde_json::to_vec_pretty(&self.device_infos()).unwrap_or_default();
+                let mut entries = vec![
+                    ("system.txt".to_owned(), Entry::Bytes(summary.into_bytes())),
+                    ("devices.json".to_owned(), Entry::Bytes(devices)),
+                ];
                 if let Some(p) = crate::logs::agent_log_path() {
                     entries.push(("ogh-agent.log".into(), Entry::File(p)));
                 }

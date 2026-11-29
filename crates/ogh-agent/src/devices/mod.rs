@@ -79,6 +79,30 @@ pub fn probe(dev: &mut Device) -> Probe {
     let wheel = (dev.has_feature(ids::FORCE_FEEDBACK) && force_feedback::supported_pid(identity.pid))
         .then(|| dev.force_feedback().ok())
         .flatten();
+    // Technical summary for diagnostic reports: what the device exposes,
+    // so a problem on a model we do not own can be understood from the log.
+    let features: Vec<String> = identity
+        .features
+        .iter()
+        .map(|f| format!("{:02X}:{:04X}v{}", f.index, f.id, f.version))
+        .collect();
+    let onboard = dev
+        .has_feature(ids::ONBOARD_PROFILES)
+        .then(|| dev.onboard_description().map_or_else(|e| format!("error: {e}"), |d| format!("{d:?}")));
+    tracing::info!(
+        name = %identity.name,
+        pid = format!("{:04X}", identity.pid),
+        index = identity.device_index,
+        protocol = ?identity.protocol,
+        model = ?identity.model_id,
+        firmware = ?identity.firmware,
+        features = %features.join(" "),
+        onboard = ?onboard,
+        onboard_mode,
+        dpi = ?dpi,
+        zones = zones.len(),
+        "device probed"
+    );
     Probe {
         identity,
         dpi,

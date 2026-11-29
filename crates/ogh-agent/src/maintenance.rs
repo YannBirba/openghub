@@ -196,6 +196,13 @@ impl Inner {
             "agentLogPath": crate::logs::agent_log_path().map(|p| p.display().to_string()).unwrap_or_default(),
             "uiLogPath": crate::logs::ui_log_path().display().to_string(),
             "deviceCount": self.device_infos().len(),
+            "os": format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
+            "devices": self
+                .device_infos()
+                .iter()
+                .map(|d| format!("{} ({}, pid {:04X}, {}, firmware {})", d.display_name, d.device_model, d.pid, d.connection_type, d.firmware_name))
+                .collect::<Vec<_>>(),
+            "recentErrors": crate::error::recent_errors().into_iter().rev().take(15).collect::<Vec<_>>(),
         })
     }
 }

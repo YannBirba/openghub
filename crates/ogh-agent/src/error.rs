@@ -87,8 +87,11 @@ impl ApiError {
         Self::new(ResultCode::Timeout, what)
     }
 
-    /// The error response answering `req`.
+    /// The error response answering `req` (kept in [`recent_errors`]).
     pub fn into_response(self, req: &Request) -> Response {
+        if self.code != ResultCode::NoSuchPath {
+            record_error(req, self.code.as_str(), &self.what);
+        }
         if self.code == ResultCode::NoSuchPath {
             Response::no_such_path(req)
         } else {
@@ -154,3 +157,28 @@ pub enum AgentError {
 
 /// Result alias of handlers.
 pub type ApiResult<T> = Result<T, ApiError>;
+
+/// Last refused requests (verb, path, code, reason, time), for diagnostic
+/// reports: what failed, without asking the user to reproduce it.
+static RECENT: std::sync::Mutex<std::collections::VecDeque<String>> =
+    std::sync::Mutex::new(std::collections::VecDeque::new());
+const RECENT_MAX: usize = 200;
+
+fn record_error(req: &Request, code: &str, what: &str) {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let line = format!("{secs} {:?} {} {code} {what}", req.verb, req.path);
+    tracing::warn!(verb = ?req.verb, path = %req.path, code, what, "request refused");
+    if let Ok(mut q) = RECENT.lock() {
+        if q.len() == RECENT_MAX {
+            q.pop_front();
+        }
+        q.push_back(line);
+    }
+}
+
+/// The refused requests kept since the agent started, oldest first.
+pub fn recent_errors() -> Vec<String> {
+    RECENT.lock().map(|q| q.iter().cloned().collect()).unwrap_or_default()
+}

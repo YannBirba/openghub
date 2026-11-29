@@ -808,6 +808,7 @@ impl OpenGHubApp {
             .child(self.settings_config(cx))
             .child(self.settings_maintenance(cx))
             .child(self.settings_logging(cx))
+            .child(self.settings_support(cx))
             // F-ONG-06: the coach marks show again.
             .child(
                 card()
@@ -908,6 +909,79 @@ impl OpenGHubApp {
                         )
                     }),
             )
+    }
+
+    /// Support: one click writes a report (logs, devices, refused requests)
+    /// and shows it in the file manager; « report a problem » also opens a
+    /// pre-filled issue with a text summary (the person reviews it and
+    /// attaches the archive; nothing is sent without them).
+    fn settings_support(&mut self, cx: &mut Context<Self>) -> Div {
+        let busy = self.report_busy;
+        card()
+            .child(caption(t("OGH_SUPPORT_TITLE")))
+            .child(div().text_size(text_size::SMALL).text_color(color::text_secondary()).child(t("OGH_SUPPORT_TEXT")))
+            .child(
+                div()
+                    .flex()
+                    .gap(space::SM)
+                    .child(crate::widgets::button_busy(
+                        "support-report",
+                        t("OGH_SUPPORT_REPORT"),
+                        ButtonKind::Ghost,
+                        busy,
+                        cx.listener(|this, _, _, cx| this.write_report(false, cx)),
+                    ))
+                    .child(crate::widgets::button_busy(
+                        "support-issue",
+                        t("OGH_SUPPORT_ISSUE"),
+                        ButtonKind::Ghost,
+                        busy,
+                        cx.listener(|this, _, _, cx| this.write_report(true, cx)),
+                    )),
+            )
+    }
+
+    fn write_report(&mut self, issue: bool, cx: &mut Context<Self>) {
+        let Some(client) = self.agent.clone() else { return };
+        self.report_busy = true;
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let (resp, diag) = cx
+                .background_spawn(async move {
+                    let body = serde_json::json!({ "action": "SAVE", "agentLogsArchivePath": "", "agentLogsPaths": [] });
+                    let resp = client.request(ogh_protocol::Verb::Set, "/logging/ghub_backend/trigger", Some(body));
+                    let diag = client.get("/agent/diagnostics").payload.map(|p| p.to_value()).unwrap_or_default();
+                    (resp, diag)
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.report_busy = false;
+                if !resp.code().is_success() {
+                    this.push_toast(crate::app::write_failed_resp(&resp), crate::app::NoticeKind::Warning, cx);
+                    cx.notify();
+                    return;
+                }
+                let path = resp
+                    .payload
+                    .map(|p| p.to_value())
+                    .and_then(|v| v["agentLogsArchivePath"].as_str().map(str::to_owned))
+                    .unwrap_or_default();
+                let file = std::path::PathBuf::from(&path);
+                if let Some(dir) = file.parent() {
+                    let _ = crate::crash::open_folder(dir);
+                }
+                this.push_toast(
+                    crate::i18n::t_args("OGH_SUPPORT_DONE", &[("PATH", &path)]),
+                    crate::app::NoticeKind::Success,
+                    cx,
+                );
+                if issue {
+                    cx.open_url(&issue_url(&diag));
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// F-SET-07: start detailed logging, or stop it and archive the logs.
@@ -1242,8 +1316,49 @@ pub fn about_links() -> Vec<AboutLink> {
     ]
 }
 
+/// New-issue URL of the project, pre-filled with the diagnostics summary
+/// (version, system, devices, last refused requests).
+pub fn issue_url(diag: &serde_json::Value) -> String {
+    let list = |key: &str| {
+        diag[key]
+            .as_array()
+            .map(|a| a.iter().filter_map(|v| v.as_str()).map(|s| format!("- {s}\n")).collect::<String>())
+            .unwrap_or_default()
+    };
+    let body = format!(
+        "**What happened**\n\n\n**Steps**\n\n\n---\nOpen G HUB {} on {}\n\nDevices:\n{}\nLast refused requests:\n```\n{}```\n\n_Attach the report archive (OpenGHUB-logs-*.zip) created next to this window._\n",
+        diag["version"].as_str().unwrap_or("?"),
+        diag["os"].as_str().unwrap_or("?"),
+        list("devices"),
+        list("recentErrors").replace("- ", ""),
+    );
+    let enc = |s: &str| {
+        s.bytes()
+            .map(|b| match b {
+                b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+                _ => format!("%{b:02X}"),
+            })
+            .collect::<String>()
+    };
+    // GitHub refuses very long URLs: the summary is cut (the archive has
+    // it all), on a character boundary before encoding.
+    let body: String = body.chars().take(2500).collect();
+    let body = enc(&body);
+    format!("https://github.com/yannbirba/openghub/issues/new?title={}&body={body}", enc("Problem report"))
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn issue_url_is_prefilled_and_encoded() {
+        let diag = serde_json::json!({"version": "0.3.4", "os": "windows x86_64",
+            "devices": ["G502 X PLUS (g502_x_plus, pid 4099, wireless, firmware 1.2)"],
+            "recentErrors": ["1 Set /onboard RUNTIME_ERROR device refused"]});
+        let url = super::issue_url(&diag);
+        assert!(url.starts_with("https://github.com/yannbirba/openghub/issues/new?title=Problem%20report&body="));
+        assert!(url.contains("G502%20X%20PLUS") && url.contains("RUNTIME_ERROR") && !url.contains(' '));
+    }
+
     use super::{
         AboutLink, PairKind, PairingOutcome, PairingStep, PairingWizard, ReceiverEntry, Route, SettingsTab, Tool,
         about_links, my_gear_target, pairing_action, pairing_back, pairing_step, sentence_case,

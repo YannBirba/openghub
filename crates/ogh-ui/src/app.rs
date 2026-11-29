@@ -582,6 +582,8 @@ pub struct OpenGHubApp {
     pub pairing_wizard: crate::views::settings::PairingWizard,
     /// F-SET-07: detailed logging.
     pub logging: LoggingState,
+    /// A diagnostic report is being written (button spinner).
+    pub report_busy: bool,
     /// F-UPD-08: debug block of the About tab (Shift+click on the version).
     pub debug_open: bool,
     /// F-UPD-08: the agent's diagnostics, read when the block opens.
@@ -749,6 +751,7 @@ impl OpenGHubApp {
             receivers: Vec::new(),
             pairing_wizard: Default::default(),
             logging: LoggingState::Disabled,
+            report_busy: false,
             debug_open: false,
             diagnostics: None,
             onboard_dialog_hidden: false,
