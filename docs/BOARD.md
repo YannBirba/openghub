@@ -1,6 +1,6 @@
 # Tableau de bord Open G HUB
 
-Généré le 2026-11-29 par `scripts/board.py` — dernier commit : `4667658 fix(ui/macos): aperçu webcam sans capture sous macOS, sans avertissement`.
+Généré le 2026-11-29 par `scripts/board.py` — dernier commit : `22c8a08 release: version 0.3.1 (le tag v0.3.0 est verrouillé par une release immuable vide`.
 
 ## Vue d'ensemble
 
@@ -218,6 +218,9 @@ Rien en cours.
 
 ## Derniers commits
 
+- `22c8a08` 2026-11-29 — release: version 0.3.1 (le tag v0.3.0 est verrouillé par une release immuable vide)
+- `cdf12de` 2026-11-29 — ci(release): release créée avec ses fichiers en une fois (releases immuables)
+- `4775a9f` 2026-11-29 — docs(board): macOS compile et passe la CI, releases par la CI
 - `4667658` 2026-11-29 — fix(ui/macos): aperçu webcam sans capture sous macOS, sans avertissement
 - `53f1458` 2026-11-29 — test(input): mode bascule mesuré sur 250 ms
 - `834af94` 2026-11-29 — test(input): répétition de macro mesurée sur 400 ms (minuterie plus grossière sur la CI macOS)
@@ -225,8 +228,5 @@ Rien en cours.
 - `690d6f3` 2026-11-29 — test(macos): chemin du dossier temporaire comparé une fois résolu; release.sh pousse le tag (la CI construit)
 - `4b6941d` 2026-11-29 — release: version 0.3.0
 - `c59fb80` 2026-11-29 — fix(ci): avertissements macOS et Windows, chemin /private/var sous macOS
-- `4096018` 2026-11-29 — ci: releases automatiques, page de téléchargement, modèles d'issues, correctifs CI
-- `91822c1` 2026-11-29 — chore: plus aucun identifiant personnel dans les sources
-- `f2bbddb` 2026-11-29 — docs: README réécrit (ton plus professionnel)
 
 Détail et preuves : `docs/p0-status.md`, `docs/p1-status.md` ; catalogue : `docs/features.md`.
