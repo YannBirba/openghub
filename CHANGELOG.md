@@ -1,5 +1,13 @@
 # Notes de version d'Open G HUB
 
+## 0.3.3
+
+- macOS Intel, en préversion : paquet d'installation dans ~/Applications/OpenGHUB.
+- macOS Intel : mises à jour depuis l'application, comme sur Apple silicon.
+- Chaque fichier de la version porte une attestation de provenance GitHub, vérifiable avec `gh attestation verify`.
+- Page de téléchargement : lien direct vers la version macOS Intel.
+- L'application est lancée et vérifiée à chaque modification sur Mac Apple silicon et Intel, en plus de Windows et Linux.
+
 ## 0.3.2
 
 - macOS (Apple silicon), en préversion : paquet d'installation dans ~/Applications/OpenGHUB, sans droits administrateur.
