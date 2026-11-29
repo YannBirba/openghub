@@ -7,10 +7,22 @@ use ogh_agent::{Agent, AgentConfig, AgentHandle};
 use ogh_protocol::Verb;
 use serde_json::{json, Value};
 
+/// Starts an agent on `path`. Windows keeps the file locked for a moment
+/// after the previous agent of the same test was dropped (its runtime
+/// closes the database in the background): the open is retried then.
 async fn start(path: &std::path::Path) -> AgentHandle {
-    Agent::start(AgentConfig { store: StoreLocation::File(path.to_path_buf()), ..AgentConfig::simulated() })
-        .await
-        .unwrap()
+    let mut tries = 0;
+    loop {
+        match Agent::start(AgentConfig { store: StoreLocation::File(path.to_path_buf()), ..AgentConfig::simulated() }).await {
+            Ok(a) => return a,
+            Err(e) if cfg!(windows) && tries < 50 => {
+                tries += 1;
+                eprintln!("settings file still locked ({e}), retrying");
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+            Err(e) => panic!("agent start failed: {e}"),
+        }
+    }
 }
 
 async fn get(a: &AgentHandle, path: &str) -> Value {

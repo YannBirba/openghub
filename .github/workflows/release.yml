@@ -1,0 +1,79 @@
+name: Release
+# Pushing a tag vX.Y.Z (or vX.Y.Z-beta.N, published as a pre-release) builds
+# the packages, lists their SHA-256 in SHA256SUMS and publishes the release
+# that the app's updater reads (crates/ogh-agent/src/updates.rs).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build, e.g. v0.3.0"
+        required: true
+permissions:
+  contents: write
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - run: sudo apt-get update && sudo apt-get install -y libxkbcommon-x11-dev libwayland-dev libvulkan-dev libfontconfig-dev libxcb1-dev
+      # Portable binaries (glibc 2.28+), see scripts/package-linux.sh.
+      - run: pip install ziglang && cargo install cargo-zigbuild --locked && sudo ln -sf "$(python3 -c 'import ziglang,os;print(os.path.dirname(ziglang.__file__))')/zig" /usr/local/bin/zig
+      - run: scripts/package-linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/OpenGHUB-linux-x86_64.tar.gz
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Build
+        shell: pwsh
+        run: |
+          cargo build --release -p ogh-ui -p ogh-agent
+          $p = "dist\setup-payload"
+          New-Item -ItemType Directory -Force "$p\locales", "$p\assets" | Out-Null
+          Copy-Item target\release\ogh-ui.exe, target\release\ogh-agent.exe $p
+          Copy-Item assets\locales\*.json "$p\locales"
+          Copy-Item -Recurse assets\ghub "$p\assets\ghub"
+          Copy-Item docs\windows-install.md "$p\README.txt"
+          $env:OGH_SETUP_PAYLOAD = (Resolve-Path $p).Path
+          cargo build --release -p ogh-setup
+          Copy-Item target\release\ogh-setup.exe dist\OpenGHUB-setup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/OpenGHUB-setup.exe
+  publish:
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Notes and checksums
+        run: |
+          cd out && sha256sum OpenGHUB-linux-x86_64.tar.gz OpenGHUB-setup.exe > SHA256SUMS && cat SHA256SUMS && cd ..
+          v="${TAG#v}"
+          # The version's section of CHANGELOG.md, else generated notes.
+          awk -v v="## $v" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=""; case "$TAG" in *-*) pre="--prerelease";; esac
+          notes="--notes-file notes.md"; [ -s notes.md ] || notes="--generate-notes"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Open G HUB ${TAG#v}" $pre $notes
+          gh release upload "$TAG" out/OpenGHUB-linux-x86_64.tar.gz out/OpenGHUB-setup.exe out/SHA256SUMS --clobber

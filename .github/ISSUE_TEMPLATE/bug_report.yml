@@ -1,0 +1,41 @@
+name: Signaler un problème
+description: Un comportement incorrect d'Open G HUB.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Description
+      description: Ce qui se passe, et ce qui était attendu.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes pour reproduire
+      placeholder: "1. …\n2. …"
+  - type: input
+    id: version
+    attributes:
+      label: Version d'Open G HUB
+      description: Réglages › À propos.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Système
+      placeholder: "Windows 11 / Fedora 45 KDE Plasma (Wayland)…"
+    validations:
+      required: true
+  - type: input
+    id: devices
+    attributes:
+      label: Périphériques concernés
+      placeholder: "G502 HERO, StreamCam…"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Journaux
+      description: "Extraits utiles de ogh-agent.log (Réglages › Journalisation). Retirez toute information personnelle."
+      render: text

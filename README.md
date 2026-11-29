@@ -4,6 +4,8 @@ Logiciel libre de configuration pour les périphériques Logitech G, écrit en
 Rust. Il fonctionne sous Windows et Linux, sans compte, sans connexion à un
 service en ligne et sans télémétrie.
 
+**[Télécharger](https://yannbirba.github.io/openghub/)** · [Versions](https://github.com/YannBirba/openghub/releases) · [Problèmes connus](https://github.com/YannBirba/openghub/issues)
+
 ![Accueil](docs/screenshots/home.png)
 
 | | |

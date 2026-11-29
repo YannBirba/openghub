@@ -35,7 +35,7 @@ fn run() -> Result<(), String> {
     let profiles = dev.read_onboard_profiles().map_err(|e| e.to_string())?;
     let sectors: Vec<u16> =
         std::iter::once(0).chain(profiles.slots.iter().map(|s| s.sector).filter(|s| desc.is_user_profile_sector(*s))).collect();
-    let mut read = |dev: &mut Device, s: u16| onboard::read_sector(dev.channel(), idx, s, desc.sector_size).map_err(|e| e.to_string());
+    let read = |dev: &mut Device, s: u16| onboard::read_sector(dev.channel(), idx, s, desc.sector_size).map_err(|e| e.to_string());
     match cmd {
         "backup" => {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open G HUB — configuration libre des périphériques Logitech G</title>
+<meta name="description" content="Logiciel libre de configuration pour les périphériques Logitech G, pour Windows et Linux. Sans compte, sans cloud, sans télémétrie.">
+<style>
+  :root { --bg:#0b0e13; --panel:#121720; --line:#232a36; --text:#e8ecf2; --muted:#9aa4b2; --accent:#1fd1b2; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif }
+  a { color:var(--accent); text-decoration:none } a:hover { text-decoration:underline }
+  header, main, footer { max-width:1080px; margin:0 auto; padding:0 24px }
+  header { display:flex; align-items:center; justify-content:space-between; padding-top:24px }
+  .brand { font-weight:700; font-size:18px; color:var(--text) }
+  nav a { margin-left:20px; color:var(--muted) }
+  .hero { padding:72px 0 40px; text-align:center }
+  h1 { font-size:44px; line-height:1.15; margin:0 0 16px }
+  .lead { color:var(--muted); font-size:19px; max-width:640px; margin:0 auto 32px }
+  .downloads { display:flex; gap:16px; justify-content:center; flex-wrap:wrap }
+  .btn { display:inline-flex; flex-direction:column; align-items:center; min-width:240px; padding:14px 24px; border-radius:10px;
+         background:var(--accent); color:#04130f; font-weight:700 }
+  .btn small { font-weight:500; opacity:.75 }
+  .btn.alt { background:transparent; color:var(--text); border:1px solid var(--line) }
+  .btn:hover { text-decoration:none; filter:brightness(1.08) }
+  .version { color:var(--muted); font-size:14px; margin-top:18px }
+  .shot { margin:48px 0; border:1px solid var(--line); border-radius:12px; overflow:hidden }
+  .shot img { display:block; width:100% }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin:24px 0 56px }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px }
+  .card h3 { margin:0 0 6px; font-size:16px }
+  .card p { margin:0; color:var(--muted); font-size:15px }
+  h2 { font-size:26px; margin:56px 0 8px }
+  pre { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; overflow:auto; font-size:14px }
+  table { width:100%; border-collapse:collapse; margin-top:12px }
+  td, th { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line) } th { color:var(--muted); font-weight:600 }
+  footer { color:var(--muted); font-size:14px; padding:40px 24px 56px; border-top:1px solid var(--line); margin-top:56px }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="./">Open G HUB</a>
+  <nav>
+    <a href="https://github.com/YannBirba/openghub/releases">Versions</a>
+    <a href="https://github.com/YannBirba/openghub/issues">Problèmes connus</a>
+    <a href="https://github.com/YannBirba/openghub">GitHub</a>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <h1>Vos périphériques Logitech G,<br>sans compte ni cloud.</h1>
+    <p class="lead">Logiciel libre de configuration pour souris, claviers, casques et webcams Logitech G, sous Windows et Linux. Sans télémétrie.</p>
+    <div class="downloads">
+      <a class="btn" href="https://github.com/YannBirba/openghub/releases/latest/download/OpenGHUB-setup.exe">Télécharger pour Windows<small>Windows 10 et 11 · installeur</small></a>
+      <a class="btn alt" href="https://github.com/YannBirba/openghub/releases/latest/download/OpenGHUB-linux-x86_64.tar.gz">Télécharger pour Linux<small>x86_64 · archive</small></a>
+    </div>
+    <p class="version" id="version">Dernière version : <a href="https://github.com/YannBirba/openghub/releases/latest">voir la page de la version</a> · <a href="https://github.com/YannBirba/openghub/releases/latest/download/SHA256SUMS">SHA256SUMS</a></p>
+  </section>
+
+  <div class="shot"><img src="screenshots/home.png" alt="Accueil d'Open G HUB avec une souris G502 HERO et une webcam StreamCam"></div>
+
+  <div class="grid">
+    <div class="card"><h3>Souris</h3><p>DPI et DPI Shift, taux de rapport, affectation des boutons, profils en mémoire intégrée, éclairage LIGHTSYNC.</p></div>
+    <div class="card"><h3>Macros</h3><p>Enregistrement, séquences, répétition, scripts Lua compatibles avec l'API G-series.</p></div>
+    <div class="card"><h3>Profils par jeu</h3><p>Détection des jeux Steam, Epic, GOG, Heroic et Lutris, changement de profil automatique, y compris sous Wine et Proton.</p></div>
+    <div class="card"><h3>Commandes de jeu</h3><p>Les raccourcis configurés dans le jeu sont importés et s'affectent à un bouton en un clic.</p></div>
+    <div class="card"><h3>Webcams</h3><p>Réglages de l'image, cadrage, aperçu en direct et micro.</p></div>
+    <div class="card"><h3>Mises à jour</h3><p>Vérification et installation depuis l'application, avec contrôle d'intégrité SHA-256.</p></div>
+  </div>
+
+  <div class="shot"><img src="screenshots/assignments.png" alt="Affectation des boutons de la G502 HERO"></div>
+
+  <h2>Installation sous Linux</h2>
+  <pre>tar -xzf OpenGHUB-linux-x86_64.tar.gz
+OpenGHUB-linux/install-linux.sh          # installation dans ~/.local
+OpenGHUB-linux/install-linux.sh --udev   # accès aux périphériques sans root (une fois)</pre>
+  <p>Guides détaillés : <a href="https://github.com/YannBirba/openghub/blob/main/docs/windows-install.md">Windows</a> · <a href="https://github.com/YannBirba/openghub/blob/main/docs/linux-install.md">Linux</a></p>
+
+  <h2>Compatibilité</h2>
+  <table>
+    <tr><th>Plateforme</th><th>État</th></tr>
+    <tr><td>Windows 10 et 11</td><td>Pris en charge</td></tr>
+    <tr><td>Linux (Wayland : KDE Plasma, GNOME, Sway)</td><td>Pris en charge</td></tr>
+    <tr><td>macOS</td><td>En cours de portage</td></tr>
+  </table>
+</main>
+<footer>
+  Distribué sous licence Apache-2.0 · <a href="https://github.com/YannBirba/openghub">Code source</a> · <a href="https://github.com/YannBirba/openghub/issues/new/choose">Signaler un problème</a><br>
+  Projet indépendant, non affilié à Logitech. Logitech, Logitech G, LIGHTSYNC et LIGHTSPEED sont des marques de Logitech.
+</footer>
+<script>
+  // Shows the latest version number (the download links work without it).
+  fetch("https://api.github.com/repos/YannBirba/openghub/releases/latest")
+    .then(r => r.ok ? r.json() : null)
+    .then(r => { if (r && r.tag_name) document.getElementById("version").firstChild.textContent = "Dernière version : " + r.tag_name + " — "; })
+    .catch(() => {});
+</script>
+</body>
+</html>

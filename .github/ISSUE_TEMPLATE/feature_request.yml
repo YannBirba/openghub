@@ -1,0 +1,16 @@
+name: Proposer une amélioration
+description: Une fonction ou un périphérique à prendre en charge.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Besoin
+      description: Ce que vous voulez faire, et sur quel périphérique.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexte
+      description: Comportement de G HUB, captures, modèle exact du périphérique.

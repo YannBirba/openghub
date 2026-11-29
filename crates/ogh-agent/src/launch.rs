@@ -61,10 +61,11 @@ mod tests {
         assert_eq!(c.get_args().collect::<Vec<_>>(), ["-n", "hi"]);
     }
 
-    /// A real program starts (Unix: `true`).
+    /// A real program starts (Unix: `true`, in /bin on Linux, /usr/bin on macOS).
     #[cfg(unix)]
     #[test]
     fn starts_a_program() {
-        start(&app("/bin/true", &[])).unwrap();
+        let t = ["/bin/true", "/usr/bin/true"].into_iter().find(|p| std::path::Path::new(p).exists()).expect("true");
+        start(&app(t, &[])).unwrap();
     }
 }
