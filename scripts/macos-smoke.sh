@@ -30,6 +30,16 @@ done
 # Synthetic input (CGEvent): keys typed into TextEdit, read back. macOS
 # asks for the Accessibility permission; without it the events are dropped
 # (reported, not a failure of the job).
+# On the CI's throwaway machine, the Accessibility permission is granted to
+# the test program in the system's TCC database (what a user does once in
+# System Settings › Privacy & Security › Accessibility).
+if [ -n "${CI:-}" ]; then
+    client="$(pwd)/$bin/examples/type_keys"
+    sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" \
+        "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags, last_modified)
+         VALUES ('kTCCServiceAccessibility', '$client', 1, 2, 4, 1, 0, $(date +%s));" 2>>"$out/tcc.log" \
+        && echo "--  Accessibility granted to $client (CI)" || echo "--  could not grant Accessibility: $(tail -1 "$out/tcc.log")"
+fi
 osascript -e 'tell application "TextEdit" to activate' >/dev/null 2>&1
 sleep 1
 "$bin/examples/type_keys" 2>>"$out/agent.log"
@@ -37,7 +47,7 @@ sleep 1
 typed=$(osascript -e 'tell application "TextEdit" to get text of document 1' 2>/dev/null)
 case "$typed" in
     *ogh*) ok "keys injected with CGEvent reached TextEdit" ;;
-    *) echo "--  injected keys not received (Accessibility permission?): '$typed'" ;;
+    *) if [ -n "${CI:-}" ] && grep -q "kTCC" "$out/tcc.log" 2>/dev/null; then echo "--  injected keys not received: '$typed'"; else echo "--  injected keys not received (Accessibility permission?): '$typed'"; fi ;;
 esac
 
 # Start with the session (LaunchAgent): the setting writes the plist, and
